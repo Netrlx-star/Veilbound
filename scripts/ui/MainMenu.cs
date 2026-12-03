@@ -13,6 +13,7 @@ public partial class MainMenu : Control
 {
     private Button _continueButton;
     private Button _playButton;
+    private Button _leaderboardButton;
     private Button _characterSelectBtn;
     private Button _settingsButton;
     private Button _exitButton;
@@ -28,6 +29,7 @@ public partial class MainMenu : Control
     private Label _titleLabel;
     private SettingsMenu _settingsMenu;
     private AccountModal _accountModal;
+    private LeaderboardModal _leaderboardModal;
 
     private Control _parallaxRoot;
     private TextureRect _vignetteOverlay;
@@ -73,6 +75,7 @@ public partial class MainMenu : Control
 
         _continueButton = GetNodeOrNull<Button>("%ContinueButton");
         _playButton = GetNode<Button>("%PlayButton");
+        _leaderboardButton = GetNodeOrNull<Button>("%LeaderboardButton");
         _characterSelectBtn = GetNodeOrNull<Button>("%CharacterSelectBtn");
         _settingsButton = GetNode<Button>("%SettingsButton");
         _exitButton = GetNode<Button>("%ExitButton");
@@ -86,6 +89,7 @@ public partial class MainMenu : Control
         _titleLabel = GetNodeOrNull<Label>("%TitleLabel");
         _settingsMenu = GetNodeOrNull<SettingsMenu>("%SettingsMenu");
         _accountModal = GetNodeOrNull<AccountModal>("%AccountModal");
+        _leaderboardModal = GetNodeOrNull<LeaderboardModal>("%LeaderboardModal");
 
         // 1. Setup Procedural Atmospheric Visuals
         if (_vignetteOverlay != null)
@@ -145,6 +149,7 @@ public partial class MainMenu : Control
 
         // 2. Style Gothic Buttons
         StyleGothicButton(_playButton);
+        if (_leaderboardButton != null) StyleGothicButton(_leaderboardButton, isGoldAccent: true);
         StyleGothicButton(_settingsButton);
         StyleGothicButton(_exitButton);
         if (_characterSelectBtn != null) StyleGothicButton(_characterSelectBtn);
@@ -153,6 +158,7 @@ public partial class MainMenu : Control
 
         // 3. Connect signals
         _playButton.Pressed += OnPlayPressed;
+        if (_leaderboardButton != null) _leaderboardButton.Pressed += () => _leaderboardModal?.Open();
         _settingsButton.Pressed += OnSettingsPressed;
         _exitButton.Pressed += OnExitPressed;
         if (_continueButton != null) _continueButton.Pressed += OnContinuePressed;

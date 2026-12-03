@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/MainMenu.cs" id="1_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/SettingsMenu.tscn" id="2_settings"]
 [ext_resource type="PackedScene" path="res://scenes/ui/AccountModal.tscn" id="3_account"]
+[ext_resource type="PackedScene" path="res://scenes/ui/LeaderboardModal.tscn" id="4_leaderboard"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -290,36 +291,43 @@ autowrap_mode = 2
 custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_constants/separation = 11
+theme_override_constants/separation = 9
 
 [node name="ContinueButton" type="Button" parent="ParallaxRoot/MainLayout/MenuActionsSection/MenuButtonsContainer"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-custom_minimum_size = Vector2(340, 44)
+custom_minimum_size = Vector2(340, 40)
 theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 16
 text = "▶ CONTINUE DESCENT"
 
 [node name="PlayButton" type="Button" parent="ParallaxRoot/MainLayout/MenuActionsSection/MenuButtonsContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(340, 44)
-theme_override_font_sizes/font_size = 17
+custom_minimum_size = Vector2(340, 40)
+theme_override_font_sizes/font_size = 16
 text = "▸ ENTER THE VEIL"
+
+[node name="LeaderboardButton" type="Button" parent="ParallaxRoot/MainLayout/MenuActionsSection/MenuButtonsContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(340, 40)
+theme_override_font_sizes/font_size = 16
+text = "🏆 HALL OF SOULS (LEADERBOARD)"
 
 [node name="SettingsButton" type="Button" parent="ParallaxRoot/MainLayout/MenuActionsSection/MenuButtonsContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(340, 44)
-theme_override_font_sizes/font_size = 17
+custom_minimum_size = Vector2(340, 40)
+theme_override_font_sizes/font_size = 16
 text = "▸ SANCTUARY CODEX"
 
 [node name="ExitButton" type="Button" parent="ParallaxRoot/MainLayout/MenuActionsSection/MenuButtonsContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(340, 44)
-theme_override_font_sizes/font_size = 17
+custom_minimum_size = Vector2(340, 40)
+theme_override_font_sizes/font_size = 16
 text = "▸ SURRENDER TO VOID"
 
 [node name="FooterBar" type="HBoxContainer" parent="."]
@@ -371,6 +379,11 @@ visible = false
 layout_mode = 1
 
 [node name="AccountModal" parent="." instance=ExtResource("3_account")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="LeaderboardModal" parent="." instance=ExtResource("4_leaderboard")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
