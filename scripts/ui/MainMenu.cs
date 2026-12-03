@@ -17,6 +17,13 @@ public partial class MainMenu : Control
     private Button _settingsButton;
     private Button _exitButton;
 
+    private Button _normalDiffBtn;
+    private Button _hardDiffBtn;
+    private Button _nightmareDiffBtn;
+    private PanelContainer _difficultyInfoPanel;
+    private Label _difficultyTitleLabel;
+    private Label _difficultyDescLabel;
+
     private Label _titleLabel;
     private SettingsMenu _settingsMenu;
 
@@ -67,6 +74,12 @@ public partial class MainMenu : Control
         _characterSelectBtn = GetNodeOrNull<Button>("%CharacterSelectBtn");
         _settingsButton = GetNode<Button>("%SettingsButton");
         _exitButton = GetNode<Button>("%ExitButton");
+        _normalDiffBtn = GetNodeOrNull<Button>("%NormalDiffBtn");
+        _hardDiffBtn = GetNodeOrNull<Button>("%HardDiffBtn");
+        _nightmareDiffBtn = GetNodeOrNull<Button>("%NightmareDiffBtn");
+        _difficultyInfoPanel = GetNodeOrNull<PanelContainer>("%DifficultyInfoPanel");
+        _difficultyTitleLabel = GetNodeOrNull<Label>("%DifficultyTitleLabel");
+        _difficultyDescLabel = GetNodeOrNull<Label>("%DifficultyDescLabel");
         _titleLabel = GetNodeOrNull<Label>("%TitleLabel");
         _settingsMenu = GetNodeOrNull<SettingsMenu>("%SettingsMenu");
 
@@ -143,8 +156,14 @@ public partial class MainMenu : Control
             _characterSelectBtn.Pressed += OnCharacterSelectPressed;
         }
 
+        // 3b. Wire difficulty selector buttons uniformly
+        BindDifficultyButton(_normalDiffBtn, Systems.DifficultyMode.Normal);
+        BindDifficultyButton(_hardDiffBtn, Systems.DifficultyMode.Hard);
+        BindDifficultyButton(_nightmareDiffBtn, Systems.DifficultyMode.Nightmare);
+
         CheckSavedRunStatus();
         UpdateCharacterDisplay(animate: false);
+        UpdateDifficultyDisplay(animate: false);
 
         // 4. Smooth Fade-in
         Modulate = new Color(1, 1, 1, 0);
@@ -294,6 +313,86 @@ public partial class MainMenu : Control
             pop.TweenProperty(_heroSprite, "scale", new Vector2(0.85f, 1.25f), 0.08);
             pop.TweenProperty(_heroSprite, "scale", new Vector2(1.18f, 0.90f), 0.10);
             pop.TweenProperty(_heroSprite, "scale", Vector2.One, 0.12);
+        }
+    }
+
+    private void BindDifficultyButton(Button btn, Systems.DifficultyMode mode)
+    {
+        if (btn == null) return;
+        btn.Pressed += () =>
+        {
+            if (Systems.GameManager.Instance != null)
+            {
+                Systems.GameManager.Instance.SelectedDifficulty = mode;
+            }
+            UpdateDifficultyDisplay(animate: true);
+        };
+    }
+
+    private void UpdateDifficultyDisplay(bool animate)
+    {
+        var selected = Systems.DifficultyScaler.CurrentMode;
+        var profile = Systems.DifficultyScaler.GetProfile(selected);
+
+        var buttonModes = new (Button Btn, Systems.DifficultyMode Mode)[]
+        {
+            (_normalDiffBtn, Systems.DifficultyMode.Normal),
+            (_hardDiffBtn, Systems.DifficultyMode.Hard),
+            (_nightmareDiffBtn, Systems.DifficultyMode.Nightmare)
+        };
+
+        foreach (var (btn, mode) in buttonModes)
+        {
+            if (btn == null) continue;
+            bool isSelected = mode == selected;
+            var modeProfile = Systems.DifficultyScaler.GetProfile(mode);
+
+            Color normalBg = isSelected
+                ? new Color(modeProfile.AccentColor.R * 0.24f, modeProfile.AccentColor.G * 0.20f, modeProfile.AccentColor.B * 0.26f, 0.96f)
+                : new Color(0.09f, 0.08f, 0.13f, 0.85f);
+            Color normalBorder = isSelected
+                ? modeProfile.AccentColor
+                : new Color(0.32f, 0.28f, 0.42f, 0.60f);
+            Color hoverBg = new Color(modeProfile.AccentColor.R * 0.30f, modeProfile.AccentColor.G * 0.25f, modeProfile.AccentColor.B * 0.32f, 0.98f);
+
+            var normalBox = Systems.AtmosphereGenerator.CreateGothicStyleBox(normalBg, normalBorder, isSelected ? 2.0f : 1.0f, 4.0f);
+            var hoverBox = Systems.AtmosphereGenerator.CreateGothicStyleBox(hoverBg, modeProfile.AccentColor, 2.0f, 4.0f);
+            btn.AddThemeStyleboxOverride("normal", normalBox);
+            btn.AddThemeStyleboxOverride("hover", hoverBox);
+            btn.AddThemeStyleboxOverride("pressed", hoverBox);
+            btn.AddThemeStyleboxOverride("focus", hoverBox);
+            btn.AddThemeColorOverride("font_color", isSelected ? modeProfile.AccentColor : new Color(0.70f, 0.68f, 0.80f));
+        }
+
+        if (_difficultyInfoPanel != null)
+        {
+            var infoBox = Systems.AtmosphereGenerator.CreateGothicStyleBox(
+                new Color(0.08f, 0.06f, 0.12f, 0.92f),
+                new Color(profile.AccentColor.R, profile.AccentColor.G, profile.AccentColor.B, 0.72f),
+                1.5f,
+                5.0f
+            );
+            _difficultyInfoPanel.AddThemeStyleboxOverride("panel", infoBox);
+
+            if (animate)
+            {
+                _difficultyInfoPanel.PivotOffset = _difficultyInfoPanel.Size / 2.0f;
+                var pop = CreateTween();
+                pop.TweenProperty(_difficultyInfoPanel, "scale", new Vector2(1.03f, 1.03f), 0.08);
+                pop.TweenProperty(_difficultyInfoPanel, "scale", Vector2.One, 0.12)
+                    .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+            }
+        }
+
+        if (_difficultyTitleLabel != null)
+        {
+            _difficultyTitleLabel.Text = $"{profile.ShortName} · {profile.Title.ToUpper()}";
+            _difficultyTitleLabel.AddThemeColorOverride("font_color", profile.AccentColor);
+        }
+
+        if (_difficultyDescLabel != null)
+        {
+            _difficultyDescLabel.Text = profile.StatSummary;
         }
     }
 

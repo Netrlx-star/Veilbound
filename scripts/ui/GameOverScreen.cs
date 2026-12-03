@@ -103,7 +103,14 @@ public partial class GameOverScreen : Control
     {
         Visible = true;
 
-        if (_floorStatLabel != null) _floorStatLabel.Text = $"🏛️  Depth: Floor {floor} (The Crypt)";
+        var mode = Systems.DifficultyScaler.CurrentMode;
+        var profile = Systems.DifficultyScaler.GetProfile(mode);
+
+        if (_floorStatLabel != null)
+        {
+            _floorStatLabel.Text = $"🏛️  Depth: Floor {floor} [{profile.ShortName} · {profile.Title}]";
+            _floorStatLabel.AddThemeColorOverride("font_color", profile.AccentColor);
+        }
         if (_roomsStatLabel != null) _roomsStatLabel.Text = $"🗝️  Chambers Purged: {rooms}";
         if (_enemiesStatLabel != null) _enemiesStatLabel.Text = $"⚔️  Foes Vanquished: {enemiesKilled}";
         if (_itemsStatLabel != null) _itemsStatLabel.Text = $"🔮  Occult Relics Harvested: {itemsCollected}";

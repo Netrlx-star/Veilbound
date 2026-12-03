@@ -10,6 +10,7 @@ public class SavedRunData
     public int Version { get; set; } = 1;
     public string Timestamp { get; set; } = "";
     public string PlayerClass { get; set; } = "Wanderer";
+    public string Difficulty { get; set; } = "Normal";
     public int CurrentFloor { get; set; } = 1;
     public int RoomsCleared { get; set; } = 0;
 
@@ -65,6 +66,7 @@ public static class SaveManager
         {
             Timestamp = DateTime.UtcNow.ToString("o"),
             PlayerClass = gm.SelectedClass.ToString(),
+            Difficulty = gm.SelectedDifficulty.ToString(),
             CurrentFloor = gm.CurrentFloor,
             RoomsCleared = gm.RoomsCleared,
             CurrentRoomX = roomMgr.CurrentRoomPos.X,

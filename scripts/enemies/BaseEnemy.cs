@@ -23,9 +23,19 @@ public partial class BaseEnemy : CharacterBody2D
     [Export] public float ContactDamage { get; set; } = 1.0f;
     [Export] public float MoveSpeed { get; set; } = 80.0f;
     public ChampionType Champion { get; set; } = ChampionType.None;
+    public ChampionType SecondaryChampion { get; set; } = ChampionType.None;
+    public bool ForceChampion { get; set; } = false;
+    public int SpawnFloor { get; set; } = 0;
+    public Systems.DifficultyMode? SpawnDifficulty { get; set; } = null;
+    public Color BaseSpriteTint { get; private set; } = Colors.White;
+    public bool IsScaled { get; private set; } = false;
+
+    protected int EffectiveFloor => SpawnFloor > 0 ? SpawnFloor : Systems.DifficultyScaler.CurrentFloor;
+    protected Systems.DifficultyMode EffectiveDifficulty => SpawnDifficulty ?? Systems.DifficultyScaler.CurrentMode;
 
     protected float CurrentHealth;
     protected bool IsDead = false;
+    private bool _championRolled = false;
 
     // ── Knockback ──
     private Vector2 _knockbackVelocity = Vector2.Zero;
@@ -41,63 +51,160 @@ public partial class BaseEnemy : CharacterBody2D
 
     public override void _Ready()
     {
-        CurrentHealth = MaxHealth;
         AddToGroup("enemies");
 
         Sprite = GetNodeOrNull<Sprite2D>("Sprite2D");
         CollisionShape = GetNodeOrNull<CollisionShape2D>("CollisionShape2D");
 
-        StatusManager = new StatusEffectManager();
-        AddChild(StatusManager);
+        // 1. Subclass sets baseline enemy stats first so Champions & Scaling never get overwritten
+        EnemyReady();
+        CurrentHealth = MaxHealth;
 
-        // 12% chance to become an authentic Isaac-style Champion variant (excluding bosses)
-        if (Champion == ChampionType.None && !(this is Bosses.BossEnemy) && GD.Randf() < 0.12f)
+        int floor = EffectiveFloor;
+        var mode = EffectiveDifficulty;
+
+        // 2. Champion & Elite dual-modifier roll (excluding bosses)
+        if (!(this is Bosses.BossEnemy) && !_championRolled)
         {
-            var champions = new ChampionType[] {
-                ChampionType.Crimson,
-                ChampionType.Zephyr,
-                ChampionType.Plague,
-                ChampionType.Volatile
-            };
-            ApplyChampionVariant(champions[GD.RandRange(0, champions.Length - 1)]);
+            if (Champion != ChampionType.None)
+            {
+                ApplyChampionVariant(Champion, SecondaryChampion);
+            }
+            else if (ForceChampion || GD.Randf() < Systems.DifficultyScaler.GetChampionChance(floor, mode))
+            {
+                var champions = new ChampionType[] {
+                    ChampionType.Crimson,
+                    ChampionType.Zephyr,
+                    ChampionType.Plague,
+                    ChampionType.Volatile
+                };
+                var primary = champions[GD.RandRange(0, champions.Length - 1)];
+                var secondary = ChampionType.None;
+
+                if (GD.Randf() < Systems.DifficultyScaler.GetEliteDualModChance(floor, mode))
+                {
+                    var secondPool = new ChampionType[champions.Length - 1];
+                    int idx = 0;
+                    foreach (var c in champions)
+                    {
+                        if (c != primary) secondPool[idx++] = c;
+                    }
+                    secondary = secondPool[GD.RandRange(0, secondPool.Length - 1)];
+                }
+
+                ApplyChampionVariant(primary, secondary);
+            }
         }
 
-        EnemyReady();
+        // 3. Apply hybrid floor + difficulty multipliers cleanly after Champion boosts
+        ApplyFloorScaling(floor, mode);
+
+        // 4. Create StatusManager last so it caches the final scaled MoveSpeed
+        StatusManager = new StatusEffectManager();
+        AddChild(StatusManager);
     }
 
-    public void ApplyChampionVariant(ChampionType type)
+    public void ApplyChampionVariant(ChampionType type, ChampionType secondary = ChampionType.None)
     {
         Champion = type;
+        SecondaryChampion = (secondary != type) ? secondary : ChampionType.None;
+        _championRolled = true;
 
-        switch (type)
+        ApplyChampionTrait(Champion, isPrimary: true);
+
+        if (SecondaryChampion != ChampionType.None)
+        {
+            ApplyChampionTrait(SecondaryChampion, isPrimary: false);
+            Scale = new Vector2(1.22f, 1.22f);
+            BaseSpriteTint = new Color(0.96f, 0.55f, 1.0f); // Arcane Elite aura tint
+            if (Sprite != null) Sprite.Modulate = BaseSpriteTint;
+
+            var eliteBadge = new Label
+            {
+                Text = "★ ELITE",
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Position = new Vector2(-36, -34),
+                Size = new Vector2(72, 16),
+                ZIndex = 22
+            };
+            eliteBadge.AddThemeFontSizeOverride("font_size", 9);
+            eliteBadge.AddThemeColorOverride("font_color", new Color(1.0f, 0.85f, 0.30f));
+            eliteBadge.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.95f));
+            eliteBadge.AddThemeConstantOverride("shadow_offset_x", 1);
+            eliteBadge.AddThemeConstantOverride("shadow_offset_y", 1);
+            AddChild(eliteBadge);
+        }
+    }
+
+    private void ApplyChampionTrait(ChampionType trait, bool isPrimary)
+    {
+        switch (trait)
         {
             case ChampionType.Crimson:
-                MaxHealth *= 1.6f;
+                MaxHealth *= isPrimary ? 1.6f : 1.3f;
                 CurrentHealth = MaxHealth;
-                ContactDamage = 2.0f; // Full heart contact damage
-                Scale = new Vector2(1.25f, 1.25f);
-                if (Sprite != null) Sprite.Modulate = new Color(1.0f, 0.25f, 0.25f);
+                ContactDamage = Mathf.Max(ContactDamage + 1.0f, 2.0f);
+                if (isPrimary)
+                {
+                    Scale = new Vector2(1.25f, 1.25f);
+                    BaseSpriteTint = new Color(1.0f, 0.25f, 0.25f);
+                }
                 break;
 
             case ChampionType.Zephyr:
-                MoveSpeed *= 1.4f;
-                Scale = new Vector2(0.9f, 0.9f);
-                if (Sprite != null) Sprite.Modulate = new Color(1.0f, 0.95f, 0.25f);
+                MoveSpeed *= isPrimary ? 1.4f : 1.25f;
+                if (isPrimary)
+                {
+                    Scale = new Vector2(0.9f, 0.9f);
+                    BaseSpriteTint = new Color(1.0f, 0.95f, 0.25f);
+                }
                 break;
 
             case ChampionType.Plague:
                 MaxHealth *= 1.2f;
                 CurrentHealth = MaxHealth;
-                if (Sprite != null) Sprite.Modulate = new Color(0.35f, 1.0f, 0.35f);
+                if (isPrimary) BaseSpriteTint = new Color(0.35f, 1.0f, 0.35f);
                 break;
 
             case ChampionType.Volatile:
                 MaxHealth *= 1.2f;
                 CurrentHealth = MaxHealth;
-                if (Sprite != null) Sprite.Modulate = new Color(1.0f, 0.55f, 0.15f);
+                if (isPrimary) BaseSpriteTint = new Color(1.0f, 0.55f, 0.15f);
                 break;
         }
+
+        if (isPrimary && Sprite != null)
+        {
+            Sprite.Modulate = BaseSpriteTint;
+        }
+        StatusManager?.RefreshBaseSpeed(MoveSpeed);
     }
+
+    /// <summary>
+    /// Applies floor + difficulty multipliers cleanly once after enemy initialization.
+    /// </summary>
+    public void ApplyFloorScaling(int floor, Systems.DifficultyMode mode)
+    {
+        if (IsScaled) return;
+        IsScaled = true;
+
+        float hpMult = this is Bosses.BossEnemy
+            ? Systems.DifficultyScaler.GetBossHpMultiplier(floor, mode)
+            : Systems.DifficultyScaler.GetEnemyHpMultiplier(floor, mode);
+
+        MaxHealth *= hpMult;
+        CurrentHealth = MaxHealth;
+        MoveSpeed *= Systems.DifficultyScaler.GetEnemySpeedMultiplier(floor, mode);
+        ContactDamage = Systems.DifficultyScaler.ScaleIntegerDamage(ContactDamage, floor, mode);
+
+        StatusManager?.RefreshBaseSpeed(MoveSpeed);
+        OnDifficultyScaled(floor, mode);
+    }
+
+    /// <summary>
+    /// Override in subclasses that adjust cadence, attack tiers, or projectile properties on scaling.
+    /// </summary>
+    protected virtual void OnDifficultyScaled(int floor, Systems.DifficultyMode mode) { }
 
     /// <summary>
     /// Override in subclasses for specific enemy initialization.
@@ -178,7 +285,7 @@ public partial class BaseEnemy : CharacterBody2D
             var flashTween = CreateTween();
             flashTween.TweenProperty(Sprite, "modulate", new Color(2.5f, 2.5f, 2.5f, 1.0f), 0.03); // Instant bright white flash
             flashTween.TweenProperty(Sprite, "modulate", new Color(1.0f, 0.25f, 0.25f, 1.0f), 0.08); // Blood red tint
-            flashTween.TweenProperty(Sprite, "modulate", Colors.White, 0.12);
+            flashTween.TweenProperty(Sprite, "modulate", BaseSpriteTint, 0.12);
 
             var baseScale = Sprite.Scale;
             var squashed = new Vector2(baseScale.X * 1.25f, baseScale.Y * 0.80f);
@@ -241,8 +348,8 @@ public partial class BaseEnemy : CharacterBody2D
         // Drop system: Hearts, Coins, Bombs, Keys
         SpawnDrops(player);
 
-        // Volatile champion death explosion
-        if (Champion == ChampionType.Volatile)
+        // Volatile champion (or Elite secondary Volatile) death explosion
+        if (Champion == ChampionType.Volatile || SecondaryChampion == ChampionType.Volatile)
         {
             SpawnVolatileBurst();
         }
@@ -258,6 +365,10 @@ public partial class BaseEnemy : CharacterBody2D
     private void SpawnVolatileBurst()
     {
         var targetParent = GetParent() ?? (Node)GetTree().CurrentScene;
+        int floor = EffectiveFloor;
+        var mode = EffectiveDifficulty;
+        float burstSpeed = 220.0f * Systems.DifficultyScaler.GetProjectileSpeedMultiplier(floor, mode);
+        int burstDamage = Systems.DifficultyScaler.ScaleIntegerDamage(1.0f, floor, mode);
         int projectileCount = 6;
         float step = Mathf.Tau / projectileCount;
 
@@ -268,8 +379,8 @@ public partial class BaseEnemy : CharacterBody2D
             var enemyProj = new EnemyProjectile
             {
                 Direction = dir,
-                Speed = 220.0f,
-                Damage = 1,
+                Speed = burstSpeed,
+                Damage = burstDamage,
                 GlobalPosition = GlobalPosition
             };
             targetParent.CallDeferred(Node.MethodName.AddChild, enemyProj);
@@ -282,72 +393,65 @@ public partial class BaseEnemy : CharacterBody2D
     {
         var targetParent = GetParent() ?? (Node)GetTree().CurrentScene;
 
-        // Guaranteed thematic champion rewards!
-        if (Champion == ChampionType.Crimson)
+        // Guaranteed thematic champion rewards (plus bonus drop for dual-trait Elites)
+        if (TryGetChampionReward(Champion, out var rewardType, out int rewardVal))
         {
-            var heart = new Items.ConsumablePickup();
-            targetParent.CallDeferred(Node.MethodName.AddChild, heart);
-            heart.CallDeferred(nameof(Items.ConsumablePickup.Initialize), GlobalPosition, (int)Items.ConsumableType.Heart, 0, 1);
-            return;
-        }
-        else if (Champion == ChampionType.Zephyr)
-        {
-            var coin = new Items.ConsumablePickup();
-            targetParent.CallDeferred(Node.MethodName.AddChild, coin);
-            coin.CallDeferred(nameof(Items.ConsumablePickup.Initialize), GlobalPosition, (int)Items.ConsumableType.Coin, 0, 2);
-            return;
-        }
-        else if (Champion == ChampionType.Plague)
-        {
-            var bomb = new Items.ConsumablePickup();
-            targetParent.CallDeferred(Node.MethodName.AddChild, bomb);
-            bomb.CallDeferred(nameof(Items.ConsumablePickup.Initialize), GlobalPosition, (int)Items.ConsumableType.Bomb, 0, 1);
-            return;
-        }
-        else if (Champion == ChampionType.Volatile)
-        {
-            var key = new Items.ConsumablePickup();
-            targetParent.CallDeferred(Node.MethodName.AddChild, key);
-            key.CallDeferred(nameof(Items.ConsumablePickup.Initialize), GlobalPosition, (int)Items.ConsumableType.Key, 0, 1);
+            SpawnConsumableDrop(targetParent, rewardType, rewardVal, Vector2.Zero);
+            if (TryGetChampionReward(SecondaryChampion, out var eliteType, out int eliteVal))
+            {
+                SpawnConsumableDrop(targetParent, eliteType, eliteVal, new Vector2(18, 0));
+            }
             return;
         }
 
         float roll = GD.Randf();
 
-        // 1. Heart drop: 30% base (45% if hurt)
-        float heartChance = (player != null && player.Stats.CurrentHealth < player.Stats.MaxHealth) ? 0.45f : 0.30f;
+        // 1. Heart drop scaled by Difficulty (Hard -25%, Nightmare -50%)
+        float baseHeartChance = (player != null && player.Stats.CurrentHealth < player.Stats.MaxHealth) ? 0.45f : 0.30f;
+        float heartChance = baseHeartChance * Systems.DifficultyScaler.GetHeartDropMultiplier(EffectiveDifficulty);
         if (roll < heartChance)
         {
-            var pickup = new Items.ConsumablePickup();
-            targetParent.CallDeferred(Node.MethodName.AddChild, pickup);
-            pickup.CallDeferred(nameof(Items.ConsumablePickup.Initialize), GlobalPosition, (int)Items.ConsumableType.Heart, 0, 1);
+            SpawnConsumableDrop(targetParent, Items.ConsumableType.Heart, 1, Vector2.Zero);
             return;
         }
 
         // 2. Coin drop: 25% chance
         if (roll < heartChance + 0.25f)
         {
-            var pickup = new Items.ConsumablePickup();
-            targetParent.CallDeferred(Node.MethodName.AddChild, pickup);
-            pickup.CallDeferred(nameof(Items.ConsumablePickup.Initialize), GlobalPosition, (int)Items.ConsumableType.Coin, 0, 1);
+            SpawnConsumableDrop(targetParent, Items.ConsumableType.Coin, 1, Vector2.Zero);
             return;
         }
 
-        // 3. Bomb drop: 8% chance (refills player's bombs!)
+        // 3. Bomb drop: 8% chance
         if (roll < heartChance + 0.25f + 0.08f)
         {
-            var pickup = new Items.ConsumablePickup();
-            targetParent.CallDeferred(Node.MethodName.AddChild, pickup);
-            pickup.CallDeferred(nameof(Items.ConsumablePickup.Initialize), GlobalPosition, (int)Items.ConsumableType.Bomb, 0, 1);
+            SpawnConsumableDrop(targetParent, Items.ConsumableType.Bomb, 1, Vector2.Zero);
             return;
         }
 
-        // 4. Key drop: 8% chance (allows unlocking shops & chests!)
+        // 4. Key drop: 8% chance
         if (roll < heartChance + 0.25f + 0.08f + 0.08f)
         {
-            var pickup = new Items.ConsumablePickup();
-            targetParent.CallDeferred(Node.MethodName.AddChild, pickup);
-            pickup.CallDeferred(nameof(Items.ConsumablePickup.Initialize), GlobalPosition, (int)Items.ConsumableType.Key, 0, 1);
+            SpawnConsumableDrop(targetParent, Items.ConsumableType.Key, 1, Vector2.Zero);
         }
+    }
+
+    private static bool TryGetChampionReward(ChampionType champion, out Items.ConsumableType type, out int value)
+    {
+        switch (champion)
+        {
+            case ChampionType.Crimson:  type = Items.ConsumableType.Heart; value = 1; return true;
+            case ChampionType.Zephyr:   type = Items.ConsumableType.Coin;  value = 2; return true;
+            case ChampionType.Plague:   type = Items.ConsumableType.Bomb;  value = 1; return true;
+            case ChampionType.Volatile: type = Items.ConsumableType.Key;   value = 1; return true;
+            default:                    type = Items.ConsumableType.Coin;  value = 0; return false;
+        }
+    }
+
+    private void SpawnConsumableDrop(Node targetParent, Items.ConsumableType type, int value, Vector2 offset)
+    {
+        var pickup = new Items.ConsumablePickup();
+        targetParent.CallDeferred(Node.MethodName.AddChild, pickup);
+        pickup.CallDeferred(nameof(Items.ConsumablePickup.Initialize), GlobalPosition + offset, (int)type, 0, value);
     }
 }

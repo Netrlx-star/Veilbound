@@ -8,6 +8,13 @@ public enum PlayerClass
     Bladesmith  // Melee sword slash
 }
 
+public enum DifficultyMode
+{
+    Normal,     // The Descent — baseline roguelite balance
+    Hard,       // Veil Fracture — tougher foes, scarcer hearts & bazaar stock
+    Nightmare   // The Veil Consumes — lethal threat, faster tears, cursed chambers
+}
+
 /// <summary>
 /// Global game manager autoload. Handles game state, scene transitions,
 /// and run-level data persistence.
@@ -16,8 +23,9 @@ public partial class GameManager : Node
 {
     public static GameManager Instance { get; private set; }
 
-    // ── Character Selection ──
+    // ── Character & Difficulty Selection ──
     public PlayerClass SelectedClass { get; set; } = PlayerClass.Wanderer;
+    public DifficultyMode SelectedDifficulty { get; set; } = DifficultyMode.Normal;
 
     // ── Current run stats ──
     public int CurrentFloor { get; set; } = 1;
@@ -84,6 +92,10 @@ public partial class GameManager : Node
         {
             SelectedClass = pClass;
         }
+
+        SelectedDifficulty = System.Enum.TryParse<DifficultyMode>(data.Difficulty, out var diff)
+            ? diff
+            : DifficultyMode.Normal;
 
         CurrentFloor = data.CurrentFloor;
         RoomsCleared = data.RoomsCleared;

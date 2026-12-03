@@ -41,6 +41,7 @@ public partial class Room : Node2D
 
     // ── Room state ──
     public bool IsCleared { get; private set; } = false;
+    public bool IsCursed { get; private set; } = false;
     public int EnemiesRemaining { get; private set; } = 0;
     private double _transitionCooldown = 0.35;
 
@@ -483,16 +484,41 @@ public partial class Room : Node2D
     // ══════════════════════════════════════════════
 
     /// <summary>
+    /// Marks a combat chamber as Cursed (Nightmare Floor 5+), adding an arterial dread mist aura.
+    /// </summary>
+    public void SetCursed(bool cursed)
+    {
+        IsCursed = cursed;
+        if (!cursed || _atmosphereContainer == null) return;
+
+        var cursedEmbers = AtmosphereGenerator.CreateEmberParticles(
+            new Vector2(RoomWidth / 2.0f, RoomHeight * 0.65f),
+            new Color(0.85f, 0.15f, 0.45f, 0.50f),
+            24
+        );
+        _atmosphereContainer.AddChild(cursedEmbers);
+    }
+
+    /// <summary>
     /// Spawn enemies in the room. Call this after room is built.
     /// </summary>
-    public void SpawnEnemies(PackedScene[] enemyScenes, int count)
+    public void SpawnEnemies(PackedScene[] enemyScenes, int count, int floor = 0, DifficultyMode? difficulty = null, bool guaranteeChampion = false)
     {
+        if (enemyScenes == null || enemyScenes.Length == 0 || count <= 0)
+        {
+            SetCleared();
+            return;
+        }
+
         EnemiesRemaining = count;
 
         for (int i = 0; i < count; i++)
         {
             var scene = enemyScenes[GD.RandRange(0, enemyScenes.Length - 1)];
             var enemy = scene.Instantiate<BaseEnemy>();
+            if (floor > 0) enemy.SpawnFloor = floor;
+            if (difficulty.HasValue) enemy.SpawnDifficulty = difficulty.Value;
+            if (guaranteeChampion && i == 0) enemy.ForceChampion = true;
 
             // Random position within playable area
             float margin = WallThickness + 40.0f;

@@ -71,7 +71,7 @@ public partial class SlimeEnemy : BaseEnemy
                 {
                     _state = SlimeState.Leaping;
                     _stateTimer = 0.45; // Leap duration
-                    Velocity = _leapDirection * LeapSpeed;
+                    Velocity = _leapDirection * MoveSpeed;
 
                     // Stretch tall while airborne
                     if (Sprite != null)
@@ -86,7 +86,7 @@ public partial class SlimeEnemy : BaseEnemy
 
             case SlimeState.Leaping:
                 // Decelerate slightly near end of leap
-                Velocity = Velocity.MoveToward(_leapDirection * (LeapSpeed * 0.4f), 120.0f * (float)delta);
+                Velocity = Velocity.MoveToward(_leapDirection * (MoveSpeed * 0.4f), 120.0f * (float)delta);
 
                 if (_stateTimer <= 0)
                 {

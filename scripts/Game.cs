@@ -62,7 +62,20 @@ public partial class Game : Node2D
         OnPlayerHealthChanged(_player.Stats.CurrentHealth, _player.Stats.MaxHealth);
         OnPlayerStatsChanged();
         OnConsumablesChanged(_player.Stats.Coins, _player.Stats.Bombs, _player.Stats.Keys);
+        _hud?.UpdateFloorDisplay(Systems.GameManager.Instance?.CurrentFloor ?? 1);
+        _hud?.UpdateRoomsDisplay(Systems.GameManager.Instance?.RoomsCleared ?? 0);
         OnRoomEntered(_roomManager.CurrentRoomPos);
+
+        var startMode = Systems.DifficultyScaler.CurrentMode;
+        if (startMode != Systems.DifficultyMode.Normal && (Systems.GameManager.Instance?.CurrentFloor ?? 1) == 1)
+        {
+            var profile = Systems.DifficultyScaler.GetProfile(startMode);
+            _hud?.ShowEscalationBanner(
+                $"✦ {profile.ShortName} · {profile.Title.ToUpper()} ✦",
+                profile.Subtitle,
+                profile.AccentColor
+            );
+        }
     }
 
     private void OnPlayerStatsChanged()
@@ -147,6 +160,15 @@ public partial class Game : Node2D
         }
 
         OnRoomEntered(_roomManager.CurrentRoomPos);
+
+        if (Systems.DifficultyScaler.IsMilestoneFloor(newFloor))
+        {
+            _hud?.ShowEscalationBanner(
+                $"⚠ FLOOR {newFloor} MILESTONE ⚠",
+                Systems.DifficultyScaler.GetMilestoneDescription(newFloor),
+                new Color(1.0f, 0.72f, 0.25f)
+            );
+        }
     }
 
     public override void _Input(InputEvent @event)

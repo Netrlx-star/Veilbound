@@ -16,6 +16,9 @@ public partial class ShooterEnemy : BaseEnemy
     private PackedScene _projectileScene;
     private Node2D _player;
 
+    private float _projectileSpeedMult = 1.0f;
+    private int _projectileDamage = 1;
+
     protected override void EnemyReady()
     {
         MaxHealth = 12.0f;
@@ -25,6 +28,14 @@ public partial class ShooterEnemy : BaseEnemy
 
         _fireTimer = FireInterval * 0.7f; // slight offset before first shot
         _projectileScene = GD.Load<PackedScene>("res://scenes/enemies/EnemyProjectile.tscn");
+    }
+
+    protected override void OnDifficultyScaled(int floor, Systems.DifficultyMode mode)
+    {
+        FireInterval = Mathf.Max(0.95f, FireInterval / Systems.DifficultyScaler.GetAttackCadenceMultiplier(floor, mode));
+        _fireTimer = Mathf.Min(_fireTimer, FireInterval * 0.7f);
+        _projectileSpeedMult = Systems.DifficultyScaler.GetProjectileSpeedMultiplier(floor, mode);
+        _projectileDamage = Systems.DifficultyScaler.ScaleIntegerDamage(1.0f, floor, mode);
     }
 
     protected override void EnemyPhysicsProcess(double delta)
@@ -80,6 +91,8 @@ public partial class ShooterEnemy : BaseEnemy
 
         var proj = _projectileScene.Instantiate<EnemyProjectile>();
         proj.Direction = direction;
+        proj.Speed *= _projectileSpeedMult;
+        proj.Damage = _projectileDamage;
         proj.GlobalPosition = GlobalPosition;
 
         GetTree().CurrentScene.AddChild(proj);

@@ -62,6 +62,11 @@ public partial class HUD : CanvasLayer
     private Label _roomClearedLabel;
     private Tween _roomClearedTween;
 
+    private PanelContainer _escalationBanner;
+    private Label _escalationTitle;
+    private Label _escalationSubtitle;
+    private Tween _escalationTween;
+
     // ── Passive Relics Tray (Extra HUD) ──
     private HFlowContainer _relicsTray;
     private readonly HashSet<string> _collectedRelics = new();
@@ -244,6 +249,7 @@ public partial class HUD : CanvasLayer
 
         SetupBossIntroModal();
         SetupRoomClearedBanner();
+        SetupEscalationBanner();
     }
 
     private void StyleActiveItemSlot(bool isPrimed)
@@ -788,7 +794,14 @@ public partial class HUD : CanvasLayer
 
     public void UpdateFloorDisplay(int floor)
     {
-        if (_floorLabel != null) _floorLabel.Text = $"Floor {floor}";
+        if (_floorLabel == null) return;
+        var mode = Systems.DifficultyScaler.CurrentMode;
+        var profile = Systems.DifficultyScaler.GetProfile(mode);
+
+        _floorLabel.Text = mode == Systems.DifficultyMode.Normal
+            ? $"Floor {floor}"
+            : $"Floor {floor} · {profile.ShortName}";
+        _floorLabel.AddThemeColorOverride("font_color", profile.AccentColor);
     }
 
     public void UpdateRoomsDisplay(int rooms)
@@ -1090,5 +1103,81 @@ public partial class HUD : CanvasLayer
         {
             _roomClearedBanner.Visible = false;
         }));
+    }
+
+    private void SetupEscalationBanner()
+    {
+        _escalationBanner = new PanelContainer
+        {
+            Name = "EscalationBanner",
+            Position = new Vector2((1280 - 460) / 2.0f, 16),
+            Size = new Vector2(460, 48),
+            Visible = false,
+            Modulate = new Color(1, 1, 1, 0),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            ZIndex = 38
+        };
+
+        var box = new StyleBoxFlat
+        {
+            BgColor = new Color(0.08f, 0.05f, 0.11f, 0.94f),
+            BorderColor = new Color(0.95f, 0.65f, 0.25f, 0.92f),
+            BorderWidthBottom = 2,
+            BorderWidthTop = 2,
+            BorderWidthLeft = 2,
+            BorderWidthRight = 2,
+            CornerRadiusTopLeft = 5,
+            CornerRadiusTopRight = 5,
+            CornerRadiusBottomLeft = 5,
+            CornerRadiusBottomRight = 5
+        };
+        _escalationBanner.AddThemeStyleboxOverride("panel", box);
+
+        var margin = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        margin.AddThemeConstantOverride("margin_left", 14);
+        margin.AddThemeConstantOverride("margin_right", 14);
+        margin.AddThemeConstantOverride("margin_top", 6);
+        margin.AddThemeConstantOverride("margin_bottom", 6);
+
+        var vbox = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+        vbox.AddThemeConstantOverride("separation", 2);
+
+        _escalationTitle = new Label { HorizontalAlignment = HorizontalAlignment.Center };
+        _escalationTitle.AddThemeFontSizeOverride("font_size", 13);
+        _escalationTitle.AddThemeColorOverride("font_color", new Color(1.0f, 0.85f, 0.35f));
+        vbox.AddChild(_escalationTitle);
+
+        _escalationSubtitle = new Label { HorizontalAlignment = HorizontalAlignment.Center };
+        _escalationSubtitle.AddThemeFontSizeOverride("font_size", 11);
+        _escalationSubtitle.AddThemeColorOverride("font_color", new Color(0.88f, 0.84f, 0.94f));
+        vbox.AddChild(_escalationSubtitle);
+
+        margin.AddChild(vbox);
+        _escalationBanner.AddChild(margin);
+        AddChild(_escalationBanner);
+    }
+
+    public void ShowEscalationBanner(string title, string subtitle, Color accentColor)
+    {
+        if (_escalationBanner == null || _escalationTitle == null || _escalationSubtitle == null) return;
+
+        _escalationTitle.Text = title;
+        _escalationTitle.AddThemeColorOverride("font_color", accentColor);
+        _escalationSubtitle.Text = subtitle;
+
+        if (_escalationBanner.GetThemeStylebox("panel") is StyleBoxFlat style)
+        {
+            style.BorderColor = accentColor;
+        }
+
+        _escalationBanner.Visible = true;
+        _escalationTween?.Kill();
+        _escalationTween = CreateTween();
+        _escalationTween.TweenProperty(_escalationBanner, "modulate:a", 1.0f, 0.22)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        _escalationTween.TweenInterval(2.6);
+        _escalationTween.TweenProperty(_escalationBanner, "modulate:a", 0.0f, 0.35)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        _escalationTween.TweenCallback(Callable.From(() => _escalationBanner.Visible = false));
     }
 }

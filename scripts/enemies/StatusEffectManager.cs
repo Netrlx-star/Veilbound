@@ -53,6 +53,11 @@ public partial class StatusEffectManager : Node
         }
     }
 
+    public void RefreshBaseSpeed(float newBaseSpeed)
+    {
+        _originalSpeed = newBaseSpeed;
+    }
+
     public void ApplyEffect(StatusEffectType type, float duration, float damagePerTick = 1.0f)
     {
         if (_enemy == null || type == StatusEffectType.None) return;
@@ -169,7 +174,7 @@ public partial class StatusEffectManager : Node
         }
         else
         {
-            _sprite.Modulate = Colors.White;
+            _sprite.Modulate = _enemy?.BaseSpriteTint ?? Colors.White;
         }
 
         UpdateStatusBadges();

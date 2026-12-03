@@ -377,28 +377,38 @@ public partial class RoomManager : Node2D
         room.SetCleared();
         float centerX = Room.RoomWidth / 2.0f;
         float centerY = Room.RoomHeight / 2.0f;
+        var mode = DifficultyScaler.CurrentMode;
+        int missingSlots = DifficultyScaler.GetShopMissingSlots(mode);
 
-        // 1. Red Heart (3 coins)
-        var heart = new Items.ConsumablePickup();
-        heart.Initialize(new Vector2(centerX - 180, centerY), Items.ConsumableType.Heart, price: 3, value: 1);
-        room.AddChild(heart);
+        // 1-3. Select active consumable wares (Hard drops 1 slot, Nightmare drops 2 slots)
+        var consumableSlots = new List<(Items.ConsumableType Type, int BasePrice, float PosX)>
+        {
+            (Items.ConsumableType.Heart, 3, centerX - 180),
+            (Items.ConsumableType.Bomb,  5, centerX - 60),
+            (Items.ConsumableType.Key,   5, centerX + 60)
+        };
 
-        // 2. Bomb Pickup (5 coins)
-        var bomb = new Items.ConsumablePickup();
-        bomb.Initialize(new Vector2(centerX - 60, centerY), Items.ConsumableType.Bomb, price: 5, value: 1);
-        room.AddChild(bomb);
+        int toRemove = Mathf.Clamp(missingSlots, 0, consumableSlots.Count);
+        for (int r = 0; r < toRemove; r++)
+        {
+            int removeIdx = GD.RandRange(0, consumableSlots.Count - 1);
+            consumableSlots.RemoveAt(removeIdx);
+        }
 
-        // 3. Key Pickup (5 coins)
-        var key = new Items.ConsumablePickup();
-        key.Initialize(new Vector2(centerX + 60, centerY), Items.ConsumableType.Key, price: 5, value: 1);
-        room.AddChild(key);
+        foreach (var slot in consumableSlots)
+        {
+            var pickup = new Items.ConsumablePickup();
+            int price = DifficultyScaler.GetShopPrice(slot.BasePrice, mode);
+            pickup.Initialize(new Vector2(slot.PosX, centerY), slot.Type, price: price, value: 1);
+            room.AddChild(pickup);
+        }
 
-        // 4. Shop Item Pedestal (15 coins)
+        // 4. Shop Item Pedestal (always preserved so builds progress; price scales +20% on Nightmare)
         var pedestalScene = GD.Load<PackedScene>("res://scenes/items/ItemPedestal.tscn");
         if (pedestalScene != null)
         {
             var pedestal = pedestalScene.Instantiate<Items.ItemPedestal>();
-            pedestal.Price = 15;
+            pedestal.Price = DifficultyScaler.GetShopPrice(15, mode);
             pedestal.Position = new Vector2(centerX + 180, centerY);
             room.AddChild(pedestal);
         }
@@ -516,17 +526,24 @@ public partial class RoomManager : Node2D
 
     private void SpawnRoomContent(Room room, int roomType)
     {
+        int floor = DifficultyScaler.CurrentFloor;
+        var mode = DifficultyScaler.CurrentMode;
+
         switch (roomType)
         {
-            case 1: // Normal room
-                var enemyScenes = new PackedScene[] {
-                    _slimeEnemyScene,
-                    _flyEnemyScene,
-                    _chaserEnemyScene,
-                    _shooterEnemyScene
-                };
-                int enemyCount = (int)GD.RandRange(2, 5);
-                room.SpawnEnemies(enemyScenes, enemyCount);
+            case 1: // Normal room (scaled roster, count & optional Nightmare Floor 5+ Curse)
+                var enemyScenes = DifficultyScaler.GetAvailableEnemyPool(
+                    floor, mode, _slimeEnemyScene, _flyEnemyScene, _chaserEnemyScene, _shooterEnemyScene);
+                bool isCursed = DifficultyScaler.RollCursedRoom(floor, mode);
+                int enemyCount = DifficultyScaler.GetEnemyCount(floor, mode, isCursed);
+
+                if (isCursed)
+                {
+                    room.SetCursed(true);
+                    UI.HUD.Instance?.ShowEscalationBanner("☠ CURSED CHAMBER ☠", "Elite ambush awaits · Vanquish all to escape", new Color(0.95f, 0.25f, 0.40f));
+                }
+
+                room.SpawnEnemies(enemyScenes, enemyCount, floor, mode, guaranteeChampion: isCursed);
 
                 // Varied Isaac-style room obstacle layout
                 var layouts = (Environments.RoomLayoutType[])System.Enum.GetValues(typeof(Environments.RoomLayoutType));
@@ -556,12 +573,24 @@ public partial class RoomManager : Node2D
     {
         if (_bossScene == null) return;
 
+        int floor = DifficultyScaler.CurrentFloor;
+        var mode = DifficultyScaler.CurrentMode;
+        int tier = DifficultyScaler.GetBossAttackTier(floor, mode);
+
         var boss = _bossScene.Instantiate<Bosses.BossEnemy>();
         boss.Position = new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f);
+        boss.SpawnFloor = floor;
+        boss.SpawnDifficulty = mode;
         room.LockRoom();
 
+        string bossSubtitle = tier >= 2
+            ? "Awakened Titan · The Veil Consumes"
+            : tier == 1
+                ? "Frenzied Titan of the Shattered Core"
+                : "Ancient Titan of the Shattered Core";
+
         // Dramatic Boss Encounter Title Splash Intro
-        UI.HUD.Instance?.ShowBossIntro(Bosses.BossEnemy.BossName, "Ancient Titan of the Shattered Core");
+        UI.HUD.Instance?.ShowBossIntro(Bosses.BossEnemy.BossName, bossSubtitle);
 
         boss.BossHealthUpdated += (cur, max) =>
         {

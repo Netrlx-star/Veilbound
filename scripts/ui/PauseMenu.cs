@@ -396,9 +396,15 @@ public partial class PauseMenu : Control
         int floor = Systems.GameManager.Instance?.CurrentFloor ?? 1;
         int rooms = Systems.GameManager.Instance?.RoomsCleared ?? 0;
         int kills = stats?.EnemiesKilled ?? 0;
+        var mode = Systems.DifficultyScaler.CurrentMode;
+        var profile = Systems.DifficultyScaler.GetProfile(mode);
+        float hpMult = Systems.DifficultyScaler.GetEnemyHpMultiplier(floor, mode);
 
         if (_summaryFloorLabel != null)
-            _summaryFloorLabel.Text = $"Floor {floor} — The Crypt";
+        {
+            _summaryFloorLabel.Text = $"Floor {floor} · {profile.ShortName} ({hpMult:F2}× Foes)";
+            _summaryFloorLabel.AddThemeColorOverride("font_color", profile.AccentColor);
+        }
 
         if (_summaryRoomsLabel != null)
             _summaryRoomsLabel.Text = $"Chambers Purged: {rooms}";

@@ -182,7 +182,7 @@ text = "⟲ SWITCH TO BLADESMITH"
 [node name="MenuActionsSection" type="VBoxContainer" parent="ParallaxRoot/MainLayout"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 28
+theme_override_constants/separation = 18
 alignment = 1
 
 [node name="TitleBox" type="VBoxContainer" parent="ParallaxRoot/MainLayout/MenuActionsSection"]
@@ -212,40 +212,113 @@ theme_override_font_sizes/font_size = 16
 text = "A DESCENT THROUGH THE VEIL"
 horizontal_alignment = 1
 
+[node name="DifficultySection" type="VBoxContainer" parent="ParallaxRoot/MainLayout/MenuActionsSection"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="DifficultyHeading" type="Label" parent="ParallaxRoot/MainLayout/MenuActionsSection/DifficultySection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.7, 0.85, 0.9)
+theme_override_font_sizes/font_size = 12
+text = "— ❖ CRUCIBLE OF DREAD ❖ —"
+horizontal_alignment = 1
+
+[node name="DifficultyButtonsHBox" type="HBoxContainer" parent="ParallaxRoot/MainLayout/MenuActionsSection/DifficultySection"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="NormalDiffBtn" type="Button" parent="ParallaxRoot/MainLayout/MenuActionsSection/DifficultySection/DifficultyButtonsHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(138, 38)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "🕯 NORMAL"
+
+[node name="HardDiffBtn" type="Button" parent="ParallaxRoot/MainLayout/MenuActionsSection/DifficultySection/DifficultyButtonsHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(138, 38)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "💀 HARD"
+
+[node name="NightmareDiffBtn" type="Button" parent="ParallaxRoot/MainLayout/MenuActionsSection/DifficultySection/DifficultyButtonsHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 38)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "🔥 NIGHTMARE"
+
+[node name="DifficultyInfoPanel" type="PanelContainer" parent="ParallaxRoot/MainLayout/MenuActionsSection/DifficultySection"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(450, 0)
+layout_mode = 2
+
+[node name="DiffInfoMargin" type="MarginContainer" parent="ParallaxRoot/MainLayout/MenuActionsSection/DifficultySection/DifficultyInfoPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 7
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 7
+
+[node name="DiffInfoVBox" type="VBoxContainer" parent="ParallaxRoot/MainLayout/MenuActionsSection/DifficultySection/DifficultyInfoPanel/DiffInfoMargin"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="DifficultyTitleLabel" type="Label" parent="ParallaxRoot/MainLayout/MenuActionsSection/DifficultySection/DifficultyInfoPanel/DiffInfoMargin/DiffInfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.82, 0.95, 1)
+theme_override_font_sizes/font_size = 12
+text = "THE DESCENT"
+horizontal_alignment = 1
+
+[node name="DifficultyDescLabel" type="Label" parent="ParallaxRoot/MainLayout/MenuActionsSection/DifficultySection/DifficultyInfoPanel/DiffInfoMargin/DiffInfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.65, 0.78, 1)
+theme_override_font_sizes/font_size = 11
+text = "1.0× Foes · Full Bazaar · Standard Drops"
+horizontal_alignment = 1
+autowrap_mode = 2
+
 [node name="MenuButtonsContainer" type="VBoxContainer" parent="ParallaxRoot/MainLayout/MenuActionsSection"]
 custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_constants/separation = 14
+theme_override_constants/separation = 11
 
 [node name="ContinueButton" type="Button" parent="ParallaxRoot/MainLayout/MenuActionsSection/MenuButtonsContainer"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-custom_minimum_size = Vector2(340, 48)
+custom_minimum_size = Vector2(340, 44)
 theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "▶ CONTINUE DESCENT"
 
 [node name="PlayButton" type="Button" parent="ParallaxRoot/MainLayout/MenuActionsSection/MenuButtonsContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(340, 48)
-theme_override_font_sizes/font_size = 18
+custom_minimum_size = Vector2(340, 44)
+theme_override_font_sizes/font_size = 17
 text = "▸ ENTER THE VEIL"
 
 [node name="SettingsButton" type="Button" parent="ParallaxRoot/MainLayout/MenuActionsSection/MenuButtonsContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(340, 48)
-theme_override_font_sizes/font_size = 18
+custom_minimum_size = Vector2(340, 44)
+theme_override_font_sizes/font_size = 17
 text = "▸ SANCTUARY CODEX"
 
 [node name="ExitButton" type="Button" parent="ParallaxRoot/MainLayout/MenuActionsSection/MenuButtonsContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(340, 48)
-theme_override_font_sizes/font_size = 18
+custom_minimum_size = Vector2(340, 44)
+theme_override_font_sizes/font_size = 17
 text = "▸ SURRENDER TO VOID"
 
 [node name="FooterBar" type="HBoxContainer" parent="."]
