@@ -1,0 +1,269 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/AccountModal.cs" id="1_account"]
+
+[node name="AccountModal" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_account")
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.02, 0.05, 0.88)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="AccountPanel" type="PanelContainer" parent="CenterContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(490, 0)
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="CenterContainer/AccountPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 22
+
+[node name="RootVBox" type="VBoxContainer" parent="CenterContainer/AccountPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="AccountTitleLabel" type="Label" parent="CenterContainer/AccountPanel/Margin/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.42, 1)
+theme_override_font_sizes/font_size = 22
+text = "✦ SOUL LEDGER ✦"
+horizontal_alignment = 1
+
+[node name="AccountSubtitleLabel" type="Label" parent="CenterContainer/AccountPanel/Margin/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.66, 0.82, 1)
+theme_override_font_sizes/font_size = 12
+text = "Sign in or register to record High Scores on the Hall of Souls"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="FeedbackLabel" type="Label" parent="CenterContainer/AccountPanel/Margin/RootVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.35, 0.4, 1)
+theme_override_font_sizes/font_size = 12
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="AuthView" type="VBoxContainer" parent="CenterContainer/AccountPanel/Margin/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TabsHBox" type="HBoxContainer" parent="CenterContainer/AccountPanel/Margin/RootVBox/AuthView"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LoginTabBtn" type="Button" parent="CenterContainer/AccountPanel/Margin/RootVBox/AuthView/TabsHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "SIGN IN"
+
+[node name="RegisterTabBtn" type="Button" parent="CenterContainer/AccountPanel/Margin/RootVBox/AuthView/TabsHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "REGISTER"
+
+[node name="UsernameLabel" type="Label" parent="CenterContainer/AccountPanel/Margin/RootVBox/AuthView"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.76, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "Username"
+
+[node name="UsernameInput" type="LineEdit" parent="CenterContainer/AccountPanel/Margin/RootVBox/AuthView"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+placeholder_text = "Enter username (3–20 letters/numbers)"
+max_length = 20
+
+[node name="PasswordLabel" type="Label" parent="CenterContainer/AccountPanel/Margin/RootVBox/AuthView"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.76, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "Password"
+
+[node name="PasswordInput" type="LineEdit" parent="CenterContainer/AccountPanel/Margin/RootVBox/AuthView"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+placeholder_text = "Enter password (min 4 characters)"
+secret = true
+
+[node name="ConfirmPasswordGroup" type="VBoxContainer" parent="CenterContainer/AccountPanel/Margin/RootVBox/AuthView"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ConfirmLabel" type="Label" parent="CenterContainer/AccountPanel/Margin/RootVBox/AuthView/ConfirmPasswordGroup"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.76, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "Confirm Password"
+
+[node name="ConfirmPasswordInput" type="LineEdit" parent="CenterContainer/AccountPanel/Margin/RootVBox/AuthView/ConfirmPasswordGroup"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+placeholder_text = "Repeat password"
+secret = true
+
+[node name="Spacer" type="Control" parent="CenterContainer/AccountPanel/Margin/RootVBox/AuthView"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+
+[node name="SubmitAuthBtn" type="Button" parent="CenterContainer/AccountPanel/Margin/RootVBox/AuthView"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "▸ ENTER THE VEIL (SIGN IN)"
+
+[node name="GuestBtn" type="Button" parent="CenterContainer/AccountPanel/Margin/RootVBox/AuthView"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "▸ Continue as Guest (Scores Not Saved)"
+
+[node name="ProfileView" type="VBoxContainer" parent="CenterContainer/AccountPanel/Margin/RootVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ProfileStatsLabel" type="Label" parent="CenterContainer/AccountPanel/Margin/RootVBox/ProfileView"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "Best Score: 0 · Deepest Floor: 1"
+horizontal_alignment = 1
+
+[node name="Sep1" type="HSeparator" parent="CenterContainer/AccountPanel/Margin/RootVBox/ProfileView"]
+layout_mode = 2
+
+[node name="RenameHeading" type="Label" parent="CenterContainer/AccountPanel/Margin/RootVBox/ProfileView"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.85, 0.45, 1)
+theme_override_font_sizes/font_size = 12
+text = "Rename Explorer"
+
+[node name="RenameHBox" type="HBoxContainer" parent="CenterContainer/AccountPanel/Margin/RootVBox/ProfileView"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RenameInput" type="LineEdit" parent="CenterContainer/AccountPanel/Margin/RootVBox/ProfileView/RenameHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "New username"
+max_length = 20
+
+[node name="RenameBtn" type="Button" parent="CenterContainer/AccountPanel/Margin/RootVBox/ProfileView/RenameHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 34)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Update"
+
+[node name="Sep2" type="HSeparator" parent="CenterContainer/AccountPanel/Margin/RootVBox/ProfileView"]
+layout_mode = 2
+
+[node name="PassHeading" type="Label" parent="CenterContainer/AccountPanel/Margin/RootVBox/ProfileView"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.85, 0.45, 1)
+theme_override_font_sizes/font_size = 12
+text = "Change Password"
+
+[node name="CurPassInput" type="LineEdit" parent="CenterContainer/AccountPanel/Margin/RootVBox/ProfileView"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+placeholder_text = "Current password"
+secret = true
+
+[node name="NewPassHBox" type="HBoxContainer" parent="CenterContainer/AccountPanel/Margin/RootVBox/ProfileView"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="NewPassInput" type="LineEdit" parent="CenterContainer/AccountPanel/Margin/RootVBox/ProfileView/NewPassHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "New password"
+secret = true
+
+[node name="ConfirmNewPassInput" type="LineEdit" parent="CenterContainer/AccountPanel/Margin/RootVBox/ProfileView/NewPassHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Confirm new"
+secret = true
+
+[node name="ChangePassBtn" type="Button" parent="CenterContainer/AccountPanel/Margin/RootVBox/ProfileView"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Save New Password"
+
+[node name="Sep3" type="HSeparator" parent="CenterContainer/AccountPanel/Margin/RootVBox/ProfileView"]
+layout_mode = 2
+
+[node name="ProfileActionsHBox" type="HBoxContainer" parent="CenterContainer/AccountPanel/Margin/RootVBox/ProfileView"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LogoutBtn" type="Button" parent="CenterContainer/AccountPanel/Margin/RootVBox/ProfileView/ProfileActionsHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "Sign Out"
+
+[node name="CloseProfileBtn" type="Button" parent="CenterContainer/AccountPanel/Margin/RootVBox/ProfileView/ProfileActionsHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "Done"

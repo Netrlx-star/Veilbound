@@ -44,11 +44,17 @@ public class SavedRunData
 /// </summary>
 public static class SaveManager
 {
-    private const string SavePath = "user://veilbound_run.json";
+    private static string GetSavePath()
+    {
+        int? userId = DatabaseManager.Instance?.CurrentUser?.Id;
+        return userId.HasValue
+            ? $"user://veilbound_run_user_{userId.Value}.json"
+            : "user://veilbound_run_guest.json";
+    }
 
     public static bool HasSavedRun()
     {
-        return FileAccess.FileExists(SavePath);
+        return FileAccess.FileExists(GetSavePath());
     }
 
     public static void SaveCurrentRun()
@@ -117,7 +123,7 @@ public static class SaveManager
         try
         {
             string json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
-            using var file = FileAccess.Open(SavePath, FileAccess.ModeFlags.Write);
+            using var file = FileAccess.Open(GetSavePath(), FileAccess.ModeFlags.Write);
             if (file != null)
             {
                 file.StoreString(json);
@@ -136,7 +142,7 @@ public static class SaveManager
 
         try
         {
-            using var file = FileAccess.Open(SavePath, FileAccess.ModeFlags.Read);
+            using var file = FileAccess.Open(GetSavePath(), FileAccess.ModeFlags.Read);
             if (file == null) return null;
             string json = file.GetAsText();
             return JsonSerializer.Deserialize<SavedRunData>(json);
@@ -150,9 +156,10 @@ public static class SaveManager
 
     public static void ClearSavedRun()
     {
-        if (HasSavedRun())
+        string savePath = GetSavePath();
+        if (FileAccess.FileExists(savePath))
         {
-            DirAccess.RemoveAbsolute(SavePath);
+            DirAccess.RemoveAbsolute(savePath);
             GD.Print("[SaveManager] Saved run cleared (permadeath/completion).");
         }
     }

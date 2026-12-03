@@ -16,6 +16,7 @@ public partial class MainMenu : Control
     private Button _characterSelectBtn;
     private Button _settingsButton;
     private Button _exitButton;
+    private Button _accountStatusBtn;
 
     private Button _normalDiffBtn;
     private Button _hardDiffBtn;
@@ -26,6 +27,7 @@ public partial class MainMenu : Control
 
     private Label _titleLabel;
     private SettingsMenu _settingsMenu;
+    private AccountModal _accountModal;
 
     private Control _parallaxRoot;
     private TextureRect _vignetteOverlay;
@@ -74,6 +76,7 @@ public partial class MainMenu : Control
         _characterSelectBtn = GetNodeOrNull<Button>("%CharacterSelectBtn");
         _settingsButton = GetNode<Button>("%SettingsButton");
         _exitButton = GetNode<Button>("%ExitButton");
+        _accountStatusBtn = GetNodeOrNull<Button>("%AccountStatusBtn");
         _normalDiffBtn = GetNodeOrNull<Button>("%NormalDiffBtn");
         _hardDiffBtn = GetNodeOrNull<Button>("%HardDiffBtn");
         _nightmareDiffBtn = GetNodeOrNull<Button>("%NightmareDiffBtn");
@@ -82,6 +85,7 @@ public partial class MainMenu : Control
         _difficultyDescLabel = GetNodeOrNull<Label>("%DifficultyDescLabel");
         _titleLabel = GetNodeOrNull<Label>("%TitleLabel");
         _settingsMenu = GetNodeOrNull<SettingsMenu>("%SettingsMenu");
+        _accountModal = GetNodeOrNull<AccountModal>("%AccountModal");
 
         // 1. Setup Procedural Atmospheric Visuals
         if (_vignetteOverlay != null)
@@ -145,11 +149,14 @@ public partial class MainMenu : Control
         StyleGothicButton(_exitButton);
         if (_characterSelectBtn != null) StyleGothicButton(_characterSelectBtn);
         if (_continueButton != null) StyleGothicButton(_continueButton, isGoldAccent: true);
+        if (_accountStatusBtn != null) StyleGothicButton(_accountStatusBtn, isGoldAccent: true);
 
         // 3. Connect signals
         _playButton.Pressed += OnPlayPressed;
         _settingsButton.Pressed += OnSettingsPressed;
         _exitButton.Pressed += OnExitPressed;
+        if (_continueButton != null) _continueButton.Pressed += OnContinuePressed;
+        if (_accountStatusBtn != null) _accountStatusBtn.Pressed += () => _accountModal?.Open();
 
         if (_characterSelectBtn != null)
         {
@@ -161,9 +168,26 @@ public partial class MainMenu : Control
         BindDifficultyButton(_hardDiffBtn, Systems.DifficultyMode.Hard);
         BindDifficultyButton(_nightmareDiffBtn, Systems.DifficultyMode.Nightmare);
 
+        if (Systems.DatabaseManager.Instance != null)
+        {
+            Systems.DatabaseManager.Instance.AuthStateChanged += OnAuthStateChanged;
+        }
+        if (_accountModal != null)
+        {
+            _accountModal.Closed += OnAccountModalClosed;
+        }
+
         CheckSavedRunStatus();
+        UpdateAccountStatus();
         UpdateCharacterDisplay(animate: false);
         UpdateDifficultyDisplay(animate: false);
+
+        // Prompt sign-in/registration cleanly on initial game launch
+        var db = Systems.DatabaseManager.Instance;
+        if (db != null && !db.IsAuthenticated && !db.HasDismissedAuthPrompt)
+        {
+            _accountModal?.Open();
+        }
 
         // 4. Smooth Fade-in
         Modulate = new Color(1, 1, 1, 0);
@@ -406,6 +430,34 @@ public partial class MainMenu : Control
         Systems.GameManager.Instance?.ContinueSavedRun();
     }
 
+    private void OnAccountModalClosed()
+    {
+        if (_continueButton != null && _continueButton.Visible)
+            _continueButton.GrabFocus();
+        else
+            _playButton?.GrabFocus();
+    }
+
+    private void OnAuthStateChanged()
+    {
+        UpdateAccountStatus();
+        CheckSavedRunStatus();
+    }
+
+    private void UpdateAccountStatus()
+    {
+        if (_accountStatusBtn == null) return;
+        var user = Systems.DatabaseManager.Instance?.CurrentUser;
+        if (user != null)
+        {
+            _accountStatusBtn.Text = $"👤 {user.Username} · Best: {user.BestScore:N0} · Profile";
+        }
+        else
+        {
+            _accountStatusBtn.Text = "👤 Guest · Sign In / Register";
+        }
+    }
+
     private void CheckSavedRunStatus()
     {
         if (_continueButton == null) return;
@@ -413,10 +465,17 @@ public partial class MainMenu : Control
         bool hasSave = Systems.SaveManager.HasSavedRun();
         _continueButton.Visible = hasSave;
 
-        if (hasSave)
+        if (hasSave && (_accountModal == null || !_accountModal.Visible))
         {
-            _continueButton.Pressed += OnContinuePressed;
             _continueButton.GrabFocus();
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        if (Systems.DatabaseManager.Instance != null)
+        {
+            Systems.DatabaseManager.Instance.AuthStateChanged -= OnAuthStateChanged;
         }
     }
 
