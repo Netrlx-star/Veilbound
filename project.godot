@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 
 GameManager="*res://scripts/systems/GameManager.cs"
 SettingsManager="*res://scripts/systems/SettingsManager.cs"
+DatabaseManager="*res://scripts/systems/DatabaseManager.cs"
 
 [display]
 
