@@ -149,7 +149,7 @@ public partial class PlayerController : CharacterBody2D
 
     private void HandleActiveItem()
     {
-        if (Input.IsActionJustPressed("use_item") || Input.IsKeyPressed(Key.Space))
+        if ((InputMap.HasAction("use_item") && Input.IsActionJustPressed("use_item")) || Input.IsKeyPressed(Key.Space))
         {
             UseActiveItem();
         }
