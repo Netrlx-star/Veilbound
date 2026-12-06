@@ -13,6 +13,7 @@ public partial class Game : Node2D
     private Systems.RoomManager _roomManager;
     private UI.HUD _hud;
     private Systems.CameraShaker _camera;
+    private bool _summaryShown = false;
 
     public override void _Ready()
     {
@@ -56,6 +57,7 @@ public partial class Game : Node2D
         {
             Systems.GameManager.Instance.RoomCleared += OnRoomCleared;
             Systems.GameManager.Instance.FloorChanged += OnFloorChanged;
+            Systems.GameManager.Instance.RunEnded += OnRunEnded;
         }
 
         // Initial HUD & Minimap update
@@ -125,13 +127,51 @@ public partial class Game : Node2D
 
     private void OnPlayerDied()
     {
-        GD.Print("Player died! Showing Game Over summary.");
-        int floor = Systems.GameManager.Instance?.CurrentFloor ?? 1;
-        int rooms = Systems.GameManager.Instance?.RoomsCleared ?? 0;
+        GD.Print("Player died! Recording run and showing Game Over summary.");
+        if (Systems.GameManager.Instance != null)
+        {
+            Systems.GameManager.Instance.EndRun(victory: false);
+        }
+        else
+        {
+            FinalizeAndShowSummary(victory: false);
+        }
+    }
+
+    private void OnRunEnded(bool victory)
+    {
+        FinalizeAndShowSummary(victory);
+    }
+
+    private void FinalizeAndShowSummary(bool victory)
+    {
+        if (_summaryShown) return;
+        _summaryShown = true;
+
+        var gm = Systems.GameManager.Instance;
+        int floor = gm?.CurrentFloor ?? 1;
+        int rooms = gm?.RoomsCleared ?? 0;
         int enemies = _player?.Stats?.EnemiesKilled ?? 0;
         int items = _player?.Stats?.ItemsCollected ?? 0;
+        var difficulty = gm?.SelectedDifficulty ?? Systems.DifficultyMode.Normal;
+        var heroClass = gm?.SelectedClass ?? Systems.PlayerClass.Wanderer;
+        double duration = gm?.RunElapsedSeconds ?? 0.0;
 
-        _hud?.ShowGameOver(floor, rooms, enemies, items);
+        Systems.RunRecordOutcome outcome;
+        if (Systems.DatabaseManager.Instance != null)
+        {
+            outcome = Systems.DatabaseManager.Instance.RecordCompletedRun(
+                floor, rooms, enemies, items, difficulty, heroClass, victory, duration);
+        }
+        else
+        {
+            int fallbackScore = Systems.DatabaseManager.CalculateRunScore(
+                floor, rooms, enemies, items, difficulty, victory);
+            outcome = new Systems.RunRecordOutcome(fallbackScore, false, false, 0, "");
+        }
+
+        _hud?.HideBossBar();
+        _hud?.ShowRunSummary(floor, rooms, enemies, items, victory, duration, outcome);
     }
 
     private void OnRoomCleared()
@@ -173,6 +213,8 @@ public partial class Game : Node2D
 
     public override void _Input(InputEvent @event)
     {
+        if (_summaryShown) return;
+
         // Tab or M toggles the Full-Screen Tactical Cartography Overlay
         if (@event is InputEventKey keyEvent && keyEvent.Pressed && !keyEvent.Echo)
         {
@@ -196,6 +238,16 @@ public partial class Game : Node2D
 
             _hud?.TogglePauseMenu();
             GetViewport().SetInputAsHandled();
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        if (Systems.GameManager.Instance != null)
+        {
+            Systems.GameManager.Instance.RoomCleared -= OnRoomCleared;
+            Systems.GameManager.Instance.FloorChanged -= OnFloorChanged;
+            Systems.GameManager.Instance.RunEnded -= OnRunEnded;
         }
     }
 }

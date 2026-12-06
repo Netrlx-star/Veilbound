@@ -869,6 +869,8 @@ public partial class HUD : CanvasLayer
 
     public override void _Input(InputEvent @event)
     {
+        if (GetTree().Paused || (_gameOverScreen != null && _gameOverScreen.Visible)) return;
+
         if (@event.IsActionPressed("toggle_stats"))
         {
             ToggleStatsDrawer();
@@ -958,7 +960,23 @@ public partial class HUD : CanvasLayer
 
     public void ShowGameOver(int floor, int rooms, int enemiesKilled, int itemsCollected)
     {
-        _gameOverScreen?.ShowDeathScreen(floor, rooms, enemiesKilled, itemsCollected);
+        int fallbackScore = Systems.DatabaseManager.CalculateRunScore(
+            floor, rooms, enemiesKilled, itemsCollected, Systems.DifficultyScaler.CurrentMode, false);
+        ShowRunSummary(floor, rooms, enemiesKilled, itemsCollected, false, 0.0,
+            new Systems.RunRecordOutcome(fallbackScore, false, false, 0, ""));
+    }
+
+    public void ShowRunSummary(
+        int floor,
+        int rooms,
+        int enemiesKilled,
+        int itemsCollected,
+        bool victory,
+        double durationSeconds,
+        Systems.RunRecordOutcome outcome)
+    {
+        GetTree().Paused = true;
+        _gameOverScreen?.ShowSummaryScreen(floor, rooms, enemiesKilled, itemsCollected, victory, durationSeconds, outcome);
     }
 
     // ══════════════════════════════════════════════
