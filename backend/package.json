@@ -1,0 +1,15 @@
+{
+  "name": "veilbound-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Worker + D1 REST API backend for Veilbound",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:remote": "wrangler d1 execute veilbound-db --remote --file=./schema.sql",
+    "db:local": "wrangler d1 execute veilbound-db --local --file=./schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^3.99.0"
+  }
+}

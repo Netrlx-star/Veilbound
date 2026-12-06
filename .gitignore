@@ -24,3 +24,7 @@ Thumbs.db
 
 # Mono/.NET
 *.mono/
+
+# Cloudflare Worker / Node tooling
+backend/node_modules/
+backend/.wrangler/
