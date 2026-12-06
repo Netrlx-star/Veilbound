@@ -358,14 +358,14 @@ public partial class RoomManager : Node2D
         SaveManager.SaveCurrentRun();
     }
 
-    private void SpawnTreasurePedestal(Room room, Vector2I gridPos)
+    private void SpawnTreasurePedestal(Room room, Vector2I gridPos, Vector2? customPosition = null)
     {
         var pedestalScene = GD.Load<PackedScene>("res://scenes/items/ItemPedestal.tscn");
         if (pedestalScene != null)
         {
             var pedestal = pedestalScene.Instantiate<Items.ItemPedestal>();
-            pedestal.Position = new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f);
-            room.AddChild(pedestal);
+            pedestal.Position = customPosition ?? new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f);
+            room.CallDeferred(Node.MethodName.AddChild, pedestal);
 
             // Record when collected so it doesn't respawn on re-entry
             _takenItemRooms.Add(gridPos);
@@ -604,16 +604,30 @@ public partial class RoomManager : Node2D
             room.SetCleared();
             GameManager.Instance?.OnRoomCleared();
 
-            // Spawn Trapdoor to next floor
+            float centerX = Room.RoomWidth / 2.0f;
+            float centerY = Room.RoomHeight / 2.0f;
+            bool offerVictory = DifficultyScaler.CurrentFloor >= 3;
+
+            // Spawn Trapdoor to next floor (offset when paired with Floor 3+ Victory Portal)
             if (_trapdoorScene != null)
             {
                 var trapdoor = _trapdoorScene.Instantiate<Node2D>();
-                trapdoor.Position = new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f);
-                room.AddChild(trapdoor);
+                trapdoor.Position = new Vector2(offerVictory ? centerX - 110.0f : centerX, centerY - 35.0f);
+                room.CallDeferred(Node.MethodName.AddChild, trapdoor);
             }
 
-            // Spawn Boss Reward Item Pedestal
-            SpawnTreasurePedestal(room, gridPos);
+            // Floor 3+ Bosses also manifest the Astral Victory Portal so players can finish or continue endless descent
+            if (offerVictory)
+            {
+                var portal = new Rooms.VictoryPortal
+                {
+                    Position = new Vector2(centerX + 110.0f, centerY - 35.0f)
+                };
+                room.CallDeferred(Node.MethodName.AddChild, portal);
+            }
+
+            // Spawn Boss Reward Item Pedestal cleanly below portal/trapdoor axis
+            SpawnTreasurePedestal(room, gridPos, new Vector2(centerX, centerY + 75.0f));
         };
 
         room.AddChild(boss);

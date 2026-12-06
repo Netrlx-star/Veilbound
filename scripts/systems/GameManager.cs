@@ -30,6 +30,7 @@ public partial class GameManager : Node
     // ── Current run stats ──
     public int CurrentFloor { get; set; } = 1;
     public int RoomsCleared { get; set; } = 0;
+    public double RunElapsedSeconds { get; private set; } = 0.0;
     public bool IsRunActive { get; private set; } = false;
 
     // ── Saved Run Loading ──
@@ -46,6 +47,14 @@ public partial class GameManager : Node
     {
         Instance = this;
         ProcessMode = ProcessModeEnum.Always; // Keep running even when paused
+    }
+
+    public override void _Process(double delta)
+    {
+        if (IsRunActive && !GetTree().Paused)
+        {
+            RunElapsedSeconds += delta;
+        }
     }
 
     public override void _Notification(int what)
@@ -71,6 +80,7 @@ public partial class GameManager : Node
 
         CurrentFloor = 1;
         RoomsCleared = 0;
+        RunElapsedSeconds = 0.0;
         IsRunActive = true;
 
         EmitSignal(SignalName.RunStarted);
@@ -99,6 +109,7 @@ public partial class GameManager : Node
 
         CurrentFloor = data.CurrentFloor;
         RoomsCleared = data.RoomsCleared;
+        RunElapsedSeconds = data.DurationSeconds;
         IsRunActive = true;
 
         EmitSignal(SignalName.RunStarted);

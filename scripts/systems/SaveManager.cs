@@ -13,6 +13,7 @@ public class SavedRunData
     public string Difficulty { get; set; } = "Normal";
     public int CurrentFloor { get; set; } = 1;
     public int RoomsCleared { get; set; } = 0;
+    public double DurationSeconds { get; set; } = 0.0;
 
     // Grid coordinates
     public int CurrentRoomX { get; set; } = 4;
@@ -75,6 +76,7 @@ public static class SaveManager
             Difficulty = gm.SelectedDifficulty.ToString(),
             CurrentFloor = gm.CurrentFloor,
             RoomsCleared = gm.RoomsCleared,
+            DurationSeconds = gm.RunElapsedSeconds,
             CurrentRoomX = roomMgr.CurrentRoomPos.X,
             CurrentRoomY = roomMgr.CurrentRoomPos.Y,
             MaxHealth = player.Stats.MaxHealth,
