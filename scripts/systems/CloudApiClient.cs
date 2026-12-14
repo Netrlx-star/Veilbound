@@ -94,7 +94,7 @@ public static class CloudApiClient
     /// <summary>
     /// Fallback Worker URL embedded for source/export builds once deployed (can be overridden by cloud_config.json).
     /// </summary>
-    public const string DefaultDeployedApiUrl = "";
+    public const string DefaultDeployedApiUrl = "https://veilbound-api.veilbound.workers.dev";
 
     private static readonly System.Net.Http.HttpClient Http = new()
     {
