@@ -1,11 +1,22 @@
+using System.Collections.Generic;
+
 namespace Veilbound.Systems;
 
+public enum CloudSyncMode
+{
+    LocalOnly,
+    Connecting,
+    CloudOnline,
+    OfflineFallback
+}
+
 /// <summary>
-/// Represents a registered player account stored in the Users SQLite table.
+/// Represents a registered player account stored in the Users SQLite table (and synced with Cloudflare D1).
 /// </summary>
 public sealed class UserAccount
 {
     public int Id { get; init; }
+    public int? CloudId { get; set; }
     public string Username { get; set; } = string.Empty;
     public int BestScore { get; set; }
     public int BestFloor { get; set; } = 1;
@@ -25,7 +36,7 @@ public readonly record struct AuthResult(bool Success, string Message, UserAccou
 }
 
 /// <summary>
-/// Joined leaderboard entry returned from RunScores INNER JOIN Users.
+/// Joined leaderboard entry returned from RunScores INNER JOIN Users (local SQLite or Cloud D1).
 /// </summary>
 public sealed class RunScoreEntry
 {
@@ -43,6 +54,16 @@ public sealed class RunScoreEntry
     public double DurationSeconds { get; init; }
     public string PlayedAt { get; init; } = string.Empty;
 }
+
+/// <summary>
+/// Result of fetching leaderboard rows in Hybrid mode.
+/// </summary>
+public readonly record struct LeaderboardFetchResult(
+    List<RunScoreEntry> Entries,
+    int TotalUsers,
+    int TotalRuns,
+    bool FromCloud
+);
 
 /// <summary>
 /// Summary returned after scoring and persisting a finished roguelite run.

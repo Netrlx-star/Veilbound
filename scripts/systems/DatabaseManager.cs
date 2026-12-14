@@ -5,19 +5,27 @@ using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
 
 namespace Veilbound.Systems;
 
 /// <summary>
-/// Global SQLite database manager autoload.
-/// Handles normalized Users and RunScores tables, PBKDF2-SHA256 authentication,
-/// personal best tracking, run scoring, and filtered leaderboard queries.
+/// Global Hybrid Database Manager autoload.
+/// Combines Cloudflare Worker + D1 (primary cloud sync across machines) with a local
+/// Microsoft.Data.Sqlite engine (`veilbound.db`) for automatic offline fallback,
+/// credential caching, and queued offline run synchronization.
 /// </summary>
 public partial class DatabaseManager : Node
 {
     public static DatabaseManager Instance { get; private set; }
 
     public string DbPath { get; private set; }
+    public string CloudBaseUrl { get; private set; } = string.Empty;
+    public string CloudSessionToken { get; private set; } = string.Empty;
+    public CloudSyncMode SyncMode { get; private set; } = CloudSyncMode.LocalOnly;
+    public bool IsCloudConfigured => !string.IsNullOrWhiteSpace(CloudBaseUrl);
+
     public UserAccount CurrentUser { get; private set; }
     public bool IsAuthenticated => CurrentUser != null;
     public bool HasDismissedAuthPrompt { get; set; } = false;
@@ -47,6 +55,78 @@ public partial class DatabaseManager : Node
         }.ToString();
 
         InitializeSchema();
+        CloudBaseUrl = ResolveCloudBaseUrl();
+
+        if (IsCloudConfigured)
+        {
+            SyncMode = CloudSyncMode.Connecting;
+            _ = ProbeCloudHealthBackgroundAsync();
+        }
+        else
+        {
+            SyncMode = CloudSyncMode.LocalOnly;
+        }
+    }
+
+    private string ResolveCloudBaseUrl()
+    {
+        string envUrl = System.Environment.GetEnvironmentVariable("VEILBOUND_API_URL")?.Trim();
+        if (IsValidHttpUrl(envUrl)) return envUrl.TrimEnd('/');
+
+        string userCfg = ReadApiUrlFromJson("user://cloud_config.json");
+        if (IsValidHttpUrl(userCfg)) return userCfg.TrimEnd('/');
+
+        string resCfg = ReadApiUrlFromJson("res://cloud_config.json");
+        if (IsValidHttpUrl(resCfg)) return resCfg.TrimEnd('/');
+
+        if (IsValidHttpUrl(CloudApiClient.DefaultDeployedApiUrl))
+            return CloudApiClient.DefaultDeployedApiUrl.TrimEnd('/');
+
+        return string.Empty;
+    }
+
+    private static string ReadApiUrlFromJson(string godotPath)
+    {
+        if (!Godot.FileAccess.FileExists(godotPath)) return string.Empty;
+        try
+        {
+            using var file = Godot.FileAccess.Open(godotPath, Godot.FileAccess.ModeFlags.Read);
+            if (file == null) return string.Empty;
+            using var doc = JsonDocument.Parse(file.GetAsText());
+            if (doc.RootElement.TryGetProperty("apiBaseUrl", out var prop) && prop.ValueKind == JsonValueKind.String)
+            {
+                return prop.GetString()?.Trim() ?? string.Empty;
+            }
+        }
+        catch (Exception ex)
+        {
+            GD.PrintErr($"[DatabaseManager] Failed reading {godotPath}: {ex.Message}");
+        }
+        return string.Empty;
+    }
+
+    private static bool IsValidHttpUrl(string url) =>
+        !string.IsNullOrWhiteSpace(url) &&
+        (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+         url.StartsWith("http://", StringComparison.OrdinalIgnoreCase));
+
+    private async Task ProbeCloudHealthBackgroundAsync()
+    {
+        var res = await CloudApiClient.CheckHealthAsync(CloudBaseUrl).ConfigureAwait(false);
+        Callable.From<bool>(ApplyCloudProbeResult).CallDeferred(res.Success);
+    }
+
+    private void ApplyCloudProbeResult(bool isHealthy)
+    {
+        if (!IsCloudConfigured)
+        {
+            SyncMode = CloudSyncMode.LocalOnly;
+        }
+        else
+        {
+            SyncMode = isHealthy ? CloudSyncMode.CloudOnline : CloudSyncMode.OfflineFallback;
+        }
+        EmitSignal(SignalName.AuthStateChanged);
     }
 
     private SqliteConnection OpenConnection()
@@ -68,6 +148,7 @@ public partial class DatabaseManager : Node
             cmd.CommandText = """
                 CREATE TABLE IF NOT EXISTS Users (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    CloudUserId INTEGER,
                     Username TEXT NOT NULL UNIQUE COLLATE NOCASE,
                     PasswordHash TEXT NOT NULL,
                     Salt TEXT NOT NULL,
@@ -92,6 +173,7 @@ public partial class DatabaseManager : Node
                     Victory INTEGER NOT NULL DEFAULT 0,
                     DurationSeconds REAL NOT NULL DEFAULT 0,
                     PlayedAt TEXT NOT NULL,
+                    Synced INTEGER NOT NULL DEFAULT 1,
                     FOREIGN KEY (UserId) REFERENCES Users(Id) ON DELETE CASCADE
                 );
 
@@ -99,6 +181,10 @@ public partial class DatabaseManager : Node
                 CREATE INDEX IF NOT EXISTS idx_runscores_userid ON RunScores (UserId);
             """;
             cmd.ExecuteNonQuery();
+
+            EnsureColumnExists(conn, "Users", "CloudUserId", "INTEGER");
+            EnsureColumnExists(conn, "RunScores", "Synced", "INTEGER NOT NULL DEFAULT 1");
+
             GD.Print($"[DatabaseManager] SQLite ready at {DbPath}");
         }
         catch (Exception ex)
@@ -107,26 +193,219 @@ public partial class DatabaseManager : Node
         }
     }
 
+    private static void EnsureColumnExists(SqliteConnection conn, string table, string column, string columnSqlDef)
+    {
+        using var check = conn.CreateCommand();
+        check.CommandText = $"PRAGMA table_info({table});";
+        using var reader = check.ExecuteReader();
+        while (reader.Read())
+        {
+            if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase))
+                return;
+        }
+        reader.Close();
+
+        using var alter = conn.CreateCommand();
+        alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {columnSqlDef};";
+        alter.ExecuteNonQuery();
+    }
+
     // ══════════════════════════════════════════════
-    //  AUTHENTICATION & ACCOUNT MANAGEMENT
+    //  HYBRID ASYNC AUTH & ACCOUNT MANAGEMENT
     // ══════════════════════════════════════════════
 
-    public AuthResult RegisterUser(string username, string password, string confirmPassword)
+    public async Task<AuthResult> RegisterUserAsync(string username, string password, string confirmPassword)
     {
         string trimmed = (username ?? string.Empty).Trim();
         if (!TryValidateUsername(trimmed, out string nameError))
             return AuthResult.Fail(nameError);
-
         if (string.IsNullOrEmpty(password) || password.Length < 4)
             return AuthResult.Fail("Password must be at least 4 characters long.");
+        if (password != confirmPassword)
+            return AuthResult.Fail("Passwords do not match.");
 
+        if (!IsCloudConfigured)
+            return RegisterUserLocal(trimmed, password, confirmPassword);
+
+        var cloudRes = await CloudApiClient.RegisterAsync(CloudBaseUrl, trimmed, password, confirmPassword);
+        if (cloudRes.Success && cloudRes.Payload?.User != null)
+        {
+            CloudSessionToken = cloudRes.Payload.Token;
+            SyncMode = CloudSyncMode.CloudOnline;
+            CurrentUser = UpsertLocalCachedUser(cloudRes.Payload.User, password);
+            HasDismissedAuthPrompt = true;
+            EmitSignal(SignalName.AuthStateChanged);
+            return AuthResult.Ok(CurrentUser, $"☁ Registered on Cloud as {CurrentUser.Username}.");
+        }
+
+        if (cloudRes.IsClientError)
+        {
+            return AuthResult.Fail(cloudRes.ErrorMessage);
+        }
+
+        // Cloud unreachable — seamlessly create offline local account
+        SyncMode = CloudSyncMode.OfflineFallback;
+        var localRes = RegisterUserLocal(trimmed, password, confirmPassword);
+        if (localRes.Success)
+        {
+            return AuthResult.Ok(localRes.User, $"💾 Offline Mode — Account '{trimmed}' saved locally in SQLite.");
+        }
+        return localRes;
+    }
+
+    public async Task<AuthResult> LoginUserAsync(string username, string password)
+    {
+        string trimmed = (username ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(trimmed) || string.IsNullOrEmpty(password))
+            return AuthResult.Fail("Please enter both username and password.");
+
+        if (!IsCloudConfigured)
+            return LoginUserLocal(trimmed, password);
+
+        var cloudRes = await CloudApiClient.LoginAsync(CloudBaseUrl, trimmed, password);
+        if (cloudRes.Success && cloudRes.Payload?.User != null)
+        {
+            CloudSessionToken = cloudRes.Payload.Token;
+            SyncMode = CloudSyncMode.CloudOnline;
+            CurrentUser = UpsertLocalCachedUser(cloudRes.Payload.User, password);
+            HasDismissedAuthPrompt = true;
+
+            // Flush any offline runs recorded on this machine while disconnected
+            await FlushPendingOfflineRunsAsync(CurrentUser.Id);
+            EmitSignal(SignalName.AuthStateChanged);
+            return AuthResult.Ok(CurrentUser, $"☁ Signed in via Cloud as {CurrentUser.Username}.");
+        }
+
+        if (cloudRes.IsClientError)
+        {
+            return AuthResult.Fail(cloudRes.ErrorMessage);
+        }
+
+        // Cloud unreachable — verify against local SQLite cached/offline credentials
+        SyncMode = CloudSyncMode.OfflineFallback;
+        var localRes = LoginUserLocal(trimmed, password);
+        if (localRes.Success)
+        {
+            return AuthResult.Ok(localRes.User, $"💾 Offline Mode — Signed in from local SQLite cache.");
+        }
+        return AuthResult.Fail("Cloud unreachable and no matching offline account found on this device.");
+    }
+
+    public async Task<AuthResult> UpdateUsernameAsync(string newUsername)
+    {
+        if (CurrentUser == null)
+            return AuthResult.Fail("You must be signed in to update your profile.");
+
+        string trimmed = (newUsername ?? string.Empty).Trim();
+        if (!TryValidateUsername(trimmed, out string nameError))
+            return AuthResult.Fail(nameError);
+
+        if (IsCloudConfigured && !string.IsNullOrEmpty(CloudSessionToken))
+        {
+            var cloudRes = await CloudApiClient.UpdateUsernameAsync(CloudBaseUrl, CloudSessionToken, trimmed);
+            if (cloudRes.Success && cloudRes.Payload?.User != null)
+            {
+                SyncMode = CloudSyncMode.CloudOnline;
+                UpdateLocalUsernameInternal(CurrentUser.Id, trimmed);
+                CurrentUser.Username = trimmed;
+                EmitSignal(SignalName.AuthStateChanged);
+                EmitSignal(SignalName.LeaderboardUpdated);
+                return AuthResult.Ok(CurrentUser, $"☁ Username updated to {trimmed}.");
+            }
+
+            if (cloudRes.IsClientError)
+                return AuthResult.Fail(cloudRes.ErrorMessage);
+
+            return AuthResult.Fail("Cloud unreachable — reconnect to change a Cloud username.");
+        }
+
+        return UpdateUsernameLocal(trimmed);
+    }
+
+    public async Task<AuthResult> ChangePasswordAsync(string currentPassword, string newPassword, string confirmNewPassword)
+    {
+        if (CurrentUser == null)
+            return AuthResult.Fail("You must be signed in to change your password.");
+        if (string.IsNullOrEmpty(currentPassword))
+            return AuthResult.Fail("Enter your current password.");
+        if (string.IsNullOrEmpty(newPassword) || newPassword.Length < 4)
+            return AuthResult.Fail("New password must be at least 4 characters long.");
+        if (newPassword != confirmNewPassword)
+            return AuthResult.Fail("New passwords do not match.");
+
+        if (IsCloudConfigured && !string.IsNullOrEmpty(CloudSessionToken))
+        {
+            var cloudRes = await CloudApiClient.ChangePasswordAsync(
+                CloudBaseUrl, CloudSessionToken, currentPassword, newPassword, confirmNewPassword);
+            if (cloudRes.Success)
+            {
+                SyncMode = CloudSyncMode.CloudOnline;
+                UpdateLocalPasswordHashInternal(CurrentUser.Id, newPassword);
+                return AuthResult.Ok(CurrentUser, "☁ Password updated in Cloud & local cache.");
+            }
+
+            if (cloudRes.IsClientError)
+                return AuthResult.Fail(cloudRes.ErrorMessage);
+
+            return AuthResult.Fail("Cloud unreachable — reconnect before changing password.");
+        }
+
+        return ChangePasswordLocal(currentPassword, newPassword, confirmNewPassword);
+    }
+
+    public async Task LogoutUserAsync()
+    {
+        if (IsCloudConfigured && !string.IsNullOrEmpty(CloudSessionToken))
+        {
+            await CloudApiClient.LogoutAsync(CloudBaseUrl, CloudSessionToken);
+        }
+        LogoutUser();
+    }
+
+    public void LogoutUser()
+    {
+        CurrentUser = null;
+        CloudSessionToken = string.Empty;
+        EmitSignal(SignalName.AuthStateChanged);
+    }
+
+    public void ContinueAsGuest()
+    {
+        CurrentUser = null;
+        CloudSessionToken = string.Empty;
+        HasDismissedAuthPrompt = true;
+        EmitSignal(SignalName.AuthStateChanged);
+    }
+
+    // ══════════════════════════════════════════════
+    //  LOCAL SQLITE AUTH IMPLEMENTATION & CACHE
+    // ══════════════════════════════════════════════
+
+    public AuthResult RegisterUser(string username, string password, string confirmPassword)
+        => RegisterUserLocal(username, password, confirmPassword);
+
+    public AuthResult LoginUser(string username, string password)
+        => LoginUserLocal(username, password);
+
+    public AuthResult UpdateUsername(string newUsername)
+        => UpdateUsernameLocal(newUsername);
+
+    public AuthResult ChangePassword(string currentPassword, string newPassword, string confirmNewPassword)
+        => ChangePasswordLocal(currentPassword, newPassword, confirmNewPassword);
+
+    private AuthResult RegisterUserLocal(string username, string password, string confirmPassword)
+    {
+        string trimmed = (username ?? string.Empty).Trim();
+        if (!TryValidateUsername(trimmed, out string nameError))
+            return AuthResult.Fail(nameError);
+        if (string.IsNullOrEmpty(password) || password.Length < 4)
+            return AuthResult.Fail("Password must be at least 4 characters long.");
         if (password != confirmPassword)
             return AuthResult.Fail("Passwords do not match.");
 
         try
         {
             using var conn = OpenConnection();
-
             if (UsernameExists(conn, trimmed))
                 return AuthResult.Fail($"Username '{trimmed}' is already taken.");
 
@@ -159,10 +438,10 @@ public partial class DatabaseManager : Node
                 CreatedAt = now,
                 LastLoginAt = now
             };
+            CloudSessionToken = string.Empty;
             HasDismissedAuthPrompt = true;
             EmitSignal(SignalName.AuthStateChanged);
 
-            GD.Print($"[DatabaseManager] Registered user '{trimmed}' (Id={newId})");
             return AuthResult.Ok(CurrentUser, $"Welcome to the Veil, {trimmed}.");
         }
         catch (Exception ex)
@@ -172,7 +451,7 @@ public partial class DatabaseManager : Node
         }
     }
 
-    public AuthResult LoginUser(string username, string password)
+    private AuthResult LoginUserLocal(string username, string password)
     {
         string trimmed = (username ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(trimmed) || string.IsNullOrEmpty(password))
@@ -183,7 +462,7 @@ public partial class DatabaseManager : Node
             using var conn = OpenConnection();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = """
-                SELECT Id, Username, PasswordHash, Salt, BestScore, BestFloor, TotalRuns, TotalKills, CreatedAt, LastLoginAt
+                SELECT Id, CloudUserId, Username, PasswordHash, Salt, BestScore, BestFloor, TotalRuns, TotalKills, CreatedAt
                 FROM Users
                 WHERE Username = @Username
                 LIMIT 1;
@@ -194,18 +473,19 @@ public partial class DatabaseManager : Node
             if (!reader.Read())
                 return AuthResult.Fail("Invalid username or password.");
 
-            string storedHash = reader.GetString(2);
-            string storedSalt = reader.GetString(3);
+            string storedHash = reader.GetString(3);
+            string storedSalt = reader.GetString(4);
             if (!VerifyPassword(password, storedHash, storedSalt))
                 return AuthResult.Fail("Invalid username or password.");
 
             int userId = reader.GetInt32(0);
-            string canonicalName = reader.GetString(1);
-            int bestScore = reader.GetInt32(4);
-            int bestFloor = reader.GetInt32(5);
-            int totalRuns = reader.GetInt32(6);
-            int totalKills = reader.GetInt32(7);
-            string createdAt = reader.GetString(8);
+            int? cloudId = reader.IsDBNull(1) ? null : reader.GetInt32(1);
+            string canonicalName = reader.GetString(2);
+            int bestScore = reader.GetInt32(5);
+            int bestFloor = reader.GetInt32(6);
+            int totalRuns = reader.GetInt32(7);
+            int totalKills = reader.GetInt32(8);
+            string createdAt = reader.GetString(9);
             reader.Close();
 
             string now = DateTime.UtcNow.ToString("o");
@@ -218,6 +498,7 @@ public partial class DatabaseManager : Node
             CurrentUser = new UserAccount
             {
                 Id = userId,
+                CloudId = cloudId,
                 Username = canonicalName,
                 BestScore = bestScore,
                 BestFloor = bestFloor,
@@ -226,10 +507,10 @@ public partial class DatabaseManager : Node
                 CreatedAt = createdAt,
                 LastLoginAt = now
             };
+            CloudSessionToken = string.Empty;
             HasDismissedAuthPrompt = true;
             EmitSignal(SignalName.AuthStateChanged);
 
-            GD.Print($"[DatabaseManager] Logged in as '{canonicalName}' (BestScore={bestScore})");
             return AuthResult.Ok(CurrentUser, $"Signed in as {canonicalName}.");
         }
         catch (Exception ex)
@@ -239,15 +520,134 @@ public partial class DatabaseManager : Node
         }
     }
 
-    public AuthResult UpdateUsername(string newUsername)
+    private UserAccount UpsertLocalCachedUser(CloudUserDto cloudUser, string rawPassword = null)
+    {
+        try
+        {
+            using var conn = OpenConnection();
+            int localId = 0;
+
+            using var findByCloud = conn.CreateCommand();
+            findByCloud.CommandText = "SELECT Id FROM Users WHERE CloudUserId = @CloudId LIMIT 1;";
+            findByCloud.Parameters.AddWithValue("@CloudId", cloudUser.Id);
+            object cloudMatch = findByCloud.ExecuteScalar();
+            if (cloudMatch != null && cloudMatch != DBNull.Value)
+            {
+                localId = (int)(long)cloudMatch;
+            }
+            else
+            {
+                using var findByName = conn.CreateCommand();
+                findByName.CommandText = "SELECT Id FROM Users WHERE Username = @Name LIMIT 1;";
+                findByName.Parameters.AddWithValue("@Name", cloudUser.Username);
+                object nameMatch = findByName.ExecuteScalar();
+                if (nameMatch != null && nameMatch != DBNull.Value)
+                {
+                    localId = (int)(long)nameMatch;
+                }
+            }
+
+            if (localId > 0)
+            {
+                using var updateCmd = conn.CreateCommand();
+                if (!string.IsNullOrEmpty(rawPassword))
+                {
+                    var (hash, salt) = CreatePasswordHash(rawPassword);
+                    updateCmd.CommandText = """
+                        UPDATE Users
+                        SET CloudUserId = @CloudId, Username = @Name, PasswordHash = @Hash, Salt = @Salt,
+                            BestScore = CASE WHEN @BestScore > BestScore THEN @BestScore ELSE BestScore END,
+                            BestFloor = CASE WHEN @BestFloor > BestFloor THEN @BestFloor ELSE BestFloor END,
+                            TotalRuns = MAX(TotalRuns, @TotalRuns),
+                            TotalKills = MAX(TotalKills, @TotalKills),
+                            LastLoginAt = @LastLogin
+                        WHERE Id = @Id;
+                    """;
+                    updateCmd.Parameters.AddWithValue("@Hash", hash);
+                    updateCmd.Parameters.AddWithValue("@Salt", salt);
+                }
+                else
+                {
+                    updateCmd.CommandText = """
+                        UPDATE Users
+                        SET CloudUserId = @CloudId, Username = @Name,
+                            BestScore = CASE WHEN @BestScore > BestScore THEN @BestScore ELSE BestScore END,
+                            BestFloor = CASE WHEN @BestFloor > BestFloor THEN @BestFloor ELSE BestFloor END,
+                            TotalRuns = MAX(TotalRuns, @TotalRuns),
+                            TotalKills = MAX(TotalKills, @TotalKills),
+                            LastLoginAt = @LastLogin
+                        WHERE Id = @Id;
+                    """;
+                }
+                updateCmd.Parameters.AddWithValue("@CloudId", cloudUser.Id);
+                updateCmd.Parameters.AddWithValue("@Name", cloudUser.Username);
+                updateCmd.Parameters.AddWithValue("@BestScore", cloudUser.BestScore);
+                updateCmd.Parameters.AddWithValue("@BestFloor", cloudUser.BestFloor);
+                updateCmd.Parameters.AddWithValue("@TotalRuns", cloudUser.TotalRuns);
+                updateCmd.Parameters.AddWithValue("@TotalKills", cloudUser.TotalKills);
+                updateCmd.Parameters.AddWithValue("@LastLogin", cloudUser.LastLoginAt);
+                updateCmd.Parameters.AddWithValue("@Id", localId);
+                updateCmd.ExecuteNonQuery();
+            }
+            else
+            {
+                var (hash, salt) = CreatePasswordHash(rawPassword ?? Guid.NewGuid().ToString("N"));
+                using var insertCmd = conn.CreateCommand();
+                insertCmd.CommandText = """
+                    INSERT INTO Users (CloudUserId, Username, PasswordHash, Salt, BestScore, BestFloor, TotalRuns, TotalKills, CreatedAt, LastLoginAt)
+                    VALUES (@CloudId, @Name, @Hash, @Salt, @BestScore, @BestFloor, @TotalRuns, @TotalKills, @CreatedAt, @LastLogin);
+                    SELECT last_insert_rowid();
+                """;
+                insertCmd.Parameters.AddWithValue("@CloudId", cloudUser.Id);
+                insertCmd.Parameters.AddWithValue("@Name", cloudUser.Username);
+                insertCmd.Parameters.AddWithValue("@Hash", hash);
+                insertCmd.Parameters.AddWithValue("@Salt", salt);
+                insertCmd.Parameters.AddWithValue("@BestScore", cloudUser.BestScore);
+                insertCmd.Parameters.AddWithValue("@BestFloor", cloudUser.BestFloor);
+                insertCmd.Parameters.AddWithValue("@TotalRuns", cloudUser.TotalRuns);
+                insertCmd.Parameters.AddWithValue("@TotalKills", cloudUser.TotalKills);
+                insertCmd.Parameters.AddWithValue("@CreatedAt", string.IsNullOrEmpty(cloudUser.CreatedAt) ? DateTime.UtcNow.ToString("o") : cloudUser.CreatedAt);
+                insertCmd.Parameters.AddWithValue("@LastLogin", string.IsNullOrEmpty(cloudUser.LastLoginAt) ? DateTime.UtcNow.ToString("o") : cloudUser.LastLoginAt);
+                localId = (int)(long)(insertCmd.ExecuteScalar() ?? 0L);
+            }
+
+            return new UserAccount
+            {
+                Id = localId > 0 ? localId : cloudUser.Id,
+                CloudId = cloudUser.Id,
+                Username = cloudUser.Username,
+                BestScore = cloudUser.BestScore,
+                BestFloor = cloudUser.BestFloor,
+                TotalRuns = cloudUser.TotalRuns,
+                TotalKills = cloudUser.TotalKills,
+                CreatedAt = cloudUser.CreatedAt,
+                LastLoginAt = cloudUser.LastLoginAt
+            };
+        }
+        catch (Exception ex)
+        {
+            GD.PrintErr($"[DatabaseManager] UpsertLocalCachedUser error: {ex.Message}");
+            return new UserAccount
+            {
+                Id = cloudUser.Id,
+                CloudId = cloudUser.Id,
+                Username = cloudUser.Username,
+                BestScore = cloudUser.BestScore,
+                BestFloor = cloudUser.BestFloor,
+                TotalRuns = cloudUser.TotalRuns,
+                TotalKills = cloudUser.TotalKills,
+                CreatedAt = cloudUser.CreatedAt,
+                LastLoginAt = cloudUser.LastLoginAt
+            };
+        }
+    }
+
+    private AuthResult UpdateUsernameLocal(string trimmed)
     {
         if (CurrentUser == null)
             return AuthResult.Fail("You must be signed in to update your profile.");
-
-        string trimmed = (newUsername ?? string.Empty).Trim();
         if (!TryValidateUsername(trimmed, out string nameError))
             return AuthResult.Fail(nameError);
-
         if (string.Equals(trimmed, CurrentUser.Username, StringComparison.Ordinal))
             return AuthResult.Fail("New username matches your current username.");
 
@@ -261,12 +661,7 @@ public partial class DatabaseManager : Node
             if ((long)(dupCmd.ExecuteScalar() ?? 0L) > 0)
                 return AuthResult.Fail($"Username '{trimmed}' is already taken.");
 
-            using var updateCmd = conn.CreateCommand();
-            updateCmd.CommandText = "UPDATE Users SET Username = @Name WHERE Id = @Id;";
-            updateCmd.Parameters.AddWithValue("@Name", trimmed);
-            updateCmd.Parameters.AddWithValue("@Id", CurrentUser.Id);
-            updateCmd.ExecuteNonQuery();
-
+            UpdateLocalUsernameInternal(CurrentUser.Id, trimmed);
             CurrentUser.Username = trimmed;
             EmitSignal(SignalName.AuthStateChanged);
             EmitSignal(SignalName.LeaderboardUpdated);
@@ -279,17 +674,24 @@ public partial class DatabaseManager : Node
         }
     }
 
-    public AuthResult ChangePassword(string currentPassword, string newPassword, string confirmNewPassword)
+    private void UpdateLocalUsernameInternal(int localUserId, string newUsername)
+    {
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE Users SET Username = @Name WHERE Id = @Id;";
+        cmd.Parameters.AddWithValue("@Name", newUsername);
+        cmd.Parameters.AddWithValue("@Id", localUserId);
+        cmd.ExecuteNonQuery();
+    }
+
+    private AuthResult ChangePasswordLocal(string currentPassword, string newPassword, string confirmNewPassword)
     {
         if (CurrentUser == null)
             return AuthResult.Fail("You must be signed in to change your password.");
-
         if (string.IsNullOrEmpty(currentPassword))
             return AuthResult.Fail("Enter your current password.");
-
         if (string.IsNullOrEmpty(newPassword) || newPassword.Length < 4)
             return AuthResult.Fail("New password must be at least 4 characters long.");
-
         if (newPassword != confirmNewPassword)
             return AuthResult.Fail("New passwords do not match.");
 
@@ -301,9 +703,7 @@ public partial class DatabaseManager : Node
             checkCmd.Parameters.AddWithValue("@Id", CurrentUser.Id);
 
             using var reader = checkCmd.ExecuteReader();
-            if (!reader.Read())
-                return AuthResult.Fail("Account record not found.");
-
+            if (!reader.Read()) return AuthResult.Fail("Account record not found.");
             string storedHash = reader.GetString(0);
             string storedSalt = reader.GetString(1);
             reader.Close();
@@ -311,14 +711,7 @@ public partial class DatabaseManager : Node
             if (!VerifyPassword(currentPassword, storedHash, storedSalt))
                 return AuthResult.Fail("Current password is incorrect.");
 
-            var (newHash, newSalt) = CreatePasswordHash(newPassword);
-            using var updateCmd = conn.CreateCommand();
-            updateCmd.CommandText = "UPDATE Users SET PasswordHash = @Hash, Salt = @Salt WHERE Id = @Id;";
-            updateCmd.Parameters.AddWithValue("@Hash", newHash);
-            updateCmd.Parameters.AddWithValue("@Salt", newSalt);
-            updateCmd.Parameters.AddWithValue("@Id", CurrentUser.Id);
-            updateCmd.ExecuteNonQuery();
-
+            UpdateLocalPasswordHashInternal(CurrentUser.Id, newPassword);
             return AuthResult.Ok(CurrentUser, "Password updated successfully.");
         }
         catch (Exception ex)
@@ -328,26 +721,22 @@ public partial class DatabaseManager : Node
         }
     }
 
-    public void LogoutUser()
+    private void UpdateLocalPasswordHashInternal(int localUserId, string newPassword)
     {
-        CurrentUser = null;
-        EmitSignal(SignalName.AuthStateChanged);
-    }
-
-    public void ContinueAsGuest()
-    {
-        CurrentUser = null;
-        HasDismissedAuthPrompt = true;
-        EmitSignal(SignalName.AuthStateChanged);
+        var (newHash, newSalt) = CreatePasswordHash(newPassword);
+        using var conn = OpenConnection();
+        using var updateCmd = conn.CreateCommand();
+        updateCmd.CommandText = "UPDATE Users SET PasswordHash = @Hash, Salt = @Salt WHERE Id = @Id;";
+        updateCmd.Parameters.AddWithValue("@Hash", newHash);
+        updateCmd.Parameters.AddWithValue("@Salt", newSalt);
+        updateCmd.Parameters.AddWithValue("@Id", localUserId);
+        updateCmd.ExecuteNonQuery();
     }
 
     // ══════════════════════════════════════════════
-    //  RUN SCORING, HIGH SCORES & LEADERBOARD QUERIES
+    //  HYBRID RUN SCORING & LEADERBOARD QUERIES
     // ══════════════════════════════════════════════
 
-    /// <summary>
-    /// Computes deterministic score from floor depth, rooms purged, kills, relics, victory bonus & difficulty multiplier.
-    /// </summary>
     public static int CalculateRunScore(
         int floorReached,
         int roomsCleared,
@@ -370,10 +759,10 @@ public partial class DatabaseManager : Node
             _ => 1.00f
         };
 
-        return Mathf.Max(0, Mathf.RoundToInt(basePoints * diffMult));
+        return Mathf.Max(0, (int)MathF.Round(basePoints * diffMult, MidpointRounding.AwayFromZero));
     }
 
-    public RunRecordOutcome RecordCompletedRun(
+    public async Task<RunRecordOutcome> RecordCompletedRunAsync(
         int floorReached,
         int roomsCleared,
         int enemiesKilled,
@@ -396,58 +785,159 @@ public partial class DatabaseManager : Node
             );
         }
 
+        if (IsCloudConfigured && !string.IsNullOrEmpty(CloudSessionToken))
+        {
+            // Flush any queued offline runs first before recording this run
+            await FlushPendingOfflineRunsAsync(CurrentUser.Id);
+
+            var cloudRes = await CloudApiClient.RecordRunAsync(
+                CloudBaseUrl,
+                CloudSessionToken,
+                floorReached,
+                roomsCleared,
+                enemiesKilled,
+                itemsCollected,
+                difficulty.ToString(),
+                heroClass.ToString(),
+                victory,
+                durationSeconds
+            );
+
+            if (cloudRes.Success && cloudRes.Payload != null)
+            {
+                SyncMode = CloudSyncMode.CloudOnline;
+                int finalScore = cloudRes.Payload.Score;
+                bool isBest = cloudRes.Payload.IsNewPersonalBest;
+                int rank = cloudRes.Payload.GlobalRank;
+
+                // Mirror synced run cleanly to local SQLite cache (Synced = 1)
+                SaveRunLocalInternal(CurrentUser.Id, finalScore, floorReached, roomsCleared, enemiesKilled,
+                    itemsCollected, difficulty, heroClass, victory, durationSeconds, synced: true, DateTime.UtcNow.ToString("o"));
+
+                if (cloudRes.Payload.User != null)
+                {
+                    CurrentUser = UpsertLocalCachedUser(cloudRes.Payload.User);
+                }
+
+                EmitSignal(SignalName.AuthStateChanged);
+                EmitSignal(SignalName.LeaderboardUpdated);
+
+                string msg = isBest
+                    ? $"☁ NEW PERSONAL BEST FOR {CurrentUser.Username.ToUpper()}! (Global Rank #{rank})"
+                    : $"☁ Saved to Cloud Hall of Souls · Global Rank #{rank}";
+
+                return new RunRecordOutcome(finalScore, true, isBest, rank, msg);
+            }
+
+            if (!cloudRes.IsClientError)
+            {
+                SyncMode = CloudSyncMode.OfflineFallback;
+            }
+        }
+
+        // Offline fallback (or local-only): persist in local SQLite with Synced = 0 if Cloud is enabled
+        bool queueForCloud = IsCloudConfigured && CurrentUser.CloudId.HasValue;
+        return RecordRunLocal(floorReached, roomsCleared, enemiesKilled, itemsCollected,
+            difficulty, heroClass, victory, durationSeconds, synced: !queueForCloud);
+    }
+
+    private async Task FlushPendingOfflineRunsAsync(int localUserId)
+    {
+        if (!IsCloudConfigured || string.IsNullOrEmpty(CloudSessionToken)) return;
+
+        var pending = new List<(int LocalId, int Floor, int Rooms, int Kills, int Items, string Class, string Diff, bool Victory, double Duration, string PlayedAt)>();
         try
         {
             using var conn = OpenConnection();
-            using var tx = conn.BeginTransaction();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                SELECT Id, FloorReached, RoomsCleared, EnemiesKilled, ItemsCollected,
+                       HeroClass, Difficulty, Victory, DurationSeconds, PlayedAt
+                FROM RunScores
+                WHERE UserId = @UserId AND Synced = 0
+                ORDER BY Id ASC
+                LIMIT 20;
+            """;
+            cmd.Parameters.AddWithValue("@UserId", localUserId);
 
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                pending.Add((
+                    reader.GetInt32(0),
+                    reader.GetInt32(1),
+                    reader.GetInt32(2),
+                    reader.GetInt32(3),
+                    reader.GetInt32(4),
+                    reader.GetString(5),
+                    reader.GetString(6),
+                    reader.GetInt32(7) == 1,
+                    reader.GetDouble(8),
+                    reader.GetString(9)
+                ));
+            }
+        }
+        catch (Exception ex)
+        {
+            GD.PrintErr($"[DatabaseManager] Query pending offline runs error: {ex.Message}");
+            return;
+        }
+
+        foreach (var run in pending)
+        {
+            var res = await CloudApiClient.RecordRunAsync(
+                CloudBaseUrl, CloudSessionToken,
+                run.Floor, run.Rooms, run.Kills, run.Items,
+                run.Diff, run.Class, run.Victory, run.Duration, run.PlayedAt);
+
+            if (!res.Success) break;
+
+            using var conn = OpenConnection();
+            using var markSynced = conn.CreateCommand();
+            markSynced.CommandText = "UPDATE RunScores SET Synced = 1 WHERE Id = @Id;";
+            markSynced.Parameters.AddWithValue("@Id", run.LocalId);
+            markSynced.ExecuteNonQuery();
+
+            if (res.Payload?.User != null)
+            {
+                CurrentUser = UpsertLocalCachedUser(res.Payload.User);
+            }
+        }
+    }
+
+    public RunRecordOutcome RecordCompletedRun(
+        int floorReached,
+        int roomsCleared,
+        int enemiesKilled,
+        int itemsCollected,
+        DifficultyMode difficulty,
+        PlayerClass heroClass,
+        bool victory,
+        double durationSeconds)
+        => RecordRunLocal(floorReached, roomsCleared, enemiesKilled, itemsCollected, difficulty, heroClass, victory, durationSeconds, synced: true);
+
+    private RunRecordOutcome RecordRunLocal(
+        int floorReached,
+        int roomsCleared,
+        int enemiesKilled,
+        int itemsCollected,
+        DifficultyMode difficulty,
+        PlayerClass heroClass,
+        bool victory,
+        double durationSeconds,
+        bool synced)
+    {
+        int score = CalculateRunScore(floorReached, roomsCleared, enemiesKilled, itemsCollected, difficulty, victory);
+        if (CurrentUser == null)
+        {
+            return new RunRecordOutcome(score, false, false, 0, "Guest run — sign in from the Main Menu to save High Scores.");
+        }
+
+        try
+        {
             bool isNewBest = score > CurrentUser.BestScore;
-            string playedAt = DateTime.UtcNow.ToString("o");
-
-            using var insertCmd = conn.CreateCommand();
-            insertCmd.Transaction = tx;
-            insertCmd.CommandText = """
-                INSERT INTO RunScores
-                    (UserId, Score, FloorReached, RoomsCleared, EnemiesKilled, ItemsCollected, HeroClass, Difficulty, Victory, DurationSeconds, PlayedAt)
-                VALUES
-                    (@UserId, @Score, @Floor, @Rooms, @Kills, @Items, @Class, @Difficulty, @Victory, @Duration, @PlayedAt);
-            """;
-            insertCmd.Parameters.AddWithValue("@UserId", CurrentUser.Id);
-            insertCmd.Parameters.AddWithValue("@Score", score);
-            insertCmd.Parameters.AddWithValue("@Floor", floorReached);
-            insertCmd.Parameters.AddWithValue("@Rooms", roomsCleared);
-            insertCmd.Parameters.AddWithValue("@Kills", enemiesKilled);
-            insertCmd.Parameters.AddWithValue("@Items", itemsCollected);
-            insertCmd.Parameters.AddWithValue("@Class", heroClass.ToString());
-            insertCmd.Parameters.AddWithValue("@Difficulty", difficulty.ToString());
-            insertCmd.Parameters.AddWithValue("@Victory", victory ? 1 : 0);
-            insertCmd.Parameters.AddWithValue("@Duration", durationSeconds);
-            insertCmd.Parameters.AddWithValue("@PlayedAt", playedAt);
-            insertCmd.ExecuteNonQuery();
-
-            using var updateUserCmd = conn.CreateCommand();
-            updateUserCmd.Transaction = tx;
-            updateUserCmd.CommandText = """
-                UPDATE Users
-                SET TotalRuns = TotalRuns + 1,
-                    TotalKills = TotalKills + @Kills,
-                    BestScore = CASE WHEN @Score > BestScore THEN @Score ELSE BestScore END,
-                    BestFloor = CASE WHEN @Floor > BestFloor THEN @Floor ELSE BestFloor END
-                WHERE Id = @UserId;
-            """;
-            updateUserCmd.Parameters.AddWithValue("@UserId", CurrentUser.Id);
-            updateUserCmd.Parameters.AddWithValue("@Kills", enemiesKilled);
-            updateUserCmd.Parameters.AddWithValue("@Score", score);
-            updateUserCmd.Parameters.AddWithValue("@Floor", floorReached);
-            updateUserCmd.ExecuteNonQuery();
-
-            using var rankCmd = conn.CreateCommand();
-            rankCmd.Transaction = tx;
-            rankCmd.CommandText = "SELECT COUNT(1) + 1 FROM RunScores WHERE Score > @Score;";
-            rankCmd.Parameters.AddWithValue("@Score", score);
-            int globalRank = (int)(long)(rankCmd.ExecuteScalar() ?? 1L);
-
-            tx.Commit();
+            int rank = SaveRunLocalInternal(CurrentUser.Id, score, floorReached, roomsCleared, enemiesKilled,
+                itemsCollected, difficulty, heroClass, victory, durationSeconds, synced, DateTime.UtcNow.ToString("o"));
 
             CurrentUser.TotalRuns += 1;
             CurrentUser.TotalKills += enemiesKilled;
@@ -457,17 +947,142 @@ public partial class DatabaseManager : Node
             EmitSignal(SignalName.AuthStateChanged);
             EmitSignal(SignalName.LeaderboardUpdated);
 
+            string prefix = !synced ? "💾 Offline (Queued for Cloud) · " : "💾 Local SQLite · ";
             string status = isNewBest
-                ? $"★ NEW PERSONAL BEST FOR {CurrentUser.Username.ToUpper()}! (Rank #{globalRank})"
-                : $"Run recorded for {CurrentUser.Username} · Global Rank #{globalRank}";
+                ? $"{prefix}★ NEW PERSONAL BEST FOR {CurrentUser.Username.ToUpper()}! (Rank #{rank})"
+                : $"{prefix}Recorded for {CurrentUser.Username} · Local Rank #{rank}";
 
-            return new RunRecordOutcome(score, true, isNewBest, globalRank, status);
+            return new RunRecordOutcome(score, true, isNewBest, rank, status);
         }
         catch (Exception ex)
         {
-            GD.PrintErr($"[DatabaseManager] RecordCompletedRun error: {ex.Message}");
+            GD.PrintErr($"[DatabaseManager] RecordRunLocal error: {ex.Message}");
             return new RunRecordOutcome(score, false, false, 0, "Could not save run to database.");
         }
+    }
+
+    private int SaveRunLocalInternal(
+        int localUserId,
+        int score,
+        int floorReached,
+        int roomsCleared,
+        int enemiesKilled,
+        int itemsCollected,
+        DifficultyMode difficulty,
+        PlayerClass heroClass,
+        bool victory,
+        double durationSeconds,
+        bool synced,
+        string playedAt)
+    {
+        using var conn = OpenConnection();
+        using var tx = conn.BeginTransaction();
+
+        using var insertCmd = conn.CreateCommand();
+        insertCmd.Transaction = tx;
+        insertCmd.CommandText = """
+            INSERT INTO RunScores
+                (UserId, Score, FloorReached, RoomsCleared, EnemiesKilled, ItemsCollected, HeroClass, Difficulty, Victory, DurationSeconds, PlayedAt, Synced)
+            VALUES
+                (@UserId, @Score, @Floor, @Rooms, @Kills, @Items, @Class, @Difficulty, @Victory, @Duration, @PlayedAt, @Synced);
+        """;
+        insertCmd.Parameters.AddWithValue("@UserId", localUserId);
+        insertCmd.Parameters.AddWithValue("@Score", score);
+        insertCmd.Parameters.AddWithValue("@Floor", floorReached);
+        insertCmd.Parameters.AddWithValue("@Rooms", roomsCleared);
+        insertCmd.Parameters.AddWithValue("@Kills", enemiesKilled);
+        insertCmd.Parameters.AddWithValue("@Items", itemsCollected);
+        insertCmd.Parameters.AddWithValue("@Class", heroClass.ToString());
+        insertCmd.Parameters.AddWithValue("@Difficulty", difficulty.ToString());
+        insertCmd.Parameters.AddWithValue("@Victory", victory ? 1 : 0);
+        insertCmd.Parameters.AddWithValue("@Duration", durationSeconds);
+        insertCmd.Parameters.AddWithValue("@PlayedAt", playedAt);
+        insertCmd.Parameters.AddWithValue("@Synced", synced ? 1 : 0);
+        insertCmd.ExecuteNonQuery();
+
+        using var updateUserCmd = conn.CreateCommand();
+        updateUserCmd.Transaction = tx;
+        updateUserCmd.CommandText = """
+            UPDATE Users
+            SET TotalRuns = TotalRuns + 1,
+                TotalKills = TotalKills + @Kills,
+                BestScore = CASE WHEN @Score > BestScore THEN @Score ELSE BestScore END,
+                BestFloor = CASE WHEN @Floor > BestFloor THEN @Floor ELSE BestFloor END
+            WHERE Id = @UserId;
+        """;
+        updateUserCmd.Parameters.AddWithValue("@UserId", localUserId);
+        updateUserCmd.Parameters.AddWithValue("@Kills", enemiesKilled);
+        updateUserCmd.Parameters.AddWithValue("@Score", score);
+        updateUserCmd.Parameters.AddWithValue("@Floor", floorReached);
+        updateUserCmd.ExecuteNonQuery();
+
+        using var rankCmd = conn.CreateCommand();
+        rankCmd.Transaction = tx;
+        rankCmd.CommandText = "SELECT COUNT(1) + 1 FROM RunScores WHERE Score > @Score;";
+        rankCmd.Parameters.AddWithValue("@Score", score);
+        int localRank = (int)(long)(rankCmd.ExecuteScalar() ?? 1L);
+
+        tx.Commit();
+        return localRank;
+    }
+
+    public async Task<LeaderboardFetchResult> GetLeaderboardAsync(
+        string searchUsername = "",
+        string difficultyFilter = "All",
+        string heroClassFilter = "All",
+        string sortBy = "Score",
+        bool onlyCurrentUser = false,
+        int limit = 60)
+    {
+        if (IsCloudConfigured)
+        {
+            int? filterCloudUserId = (onlyCurrentUser && CurrentUser?.CloudId != null)
+                ? CurrentUser.CloudId
+                : null;
+
+            // If user opted "My Runs Only" while logged in locally only (never synced to Cloud), filter by username on Cloud
+            string effectiveSearch = (onlyCurrentUser && CurrentUser != null && !filterCloudUserId.HasValue)
+                ? CurrentUser.Username
+                : searchUsername;
+
+            var cloudRes = await CloudApiClient.GetLeaderboardAsync(
+                CloudBaseUrl, effectiveSearch, difficultyFilter, heroClassFilter, sortBy, filterCloudUserId, limit);
+
+            if (cloudRes.Success && cloudRes.Payload != null)
+            {
+                SyncMode = CloudSyncMode.CloudOnline;
+                var list = new List<RunScoreEntry>(cloudRes.Payload.Entries.Count);
+                foreach (var dto in cloudRes.Payload.Entries)
+                {
+                    list.Add(new RunScoreEntry
+                    {
+                        Id = dto.Id,
+                        UserId = dto.UserId,
+                        Username = dto.Username,
+                        Score = dto.Score,
+                        FloorReached = dto.FloorReached,
+                        RoomsCleared = dto.RoomsCleared,
+                        EnemiesKilled = dto.EnemiesKilled,
+                        ItemsCollected = dto.ItemsCollected,
+                        HeroClass = dto.HeroClass,
+                        Difficulty = dto.Difficulty,
+                        Victory = dto.Victory,
+                        DurationSeconds = dto.DurationSeconds,
+                        PlayedAt = dto.PlayedAt
+                    });
+                }
+                return new LeaderboardFetchResult(list, cloudRes.Payload.TotalUsers, cloudRes.Payload.TotalRuns, FromCloud: true);
+            }
+
+            if (!cloudRes.IsClientError)
+            {
+                SyncMode = CloudSyncMode.OfflineFallback;
+            }
+        }
+
+        var localList = GetLeaderboard(searchUsername, difficultyFilter, heroClassFilter, sortBy, onlyCurrentUser, limit);
+        var (users, runs) = GetDatabaseCounts();
+        return new LeaderboardFetchResult(localList, users, runs, FromCloud: false);
     }
 
     public List<RunScoreEntry> GetLeaderboard(
