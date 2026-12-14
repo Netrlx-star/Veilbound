@@ -363,6 +363,11 @@ public partial class ConsumablePickup : Area2D
         {
             _collected = true;
 
+            if (Type == ConsumableType.Coin)
+                Systems.AudioManager.Instance?.PlayCoin();
+            else
+                Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Pickup);
+
             if (_priceLabel != null)
             {
                 _priceLabel.Visible = false;

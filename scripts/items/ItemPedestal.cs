@@ -255,6 +255,7 @@ public partial class ItemPedestal : Node2D
 
             player.Stats.ItemsCollected++;
             player.NotifyStatsChanged();
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.ItemFanfare, 0.0f);
 
         // Show floating label
         _nameLabel.Visible = true;

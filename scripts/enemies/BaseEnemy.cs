@@ -276,8 +276,9 @@ public partial class BaseEnemy : CharacterBody2D
         // 1. Kinetic Hitstop Freeze-Frame (2 frames normal, 4 frames crit)
         Systems.HitstopManager.Freeze(this, isCrit ? 0.065f : 0.035f);
 
-        // 2. Camera Trauma Shake
+        // 2. Camera Trauma Shake & Hit SFX
         Systems.CameraShaker.Shake(isCrit ? 0.26f : 0.12f);
+        Systems.AudioManager.Instance?.PlaySfx(isCrit ? Systems.SfxType.EnemyCrit : Systems.SfxType.EnemyHit);
 
         // 3. Multi-frame White Specular Flash & Elastic Squash-and-Stretch
         if (Sprite != null)
@@ -337,6 +338,7 @@ public partial class BaseEnemy : CharacterBody2D
     protected virtual void Die()
     {
         IsDead = true;
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.EnemyDeath);
         EmitSignal(SignalName.EnemyDied);
 
         var player = GetTree().GetFirstNodeInGroup("player") as Player.PlayerController;

@@ -996,6 +996,10 @@ public partial class HUD : CanvasLayer
         Systems.RunRecordOutcome outcome)
     {
         GetTree().Paused = true;
+        if (victory)
+        {
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Victory, 0.0f);
+        }
         _gameOverScreen?.ShowSummaryScreen(floor, rooms, enemiesKilled, itemsCollected, victory, durationSeconds, outcome);
     }
 
@@ -1073,6 +1077,7 @@ public partial class HUD : CanvasLayer
         _bossIntroModal.Visible = true;
 
         Systems.CameraShaker.Shake(0.35f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossIntro, 0.0f);
 
         _bossIntroTween?.Kill();
         _bossIntroTween = CreateTween();

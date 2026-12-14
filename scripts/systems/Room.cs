@@ -428,6 +428,7 @@ public partial class Room : Node2D
                     {
                         // Consume key and unlock door
                         player.UseKey();
+                        AudioManager.Instance?.PlaySfx(SfxType.DoorUnlock);
                         door.SetMeta("locked", false);
                         DoorLocked[direction] = false;
 
@@ -551,8 +552,9 @@ public partial class Room : Node2D
         IsCleared = true;
         UpdateDoorVisuals(locked: false);
 
-        // Visceral combat juice: camera shake + door unseal pop
+        // Visceral combat juice: camera shake + door unseal pop + chime
         CameraShaker.Shake(0.20f);
+        AudioManager.Instance?.PlaySfx(SfxType.RoomClear, 0.0f);
 
         // Chamber purged celebration banner
         UI.HUD.Instance?.ShowRoomClearedBanner();

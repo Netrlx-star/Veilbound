@@ -54,8 +54,9 @@ public partial class BombEntity : Node2D
     {
         _exploded = true;
 
-        // Screen trauma shake on bomb blast
+        // Screen trauma shake & boom SFX on bomb blast
         Systems.CameraShaker.Shake(0.65f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BombExplosion, 0.04f);
 
         // Visual blast circle shockwave
         var shockwave = new ColorRect

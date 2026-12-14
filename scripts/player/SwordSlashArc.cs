@@ -111,6 +111,7 @@ public partial class SwordSlashArc : Area2D
 
             // Micro-screenshake on projectile parry
             Systems.CameraShaker.Shake(0.18f);
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Parry);
         }
     }
 

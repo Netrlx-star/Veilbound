@@ -242,6 +242,7 @@ public partial class PlayerController : CharacterBody2D
 
         // Consume charges
         Stats.ActiveItemCharges = 0;
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.ItemFanfare, 0.02f);
         NotifyActiveItemChanged();
     }
 
@@ -351,6 +352,7 @@ public partial class PlayerController : CharacterBody2D
 
         // Subtle thrust impulse forward with the swing
         Velocity += direction * 70.0f;
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Slash);
     }
 
     private Vector2 GetShootDirection()
@@ -394,6 +396,7 @@ public partial class PlayerController : CharacterBody2D
         }
 
         var spawnPos = _projectileSpawnPoint?.GlobalPosition ?? GlobalPosition;
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Shoot, 0.08f, -2.5f);
         int count = Mathf.Max(1, Stats.Multishot);
 
         if (count == 1)
@@ -451,6 +454,7 @@ public partial class PlayerController : CharacterBody2D
 
         // Visceral camera trauma on taking damage
         Systems.CameraShaker.Shake(0.45f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.PlayerHurt);
 
         // Bloodbound Rally window (recoverable lost health)
         if (!died && lostHp > 0)
