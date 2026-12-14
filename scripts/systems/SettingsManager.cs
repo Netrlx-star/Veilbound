@@ -29,6 +29,7 @@ public partial class SettingsManager : Node
         "move_up", "move_down", "move_left", "move_right",
         "shoot_facing",
         "shoot_up", "shoot_down", "shoot_left", "shoot_right",
+        "use_item",
         "place_bomb",
         "toggle_stats"
     };
@@ -79,10 +80,21 @@ public partial class SettingsManager : Node
             }
         }
 
-        // Ensure shoot_facing is bound if not present
+        // Migrate legacy configs where shoot_facing occupied Space before use_item existed
+        if (GetActionKeycode("shoot_facing") == Key.Space && !_config.HasSectionKey("Keybindings", "use_item"))
+        {
+            ApplyKeybind("shoot_facing", Key.F);
+            ApplyKeybind("use_item", Key.Space);
+        }
+
+        // Ensure core actions remain bound cleanly
         if (!InputMap.HasAction("shoot_facing") || GetActionKeycode("shoot_facing") == Key.None)
         {
-            ApplyKeybind("shoot_facing", Key.Space, persist: false);
+            ApplyKeybind("shoot_facing", Key.F, persist: false);
+        }
+        if (!InputMap.HasAction("use_item") || GetActionKeycode("use_item") == Key.None)
+        {
+            ApplyKeybind("use_item", Key.Space, persist: false);
         }
     }
 
@@ -112,7 +124,11 @@ public partial class SettingsManager : Node
 
         if (!InputMap.HasAction("shoot_facing"))
         {
-            ApplyKeybind("shoot_facing", Key.Space, persist: false);
+            ApplyKeybind("shoot_facing", Key.F, persist: false);
+        }
+        if (!InputMap.HasAction("use_item"))
+        {
+            ApplyKeybind("use_item", Key.Space, persist: false);
         }
     }
 

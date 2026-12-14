@@ -76,6 +76,8 @@ public partial class HUD : CanvasLayer
     private Label _relicTooltipStats;
     private string _currentActiveItemName = "None";
     private string _currentActiveItemDesc = "";
+    private int _currentActiveCharges = 0;
+    private int _currentActiveMaxCharges = 0;
 
     // ── Retractable Stats & Guide Drawer ──
     private Control _statsDrawer;
@@ -201,7 +203,8 @@ public partial class HUD : CanvasLayer
             {
                 if (_currentActiveItemName != "None")
                 {
-                    ShowRelicTooltip(_currentActiveItemName, _currentActiveItemDesc, "[SPACEBAR] Active Item", new Color(0.35f, 0.85f, 1.0f), _activeItemContainer);
+                    string useKey = Systems.SettingsManager.Instance?.GetActionKeyName("use_item") ?? "SPACE";
+                    ShowRelicTooltip(_currentActiveItemName, _currentActiveItemDesc, $"[{useKey}] Active Item", new Color(0.35f, 0.85f, 1.0f), _activeItemContainer);
                 }
             };
             _activeItemContainer.MouseExited += HideRelicTooltip;
@@ -240,6 +243,10 @@ public partial class HUD : CanvasLayer
         _pauseMenu = GetNodeOrNull<PauseMenu>("%PauseMenu");
         _gameOverScreen = GetNodeOrNull<GameOverScreen>("%GameOverScreen");
         _settingsMenu = GetNodeOrNull<SettingsMenu>("%SettingsMenu");
+        if (_settingsMenu != null)
+        {
+            _settingsMenu.Closed += OnSettingsMenuClosed;
+        }
 
         UpdateFloorDisplay(1);
         UpdateRoomsDisplay(0);
@@ -330,6 +337,8 @@ public partial class HUD : CanvasLayer
         if (_activeItemNameLabel == null || _chargePipsContainer == null) return;
 
         _currentActiveItemName = name;
+        _currentActiveCharges = currentCharges;
+        _currentActiveMaxCharges = maxCharges;
         var activeData = Items.ActiveItemData.ActiveItemCatalog.Find(a => a.Name == name);
         _currentActiveItemDesc = activeData != null ? activeData.Description : "";
 
@@ -337,7 +346,8 @@ public partial class HUD : CanvasLayer
         // handles all active-item popups to prevent the double-popup overlap bug.
 
         bool isPrimed = maxCharges > 0 && currentCharges >= maxCharges;
-        _activeItemNameLabel.Text = isPrimed ? $"[SPACE] {name} (PRIMED!)" : $"[SPACE] {name}";
+        string useKey = Systems.SettingsManager.Instance?.GetActionKeyName("use_item") ?? "SPACE";
+        _activeItemNameLabel.Text = isPrimed ? $"[{useKey}] {name} (PRIMED!)" : $"[{useKey}] {name}";
 
         StyleActiveItemSlot(isPrimed);
 
@@ -927,7 +937,13 @@ public partial class HUD : CanvasLayer
         }
 
         if (_bombGuideLabel != null)
-            _bombGuideLabel.Text = $"Bomb: {sm.GetActionKeyName("place_bomb")} · Map: [TAB]";
+            _bombGuideLabel.Text = $"Item: {sm.GetActionKeyName("use_item")} · Bomb: {sm.GetActionKeyName("place_bomb")} · Map: [TAB]";
+    }
+
+    private void OnSettingsMenuClosed()
+    {
+        UpdateControlsGuide();
+        UpdateActiveItem(_currentActiveItemName, _currentActiveCharges, _currentActiveMaxCharges);
     }
 
     public bool IsTacticalMapOpen => _tacticalMapOverlay != null && _tacticalMapOverlay.Visible;
@@ -954,7 +970,11 @@ public partial class HUD : CanvasLayer
     public void TogglePauseMenu()
     {
         if (_pauseMenu == null) return;
-        if (_pauseMenu.Visible) _pauseMenu.Close();
+        if (_pauseMenu.Visible)
+        {
+            _pauseMenu.Close();
+            OnSettingsMenuClosed();
+        }
         else _pauseMenu.Open();
     }
 

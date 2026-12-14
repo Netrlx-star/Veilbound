@@ -166,6 +166,7 @@ public partial class SettingsMenu : Control
         "shoot_down" => "Shoot Down (4-Way)",
         "shoot_left" => "Shoot Left (4-Way)",
         "shoot_right" => "Shoot Right (4-Way)",
+        "use_item" => "Use Active Item",
         "place_bomb" => "Place Bomb",
         "toggle_stats" => "Toggle Stats & Guide",
         _ => action.Replace("_", " ")

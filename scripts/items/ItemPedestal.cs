@@ -223,7 +223,8 @@ public partial class ItemPedestal : Node2D
         {
             // Equip active item
             player.SetActiveItem(ActiveItem);
-            string activeSubtitle = $"{ActiveItem.Description}\n[SPACEBAR to Activate · {ActiveItem.MaxCharges} Charges]";
+            string useKey = Systems.SettingsManager.Instance?.GetActionKeyName("use_item") ?? "SPACE";
+            string activeSubtitle = $"{ActiveItem.Description}\n[{useKey} to Activate · {ActiveItem.MaxCharges} Charges]";
             UI.HUD.Instance?.ShowItemBanner(ActiveItem.Name, activeSubtitle, ActiveItem.ItemColor);
         }
         else if (Item != null)

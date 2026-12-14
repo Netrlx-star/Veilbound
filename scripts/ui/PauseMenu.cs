@@ -271,11 +271,12 @@ public partial class PauseMenu : Control
         _telemetryBox.AddChild(new HSeparator());
 
         // Active Relic Slot
+        string useKey = Systems.SettingsManager.Instance?.GetActionKeyName("use_item") ?? "SPACE";
         string activeName = stats.HeldActiveItem != null ? stats.HeldActiveItem.Name : "None";
         string activeStatus = stats.HeldActiveItem != null
             ? $"{stats.ActiveItemCharges}/{stats.HeldActiveItem.MaxCharges} Charges {(stats.ActiveItemCharges >= stats.HeldActiveItem.MaxCharges ? "(READY!)" : "")}"
             : "No Relic Attuned";
-        AddTelemetryRow("Active [SPACE]", $"{activeName}", stats.HeldActiveItem != null ? GoldAccentColor : DimTextColor);
+        AddTelemetryRow($"Active [{useKey}]", $"{activeName}", stats.HeldActiveItem != null ? GoldAccentColor : DimTextColor);
         AddTelemetryRow("Charges", activeStatus, stats.HeldActiveItem != null && stats.ActiveItemCharges >= stats.HeldActiveItem.MaxCharges ? CyanAccentColor : DimTextColor);
     }
 
