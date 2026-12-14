@@ -5,7 +5,8 @@ namespace Veilbound.UI;
 
 /// <summary>
 /// Gothic Soul Ledger account modal handling User Registration, Sign In,
-/// Account Profile management (username & password updates), and Guest continuation.
+/// Account Profile management (username &amp; password updates), and Guest continuation
+/// with Hybrid Cloud (Cloudflare D1) + Local SQLite automatic fallback.
 /// </summary>
 public partial class AccountModal : Control
 {
@@ -38,6 +39,7 @@ public partial class AccountModal : Control
     private Button _closeProfileBtn;
 
     private bool _isRegisterMode = false;
+    private bool _isBusy = false;
 
     [Signal] public delegate void ClosedEventHandler();
 
@@ -91,12 +93,25 @@ public partial class AccountModal : Control
         _logoutBtn.Pressed += OnLogoutPressed;
         _closeProfileBtn.Pressed += Close;
 
+        if (DatabaseManager.Instance != null)
+        {
+            DatabaseManager.Instance.AuthStateChanged += OnSyncModeOrAuthChanged;
+        }
+
         Visible = false;
+    }
+
+    public override void _ExitTree()
+    {
+        if (DatabaseManager.Instance != null)
+        {
+            DatabaseManager.Instance.AuthStateChanged -= OnSyncModeOrAuthChanged;
+        }
     }
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (!Visible) return;
+        if (!Visible || _isBusy) return;
         if (@event.IsActionPressed("ui_cancel"))
         {
             GetViewport().SetInputAsHandled();
@@ -106,6 +121,7 @@ public partial class AccountModal : Control
 
     public void Open(bool startOnRegister = false)
     {
+        SetBusy(false);
         ClearInputs();
         ClearFeedback();
         RefreshView(startOnRegister);
@@ -122,6 +138,33 @@ public partial class AccountModal : Control
         EmitSignal(SignalName.Closed);
     }
 
+    private void OnSyncModeOrAuthChanged()
+    {
+        if (!Visible || _isBusy) return;
+        UpdateModeSubtitle();
+    }
+
+    private void UpdateModeSubtitle()
+    {
+        var db = DatabaseManager.Instance;
+        string modeTag = db?.SyncMode switch
+        {
+            CloudSyncMode.CloudOnline => "☁ Cloud Sync Active",
+            CloudSyncMode.Connecting => "🔄 Connecting to Cloud...",
+            CloudSyncMode.OfflineFallback => "💾 Offline Mode (Local SQLite Fallback)",
+            _ => "💾 Local SQLite Database"
+        };
+
+        if (db != null && db.IsAuthenticated)
+        {
+            _headerSubtitle.Text = $"{modeTag} · Manage profile, credentials & career records";
+        }
+        else
+        {
+            _headerSubtitle.Text = $"{modeTag} · Sign in or register to save High Scores";
+        }
+    }
+
     private void RefreshView(bool startOnRegister = false)
     {
         var db = DatabaseManager.Instance;
@@ -129,12 +172,12 @@ public partial class AccountModal : Control
 
         _authView.Visible = !signedIn;
         _profileView.Visible = signedIn;
+        UpdateModeSubtitle();
 
         if (signedIn)
         {
             var user = db.CurrentUser;
             _headerTitle.Text = $"✦ SOUL LEDGER · {user.Username.ToUpper()} ✦";
-            _headerSubtitle.Text = "Manage your vessel profile, credentials, and career records";
             _profileStatsLabel.Text =
                 $"Best Score: {user.BestScore:N0}   ·   Deepest Floor: {user.BestFloor}\n" +
                 $"Total Descents: {user.TotalRuns}   ·   Foes Vanquished: {user.TotalKills}";
@@ -144,7 +187,6 @@ public partial class AccountModal : Control
         else
         {
             _headerTitle.Text = "✦ SOUL LEDGER ✦";
-            _headerSubtitle.Text = "Sign in or register to record High Scores on the Hall of Souls";
             _guestBtn.Text = (db != null && db.HasDismissedAuthPrompt)
                 ? "✕ Cancel (Remain Guest)"
                 : "▸ Continue as Guest (Scores Not Saved)";
@@ -164,8 +206,22 @@ public partial class AccountModal : Control
         StyleTabButton(_registerTabBtn, active: registerMode);
     }
 
-    private void OnAuthSubmitted()
+    private void SetBusy(bool busy, string statusText = "")
     {
+        _isBusy = busy;
+        foreach (var btn in new[] { _submitAuthBtn, _guestBtn, _loginTabBtn, _registerTabBtn, _renameBtn, _changePassBtn, _logoutBtn, _closeProfileBtn })
+        {
+            if (btn != null) btn.Disabled = busy;
+        }
+        if (busy && !string.IsNullOrEmpty(statusText))
+        {
+            ShowFeedback(statusText, isError: false, isNeutral: true);
+        }
+    }
+
+    private async void OnAuthSubmitted()
+    {
+        if (_isBusy) return;
         var db = DatabaseManager.Instance;
         if (db == null)
         {
@@ -173,9 +229,18 @@ public partial class AccountModal : Control
             return;
         }
 
-        AuthResult result = _isRegisterMode
-            ? db.RegisterUser(_usernameInput.Text, _passwordInput.Text, _confirmPasswordInput.Text)
-            : db.LoginUser(_usernameInput.Text, _passwordInput.Text);
+        string user = _usernameInput.Text;
+        string pass = _passwordInput.Text;
+        string confirm = _confirmPasswordInput.Text;
+        bool register = _isRegisterMode;
+
+        SetBusy(true, db.IsCloudConfigured ? "Connecting to Soul Ledger..." : "Verifying...");
+        AuthResult result = register
+            ? await db.RegisterUserAsync(user, pass, confirm)
+            : await db.LoginUserAsync(user, pass);
+
+        if (!GodotObject.IsInstanceValid(this)) return;
+        SetBusy(false);
 
         if (!result.Success)
         {
@@ -189,6 +254,7 @@ public partial class AccountModal : Control
 
     private void OnGuestOrClosePressed()
     {
+        if (_isBusy) return;
         var db = DatabaseManager.Instance;
         if (db != null && !db.IsAuthenticated)
         {
@@ -197,22 +263,32 @@ public partial class AccountModal : Control
         Close();
     }
 
-    private void OnRenamePressed()
+    private async void OnRenamePressed()
     {
+        if (_isBusy) return;
         var db = DatabaseManager.Instance;
         if (db == null) return;
 
-        var res = db.UpdateUsername(_renameInput.Text);
-        ShowFeedback(res.Message, isError: !res.Success);
+        SetBusy(true, "Updating username...");
+        var res = await db.UpdateUsernameAsync(_renameInput.Text);
+        if (!GodotObject.IsInstanceValid(this)) return;
+        SetBusy(false);
+
         if (res.Success) RefreshView();
+        ShowFeedback(res.Message, isError: !res.Success);
     }
 
-    private void OnChangePasswordPressed()
+    private async void OnChangePasswordPressed()
     {
+        if (_isBusy) return;
         var db = DatabaseManager.Instance;
         if (db == null) return;
 
-        var res = db.ChangePassword(_curPassInput.Text, _newPassInput.Text, _confirmNewPassInput.Text);
+        SetBusy(true, "Updating password...");
+        var res = await db.ChangePasswordAsync(_curPassInput.Text, _newPassInput.Text, _confirmNewPassInput.Text);
+        if (!GodotObject.IsInstanceValid(this)) return;
+        SetBusy(false);
+
         ShowFeedback(res.Message, isError: !res.Success);
         if (res.Success)
         {
@@ -222,9 +298,17 @@ public partial class AccountModal : Control
         }
     }
 
-    private void OnLogoutPressed()
+    private async void OnLogoutPressed()
     {
-        DatabaseManager.Instance?.LogoutUser();
+        if (_isBusy) return;
+        var db = DatabaseManager.Instance;
+        if (db == null) return;
+
+        SetBusy(true, "Signing out...");
+        await db.LogoutUserAsync();
+        if (!GodotObject.IsInstanceValid(this)) return;
+        SetBusy(false);
+
         ClearInputs();
         RefreshView(startOnRegister: false);
         ShowFeedback("Signed out of Soul Ledger.", isError: false);
@@ -249,14 +333,16 @@ public partial class AccountModal : Control
         }
     }
 
-    private void ShowFeedback(string message, bool isError)
+    private void ShowFeedback(string message, bool isError, bool isNeutral = false)
     {
         if (_feedbackLabel == null) return;
-        _feedbackLabel.Text = isError ? $"⚠ {message}" : $"✦ {message}";
-        _feedbackLabel.AddThemeColorOverride(
-            "font_color",
-            isError ? new Color(0.96f, 0.34f, 0.40f) : new Color(0.36f, 0.92f, 0.56f)
-        );
+        _feedbackLabel.Text = isError ? $"⚠ {message}" : (isNeutral ? $"⏳ {message}" : $"✦ {message}");
+        Color color = isError
+            ? new Color(0.96f, 0.34f, 0.40f)
+            : isNeutral
+                ? new Color(0.75f, 0.85f, 1.0f)
+                : new Color(0.36f, 0.92f, 0.56f);
+        _feedbackLabel.AddThemeColorOverride("font_color", color);
         _feedbackLabel.Visible = !string.IsNullOrEmpty(message);
     }
 

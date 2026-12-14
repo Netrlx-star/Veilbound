@@ -143,7 +143,7 @@ public partial class Game : Node2D
         FinalizeAndShowSummary(victory);
     }
 
-    private void FinalizeAndShowSummary(bool victory)
+    private async void FinalizeAndShowSummary(bool victory)
     {
         if (_summaryShown) return;
         _summaryShown = true;
@@ -157,21 +157,22 @@ public partial class Game : Node2D
         var heroClass = gm?.SelectedClass ?? Systems.PlayerClass.Wanderer;
         double duration = gm?.RunElapsedSeconds ?? 0.0;
 
-        Systems.RunRecordOutcome outcome;
-        if (Systems.DatabaseManager.Instance != null)
-        {
-            outcome = Systems.DatabaseManager.Instance.RecordCompletedRun(
-                floor, rooms, enemies, items, difficulty, heroClass, victory, duration);
-        }
-        else
-        {
-            int fallbackScore = Systems.DatabaseManager.CalculateRunScore(
-                floor, rooms, enemies, items, difficulty, victory);
-            outcome = new Systems.RunRecordOutcome(fallbackScore, false, false, 0, "");
-        }
+        int previewScore = Systems.DatabaseManager.CalculateRunScore(floor, rooms, enemies, items, difficulty, victory);
+        var db = Systems.DatabaseManager.Instance;
+        string pendingMsg = db != null && db.IsAuthenticated
+            ? (db.IsCloudConfigured ? "⏳ Syncing High Score with Cloud..." : "⏳ Saving score...")
+            : "Guest run — sign in from the Main Menu to save High Scores.";
 
         _hud?.HideBossBar();
-        _hud?.ShowRunSummary(floor, rooms, enemies, items, victory, duration, outcome);
+        _hud?.ShowRunSummary(floor, rooms, enemies, items, victory, duration,
+            new Systems.RunRecordOutcome(previewScore, false, false, 0, pendingMsg));
+
+        if (db == null) return;
+
+        var outcome = await db.RecordCompletedRunAsync(floor, rooms, enemies, items, difficulty, heroClass, victory, duration);
+        if (!GodotObject.IsInstanceValid(this) || !GodotObject.IsInstanceValid(_hud)) return;
+
+        _hud.UpdateRunRecordOutcome(outcome);
     }
 
     private void OnRoomCleared()

@@ -185,24 +185,7 @@ public partial class GameOverScreen : Control
                 : "— Your journey ends in darkness —";
         }
 
-        if (_scoreBannerLabel != null)
-        {
-            _scoreBannerLabel.Text = outcome.IsNewPersonalBest
-                ? $"★ NEW HIGH SCORE: {outcome.Score:N0} PTS ★"
-                : $"⚔️ FINAL SCORE: {outcome.Score:N0} PTS";
-            _scoreBannerLabel.AddThemeColorOverride("font_color", outcome.IsNewPersonalBest
-                ? new Color(1.0f, 0.92f, 0.35f)
-                : new Color(0.92f, 0.86f, 0.98f));
-        }
-
-        if (_dbStatusLabel != null)
-        {
-            _dbStatusLabel.Text = outcome.StatusMessage;
-            _dbStatusLabel.Visible = !string.IsNullOrEmpty(outcome.StatusMessage);
-            _dbStatusLabel.AddThemeColorOverride("font_color", outcome.SavedToDatabase
-                ? (outcome.IsNewPersonalBest ? new Color(1.0f, 0.90f, 0.40f) : new Color(0.45f, 0.92f, 0.62f))
-                : new Color(0.75f, 0.72f, 0.85f));
-        }
+        UpdateRecordOutcome(outcome);
 
         if (_floorStatLabel != null)
         {
@@ -227,6 +210,28 @@ public partial class GameOverScreen : Control
         Modulate = new Color(1, 1, 1, 0);
         var tween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
         tween.TweenProperty(this, "modulate:a", 1.0f, 0.55);
+    }
+
+    public void UpdateRecordOutcome(Systems.RunRecordOutcome outcome)
+    {
+        if (_scoreBannerLabel != null)
+        {
+            _scoreBannerLabel.Text = outcome.IsNewPersonalBest
+                ? $"★ NEW HIGH SCORE: {outcome.Score:N0} PTS ★"
+                : $"⚔️ FINAL SCORE: {outcome.Score:N0} PTS";
+            _scoreBannerLabel.AddThemeColorOverride("font_color", outcome.IsNewPersonalBest
+                ? new Color(1.0f, 0.92f, 0.35f)
+                : new Color(0.92f, 0.86f, 0.98f));
+        }
+
+        if (_dbStatusLabel != null)
+        {
+            _dbStatusLabel.Text = outcome.StatusMessage;
+            _dbStatusLabel.Visible = !string.IsNullOrEmpty(outcome.StatusMessage);
+            _dbStatusLabel.AddThemeColorOverride("font_color", outcome.SavedToDatabase
+                ? (outcome.IsNewPersonalBest ? new Color(1.0f, 0.90f, 0.40f) : new Color(0.45f, 0.92f, 0.62f))
+                : new Color(0.75f, 0.72f, 0.85f));
+        }
     }
 
     private void OnRestartPressed()

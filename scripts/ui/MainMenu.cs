@@ -453,14 +453,23 @@ public partial class MainMenu : Control
     private void UpdateAccountStatus()
     {
         if (_accountStatusBtn == null) return;
-        var user = Systems.DatabaseManager.Instance?.CurrentUser;
+        var db = Systems.DatabaseManager.Instance;
+        var user = db?.CurrentUser;
+        string syncBadge = db?.SyncMode switch
+        {
+            Systems.CloudSyncMode.CloudOnline => "☁",
+            Systems.CloudSyncMode.Connecting => "🔄",
+            Systems.CloudSyncMode.OfflineFallback => "💾",
+            _ => "💾"
+        };
+
         if (user != null)
         {
-            _accountStatusBtn.Text = $"👤 {user.Username} · Best: {user.BestScore:N0} · Profile";
+            _accountStatusBtn.Text = $"{syncBadge} {user.Username} · Best: {user.BestScore:N0} · Profile";
         }
         else
         {
-            _accountStatusBtn.Text = "👤 Guest · Sign In / Register";
+            _accountStatusBtn.Text = $"{syncBadge} Guest · Sign In / Register";
         }
     }
 

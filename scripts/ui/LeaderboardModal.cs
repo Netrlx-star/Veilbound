@@ -6,8 +6,8 @@ using Veilbound.Systems;
 namespace Veilbound.UI;
 
 /// <summary>
-/// Hall of Souls Leaderboard screen displaying ranked run records from SQLite
-/// with live player search, difficulty/hero filters, sorting, and Personal Best telemetry.
+/// Hall of Souls Leaderboard screen displaying ranked run records from Cloud D1
+/// (with automatic local SQLite fallback), live search, difficulty/hero filters, and sorting.
 /// </summary>
 public partial class LeaderboardModal : Control
 {
@@ -24,6 +24,7 @@ public partial class LeaderboardModal : Control
     private Button _closeBtn;
 
     private VBoxContainer _rowsContainer;
+    private int _fetchGeneration = 0;
 
     [Signal] public delegate void ClosedEventHandler();
 
@@ -47,11 +48,11 @@ public partial class LeaderboardModal : Control
         PopulateFilterControls();
         StyleModal();
 
-        _searchInput.TextChanged += _ => RefreshTable();
-        _difficultyFilter.ItemSelected += _ => RefreshTable();
-        _classFilter.ItemSelected += _ => RefreshTable();
-        _sortOption.ItemSelected += _ => RefreshTable();
-        _myRunsCheck.Toggled += _ => RefreshTable();
+        _searchInput.TextChanged += _ => RefreshTableAsync();
+        _difficultyFilter.ItemSelected += _ => RefreshTableAsync();
+        _classFilter.ItemSelected += _ => RefreshTableAsync();
+        _sortOption.ItemSelected += _ => RefreshTableAsync();
+        _myRunsCheck.Toggled += _ => RefreshTableAsync();
         _resetBtn.Pressed += OnResetFiltersPressed;
         _closeBtn.Pressed += Close;
 
@@ -85,8 +86,8 @@ public partial class LeaderboardModal : Control
 
     public void Open()
     {
-        RefreshBannerAndMyRunsToggle();
-        RefreshTable();
+        RefreshBannerAndMyRunsToggle(totalUsers: 0, totalRuns: 0, fromCloud: null);
+        RefreshTableAsync();
 
         Visible = true;
         _closeBtn?.GrabFocus();
@@ -105,8 +106,7 @@ public partial class LeaderboardModal : Control
     private void OnDatabaseUpdated()
     {
         if (!Visible) return;
-        RefreshBannerAndMyRunsToggle();
-        RefreshTable();
+        RefreshTableAsync();
     }
 
     private void PopulateFilterControls()
@@ -129,25 +129,27 @@ public partial class LeaderboardModal : Control
         _sortOption.AddItem("Sort: Most Recent", 3);
     }
 
-    private void RefreshBannerAndMyRunsToggle()
+    private void RefreshBannerAndMyRunsToggle(int totalUsers, int totalRuns, bool? fromCloud)
     {
         var db = DatabaseManager.Instance;
         if (db == null) return;
 
-        var (totalUsers, totalRuns) = db.GetDatabaseCounts();
+        string sourceTag = fromCloud.HasValue
+            ? (fromCloud.Value ? "☁ Cloud Hall" : (db.IsCloudConfigured ? "💾 Offline SQLite" : "💾 Local SQLite"))
+            : (db.IsCloudConfigured ? "🔄 Syncing..." : "💾 Local SQLite");
 
         if (db.CurrentUser != null)
         {
             var u = db.CurrentUser;
             _personalBestLabel.Text =
-                $"✦ {u.Username}   |   Best Score: {u.BestScore:N0}   |   Deepest Floor: {u.BestFloor}   |   Runs: {u.TotalRuns}   (Hall: {totalUsers} souls · {totalRuns} runs)";
+                $"✦ {u.Username}   |   Best Score: {u.BestScore:N0}   |   Deepest Floor: {u.BestFloor}   |   Runs: {u.TotalRuns}   ({sourceTag}: {totalUsers} souls · {totalRuns} runs)";
             _personalBestLabel.AddThemeColorOverride("font_color", new Color(1.0f, 0.88f, 0.42f));
             _myRunsCheck.Disabled = false;
         }
         else
         {
             _personalBestLabel.Text =
-                $"Guest Mode — Sign in on Main Menu to save scores   (Hall: {totalUsers} registered souls · {totalRuns} runs recorded)";
+                $"Guest Mode — Sign in on Main Menu to save scores   ({sourceTag}: {totalUsers} souls · {totalRuns} runs)";
             _personalBestLabel.AddThemeColorOverride("font_color", new Color(0.75f, 0.72f, 0.86f));
             _myRunsCheck.ButtonPressed = false;
             _myRunsCheck.Disabled = true;
@@ -161,18 +163,17 @@ public partial class LeaderboardModal : Control
         _classFilter.Selected = 0;
         _sortOption.Selected = 0;
         _myRunsCheck.ButtonPressed = false;
-        RefreshTable();
+        RefreshTableAsync();
     }
 
-    private void RefreshTable()
+    private async void RefreshTableAsync()
     {
         if (_rowsContainer == null) return;
-
-        foreach (Node child in _rowsContainer.GetChildren())
-            child.QueueFree();
-
         var db = DatabaseManager.Instance;
         if (db == null) return;
+
+        int generation = ++_fetchGeneration;
+        _countLabel.Text = db.IsCloudConfigured ? "⏳ Fetching Hall of Souls..." : "Loading...";
 
         string diffFilter = _difficultyFilter.Selected switch
         {
@@ -197,7 +198,7 @@ public partial class LeaderboardModal : Control
             _ => "Score"
         };
 
-        var entries = db.GetLeaderboard(
+        var result = await db.GetLeaderboardAsync(
             searchUsername: _searchInput.Text,
             difficultyFilter: diffFilter,
             heroClassFilter: classFilter,
@@ -206,7 +207,15 @@ public partial class LeaderboardModal : Control
             limit: 60
         );
 
-        if (entries.Count == 0)
+        // Ignore superseded responses from rapid typing or closed scene
+        if (!GodotObject.IsInstanceValid(this) || generation != _fetchGeneration) return;
+
+        RefreshBannerAndMyRunsToggle(result.TotalUsers, result.TotalRuns, result.FromCloud);
+
+        foreach (Node child in _rowsContainer.GetChildren())
+            child.QueueFree();
+
+        if (result.Entries.Count == 0)
         {
             var empty = new Label
             {
@@ -218,18 +227,27 @@ public partial class LeaderboardModal : Control
             empty.AddThemeColorOverride("font_color", new Color(0.65f, 0.60f, 0.76f));
             empty.AddThemeFontSizeOverride("font_size", 14);
             _rowsContainer.AddChild(empty);
-            _countLabel.Text = "0 entries displayed";
+            _countLabel.Text = result.FromCloud
+                ? "☁ Cloud · 0 entries displayed"
+                : "💾 Local SQLite · 0 entries displayed";
             return;
         }
 
-        int? currentUserId = db.CurrentUser?.Id;
-        for (int i = 0; i < entries.Count; i++)
+        int? ownId = result.FromCloud ? db.CurrentUser?.CloudId : db.CurrentUser?.Id;
+        string ownName = db.CurrentUser?.Username;
+
+        for (int i = 0; i < result.Entries.Count; i++)
         {
-            bool isOwn = currentUserId.HasValue && entries[i].UserId == currentUserId.Value;
-            AddLeaderboardRow(i + 1, entries[i], isOwn);
+            var entry = result.Entries[i];
+            bool isOwn = (ownId.HasValue && entry.UserId == ownId.Value) ||
+                         (!string.IsNullOrEmpty(ownName) && string.Equals(entry.Username, ownName, StringComparison.OrdinalIgnoreCase));
+            AddLeaderboardRow(i + 1, entry, isOwn);
         }
 
-        _countLabel.Text = $"Showing {entries.Count} descent{(entries.Count == 1 ? "" : "s")}";
+        string sourcePrefix = result.FromCloud
+            ? "☁ Cloud"
+            : (db.IsCloudConfigured ? "💾 Offline Fallback" : "💾 Local SQLite");
+        _countLabel.Text = $"{sourcePrefix} · Showing {result.Entries.Count} descent{(result.Entries.Count == 1 ? "" : "s")}";
     }
 
     private void AddLeaderboardRow(int rank, RunScoreEntry entry, bool isOwn)

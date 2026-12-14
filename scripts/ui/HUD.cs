@@ -979,6 +979,11 @@ public partial class HUD : CanvasLayer
         _gameOverScreen?.ShowSummaryScreen(floor, rooms, enemiesKilled, itemsCollected, victory, durationSeconds, outcome);
     }
 
+    public void UpdateRunRecordOutcome(Systems.RunRecordOutcome outcome)
+    {
+        _gameOverScreen?.UpdateRecordOutcome(outcome);
+    }
+
     // ══════════════════════════════════════════════
     //  CINEMATIC BOSS INTRO & CHAMBER PURGED BANNERS
     // ══════════════════════════════════════════════
