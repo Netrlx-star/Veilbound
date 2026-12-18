@@ -58,6 +58,19 @@ public partial class RoomManager : Node2D
 
     /// <summary>True if any room (including a hidden secret one) occupies the cell.</summary>
     public bool IsRoomAt(Vector2I pos) => HasRoomAt(pos);
+
+    /// <summary>Boss room cell, or (-1, -1) if the floor has none (debug/test helper).</summary>
+    public Vector2I BossRoomCell
+    {
+        get
+        {
+            if (_grid == null) return new Vector2I(-1, -1);
+            for (int x = 0; x < GridSize; x++)
+                for (int y = 0; y < GridSize; y++)
+                    if (_grid[x, y] == 2) return new Vector2I(x, y);
+            return new Vector2I(-1, -1);
+        }
+    }
     public HashSet<Vector2I> VisitedRooms => _visitedRooms;
     public HashSet<Vector2I> ClearedRooms => _clearedRooms;
     public Dictionary<Vector2I, RoomThemeType> RoomThemes => _roomThemes;
@@ -279,7 +292,7 @@ public partial class RoomManager : Node2D
     }
 
     /// <summary>
-    /// Hides one secret room per floor in an empty cell touching at least 2 ordinary rooms
+    /// Hides one secret room per floor in an empty cell next to ordinary rooms
     /// (never next to the boss room or the locked shop), preferring cells with the most neighbours.
     /// </summary>
     private void PlaceSecretRoom(List<Vector2I> roomPositions)
@@ -287,8 +300,11 @@ public partial class RoomManager : Node2D
         _secretRoomPos = null;
         _secretRevealed = false;
 
+        // Prefer cells touching the most rooms; a dead-end cell touching just one ordinary room
+        // (not the start room) is the fallback so every floor still gets its secret
         var best = new List<Vector2I>();
-        int bestNeighbors = 1;
+        int bestNeighbors = 0;
+        var start = new Vector2I(GridCenter, GridCenter);
         Vector2I[] dirs = { Vector2I.Up, Vector2I.Down, Vector2I.Left, Vector2I.Right };
 
         for (int x = 0; x < GridSize; x++)
@@ -299,15 +315,18 @@ public partial class RoomManager : Node2D
 
                 int neighbors = 0;
                 bool forbidden = false;
+                bool touchesStart = false;
                 foreach (var d in dirs)
                 {
                     var n = new Vector2I(x, y) + d;
                     if (!HasRoomAt(n)) continue;
                     int t = _grid[n.X, n.Y];
                     if (t == 2 || t == 4) { forbidden = true; break; }
+                    if (n == start) touchesStart = true;
                     neighbors++;
                 }
-                if (forbidden || neighbors < 2) continue;
+                if (forbidden || neighbors == 0) continue;
+                if (neighbors == 1 && touchesStart) continue; // don't put a lone crack right in the first room
 
                 if (neighbors > bestNeighbors)
                 {
