@@ -99,6 +99,13 @@ public static class AssetGenerator
 
     private static ImageTexture GenerateAndSave(string path, Image image)
     {
+        // Exported builds pack res:// read-only: just use the in-memory texture there.
+        // Writing the PNGs is only useful (and only possible) when running from the editor/project.
+        if (!OS.HasFeature("editor"))
+        {
+            return ImageTexture.CreateFromImage(image);
+        }
+
         string globalPath = ProjectSettings.GlobalizePath(path);
         string dir = System.IO.Path.GetDirectoryName(globalPath);
         if (!string.IsNullOrEmpty(dir) && !System.IO.Directory.Exists(dir))

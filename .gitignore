@@ -25,6 +25,12 @@ Thumbs.db
 # Mono/.NET
 *.mono/
 
+# Exported game builds (Windows .exe etc.)
+build/
+
+# Local-only test override (custom user data dir); never commit
+override.cfg
+
 # Cloudflare Worker / Node tooling
 backend/node_modules/
 backend/.wrangler/
