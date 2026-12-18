@@ -938,7 +938,7 @@ public partial class HUD : CanvasLayer
         }
 
         if (_bombGuideLabel != null)
-            _bombGuideLabel.Text = $"Item: {sm.GetActionKeyName("use_item")} · Bomb: {sm.GetActionKeyName("place_bomb")} · Map: [TAB]";
+            _bombGuideLabel.Text = $"Item: {sm.GetActionKeyName("use_item")} · Dash: {sm.GetActionKeyName("dash")} · Bomb: {sm.GetActionKeyName("place_bomb")} · Map: [TAB]";
     }
 
     private void OnSettingsMenuClosed()

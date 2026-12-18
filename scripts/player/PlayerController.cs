@@ -20,7 +20,25 @@ public partial class PlayerController : CharacterBody2D
     // ── Invincibility after being hit ──
     private double _invincibilityTimer = 0.0;
     private const double InvincibilityDuration = 1.0;
-    private bool IsInvincible => _invincibilityTimer > 0;
+    private bool IsInvincible => _invincibilityTimer > 0 || _dashIFrameTimer > 0;
+
+    // ── Dodge Dash (i-frames + cooldown) ──
+    public const double DashDuration = 0.18;
+    public const double DashIFrameDuration = 0.24;
+    public const double DashCooldown = 1.2;
+    private const float DashSpeed = 760.0f;
+    private const double AfterimageInterval = 0.03;
+    private double _dashTimer = 0.0;
+    private double _dashIFrameTimer = 0.0;
+    private double _dashCooldownTimer = 0.0;
+    private double _afterimageTimer = 0.0;
+    private Vector2 _dashDirection = Vector2.Right;
+    private DashMeter _dashMeter;
+
+    public bool IsDashing => _dashTimer > 0;
+
+    /// <summary>0 = just used, 1 = ready to dash again.</summary>
+    public float DashReadyRatio => (float)Mathf.Clamp(1.0 - _dashCooldownTimer / DashCooldown, 0.0, 1.0);
 
     // ── References ──
     private Sprite2D _sprite;
@@ -51,6 +69,9 @@ public partial class PlayerController : CharacterBody2D
         _projectileSpawnPoint = GetNodeOrNull<Node2D>("ProjectileSpawnPoint");
 
         Stats.Reset();
+
+        _dashMeter = new DashMeter { Name = "DashMeter", Position = new Vector2(0, 22) };
+        AddChild(_dashMeter);
 
         // Apply character class specific archetype
         var charClass = Systems.GameManager.Instance?.SelectedClass ?? Systems.PlayerClass.Wanderer;
@@ -122,6 +143,7 @@ public partial class PlayerController : CharacterBody2D
 
     public override void _PhysicsProcess(double delta)
     {
+        HandleDash(delta);
         HandleMovement(delta);
         HandleShooting(delta);
         HandleBombPlacement();
@@ -250,14 +272,119 @@ public partial class PlayerController : CharacterBody2D
     //  MOVEMENT
     // ══════════════════════════════════════════════
 
-    private void HandleMovement(double delta)
+    private Vector2 ReadMoveInput()
     {
         var inputDir = Vector2.Zero;
-
         if (Input.IsActionPressed("move_up"))    inputDir.Y -= 1;
         if (Input.IsActionPressed("move_down"))  inputDir.Y += 1;
         if (Input.IsActionPressed("move_left"))  inputDir.X -= 1;
         if (Input.IsActionPressed("move_right")) inputDir.X += 1;
+        return inputDir;
+    }
+
+    private void HandleDash(double delta)
+    {
+        if (_dashCooldownTimer > 0)
+        {
+            _dashCooldownTimer = Mathf.Max(0.0, _dashCooldownTimer - delta);
+            if (_dashCooldownTimer <= 0) _dashMeter?.FlashReady();
+        }
+        if (_dashIFrameTimer > 0)
+        {
+            _dashIFrameTimer = Mathf.Max(0.0, _dashIFrameTimer - delta);
+        }
+
+        if (_dashTimer > 0)
+        {
+            _dashTimer -= delta;
+            _afterimageTimer -= delta;
+            if (_afterimageTimer <= 0)
+            {
+                SpawnAfterimage();
+                _afterimageTimer = AfterimageInterval;
+            }
+            if (_dashTimer <= 0) EndDash();
+        }
+        else if (Input.IsActionJustPressed("dash") && _dashCooldownTimer <= 0)
+        {
+            StartDash();
+        }
+
+        _dashMeter?.SetRatio(DashReadyRatio);
+    }
+
+    private void StartDash()
+    {
+        var inputDir = ReadMoveInput();
+        _dashDirection = inputDir != Vector2.Zero
+            ? inputDir.Normalized()
+            : (_lastMoveDirection != Vector2.Zero ? _lastMoveDirection : Vector2.Right);
+
+        _dashTimer = DashDuration;
+        _dashIFrameTimer = DashIFrameDuration;
+        _dashCooldownTimer = DashCooldown;
+        _afterimageTimer = 0.0;
+
+        if (_sprite != null)
+        {
+            if (_dashDirection.X != 0) _sprite.FlipH = _dashDirection.X < 0;
+            _sprite.Visible = true;
+            _sprite.Modulate = new Color(0.75f, 0.92f, 1.0f, 0.6f);
+            _sprite.Rotation = 0.0f;
+            // Stretch along the dash axis for a quick burst of speed
+            _sprite.Scale = Mathf.Abs(_dashDirection.X) >= Mathf.Abs(_dashDirection.Y)
+                ? new Vector2(1.25f, 0.82f)
+                : new Vector2(0.82f, 1.25f);
+        }
+
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Dash, 0.06f, -3.0f);
+    }
+
+    private void EndDash()
+    {
+        _dashTimer = 0.0;
+        Velocity = _dashDirection * Stats.MoveSpeed;
+        if (_sprite != null && _invincibilityTimer <= 0)
+        {
+            _sprite.Modulate = Colors.White;
+        }
+    }
+
+    private void SpawnAfterimage()
+    {
+        if (_sprite?.Texture == null) return;
+        var scene = GetTree().CurrentScene;
+        if (scene == null) return;
+
+        var ghost = new Sprite2D
+        {
+            Texture = _sprite.Texture,
+            FlipH = _sprite.FlipH,
+            Hframes = _sprite.Hframes,
+            Vframes = _sprite.Vframes,
+            Frame = _sprite.Frame,
+            GlobalPosition = _sprite.GlobalPosition,
+            GlobalScale = _sprite.GlobalScale,
+            Modulate = new Color(0.45f, 0.80f, 1.0f, 0.45f),
+            ZIndex = ZIndex - 1
+        };
+        scene.AddChild(ghost);
+
+        var tween = ghost.CreateTween();
+        tween.TweenProperty(ghost, "modulate:a", 0.0f, 0.22);
+        tween.TweenCallback(Callable.From(ghost.QueueFree));
+    }
+
+    private void HandleMovement(double delta)
+    {
+        if (IsDashing)
+        {
+            Velocity = _dashDirection * DashSpeed;
+            MoveAndSlide();
+            return;
+        }
+
+        var inputDir = ReadMoveInput();
 
         if (inputDir != Vector2.Zero)
         {
@@ -514,7 +641,8 @@ public partial class PlayerController : CharacterBody2D
 
     private void HandleInvincibility(double delta)
     {
-        if (!IsInvincible) return;
+        // Only post-hit invincibility blinks; dash i-frames are shown by the dash tint instead
+        if (_invincibilityTimer <= 0) return;
 
         _invincibilityTimer -= delta;
 

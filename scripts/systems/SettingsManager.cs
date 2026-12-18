@@ -30,6 +30,7 @@ public partial class SettingsManager : Node
         "shoot_facing",
         "shoot_up", "shoot_down", "shoot_left", "shoot_right",
         "use_item",
+        "dash",
         "place_bomb",
         "toggle_stats"
     };
@@ -96,6 +97,10 @@ public partial class SettingsManager : Node
         {
             ApplyKeybind("use_item", Key.Space, persist: false);
         }
+        if (!InputMap.HasAction("dash") || GetActionKeycode("dash") == Key.None)
+        {
+            ApplyKeybind("dash", Key.Shift, persist: false);
+        }
     }
 
     public void SetShootingMode(ShootingControlMode mode)
@@ -129,6 +134,10 @@ public partial class SettingsManager : Node
         if (!InputMap.HasAction("use_item"))
         {
             ApplyKeybind("use_item", Key.Space, persist: false);
+        }
+        if (!InputMap.HasAction("dash"))
+        {
+            ApplyKeybind("dash", Key.Shift, persist: false);
         }
     }
 
