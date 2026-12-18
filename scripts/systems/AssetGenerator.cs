@@ -20,6 +20,7 @@ public static class AssetGenerator
     public static Texture2D SlimeTexture { get; private set; }
     public static Texture2D GoliathBossTexture { get; private set; }
     public static Texture2D ShadowWeaverBossTexture { get; private set; }
+    public static Texture2D VeilSovereignBossTexture { get; private set; }
 
     // Themes
     public static Texture2D FloorTileTexture { get; private set; }
@@ -62,6 +63,7 @@ public static class AssetGenerator
         SlimeTexture = GenerateAndSave("res://assets/enemies/slime.png", BuildSlimeSprite(28, 24));
         GoliathBossTexture = GenerateAndSave("res://assets/bosses/goliath.png", BuildGoliathSprite(64, 64));
         ShadowWeaverBossTexture = GenerateAndSave("res://assets/bosses/shadow_weaver.png", BuildShadowWeaverSprite(64, 64));
+        VeilSovereignBossTexture = GenerateAndSave("res://assets/bosses/veil_sovereign.png", BuildVeilSovereignSprite(64, 64));
 
         FloorTileTexture = GenerateAndSave("res://assets/environments/floor_tile.png", BuildFloorTexture(64, 64));
         WallTileTexture = GenerateAndSave("res://assets/environments/wall_stone.png", BuildWallTexture(64, 64));
@@ -223,6 +225,94 @@ public static class AssetGenerator
         // Pedipalps / fangs
         Plot(30, 26, rune); Plot(33, 26, rune);
         Plot(30, 27, outline); Plot(33, 27, outline);
+
+        return img;
+    }
+
+    // ══════════════════════════════════════════════
+    //  BOSS: THE VEIL SOVEREIGN (winged dual-blade arch-phantom)
+    // ══════════════════════════════════════════════
+    private static Image BuildVeilSovereignSprite(int w, int h)
+    {
+        var img = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
+        img.Fill(Colors.Transparent);
+
+        var outline = new Color(0.10f, 0.07f, 0.04f);
+        var wingDark = new Color(0.32f, 0.26f, 0.42f, 0.95f);
+        var wingLight = new Color(0.62f, 0.56f, 0.78f, 0.90f);
+        var robe = new Color(0.90f, 0.88f, 0.94f);
+        var robeShade = new Color(0.62f, 0.60f, 0.72f);
+        var gold = new Color(1.0f, 0.80f, 0.28f);
+        var goldDark = new Color(0.70f, 0.50f, 0.12f);
+        var mask = new Color(0.96f, 0.94f, 0.86f);
+        var eye = new Color(1.0f, 0.35f, 0.25f);
+        var blade = new Color(0.80f, 0.95f, 1.0f);
+        var bladeEdge = new Color(1.0f, 1.0f, 1.0f);
+
+        void Plot(int x, int y, Color c)
+        {
+            if (x >= 0 && y >= 0 && x < w && y < h) img.SetPixel(x, y, c);
+        }
+
+        // Wings: layered feathered fans on both sides
+        for (int f = 0; f < 5; f++)
+        {
+            int len = 22 - f * 3;
+            for (int i = 0; i < len; i++)
+            {
+                int y = 14 + f * 5 + i / 3;
+                int xl = 25 - i;
+                int xr = 38 + i;
+                var c = (i + f) % 4 == 0 ? wingLight : wingDark;
+                Plot(xl, y, c); Plot(xl, y + 1, c);
+                Plot(xr, y, c); Plot(xr, y + 1, c);
+            }
+        }
+
+        // Flowing robe (trapezoid widening downward)
+        for (int y = 24; y <= 58; y++)
+        {
+            int half = 5 + (y - 24) / 3;
+            for (int x = 32 - half; x <= 31 + half; x++)
+            {
+                bool edge = x == 32 - half || x == 31 + half || y == 58;
+                Plot(x, y, edge ? outline : (x > 32 + half / 3 ? robeShade : robe));
+            }
+        }
+
+        // Gold sash and hem trim
+        for (int x = 25; x <= 38; x++) { Plot(x, 34, gold); Plot(x, 35, goldDark); }
+        for (int x = 18; x <= 45; x++) if (x % 2 == 0) Plot(x, 57, gold);
+
+        // Head: pale mask under a gold crown
+        for (int y = 12; y <= 23; y++)
+        {
+            for (int x = 27; x <= 36; x++)
+            {
+                float dx = (x - 31.5f) / 5.0f, dy = (y - 17.5f) / 6.0f;
+                float d = dx * dx + dy * dy;
+                if (d <= 1.0f) Plot(x, y, d > 0.78f ? outline : mask);
+            }
+        }
+        Plot(29, 17, eye); Plot(30, 17, eye); Plot(33, 17, eye); Plot(34, 17, eye);
+        for (int x = 28; x <= 35; x++) Plot(x, 20, outline); // stern mouth slit
+
+        // Crown spikes
+        for (int x = 27; x <= 36; x++) Plot(x, 11, gold);
+        int[] spikes = { 27, 30, 33, 36 };
+        foreach (int sx in spikes)
+        {
+            Plot(sx, 10, gold); Plot(sx, 9, gold); Plot(sx, 8, goldDark);
+        }
+
+        // Twin blades held out to each side
+        for (int i = 0; i < 16; i++)
+        {
+            Plot(20 - i, 36 - i, blade); Plot(21 - i, 36 - i, bladeEdge);
+            Plot(43 + i, 36 - i, blade); Plot(42 + i, 36 - i, bladeEdge);
+        }
+        // Hilts
+        for (int k = -2; k <= 2; k++) { Plot(22 + k, 38 + k, gold); Plot(41 - k, 38 + k, gold); }
 
         return img;
     }

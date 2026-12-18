@@ -50,6 +50,7 @@ public partial class RoomManager : Node2D
     private PackedScene _shooterEnemyScene;
     private PackedScene _bossScene;
     private PackedScene _shadowWeaverScene;
+    private PackedScene _veilSovereignScene;
     private PackedScene _trapdoorScene;
 
     // ── Themes ──
@@ -68,6 +69,7 @@ public partial class RoomManager : Node2D
         _shooterEnemyScene = GD.Load<PackedScene>("res://scenes/enemies/ShooterEnemy.tscn");
         _bossScene = GD.Load<PackedScene>("res://scenes/bosses/BossEnemy.tscn");
         _shadowWeaverScene = GD.Load<PackedScene>("res://scenes/bosses/ShadowWeaverBoss.tscn");
+        _veilSovereignScene = GD.Load<PackedScene>("res://scenes/bosses/VeilSovereignBoss.tscn");
         _trapdoorScene = GD.Load<PackedScene>("res://scenes/rooms/Trapdoor.tscn");
 
         var gm = GameManager.Instance;
@@ -576,14 +578,19 @@ public partial class RoomManager : Node2D
     }
 
     /// <summary>
-    /// Floor 2 (and every 3rd floor after it in the endless descent) meets the Shadow Weaver;
-    /// the other floors meet the Veil Goliath.
+    /// 3-boss rotation: Floor 1 Veil Goliath, Floor 2 Shadow Weaver, Floor 3 Veil Sovereign,
+    /// then the cycle repeats (with stronger scaling) through the endless descent.
     /// </summary>
     private PackedScene GetBossSceneForFloor(int floor)
     {
-        bool weaverFloor = floor >= 2 && (floor - 2) % 3 == 0;
-        if (weaverFloor && _shadowWeaverScene != null) return _shadowWeaverScene;
-        return _bossScene;
+        int slot = (Mathf.Max(1, floor) - 1) % 3;
+        PackedScene scene = slot switch
+        {
+            1 => _shadowWeaverScene,
+            2 => _veilSovereignScene,
+            _ => _bossScene
+        };
+        return scene ?? _bossScene;
     }
 
     private void SpawnBoss(Room room, Vector2I gridPos)

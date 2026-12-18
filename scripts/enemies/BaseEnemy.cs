@@ -328,6 +328,12 @@ public partial class BaseEnemy : CharacterBody2D
     }
 
     /// <summary>
+    /// Called by the Bladesmith's sword slash right before it deals damage.
+    /// Bosses can override it for parry mechanics (e.g. the Veil Sovereign's stagger).
+    /// </summary>
+    public virtual void OnMeleeHit(Vector2 slashDirection) { }
+
+    /// <summary>
     /// Apply knockback force to this enemy.
     /// </summary>
     public void ApplyKnockback(Vector2 direction, float force)

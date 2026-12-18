@@ -80,6 +80,7 @@ public partial class SwordSlashArc : Area2D
 
         if (body is Enemies.BaseEnemy enemy)
         {
+            enemy.OnMeleeHit(SlashDirection);
             enemy.TakeDamage(Damage);
             Vector2 hitDir = (enemy.GlobalPosition - GlobalPosition).Normalized();
             if (hitDir == Vector2.Zero) hitDir = SlashDirection;
