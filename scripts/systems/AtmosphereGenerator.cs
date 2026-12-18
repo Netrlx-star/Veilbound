@@ -18,6 +18,23 @@ public static class AtmosphereGenerator
     private static Texture2D _torchSconceTexture;
 
     /// <summary>
+    /// Builds a gradient from exactly the given points. A fresh Godot Gradient already holds two
+    /// default points (opaque black at 0, opaque WHITE at 1); calling AddPoint keeps them, which
+    /// made every procedural glow and vignette fade towards solid white at its outer edge.
+    /// </summary>
+    private static Gradient MakeGradient(params (float Offset, Color Color)[] points)
+    {
+        var offsets = new float[points.Length];
+        var colors = new Color[points.Length];
+        for (int i = 0; i < points.Length; i++)
+        {
+            offsets[i] = points[i].Offset;
+            colors[i] = points[i].Color;
+        }
+        return new Gradient { Offsets = offsets, Colors = colors };
+    }
+
+    /// <summary>
     /// Deep radial vignette for the Main Menu atmosphere (0.82 darkness).
     /// Intentionally separate from the room vignette to prevent shared-cache bleed.
     /// </summary>
@@ -25,10 +42,11 @@ public static class AtmosphereGenerator
     {
         if (_menuVignetteTexture != null) return _menuVignetteTexture;
 
-        var grad = new Gradient();
-        grad.AddPoint(0.0f, new Color(0.0f, 0.0f, 0.0f, 0.0f));
-        grad.AddPoint(0.58f, new Color(0.02f, 0.01f, 0.05f, 0.82f * 0.40f));
-        grad.AddPoint(1.0f, new Color(0.01f, 0.01f, 0.02f, 0.82f));
+        var grad = MakeGradient(
+            (0.0f, new Color(0.0f, 0.0f, 0.0f, 0.0f)),
+            (0.58f, new Color(0.02f, 0.01f, 0.05f, 0.82f * 0.40f)),
+            (1.0f, new Color(0.01f, 0.01f, 0.02f, 0.82f))
+        );
 
         _menuVignetteTexture = new GradientTexture2D
         {
@@ -50,10 +68,11 @@ public static class AtmosphereGenerator
     {
         if (_roomVignetteTexture != null) return _roomVignetteTexture;
 
-        var grad = new Gradient();
-        grad.AddPoint(0.0f, new Color(0.0f, 0.0f, 0.0f, 0.0f));
-        grad.AddPoint(0.62f, new Color(0.02f, 0.01f, 0.04f, 0.72f * 0.30f));
-        grad.AddPoint(1.0f, new Color(0.01f, 0.01f, 0.02f, 0.72f));
+        var grad = MakeGradient(
+            (0.0f, new Color(0.0f, 0.0f, 0.0f, 0.0f)),
+            (0.62f, new Color(0.02f, 0.01f, 0.04f, 0.72f * 0.30f)),
+            (1.0f, new Color(0.01f, 0.01f, 0.02f, 0.72f))
+        );
 
         _roomVignetteTexture = new GradientTexture2D
         {
@@ -80,10 +99,11 @@ public static class AtmosphereGenerator
     {
         if (_bossVignetteTexture != null) return _bossVignetteTexture;
 
-        var grad = new Gradient();
-        grad.AddPoint(0.0f, new Color(0.0f, 0.0f, 0.0f, 0.0f));
-        grad.AddPoint(0.55f, new Color(0.15f, 0.02f, 0.04f, 0.35f));
-        grad.AddPoint(1.0f, new Color(0.12f, 0.01f, 0.02f, 0.88f));
+        var grad = MakeGradient(
+            (0.0f, new Color(0.0f, 0.0f, 0.0f, 0.0f)),
+            (0.55f, new Color(0.15f, 0.02f, 0.04f, 0.35f)),
+            (1.0f, new Color(0.12f, 0.01f, 0.02f, 0.88f))
+        );
 
         var tex = new GradientTexture2D
         {
@@ -106,9 +126,10 @@ public static class AtmosphereGenerator
     {
         if (_wallShadowTexture != null) return _wallShadowTexture;
 
-        var grad = new Gradient();
-        grad.AddPoint(0.0f, new Color(0.0f, 0.0f, 0.0f, startAlpha));
-        grad.AddPoint(1.0f, new Color(0.0f, 0.0f, 0.0f, 0.0f));
+        var grad = MakeGradient(
+            (0.0f, new Color(0.0f, 0.0f, 0.0f, startAlpha)),
+            (1.0f, new Color(0.0f, 0.0f, 0.0f, 0.0f))
+        );
 
         var tex = new GradientTexture2D
         {
@@ -323,18 +344,21 @@ public static class AtmosphereGenerator
     /// </summary>
     public static Texture2D CreateRadialLightTexture(Color flameColor)
     {
-        var grad = new Gradient();
-        grad.AddPoint(0.0f, new Color(flameColor.R, flameColor.G, flameColor.B, 0.45f));
-        grad.AddPoint(0.35f, new Color(flameColor.R, flameColor.G, flameColor.B, 0.20f));
-        grad.AddPoint(0.70f, new Color(flameColor.R, flameColor.G, flameColor.B, 0.05f));
-        grad.AddPoint(1.0f, new Color(0, 0, 0, 0));
+        var grad = MakeGradient(
+            (0.0f, new Color(flameColor.R, flameColor.G, flameColor.B, 0.45f)),
+            (0.35f, new Color(flameColor.R, flameColor.G, flameColor.B, 0.20f)),
+            (0.70f, new Color(flameColor.R, flameColor.G, flameColor.B, 0.05f)),
+            (1.0f, new Color(0, 0, 0, 0))
+        );
 
         var tex = new GradientTexture2D
         {
             Gradient = grad,
             Fill = GradientTexture2D.FillEnum.Radial,
             FillFrom = new Vector2(0.5f, 0.5f),
-            FillTo = new Vector2(1.0f, 1.0f),
+            // Radius = half the texture width, so the glow fades to zero before the square's edges
+            // (measuring to the corner left visible hard-edged rectangles around every torch)
+            FillTo = new Vector2(1.0f, 0.5f),
             Width = 160,
             Height = 160
         };

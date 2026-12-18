@@ -17,6 +17,11 @@ public partial class Game : Node2D
 
     public override void _Ready()
     {
+        // Pixel-art world: every world sprite (player, rooms, enemies, effects) inherits crisp
+        // nearest-neighbour filtering. The HUD lives on CanvasLayers, so menus and soft UI
+        // gradients keep the project's default smooth filtering.
+        TextureFilter = TextureFilterEnum.Nearest;
+
         // Create player
         var playerScene = GD.Load<PackedScene>("res://scenes/player/Player.tscn");
         _player = playerScene.Instantiate<Player.PlayerController>();
