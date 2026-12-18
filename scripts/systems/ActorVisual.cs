@@ -85,6 +85,21 @@ public partial class ActorVisual : AnimatedSprite2D
         _locked = true;
     }
 
+    /// <summary>True while a hurt/attack/cast/death animation is playing.</summary>
+    public bool IsPlayingOneShot => _oneShot != null;
+
+    /// <summary>Seconds the death animation takes in the current facing (0 if the pack has none).</summary>
+    public float DeathDuration
+    {
+        get
+        {
+            string anim = ResolveAnimation("death", out _, out _);
+            if (anim == null) return 0.0f;
+            float fps = (float)SpriteFrames.GetAnimationSpeed(anim);
+            return fps > 0 ? SpriteFrames.GetFrameCount(anim) / fps : 0.0f;
+        }
+    }
+
     /// <summary>Current frame texture (for afterimages/ghosts) or null.</summary>
     public Texture2D CurrentFrameTexture =>
         SpriteFrames != null && Animation != "" ? SpriteFrames.GetFrameTexture(Animation, Frame) : null;

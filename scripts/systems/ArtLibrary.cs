@@ -41,6 +41,7 @@ public static class ArtLibrary
         public int[] Frame { get; set; } = { 32, 32 };
         public float Scale { get; set; } = 2.0f;
         public float[] Offset { get; set; } = { 0, 0 };
+        public float HitboxRadius { get; set; }  // optional: circle hitbox (world units) matching this art; 0 = keep the scene's
         public Dictionary<string, AnimationDef> Animations { get; set; } = new();
     }
 

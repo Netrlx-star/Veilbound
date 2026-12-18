@@ -13,6 +13,8 @@ public partial class ChaserEnemy : BaseEnemy
     private Node2D _player;
     private bool _activated = false;
 
+    protected override string ArtActorId => "enemy_chaser";
+
     protected override void EnemyReady()
     {
         MaxHealth = 15.0f;

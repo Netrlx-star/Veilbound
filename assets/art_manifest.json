@@ -1,53 +1,529 @@
 {
-  "_notes": [
-    "Veilbound art manifest, read by scripts/systems/ArtLibrary.cs.",
-    "Every entry is OPTIONAL: if a file isn't installed, the game keeps its procedural art.",
-    "Licensed packs live in assets/licensed/ (git-ignored), open ones in assets/third_party/.",
-    "Actors: sprite sheets sliced into a grid of 'frame' pixels. 'directions' maps direction names to sheet rows and creates state_direction animations; a missing _left is mirrored from _right.",
-    "Animation states used by the game: idle, run, attack, cast, hurt, death. scale 2 = one art pixel per two world units.",
-    "Textures: single images, or a [x, y, w, h] region inside a tileset. Room tiles use floor_<theme> / wall_<theme> with themes dungeon, spaceship, deserttomb, sweetdessert.",
-    "CraftPix top-down sheets (measured 2026-12-18): 64x64 frames, rows down/left/right/up; body ~19x26 px, so ~52 world units tall at scale 2."
-  ],
-  "version": 1,
-  "actors": {
-    "hero_bladesmith": {
-      "frame": [64, 64],
-      "scale": 2,
-      "offset": [4, 0],
-      "animations": {
-        "idle":   { "sheet": "res://assets/licensed/craftpix/swordsman/PNG/Swordsman_lvl3/With_shadow/Swordsman_lvl3_Idle_with_shadow.png",   "count": 12, "fps": 9,  "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
-        "run":    { "sheet": "res://assets/licensed/craftpix/swordsman/PNG/Swordsman_lvl3/With_shadow/Swordsman_lvl3_Run_with_shadow.png",    "count": 8,  "fps": 13, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
-        "attack": { "sheet": "res://assets/licensed/craftpix/swordsman/PNG/Swordsman_lvl3/With_shadow/Swordsman_lvl3_attack_with_shadow.png", "count": 8,  "fps": 26, "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
-        "hurt":   { "sheet": "res://assets/licensed/craftpix/swordsman/PNG/Swordsman_lvl3/With_shadow/Swordsman_lvl3_Hurt_with_shadow.png",   "count": 5,  "fps": 14, "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
-        "death":  { "sheet": "res://assets/licensed/craftpix/swordsman/PNG/Swordsman_lvl3/With_shadow/Swordsman_lvl3_Death_with_shadow.png",  "count": 7,  "fps": 9,  "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } }
-      }
-    },
-    "enemy_vampire": {
-      "frame": [64, 64],
-      "scale": 2,
-      "offset": [0, 0],
-      "animations": {
-        "idle":   { "sheet": "res://assets/licensed/craftpix/vampire/PNG/Vampires1/With_shadow/Vampires1_Idle_with_shadow.png",   "count": 4,  "fps": 6,  "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
-        "run":    { "sheet": "res://assets/licensed/craftpix/vampire/PNG/Vampires1/With_shadow/Vampires1_Run_with_shadow.png",    "count": 8,  "fps": 12, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
-        "attack": { "sheet": "res://assets/licensed/craftpix/vampire/PNG/Vampires1/With_shadow/Vampires1_Attack_with_shadow.png", "count": 12, "fps": 18, "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
-        "hurt":   { "sheet": "res://assets/licensed/craftpix/vampire/PNG/Vampires1/With_shadow/Vampires1_Hurt_with_shadow.png",   "count": 4,  "fps": 14, "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
-        "death":  { "sheet": "res://assets/licensed/craftpix/vampire/PNG/Vampires1/With_shadow/Vampires1_Death_with_shadow.png",  "count": 11, "fps": 12, "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } }
-      }
-    },
-    "enemy_slime": {
-      "frame": [64, 64],
-      "scale": 2,
-      "offset": [-1, 2],
-      "animations": {
-        "idle":   { "sheet": "res://assets/licensed/craftpix/slime/PNG/Slime1/With_shadow/Slime1_Idle_with_shadow.png",   "count": 6,  "fps": 8,  "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
-        "run":    { "sheet": "res://assets/licensed/craftpix/slime/PNG/Slime1/With_shadow/Slime1_Run_with_shadow.png",    "count": 8,  "fps": 12, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
-        "attack": { "sheet": "res://assets/licensed/craftpix/slime/PNG/Slime1/With_shadow/Slime1_Attack_with_shadow.png", "count": 10, "fps": 16, "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
-        "hurt":   { "sheet": "res://assets/licensed/craftpix/slime/PNG/Slime1/With_shadow/Slime1_Hurt_with_shadow.png",   "count": 5,  "fps": 14, "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
-        "death":  { "sheet": "res://assets/licensed/craftpix/slime/PNG/Slime1/With_shadow/Slime1_Death_with_shadow.png",  "count": 10, "fps": 12, "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } }
-      }
-    }
-  },
-  "textures": {
-    "floor_dungeon": { "path": "res://assets/licensed/craftpix/tiles/dungeon/PNG/walls_floor.png", "scale": 2, "region": [0, 336, 32, 32] }
-  }
+    "_notes":  [
+                   "Veilbound art manifest, read by scripts/systems/ArtLibrary.cs.",
+                   "Every entry is OPTIONAL: if a file isn\u0027t installed, the game keeps its procedural art.",
+                   "Licensed packs live in assets/licensed/ (git-ignored), open ones in assets/third_party/.",
+                   "Actors: sprite sheets sliced into a grid of \u0027frame\u0027 pixels. \u0027directions\u0027 maps direction names to sheet rows and creates state_direction animations; a missing _left is mirrored from _right.",
+                   "Animation states used by the game: idle, run, attack, cast, hurt, death. scale 2 = one art pixel per two world units. offset centres the body in the frame (art pixels). hitboxRadius (world units) replaces an enemy\u0027s circle hitbox when the art is installed.",
+                   "Textures: single images, or a [x, y, w, h] region inside a tileset. Room tiles use floor_\u003ctheme\u003e / wall_\u003ctheme\u003e with themes dungeon, spaceship, deserttomb, sweetdessert.",
+                   "CraftPix top-down sheets (measured 2026-12-18): 64x64 frames, rows down/left/right/up."
+               ],
+    "version":  1,
+    "actors":  {
+                   "hero_bladesmith":  {
+                                           "frame":  [
+                                                         64,
+                                                         64
+                                                     ],
+                                           "scale":  2,
+                                           "offset":  [
+                                                          3,
+                                                          -1
+                                                      ],
+                                           "animations":  {
+                                                              "idle":  {
+                                                                           "sheet":  "res://assets/licensed/craftpix/swordsman/PNG/Swordsman_lvl3/With_shadow/Swordsman_lvl3_Idle_with_shadow.png",
+                                                                           "count":  12,
+                                                                           "fps":  9,
+                                                                           "directions":  {
+                                                                                              "down":  0,
+                                                                                              "left":  1,
+                                                                                              "right":  2,
+                                                                                              "up":  3
+                                                                                          }
+                                                                       },
+                                                              "run":  {
+                                                                          "sheet":  "res://assets/licensed/craftpix/swordsman/PNG/Swordsman_lvl3/With_shadow/Swordsman_lvl3_Run_with_shadow.png",
+                                                                          "count":  8,
+                                                                          "fps":  13,
+                                                                          "directions":  {
+                                                                                             "down":  0,
+                                                                                             "left":  1,
+                                                                                             "right":  2,
+                                                                                             "up":  3
+                                                                                         }
+                                                                      },
+                                                              "attack":  {
+                                                                             "sheet":  "res://assets/licensed/craftpix/swordsman/PNG/Swordsman_lvl3/With_shadow/Swordsman_lvl3_attack_with_shadow.png",
+                                                                             "count":  8,
+                                                                             "fps":  26,
+                                                                             "loop":  false,
+                                                                             "directions":  {
+                                                                                                "down":  0,
+                                                                                                "left":  1,
+                                                                                                "right":  2,
+                                                                                                "up":  3
+                                                                                            }
+                                                                         },
+                                                              "hurt":  {
+                                                                           "sheet":  "res://assets/licensed/craftpix/swordsman/PNG/Swordsman_lvl3/With_shadow/Swordsman_lvl3_Hurt_with_shadow.png",
+                                                                           "count":  5,
+                                                                           "fps":  14,
+                                                                           "loop":  false,
+                                                                           "directions":  {
+                                                                                              "down":  0,
+                                                                                              "left":  1,
+                                                                                              "right":  2,
+                                                                                              "up":  3
+                                                                                          }
+                                                                       },
+                                                              "death":  {
+                                                                            "sheet":  "res://assets/licensed/craftpix/swordsman/PNG/Swordsman_lvl3/With_shadow/Swordsman_lvl3_Death_with_shadow.png",
+                                                                            "count":  7,
+                                                                            "fps":  9,
+                                                                            "loop":  false,
+                                                                            "directions":  {
+                                                                                               "down":  0,
+                                                                                               "left":  1,
+                                                                                               "right":  2,
+                                                                                               "up":  3
+                                                                                           }
+                                                                        }
+                                                          }
+                                       },
+                   "enemy_chaser":  {
+                                        "frame":  [
+                                                      64,
+                                                      64
+                                                  ],
+                                        "scale":  2,
+                                        "offset":  [
+                                                       0,
+                                                       1
+                                                   ],
+                                        "hitboxRadius":  17,
+                                        "animations":  {
+                                                           "idle":  {
+                                                                        "sheet":  "res://assets/licensed/craftpix/vampire/PNG/Vampires1/With_shadow/Vampires1_Idle_with_shadow.png",
+                                                                        "count":  4,
+                                                                        "fps":  6,
+                                                                        "directions":  {
+                                                                                           "down":  0,
+                                                                                           "left":  1,
+                                                                                           "right":  2,
+                                                                                           "up":  3
+                                                                                       }
+                                                                    },
+                                                           "run":  {
+                                                                       "sheet":  "res://assets/licensed/craftpix/vampire/PNG/Vampires1/With_shadow/Vampires1_Run_with_shadow.png",
+                                                                       "count":  8,
+                                                                       "fps":  12,
+                                                                       "directions":  {
+                                                                                          "down":  0,
+                                                                                          "left":  1,
+                                                                                          "right":  2,
+                                                                                          "up":  3
+                                                                                      }
+                                                                   },
+                                                           "attack":  {
+                                                                          "sheet":  "res://assets/licensed/craftpix/vampire/PNG/Vampires1/With_shadow/Vampires1_Attack_with_shadow.png",
+                                                                          "count":  12,
+                                                                          "fps":  18,
+                                                                          "loop":  false,
+                                                                          "directions":  {
+                                                                                             "down":  0,
+                                                                                             "left":  1,
+                                                                                             "right":  2,
+                                                                                             "up":  3
+                                                                                         }
+                                                                      },
+                                                           "hurt":  {
+                                                                        "sheet":  "res://assets/licensed/craftpix/vampire/PNG/Vampires1/With_shadow/Vampires1_Hurt_with_shadow.png",
+                                                                        "count":  4,
+                                                                        "fps":  14,
+                                                                        "loop":  false,
+                                                                        "directions":  {
+                                                                                           "down":  0,
+                                                                                           "left":  1,
+                                                                                           "right":  2,
+                                                                                           "up":  3
+                                                                                       }
+                                                                    },
+                                                           "death":  {
+                                                                         "sheet":  "res://assets/licensed/craftpix/vampire/PNG/Vampires1/With_shadow/Vampires1_Death_with_shadow.png",
+                                                                         "count":  11,
+                                                                         "fps":  12,
+                                                                         "loop":  false,
+                                                                         "directions":  {
+                                                                                            "down":  0,
+                                                                                            "left":  1,
+                                                                                            "right":  2,
+                                                                                            "up":  3
+                                                                                        }
+                                                                     }
+                                                       }
+                                    },
+                   "enemy_shooter":  {
+                                         "frame":  [
+                                                       64,
+                                                       64
+                                                   ],
+                                         "scale":  2,
+                                         "offset":  [
+                                                        0,
+                                                        2
+                                                    ],
+                                         "hitboxRadius":  18,
+                                         "animations":  {
+                                                            "idle":  {
+                                                                         "sheet":  "res://assets/licensed/craftpix/vampire/PNG/Vampires2/With_shadow/Vampires2_Idle_with_shadow.png",
+                                                                         "count":  4,
+                                                                         "fps":  6,
+                                                                         "directions":  {
+                                                                                            "down":  0,
+                                                                                            "left":  1,
+                                                                                            "right":  2,
+                                                                                            "up":  3
+                                                                                        }
+                                                                     },
+                                                            "run":  {
+                                                                        "sheet":  "res://assets/licensed/craftpix/vampire/PNG/Vampires2/With_shadow/Vampires2_Run_with_shadow.png",
+                                                                        "count":  8,
+                                                                        "fps":  12,
+                                                                        "directions":  {
+                                                                                           "down":  0,
+                                                                                           "left":  1,
+                                                                                           "right":  2,
+                                                                                           "up":  3
+                                                                                       }
+                                                                    },
+                                                            "attack":  {
+                                                                           "sheet":  "res://assets/licensed/craftpix/vampire/PNG/Vampires2/With_shadow/Vampires2_Attack_with_shadow.png",
+                                                                           "count":  12,
+                                                                           "fps":  18,
+                                                                           "loop":  false,
+                                                                           "directions":  {
+                                                                                              "down":  0,
+                                                                                              "left":  1,
+                                                                                              "right":  2,
+                                                                                              "up":  3
+                                                                                          }
+                                                                       },
+                                                            "hurt":  {
+                                                                         "sheet":  "res://assets/licensed/craftpix/vampire/PNG/Vampires2/With_shadow/Vampires2_Hurt_with_shadow.png",
+                                                                         "count":  4,
+                                                                         "fps":  14,
+                                                                         "loop":  false,
+                                                                         "directions":  {
+                                                                                            "down":  0,
+                                                                                            "left":  1,
+                                                                                            "right":  2,
+                                                                                            "up":  3
+                                                                                        }
+                                                                     },
+                                                            "death":  {
+                                                                          "sheet":  "res://assets/licensed/craftpix/vampire/PNG/Vampires2/With_shadow/Vampires2_Death_with_shadow.png",
+                                                                          "count":  11,
+                                                                          "fps":  12,
+                                                                          "loop":  false,
+                                                                          "directions":  {
+                                                                                             "down":  0,
+                                                                                             "left":  1,
+                                                                                             "right":  2,
+                                                                                             "up":  3
+                                                                                         }
+                                                                      }
+                                                        }
+                                     },
+                   "enemy_charger":  {
+                                         "frame":  [
+                                                       64,
+                                                       64
+                                                   ],
+                                         "scale":  2,
+                                         "offset":  [
+                                                        0,
+                                                        2
+                                                    ],
+                                         "hitboxRadius":  20,
+                                         "animations":  {
+                                                            "idle":  {
+                                                                         "sheet":  "res://assets/licensed/craftpix/vampire/PNG/Vampires3/With_shadow/Vampires3_Idle_with_shadow.png",
+                                                                         "count":  4,
+                                                                         "fps":  6,
+                                                                         "directions":  {
+                                                                                            "down":  0,
+                                                                                            "left":  1,
+                                                                                            "right":  2,
+                                                                                            "up":  3
+                                                                                        }
+                                                                     },
+                                                            "run":  {
+                                                                        "sheet":  "res://assets/licensed/craftpix/vampire/PNG/Vampires3/With_shadow/Vampires3_Run_with_shadow.png",
+                                                                        "count":  8,
+                                                                        "fps":  12,
+                                                                        "directions":  {
+                                                                                           "down":  0,
+                                                                                           "left":  1,
+                                                                                           "right":  2,
+                                                                                           "up":  3
+                                                                                       }
+                                                                    },
+                                                            "attack":  {
+                                                                           "sheet":  "res://assets/licensed/craftpix/vampire/PNG/Vampires3/With_shadow/Vampires3_Attack_with_shadow.png",
+                                                                           "count":  12,
+                                                                           "fps":  18,
+                                                                           "loop":  false,
+                                                                           "directions":  {
+                                                                                              "down":  0,
+                                                                                              "left":  1,
+                                                                                              "right":  2,
+                                                                                              "up":  3
+                                                                                          }
+                                                                       },
+                                                            "hurt":  {
+                                                                         "sheet":  "res://assets/licensed/craftpix/vampire/PNG/Vampires3/With_shadow/Vampires3_Hurt_with_shadow.png",
+                                                                         "count":  4,
+                                                                         "fps":  14,
+                                                                         "loop":  false,
+                                                                         "directions":  {
+                                                                                            "down":  0,
+                                                                                            "left":  1,
+                                                                                            "right":  2,
+                                                                                            "up":  3
+                                                                                        }
+                                                                     },
+                                                            "death":  {
+                                                                          "sheet":  "res://assets/licensed/craftpix/vampire/PNG/Vampires3/With_shadow/Vampires3_Death_with_shadow.png",
+                                                                          "count":  11,
+                                                                          "fps":  12,
+                                                                          "loop":  false,
+                                                                          "directions":  {
+                                                                                             "down":  0,
+                                                                                             "left":  1,
+                                                                                             "right":  2,
+                                                                                             "up":  3
+                                                                                         }
+                                                                      }
+                                                        }
+                                     },
+                   "enemy_slime":  {
+                                       "frame":  [
+                                                     64,
+                                                     64
+                                                 ],
+                                       "scale":  2,
+                                       "offset":  [
+                                                      -2,
+                                                      2
+                                                  ],
+                                       "hitboxRadius":  15,
+                                       "animations":  {
+                                                          "idle":  {
+                                                                       "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime1/With_shadow/Slime1_Idle_with_shadow.png",
+                                                                       "count":  6,
+                                                                       "fps":  6,
+                                                                       "directions":  {
+                                                                                          "down":  0,
+                                                                                          "left":  1,
+                                                                                          "right":  2,
+                                                                                          "up":  3
+                                                                                      }
+                                                                   },
+                                                          "run":  {
+                                                                      "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime1/With_shadow/Slime1_Run_with_shadow.png",
+                                                                      "count":  8,
+                                                                      "fps":  12,
+                                                                      "directions":  {
+                                                                                         "down":  0,
+                                                                                         "left":  1,
+                                                                                         "right":  2,
+                                                                                         "up":  3
+                                                                                     }
+                                                                  },
+                                                          "attack":  {
+                                                                         "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime1/With_shadow/Slime1_Attack_with_shadow.png",
+                                                                         "count":  10,
+                                                                         "fps":  18,
+                                                                         "loop":  false,
+                                                                         "directions":  {
+                                                                                            "down":  0,
+                                                                                            "left":  1,
+                                                                                            "right":  2,
+                                                                                            "up":  3
+                                                                                        }
+                                                                     },
+                                                          "hurt":  {
+                                                                       "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime1/With_shadow/Slime1_Hurt_with_shadow.png",
+                                                                       "count":  5,
+                                                                       "fps":  14,
+                                                                       "loop":  false,
+                                                                       "directions":  {
+                                                                                          "down":  0,
+                                                                                          "left":  1,
+                                                                                          "right":  2,
+                                                                                          "up":  3
+                                                                                      }
+                                                                   },
+                                                          "death":  {
+                                                                        "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime1/With_shadow/Slime1_Death_with_shadow.png",
+                                                                        "count":  10,
+                                                                        "fps":  12,
+                                                                        "loop":  false,
+                                                                        "directions":  {
+                                                                                           "down":  0,
+                                                                                           "left":  1,
+                                                                                           "right":  2,
+                                                                                           "up":  3
+                                                                                       }
+                                                                    }
+                                                      }
+                                   },
+                   "enemy_fly":  {
+                                     "frame":  [
+                                                   64,
+                                                   64
+                                               ],
+                                     "scale":  2,
+                                     "offset":  [
+                                                    -2,
+                                                    2
+                                                ],
+                                     "hitboxRadius":  15,
+                                     "animations":  {
+                                                        "idle":  {
+                                                                     "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime2/With_shadow/Slime2_Idle_with_shadow.png",
+                                                                     "count":  6,
+                                                                     "fps":  6,
+                                                                     "directions":  {
+                                                                                        "down":  0,
+                                                                                        "left":  1,
+                                                                                        "right":  2,
+                                                                                        "up":  3
+                                                                                    }
+                                                                 },
+                                                        "run":  {
+                                                                    "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime2/With_shadow/Slime2_Run_with_shadow.png",
+                                                                    "count":  8,
+                                                                    "fps":  12,
+                                                                    "directions":  {
+                                                                                       "down":  0,
+                                                                                       "left":  1,
+                                                                                       "right":  2,
+                                                                                       "up":  3
+                                                                                   }
+                                                                },
+                                                        "attack":  {
+                                                                       "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime2/With_shadow/Slime2_Attack_with_shadow.png",
+                                                                       "count":  11,
+                                                                       "fps":  18,
+                                                                       "loop":  false,
+                                                                       "directions":  {
+                                                                                          "down":  0,
+                                                                                          "left":  1,
+                                                                                          "right":  2,
+                                                                                          "up":  3
+                                                                                      }
+                                                                   },
+                                                        "hurt":  {
+                                                                     "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime2/With_shadow/Slime2_Hurt_with_shadow.png",
+                                                                     "count":  5,
+                                                                     "fps":  14,
+                                                                     "loop":  false,
+                                                                     "directions":  {
+                                                                                        "down":  0,
+                                                                                        "left":  1,
+                                                                                        "right":  2,
+                                                                                        "up":  3
+                                                                                    }
+                                                                 },
+                                                        "death":  {
+                                                                      "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime2/With_shadow/Slime2_Death_with_shadow.png",
+                                                                      "count":  10,
+                                                                      "fps":  12,
+                                                                      "loop":  false,
+                                                                      "directions":  {
+                                                                                         "down":  0,
+                                                                                         "left":  1,
+                                                                                         "right":  2,
+                                                                                         "up":  3
+                                                                                     }
+                                                                  }
+                                                    }
+                                 },
+                   "enemy_turret":  {
+                                        "frame":  [
+                                                      64,
+                                                      64
+                                                  ],
+                                        "scale":  2,
+                                        "offset":  [
+                                                       -2,
+                                                       4
+                                                   ],
+                                        "hitboxRadius":  16,
+                                        "animations":  {
+                                                           "idle":  {
+                                                                        "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime3/With_shadow/Slime3_Idle_with_shadow.png",
+                                                                        "count":  6,
+                                                                        "fps":  6,
+                                                                        "directions":  {
+                                                                                           "down":  0,
+                                                                                           "left":  1,
+                                                                                           "right":  2,
+                                                                                           "up":  3
+                                                                                       }
+                                                                    },
+                                                           "run":  {
+                                                                       "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime3/With_shadow/Slime3_Run_with_shadow.png",
+                                                                       "count":  8,
+                                                                       "fps":  12,
+                                                                       "directions":  {
+                                                                                          "down":  0,
+                                                                                          "left":  1,
+                                                                                          "right":  2,
+                                                                                          "up":  3
+                                                                                      }
+                                                                   },
+                                                           "attack":  {
+                                                                          "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime3/With_shadow/Slime3_Attack_with_shadow.png",
+                                                                          "count":  9,
+                                                                          "fps":  18,
+                                                                          "loop":  false,
+                                                                          "directions":  {
+                                                                                             "down":  0,
+                                                                                             "left":  1,
+                                                                                             "right":  2,
+                                                                                             "up":  3
+                                                                                         }
+                                                                      },
+                                                           "hurt":  {
+                                                                        "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime3/With_shadow/Slime3_Hurt_with_shadow.png",
+                                                                        "count":  5,
+                                                                        "fps":  14,
+                                                                        "loop":  false,
+                                                                        "directions":  {
+                                                                                           "down":  0,
+                                                                                           "left":  1,
+                                                                                           "right":  2,
+                                                                                           "up":  3
+                                                                                       }
+                                                                    },
+                                                           "death":  {
+                                                                         "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime3/With_shadow/Slime3_Death_with_shadow.png",
+                                                                         "count":  10,
+                                                                         "fps":  12,
+                                                                         "loop":  false,
+                                                                         "directions":  {
+                                                                                            "down":  0,
+                                                                                            "left":  1,
+                                                                                            "right":  2,
+                                                                                            "up":  3
+                                                                                        }
+                                                                     }
+                                                       }
+                                    }
+               },
+    "textures":  {
+                     "floor_dungeon":  {
+                                           "path":  "res://assets/licensed/craftpix/tiles/dungeon/PNG/walls_floor.png",
+                                           "scale":  2,
+                                           "region":  [
+                                                          0,
+                                                          336,
+                                                          32,
+                                                          32
+                                                      ]
+                                       }
+                 }
 }

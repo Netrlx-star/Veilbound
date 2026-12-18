@@ -19,6 +19,8 @@ public partial class SlimeEnemy : BaseEnemy
     private Vector2 _leapDirection = Vector2.Zero;
     private float _jigglePhase = 0.0f;
 
+    protected override string ArtActorId => "enemy_slime";
+
     protected override void EnemyReady()
     {
         MaxHealth = 12.0f;

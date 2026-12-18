@@ -20,6 +20,8 @@ public partial class TurretEnemy : BaseEnemy
     private PackedScene _projectileScene;
     private static Texture2D _orbTexture;
 
+    protected override string ArtActorId => "enemy_turret";
+
     protected override void EnemyReady()
     {
         MaxHealth = 22.0f;
@@ -91,6 +93,7 @@ public partial class TurretEnemy : BaseEnemy
         }
 
         _volleyAngle += Mathf.Pi / 8.0f; // rotate 22.5 degrees per volley
+        PlayArtAttack(Vector2.Down);
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Shoot, 0.05f, -4.0f);
     }
 }

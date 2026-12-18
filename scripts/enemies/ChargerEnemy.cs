@@ -28,6 +28,8 @@ public partial class ChargerEnemy : BaseEnemy
     private Node2D _player;
     private Label _alert;
 
+    protected override string ArtActorId => "enemy_charger";
+
     protected override void EnemyReady()
     {
         MaxHealth = 18.0f;
@@ -89,6 +91,7 @@ public partial class ChargerEnemy : BaseEnemy
         _stateTimer = TelegraphTime;
         _chargeDir = dir;
         Velocity = Vector2.Zero;
+        PlayArtAttack(dir); // wind-up swing while the "!" shows
         if (Sprite != null && dir.X != 0) Sprite.FlipH = dir.X < 0;
 
         _alert = new Label

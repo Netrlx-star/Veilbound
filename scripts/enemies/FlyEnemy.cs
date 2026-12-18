@@ -18,6 +18,8 @@ public partial class FlyEnemy : BaseEnemy
     private double _wanderTimer = 0.0;
     private Node2D _player;
 
+    protected override string ArtActorId => "enemy_fly";
+
     protected override void EnemyReady()
     {
         MaxHealth = 8.0f;

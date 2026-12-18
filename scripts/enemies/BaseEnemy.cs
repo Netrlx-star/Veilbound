@@ -46,6 +46,18 @@ public partial class BaseEnemy : CharacterBody2D
     protected CollisionShape2D CollisionShape;
     public StatusEffectManager StatusManager { get; private set; }
 
+    // ── Pack art (optional) ──
+    /// <summary>Art manifest id for this enemy type ("enemy_slime", ...); null = procedural art only.</summary>
+    protected virtual string ArtActorId => null;
+    private Systems.ActorVisual _visual;
+    private Node2D _artTarget;
+
+    /// <summary>True when animated pack art replaced the procedural sprite (debug/test helper).</summary>
+    public bool HasAnimatedArt => _visual != null;
+
+    /// <summary>Animation currently playing on the pack art, or "" (debug/test helper).</summary>
+    public string CurrentArtAnimation => _visual?.Animation.ToString() ?? "";
+
     // ── Signals ──
     [Signal] public delegate void EnemyDiedEventHandler();
 
@@ -55,6 +67,8 @@ public partial class BaseEnemy : CharacterBody2D
 
         Sprite = GetNodeOrNull<Sprite2D>("Sprite2D");
         CollisionShape = GetNodeOrNull<CollisionShape2D>("CollisionShape2D");
+
+        AttachPackArt();
 
         // 1. Subclass sets baseline enemy stats first so Champions & Scaling never get overwritten
         EnemyReady();
@@ -102,6 +116,29 @@ public partial class BaseEnemy : CharacterBody2D
         // 4. Create StatusManager last so it caches the final scaled MoveSpeed
         StatusManager = new StatusEffectManager();
         AddChild(StatusManager);
+    }
+
+    /// <summary>
+    /// Puts animated pack art under the procedural sprite when it is installed, and resizes the
+    /// circle hitbox to the art's body (manifest "hitboxRadius"). Without the art nothing changes.
+    /// </summary>
+    private void AttachPackArt()
+    {
+        _visual = Systems.ActorVisual.TryAttach(Sprite, ArtActorId);
+        if (_visual == null) return;
+
+        float radius = Systems.ArtLibrary.GetActor(ArtActorId)?.HitboxRadius ?? 0.0f;
+        if (radius > 0.0f && CollisionShape?.Shape is CircleShape2D)
+        {
+            // New shape per enemy: the scene's shape resource is shared by every instance
+            CollisionShape.Shape = new CircleShape2D { Radius = radius };
+        }
+    }
+
+    /// <summary>Plays the art's attack animation toward a direction (no-op without pack art).</summary>
+    protected void PlayArtAttack(Vector2 direction)
+    {
+        _visual?.PlayOneShot("attack", direction);
     }
 
     public void ApplyChampionVariant(ChampionType type, ChampionType secondary = ChampionType.None)
@@ -233,6 +270,20 @@ public partial class BaseEnemy : CharacterBody2D
 
         // Contact damage with player
         CheckPlayerContact();
+
+        UpdateArtMotion();
+    }
+
+    /// <summary>Pack art faces the player (falls back to the movement direction) and walks/idles.</summary>
+    private void UpdateArtMotion()
+    {
+        if (_visual == null) return;
+
+        _artTarget ??= GetTree().GetFirstNodeInGroup("player") as Node2D;
+        Vector2 facing = _artTarget != null && GodotObject.IsInstanceValid(_artTarget)
+            ? _artTarget.GlobalPosition - GlobalPosition
+            : Velocity;
+        _visual.SetMotion(Velocity - _knockbackVelocity, facing);
     }
 
     private void CheckPlayerContact()
@@ -243,6 +294,10 @@ public partial class BaseEnemy : CharacterBody2D
             if (collision.GetCollider() is Player.PlayerController player)
             {
                 player.TakeDamage((int)ContactDamage);
+
+                // Melee lunge animation on contact (don't restart it every physics frame)
+                if (_visual != null && !_visual.IsPlayingOneShot)
+                    PlayArtAttack(player.GlobalPosition - GlobalPosition);
             }
         }
     }
@@ -302,6 +357,10 @@ public partial class BaseEnemy : CharacterBody2D
         if (CurrentHealth <= 0)
         {
             Die();
+        }
+        else
+        {
+            _visual?.PlayOneShot("hurt");
         }
     }
 
@@ -367,6 +426,20 @@ public partial class BaseEnemy : CharacterBody2D
             (StatusManager.HasEffect(StatusEffectType.Poison) || StatusManager.HasEffect(StatusEffectType.Burn)))
         {
             SpawnCausticBurst(player.Stats.Damage * 1.5f);
+        }
+
+        if (_visual != null && _visual.DeathDuration > 0.0f)
+        {
+            // Pack art: play the real death animation, leave the body a moment, then fade out.
+            // The corpse stops blocking movement and shots right away.
+            CollisionShape?.SetDeferred(CollisionShape2D.PropertyName.Disabled, true);
+            RemoveFromGroup("enemies"); // the lingering corpse no longer counts as a live enemy
+            _visual.PlayDeath();
+            var fade = CreateTween();
+            fade.TweenInterval(_visual.DeathDuration + 0.25);
+            fade.TweenProperty(this, "modulate:a", 0.0f, 0.35);
+            fade.TweenCallback(Callable.From(QueueFree));
+            return;
         }
 
         // Simple death animation: shrink and fade

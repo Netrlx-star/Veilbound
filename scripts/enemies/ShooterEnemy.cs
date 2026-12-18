@@ -19,6 +19,8 @@ public partial class ShooterEnemy : BaseEnemy
     private float _projectileSpeedMult = 1.0f;
     private int _projectileDamage = 1;
 
+    protected override string ArtActorId => "enemy_shooter";
+
     protected override void EnemyReady()
     {
         MaxHealth = 12.0f;
@@ -96,5 +98,6 @@ public partial class ShooterEnemy : BaseEnemy
         proj.GlobalPosition = GlobalPosition;
 
         GetTree().CurrentScene.AddChild(proj);
+        PlayArtAttack(direction);
     }
 }
