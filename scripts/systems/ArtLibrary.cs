@@ -30,6 +30,9 @@ public static class ArtLibrary
         public bool Loop { get; set; } = true;
         public bool PingPong { get; set; }       // loop back and forth (breathing idles)
         public int[] Frame { get; set; }         // optional: overrides the actor's frame size
+        // optional: one sheet holding every direction, e.g. { "down": 0, "left": 1, "right": 2, "up": 3 };
+        // creates "<name>_<direction>" animations from those rows (Row is then ignored)
+        public Dictionary<string, int> Directions { get; set; }
     }
 
     public class ActorDef
@@ -187,19 +190,14 @@ public static class ArtLibrary
                 int fw = anim.Frame is { Length: 2 } ? anim.Frame[0] : actor.Frame[0];
                 int fh = anim.Frame is { Length: 2 } ? anim.Frame[1] : actor.Frame[1];
 
-                frames.AddAnimation(name);
-                frames.SetAnimationSpeed(name, anim.Fps);
-                frames.SetAnimationLoopMode(name, !anim.Loop
-                    ? SpriteFrames.LoopMode.None
-                    : anim.PingPong ? SpriteFrames.LoopMode.Pingpong : SpriteFrames.LoopMode.Linear);
-                for (int i = 0; i < anim.Count; i++)
+                if (anim.Directions is { Count: > 0 })
                 {
-                    frames.AddFrame(name, new AtlasTexture
-                    {
-                        Atlas = sheet,
-                        Region = new Rect2((anim.Column + i) * fw, anim.Row * fh, fw, fh),
-                        FilterClip = true // stops neighbouring frames bleeding in
-                    });
+                    foreach (var (dir, row) in anim.Directions)
+                        AddStrip(frames, $"{name}_{dir}", sheet, anim, row, fw, fh);
+                }
+                else
+                {
+                    AddStrip(frames, name, sheet, anim, anim.Row, fw, fh);
                 }
             }
 
@@ -210,5 +208,24 @@ public static class ArtLibrary
 
         _framesCache[actorId] = frames;
         return frames;
+    }
+
+    /// <summary>Adds one animation made of <c>anim.Count</c> frames from a sheet row.</summary>
+    private static void AddStrip(SpriteFrames frames, string name, Texture2D sheet, AnimationDef anim, int row, int fw, int fh)
+    {
+        frames.AddAnimation(name);
+        frames.SetAnimationSpeed(name, anim.Fps);
+        frames.SetAnimationLoopMode(name, !anim.Loop
+            ? SpriteFrames.LoopMode.None
+            : anim.PingPong ? SpriteFrames.LoopMode.Pingpong : SpriteFrames.LoopMode.Linear);
+        for (int i = 0; i < anim.Count; i++)
+        {
+            frames.AddFrame(name, new AtlasTexture
+            {
+                Atlas = sheet,
+                Region = new Rect2((anim.Column + i) * fw, row * fh, fw, fh),
+                FilterClip = true // stops neighbouring frames bleeding in
+            });
+        }
     }
 }

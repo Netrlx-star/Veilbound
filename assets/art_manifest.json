@@ -3,26 +3,51 @@
     "Veilbound art manifest, read by scripts/systems/ArtLibrary.cs.",
     "Every entry is OPTIONAL: if a file isn't installed, the game keeps its procedural art.",
     "Licensed packs live in assets/licensed/ (git-ignored), open ones in assets/third_party/.",
-    "Actors: one sprite sheet (or one sheet per animation) sliced into a grid of 'frame' pixels.",
-    "Animation names are state_direction: idle/run/attack/hurt/death + down/up/left/right; a missing _left is mirrored from _right.",
-    "scale 2 = one art pixel per two world units.",
+    "Actors: sprite sheets sliced into a grid of 'frame' pixels. 'directions' maps direction names to sheet rows and creates state_direction animations; a missing _left is mirrored from _right.",
+    "Animation states used by the game: idle, run, attack, cast, hurt, death. scale 2 = one art pixel per two world units.",
     "Textures: single images, or a [x, y, w, h] region inside a tileset. Room tiles use floor_<theme> / wall_<theme> with themes dungeon, spaceship, deserttomb, sweetdessert.",
-    "The entries below are placeholders until the week-1 pack test measures the real frame sizes and rows; until those files exist they are skipped."
+    "CraftPix top-down sheets (measured 2026-12-18): 64x64 frames, rows down/left/right/up; body ~19x26 px, so ~52 world units tall at scale 2."
   ],
   "version": 1,
   "actors": {
     "hero_bladesmith": {
-      "sheet": "res://assets/licensed/craftpix/swordsman/PLACEHOLDER.png",
       "frame": [64, 64],
       "scale": 2,
-      "offset": [0, -8],
+      "offset": [4, 0],
       "animations": {
-        "idle_down": { "row": 0, "count": 4, "fps": 6 },
-        "run_down": { "row": 1, "count": 6, "fps": 10 }
+        "idle":   { "sheet": "res://assets/licensed/craftpix/swordsman/PNG/Swordsman_lvl3/With_shadow/Swordsman_lvl3_Idle_with_shadow.png",   "count": 12, "fps": 9,  "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
+        "run":    { "sheet": "res://assets/licensed/craftpix/swordsman/PNG/Swordsman_lvl3/With_shadow/Swordsman_lvl3_Run_with_shadow.png",    "count": 8,  "fps": 13, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
+        "attack": { "sheet": "res://assets/licensed/craftpix/swordsman/PNG/Swordsman_lvl3/With_shadow/Swordsman_lvl3_attack_with_shadow.png", "count": 8,  "fps": 26, "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
+        "hurt":   { "sheet": "res://assets/licensed/craftpix/swordsman/PNG/Swordsman_lvl3/With_shadow/Swordsman_lvl3_Hurt_with_shadow.png",   "count": 5,  "fps": 14, "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
+        "death":  { "sheet": "res://assets/licensed/craftpix/swordsman/PNG/Swordsman_lvl3/With_shadow/Swordsman_lvl3_Death_with_shadow.png",  "count": 7,  "fps": 9,  "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } }
+      }
+    },
+    "enemy_vampire": {
+      "frame": [64, 64],
+      "scale": 2,
+      "offset": [0, 0],
+      "animations": {
+        "idle":   { "sheet": "res://assets/licensed/craftpix/vampire/PNG/Vampires1/With_shadow/Vampires1_Idle_with_shadow.png",   "count": 4,  "fps": 6,  "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
+        "run":    { "sheet": "res://assets/licensed/craftpix/vampire/PNG/Vampires1/With_shadow/Vampires1_Run_with_shadow.png",    "count": 8,  "fps": 12, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
+        "attack": { "sheet": "res://assets/licensed/craftpix/vampire/PNG/Vampires1/With_shadow/Vampires1_Attack_with_shadow.png", "count": 12, "fps": 18, "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
+        "hurt":   { "sheet": "res://assets/licensed/craftpix/vampire/PNG/Vampires1/With_shadow/Vampires1_Hurt_with_shadow.png",   "count": 4,  "fps": 14, "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
+        "death":  { "sheet": "res://assets/licensed/craftpix/vampire/PNG/Vampires1/With_shadow/Vampires1_Death_with_shadow.png",  "count": 11, "fps": 12, "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } }
+      }
+    },
+    "enemy_slime": {
+      "frame": [64, 64],
+      "scale": 2,
+      "offset": [-1, 2],
+      "animations": {
+        "idle":   { "sheet": "res://assets/licensed/craftpix/slime/PNG/Slime1/With_shadow/Slime1_Idle_with_shadow.png",   "count": 6,  "fps": 8,  "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
+        "run":    { "sheet": "res://assets/licensed/craftpix/slime/PNG/Slime1/With_shadow/Slime1_Run_with_shadow.png",    "count": 8,  "fps": 12, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
+        "attack": { "sheet": "res://assets/licensed/craftpix/slime/PNG/Slime1/With_shadow/Slime1_Attack_with_shadow.png", "count": 10, "fps": 16, "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
+        "hurt":   { "sheet": "res://assets/licensed/craftpix/slime/PNG/Slime1/With_shadow/Slime1_Hurt_with_shadow.png",   "count": 5,  "fps": 14, "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } },
+        "death":  { "sheet": "res://assets/licensed/craftpix/slime/PNG/Slime1/With_shadow/Slime1_Death_with_shadow.png",  "count": 10, "fps": 12, "loop": false, "directions": { "down": 0, "left": 1, "right": 2, "up": 3 } }
       }
     }
   },
   "textures": {
-    "floor_dungeon": { "path": "res://assets/licensed/craftpix/tiles/PLACEHOLDER.png", "scale": 2, "region": [0, 0, 16, 16] }
+    "floor_dungeon": { "path": "res://assets/licensed/craftpix/tiles/dungeon/PNG/walls_floor.png", "scale": 2, "region": [0, 336, 32, 32] }
   }
 }
