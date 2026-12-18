@@ -111,6 +111,9 @@ public partial class BombEntity : Node2D
             }
         }
 
+        // Blow open any cracked secret-room wall within reach
+        Systems.RoomManager.Instance?.OnBombExploded(GlobalPosition, BlastRadius);
+
         QueueFree();
     }
 }

@@ -21,7 +21,10 @@ public partial class RoomManager : Node2D
     private const int MinRooms = 6;
     private const int MaxRooms = 10;
 
-    private int[,] _grid;                     // 0 = empty, 1 = normal, 2 = boss, 3 = treasure
+    private int[,] _grid;                     // 0 = empty, 1 = normal, 2 = boss, 3 = treasure, 4 = shop, 5 = secret
+    public const int SecretRoomType = 5;
+    private Vector2I? _secretRoomPos = null;
+    private bool _secretRevealed = false;
     private Dictionary<Vector2I, Room> _rooms = new();
     private Vector2I _currentRoomPos;
     private Room _currentRoom;
@@ -34,6 +37,27 @@ public partial class RoomManager : Node2D
 
     public static RoomManager Instance { get; private set; }
     public int[,] Grid => _grid;
+
+    /// <summary>The grid as the minimap and Tab map may show it: the secret room stays hidden until it is found.</summary>
+    public int[,] MapGrid
+    {
+        get
+        {
+            if (_grid == null) return null;
+            var copy = (int[,])_grid.Clone();
+            if (_secretRoomPos is Vector2I s && !_secretRevealed) copy[s.X, s.Y] = 0;
+            return copy;
+        }
+    }
+
+    public bool IsSecretRevealed => _secretRevealed;
+    public Vector2I? SecretRoomPos => _secretRoomPos;
+
+    /// <summary>Secret room cell, or (-1, -1) when this floor has none (debug/test helper).</summary>
+    public Vector2I SecretRoomCell => _secretRoomPos ?? new Vector2I(-1, -1);
+
+    /// <summary>True if any room (including a hidden secret one) occupies the cell.</summary>
+    public bool IsRoomAt(Vector2I pos) => HasRoomAt(pos);
     public HashSet<Vector2I> VisitedRooms => _visitedRooms;
     public HashSet<Vector2I> ClearedRooms => _clearedRooms;
     public Dictionary<Vector2I, RoomThemeType> RoomThemes => _roomThemes;
@@ -119,6 +143,13 @@ public partial class RoomManager : Node2D
         }
 
         _currentRoomPos = new Vector2I(data.CurrentRoomX, data.CurrentRoomY);
+
+        // Restore the secret room: it counts as found once the player has been inside it
+        _secretRoomPos = null;
+        for (int y = 0; y < GridSize; y++)
+            for (int x = 0; x < GridSize; x++)
+                if (_grid[x, y] == SecretRoomType) _secretRoomPos = new Vector2I(x, y);
+        _secretRevealed = _secretRoomPos is Vector2I sp && _visitedRooms.Contains(sp);
 
         EnterRoom(_currentRoomPos, "center");
 
@@ -238,7 +269,79 @@ public partial class RoomManager : Node2D
             }
         }
 
-        GD.Print($"Floor generated with {roomPositions.Count} rooms");
+        PlaceSecretRoom(roomPositions);
+
+        GD.Print($"Floor generated with {roomPositions.Count} rooms" + (_secretRoomPos.HasValue ? " + 1 secret room" : ""));
+    }
+
+    /// <summary>
+    /// Hides one secret room per floor in an empty cell touching at least 2 ordinary rooms
+    /// (never next to the boss room or the locked shop), preferring cells with the most neighbours.
+    /// </summary>
+    private void PlaceSecretRoom(List<Vector2I> roomPositions)
+    {
+        _secretRoomPos = null;
+        _secretRevealed = false;
+
+        var best = new List<Vector2I>();
+        int bestNeighbors = 1;
+        Vector2I[] dirs = { Vector2I.Up, Vector2I.Down, Vector2I.Left, Vector2I.Right };
+
+        for (int x = 0; x < GridSize; x++)
+        {
+            for (int y = 0; y < GridSize; y++)
+            {
+                if (_grid[x, y] != 0) continue;
+
+                int neighbors = 0;
+                bool forbidden = false;
+                foreach (var d in dirs)
+                {
+                    var n = new Vector2I(x, y) + d;
+                    if (!HasRoomAt(n)) continue;
+                    int t = _grid[n.X, n.Y];
+                    if (t == 2 || t == 4) { forbidden = true; break; }
+                    neighbors++;
+                }
+                if (forbidden || neighbors < 2) continue;
+
+                if (neighbors > bestNeighbors)
+                {
+                    bestNeighbors = neighbors;
+                    best.Clear();
+                }
+                if (neighbors == bestNeighbors) best.Add(new Vector2I(x, y));
+            }
+        }
+
+        if (best.Count == 0) return;
+
+        var pos = best[GD.RandRange(0, best.Count - 1)];
+        _grid[pos.X, pos.Y] = SecretRoomType;
+        _roomThemes[pos] = GD.Randf() < 0.5f ? RoomThemeType.SweetDessert : RoomThemeType.DesertTomb;
+        _secretRoomPos = pos;
+    }
+
+    private bool IsHiddenSecret(Vector2I pos) =>
+        _secretRoomPos is Vector2I s && s == pos && !_secretRevealed;
+
+    /// <summary>
+    /// Called by bombs when they explode. If the blast reaches a cracked secret wall in the
+    /// current room, the wall is blown open and the secret room appears on the maps.
+    /// </summary>
+    public void OnBombExploded(Vector2 globalPos, float radius)
+    {
+        if (_currentRoom == null || !GodotObject.IsInstanceValid(_currentRoom)) return;
+        if (!_currentRoom.TryRevealSecretNear(globalPos, radius)) return;
+
+        _secretRevealed = true;
+        AudioManager.Instance?.PlaySfx(SfxType.DoorUnlock, 0.0f, 2.0f);
+        AudioManager.Instance?.PlaySfx(SfxType.ItemFanfare, 0.0f, -4.0f);
+        CameraShaker.Shake(0.35f);
+        UI.HUD.Instance?.ShowEscalationBanner("SECRET CHAMBER REVEALED", "The veil cracks open · Hidden riches await", new Color(0.78f, 0.55f, 1.0f));
+
+        // Refresh the minimap / Tab map so the "?" room appears
+        EmitSignal(SignalName.RoomEntered, _currentRoomPos);
     }
 
     private bool WouldCreate2x2(Vector2I pos, List<Vector2I> rooms)
@@ -296,11 +399,15 @@ public partial class RoomManager : Node2D
         room.Theme = _roomThemes.TryGetValue(gridPos, out var theme) ? theme : RoomThemeType.Dungeon;
         room.RoomType = _grid[gridPos.X, gridPos.Y];
 
-        // Determine which doors exist based on neighboring rooms
-        room.HasTopDoor    = HasRoomAt(gridPos + Vector2I.Up);
-        room.HasBottomDoor = HasRoomAt(gridPos + Vector2I.Down);
-        room.HasLeftDoor   = HasRoomAt(gridPos + Vector2I.Left);
-        room.HasRightDoor  = HasRoomAt(gridPos + Vector2I.Right);
+        // Determine which doors exist based on neighboring rooms (an unfound secret room shows a cracked wall instead)
+        room.HasTopDoor    = HasRoomAt(gridPos + Vector2I.Up) && !IsHiddenSecret(gridPos + Vector2I.Up);
+        room.HasBottomDoor = HasRoomAt(gridPos + Vector2I.Down) && !IsHiddenSecret(gridPos + Vector2I.Down);
+        room.HasLeftDoor   = HasRoomAt(gridPos + Vector2I.Left) && !IsHiddenSecret(gridPos + Vector2I.Left);
+        room.HasRightDoor  = HasRoomAt(gridPos + Vector2I.Right) && !IsHiddenSecret(gridPos + Vector2I.Right);
+        if (IsHiddenSecret(gridPos + Vector2I.Up))    room.SecretWalls.Add("top");
+        if (IsHiddenSecret(gridPos + Vector2I.Down))  room.SecretWalls.Add("bottom");
+        if (IsHiddenSecret(gridPos + Vector2I.Left))  room.SecretWalls.Add("left");
+        if (IsHiddenSecret(gridPos + Vector2I.Right)) room.SecretWalls.Add("right");
 
         // Determine door target room types for doorway heraldry (Boss, Treasure, Shop)
         SetDoorTargetType(room, "top", gridPos + Vector2I.Up);
@@ -378,6 +485,44 @@ public partial class RoomManager : Node2D
             // Record when collected so it doesn't respawn on re-entry
             _takenItemRooms.Add(gridPos);
         }
+    }
+
+    private void SpawnSecretRoomRewards(Room room, Vector2I gridPos)
+    {
+        float centerX = Room.RoomWidth / 2.0f;
+        float centerY = Room.RoomHeight / 2.0f;
+
+        SpawnTreasurePedestal(room, gridPos, new Vector2(centerX, centerY - 20.0f));
+
+        // Ring of coins around the pedestal, plus a bomb to refund the one used to get in
+        for (int i = 0; i < 5; i++)
+        {
+            float a = Mathf.Pi * 0.15f + i * (Mathf.Pi * 0.7f / 4.0f);
+            var coin = new Items.ConsumablePickup();
+            room.CallDeferred(Node.MethodName.AddChild, coin);
+            coin.CallDeferred(nameof(Items.ConsumablePickup.Initialize),
+                new Vector2(centerX, centerY - 20.0f) + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 95.0f,
+                (int)Items.ConsumableType.Coin, 0, 1);
+        }
+
+        var bomb = new Items.ConsumablePickup();
+        room.CallDeferred(Node.MethodName.AddChild, bomb);
+        bomb.CallDeferred(nameof(Items.ConsumablePickup.Initialize),
+            new Vector2(centerX, centerY + 110.0f), (int)Items.ConsumableType.Bomb, 0, 1);
+
+        var sign = new Label
+        {
+            Text = "~ A SECRET CHAMBER ~",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Position = new Vector2(centerX - 150, centerY - 150),
+            Size = new Vector2(300, 24)
+        };
+        sign.AddThemeColorOverride("font_color", new Color(0.80f, 0.60f, 1.0f));
+        sign.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.9f));
+        sign.AddThemeConstantOverride("shadow_offset_x", 1);
+        sign.AddThemeConstantOverride("shadow_offset_y", 1);
+        sign.AddThemeFontSizeOverride("font_size", 14);
+        room.AddChild(sign);
     }
 
     private void SpawnShopWares(Room room, Vector2I gridPos)
@@ -569,6 +714,13 @@ public partial class RoomManager : Node2D
 
             case 4: // Shop room
                 room.SetCleared();
+                break;
+
+            case SecretRoomType: // Secret room: guaranteed relic pedestal + coin cluster, never respawns
+                room.SetCleared();
+                _clearedRooms.Add(_currentRoomPos);
+                _secretRevealed = true;
+                SpawnSecretRoomRewards(room, _currentRoomPos);
                 break;
 
             default:

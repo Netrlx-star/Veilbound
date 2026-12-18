@@ -53,7 +53,10 @@ public partial class Room : Node2D
 
     // ── Door locks (requires key to enter target room) ──
     public Dictionary<string, bool> DoorLocked { get; } = new();
-    public Dictionary<string, int> DoorTargetType { get; } = new(); // 2 = Boss, 3 = Treasure, 4 = Shop
+    public Dictionary<string, int> DoorTargetType { get; } = new(); // 2 = Boss, 3 = Treasure, 4 = Shop, 5 = Secret
+
+    // ── Hidden secret-room walls (cracked wall instead of a door until bombed open) ──
+    public HashSet<string> SecretWalls { get; } = new();
 
     // ── References ──
     private List<BaseEnemy> _enemies = new();
@@ -85,6 +88,7 @@ public partial class Room : Node2D
 
         BuildWalls();
         BuildDoors();
+        BuildSecretWallCracks();
         BuildFloor();
         BuildDecorations();
         BuildAtmosphere();
@@ -264,62 +268,142 @@ public partial class Room : Node2D
 
     private void BuildWalls()
     {
+        BuildWallSide("top", HasTopDoor);
+        BuildWallSide("bottom", HasBottomDoor);
+        BuildWallSide("left", HasLeftDoor);
+        BuildWallSide("right", HasRightDoor);
+    }
+
+    /// <summary>Builds one wall, with a doorway gap in the middle when <paramref name="hasDoor"/> is true.</summary>
+    private void BuildWallSide(string side, bool hasDoor)
+    {
         var wallColor = new Color(0.25f, 0.22f, 0.3f);
+        float hDoorStart = (RoomWidth - DoorWidth) / 2.0f;
+        float vDoorStart = (RoomHeight - DoorWidth) / 2.0f;
 
-        // Top wall
-        if (HasTopDoor)
+        switch (side)
         {
-            float doorStart = (RoomWidth - DoorWidth) / 2.0f;
-            CreateWallSegment(new Vector2(0, 0), new Vector2(doorStart, WallThickness), wallColor);
-            CreateWallSegment(new Vector2(doorStart + DoorWidth, 0), new Vector2(RoomWidth - doorStart - DoorWidth, WallThickness), wallColor);
-        }
-        else
-        {
-            CreateWallSegment(new Vector2(0, 0), new Vector2(RoomWidth, WallThickness), wallColor);
-        }
+            case "top":
+                if (hasDoor)
+                {
+                    CreateWallSegment(new Vector2(0, 0), new Vector2(hDoorStart, WallThickness), wallColor, side);
+                    CreateWallSegment(new Vector2(hDoorStart + DoorWidth, 0), new Vector2(RoomWidth - hDoorStart - DoorWidth, WallThickness), wallColor, side);
+                }
+                else CreateWallSegment(new Vector2(0, 0), new Vector2(RoomWidth, WallThickness), wallColor, side);
+                break;
 
-        // Bottom wall
-        if (HasBottomDoor)
-        {
-            float doorStart = (RoomWidth - DoorWidth) / 2.0f;
-            CreateWallSegment(new Vector2(0, RoomHeight - WallThickness), new Vector2(doorStart, WallThickness), wallColor);
-            CreateWallSegment(new Vector2(doorStart + DoorWidth, RoomHeight - WallThickness), new Vector2(RoomWidth - doorStart - DoorWidth, WallThickness), wallColor);
-        }
-        else
-        {
-            CreateWallSegment(new Vector2(0, RoomHeight - WallThickness), new Vector2(RoomWidth, WallThickness), wallColor);
-        }
+            case "bottom":
+                if (hasDoor)
+                {
+                    CreateWallSegment(new Vector2(0, RoomHeight - WallThickness), new Vector2(hDoorStart, WallThickness), wallColor, side);
+                    CreateWallSegment(new Vector2(hDoorStart + DoorWidth, RoomHeight - WallThickness), new Vector2(RoomWidth - hDoorStart - DoorWidth, WallThickness), wallColor, side);
+                }
+                else CreateWallSegment(new Vector2(0, RoomHeight - WallThickness), new Vector2(RoomWidth, WallThickness), wallColor, side);
+                break;
 
-        // Left wall
-        if (HasLeftDoor)
-        {
-            float doorStart = (RoomHeight - DoorWidth) / 2.0f;
-            CreateWallSegment(new Vector2(0, 0), new Vector2(WallThickness, doorStart), wallColor);
-            CreateWallSegment(new Vector2(0, doorStart + DoorWidth), new Vector2(WallThickness, RoomHeight - doorStart - DoorWidth), wallColor);
-        }
-        else
-        {
-            CreateWallSegment(new Vector2(0, 0), new Vector2(WallThickness, RoomHeight), wallColor);
-        }
+            case "left":
+                if (hasDoor)
+                {
+                    CreateWallSegment(new Vector2(0, 0), new Vector2(WallThickness, vDoorStart), wallColor, side);
+                    CreateWallSegment(new Vector2(0, vDoorStart + DoorWidth), new Vector2(WallThickness, RoomHeight - vDoorStart - DoorWidth), wallColor, side);
+                }
+                else CreateWallSegment(new Vector2(0, 0), new Vector2(WallThickness, RoomHeight), wallColor, side);
+                break;
 
-        // Right wall
-        if (HasRightDoor)
-        {
-            float doorStart = (RoomHeight - DoorWidth) / 2.0f;
-            CreateWallSegment(new Vector2(RoomWidth - WallThickness, 0), new Vector2(WallThickness, doorStart), wallColor);
-            CreateWallSegment(new Vector2(RoomWidth - WallThickness, doorStart + DoorWidth), new Vector2(WallThickness, RoomHeight - doorStart - DoorWidth), wallColor);
-        }
-        else
-        {
-            CreateWallSegment(new Vector2(RoomWidth - WallThickness, 0), new Vector2(WallThickness, RoomHeight), wallColor);
+            case "right":
+                if (hasDoor)
+                {
+                    CreateWallSegment(new Vector2(RoomWidth - WallThickness, 0), new Vector2(WallThickness, vDoorStart), wallColor, side);
+                    CreateWallSegment(new Vector2(RoomWidth - WallThickness, vDoorStart + DoorWidth), new Vector2(WallThickness, RoomHeight - vDoorStart - DoorWidth), wallColor, side);
+                }
+                else CreateWallSegment(new Vector2(RoomWidth - WallThickness, 0), new Vector2(WallThickness, RoomHeight), wallColor, side);
+                break;
         }
     }
 
-    private void CreateWallSegment(Vector2 position, Vector2 size, Color color)
+    private static Vector2 GetDoorVisualPosition(string direction) => direction switch
+    {
+        "top"    => new Vector2(RoomWidth / 2, WallThickness / 2),
+        "bottom" => new Vector2(RoomWidth / 2, RoomHeight - WallThickness / 2),
+        "left"   => new Vector2(WallThickness / 2, RoomHeight / 2),
+        _        => new Vector2(RoomWidth - WallThickness / 2, RoomHeight / 2)
+    };
+
+    // ══════════════════════════════════════════════
+    //  SECRET ROOM WALLS
+    // ══════════════════════════════════════════════
+
+    private void BuildSecretWallCracks()
+    {
+        foreach (var dir in SecretWalls)
+        {
+            var crack = new Rooms.SecretWallCrack
+            {
+                Name = $"SecretCrack_{dir}",
+                Direction = dir,
+                Position = GetDoorVisualPosition(dir)
+            };
+            _doorsContainer.AddChild(crack);
+        }
+    }
+
+    /// <summary>
+    /// Called when a bomb explodes. Opens any secret wall within reach of the blast.
+    /// Returns true if a secret doorway was revealed.
+    /// </summary>
+    public bool TryRevealSecretNear(Vector2 globalPos, float radius)
+    {
+        bool revealed = false;
+        foreach (var dir in new List<string>(SecretWalls))
+        {
+            Vector2 crackGlobal = ToGlobal(GetDoorVisualPosition(dir));
+            if (crackGlobal.DistanceTo(globalPos) > radius + 40.0f) continue;
+
+            OpenSecretDoor(dir);
+            revealed = true;
+        }
+        return revealed;
+    }
+
+    /// <summary>Replaces the solid wall on one side with a doorway leading to the secret room.</summary>
+    public void OpenSecretDoor(string dir)
+    {
+        if (!SecretWalls.Remove(dir)) return;
+
+        var crack = _doorsContainer.GetNodeOrNull<Node2D>($"SecretCrack_{dir}");
+        crack?.QueueFree();
+
+        foreach (var child in _wallsContainer.GetChildren())
+        {
+            if (child is Node wall && wall.HasMeta("side") && (string)wall.GetMeta("side") == dir)
+            {
+                wall.QueueFree();
+            }
+        }
+
+        switch (dir)
+        {
+            case "top": HasTopDoor = true; break;
+            case "bottom": HasBottomDoor = true; break;
+            case "left": HasLeftDoor = true; break;
+            case "right": HasRightDoor = true; break;
+        }
+
+        DoorTargetType[dir] = 5;
+        BuildWallSide(dir, true);
+        CreateDoor(dir, GetDoorVisualPosition(dir), dir);
+        UpdateDoorVisuals(locked: !IsCleared);
+
+        // Rubble burst where the wall gave way
+        SpawnDoorUnsealParticles(ToGlobal(GetDoorVisualPosition(dir)));
+    }
+
+    private void CreateWallSegment(Vector2 position, Vector2 size, Color color, string side = "")
     {
         var wall = new StaticBody2D();
         wall.Position = position + size / 2.0f;
         wall.CollisionLayer = 1; // walls layer
+        if (!string.IsNullOrEmpty(side)) wall.SetMeta("side", side);
 
         var shape = new RectangleShape2D { Size = size };
         var collision = new CollisionShape2D { Shape = shape };
@@ -422,6 +506,7 @@ public partial class Room : Node2D
                 2 => "💀",
                 3 => "👑",
                 4 => "⚖️",
+                5 => "?",
                 _ => ""
             };
 
@@ -442,6 +527,7 @@ public partial class Room : Node2D
                     2 => new Color(0.95f, 0.25f, 0.30f),
                     3 => new Color(1.0f, 0.88f, 0.30f),
                     4 => new Color(0.90f, 0.78f, 0.35f),
+                    5 => new Color(0.78f, 0.55f, 1.0f),
                     _ => Colors.White
                 };
                 sigilLabel.AddThemeColorOverride("font_color", sigilCol);

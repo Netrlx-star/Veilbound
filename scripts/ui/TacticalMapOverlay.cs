@@ -34,6 +34,7 @@ public partial class TacticalMapOverlay : Control
     private static readonly Color BossRoomColor = new(0.68f, 0.16f, 0.20f, 0.98f);
     private static readonly Color TreasureRoomColor = new(0.78f, 0.62f, 0.18f, 0.98f);
     private static readonly Color ShopRoomColor = new(0.16f, 0.58f, 0.32f, 0.98f);
+    private static readonly Color SecretRoomColor = new(0.45f, 0.26f, 0.72f, 0.98f);
     private static readonly Color DoorBridgeColor = new(0.60f, 0.55f, 0.72f, 0.90f);
 
     private Control _modalRoot;
@@ -159,6 +160,7 @@ public partial class TacticalMapOverlay : Control
         AddLegendItem(legendHBox, "❖", "Player", CurrentRoomGlow);
         AddLegendItem(legendHBox, "👑", "Treasure", TreasureRoomColor);
         AddLegendItem(legendHBox, "⚖️", "Shop", ShopRoomColor);
+        AddLegendItem(legendHBox, "◆", "Secret", SecretRoomColor);
         AddLegendItem(legendHBox, "💀", "Boss", BossRoomColor);
         AddLegendItem(legendHBox, "■", "Explored", NormalRoomColor);
         AddLegendItem(legendHBox, "░", "Pathway", AdjacentBorder);
@@ -274,7 +276,7 @@ public partial class TacticalMapOverlay : Control
         {
             var rm = Systems.RoomManager.Instance;
             int floor = Systems.GameManager.Instance?.CurrentFloor ?? 1;
-            UpdateData(rm.Grid, rm.VisitedRooms, rm.CurrentRoomPos, floor, rm.ClearedRooms);
+            UpdateData(rm.MapGrid, rm.VisitedRooms, rm.CurrentRoomPos, floor, rm.ClearedRooms);
         }
 
         Visible = true;
@@ -388,6 +390,10 @@ public partial class TacticalMapOverlay : Control
             {
                 DrawShopIcon(center, new Color(0.35f, 0.95f, 0.55f, 0.90f));
             }
+            else if (type == 5)
+            {
+                DrawSecretIcon(center, new Color(0.80f, 0.60f, 1.0f, 0.95f));
+            }
             else
             {
                 // Question mark hint for undiscovered standard room
@@ -406,6 +412,7 @@ public partial class TacticalMapOverlay : Control
                 2 => BossRoomColor,       // Boss Room
                 3 => TreasureRoomColor,   // Treasure Room
                 4 => ShopRoomColor,       // Shop Room
+                5 => SecretRoomColor,     // Secret Room
                 _ => NormalRoomColor      // Normal Room
             };
 
@@ -426,6 +433,10 @@ public partial class TacticalMapOverlay : Control
             else if (type == 4)
             {
                 DrawShopIcon(center, new Color(0.05f, 0.20f, 0.10f));
+            }
+            else if (type == 5)
+            {
+                DrawSecretIcon(center, new Color(0.95f, 0.88f, 1.0f));
             }
 
             // Current player location highlight
@@ -498,6 +509,18 @@ public partial class TacticalMapOverlay : Control
         _mapCanvas.DrawLine(center + new Vector2(-6, -4), center + new Vector2(0, 0), color, 2.0f);
         _mapCanvas.DrawLine(center + new Vector2(6, -4), center + new Vector2(0, 0), color, 2.0f);
         _mapCanvas.DrawCircle(center + new Vector2(0, -5), 2.0f, color);
+    }
+
+    /// <summary>Diamond with a centre dot marking a secret room.</summary>
+    private void DrawSecretIcon(Vector2 center, Color color)
+    {
+        var diamond = new[]
+        {
+            center + new Vector2(0, -7), center + new Vector2(7, 0),
+            center + new Vector2(0, 7), center + new Vector2(-7, 0)
+        };
+        _mapCanvas.DrawColoredPolygon(diamond, color);
+        _mapCanvas.DrawCircle(center, 2.0f, new Color(0.15f, 0.05f, 0.25f, color.A));
     }
 
     private void DrawShopIcon(Vector2 center, Color color)

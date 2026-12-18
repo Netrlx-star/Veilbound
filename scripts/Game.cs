@@ -120,7 +120,7 @@ public partial class Game : Node2D
 
     private void OnRoomEntered(Vector2I currentPos)
     {
-        _hud?.UpdateMinimap(_roomManager.Grid, _roomManager.VisitedRooms, currentPos);
+        _hud?.UpdateMinimap(_roomManager.MapGrid, _roomManager.VisitedRooms, currentPos);
 
         // Hide boss bar if entering a non-boss room
         if (_roomManager.Grid[currentPos.X, currentPos.Y] != 2)

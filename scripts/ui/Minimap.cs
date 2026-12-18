@@ -29,6 +29,7 @@ public partial class Minimap : Control
     private static readonly Color BossRoomColor = new(0.85f, 0.20f, 0.25f, 0.95f);
     private static readonly Color TreasureRoomColor = new(0.95f, 0.80f, 0.20f, 0.95f);
     private static readonly Color ShopRoomColor = new(0.20f, 0.80f, 0.40f, 0.95f);
+    private static readonly Color SecretRoomColor = new(0.55f, 0.32f, 0.85f, 0.95f);
     private static readonly Color DoorBridgeColor = new(0.70f, 0.70f, 0.85f, 0.80f);
 
     public override void _Ready()
@@ -137,6 +138,10 @@ public partial class Minimap : Control
             {
                 DrawShopIcon(cellRect.GetCenter(), new Color(0.3f, 0.95f, 0.5f, 0.85f));
             }
+            else if (type == 5) // Secret room revealed
+            {
+                DrawSecretIcon(cellRect.GetCenter(), new Color(0.80f, 0.60f, 1.0f, 0.90f));
+            }
         }
 
         // 3. Draw visited rooms
@@ -150,6 +155,7 @@ public partial class Minimap : Control
                 2 => BossRoomColor,       // Boss Room (Red)
                 3 => TreasureRoomColor,   // Treasure Room (Gold)
                 4 => ShopRoomColor,       // Shop Room (Emerald Green)
+                5 => SecretRoomColor,     // Secret Room (Violet)
                 _ => NormalRoomColor      // Normal Room
             };
 
@@ -168,6 +174,10 @@ public partial class Minimap : Control
             else if (type == 4)
             {
                 DrawShopIcon(cellRect.GetCenter(), new Color(0.05f, 0.25f, 0.10f));
+            }
+            else if (type == 5)
+            {
+                DrawSecretIcon(cellRect.GetCenter(), new Color(0.15f, 0.05f, 0.25f));
             }
 
             // Highlight current room
@@ -239,6 +249,18 @@ public partial class Minimap : Control
         DrawLine(center + new Vector2(-3, 0), center + new Vector2(3, 0), color, 1.2f);
         DrawLine(center + new Vector2(0, -3), center + new Vector2(0, 3), color, 1.2f);
         DrawCircle(center, 1.2f, color);
+    }
+
+    /// <summary>Small diamond with a centre dot marking a secret room.</summary>
+    private void DrawSecretIcon(Vector2 center, Color color)
+    {
+        var diamond = new[]
+        {
+            center + new Vector2(0, -3.5f), center + new Vector2(3.5f, 0),
+            center + new Vector2(0, 3.5f), center + new Vector2(-3.5f, 0)
+        };
+        DrawColoredPolygon(diamond, color);
+        DrawCircle(center, 1.0f, new Color(1, 1, 1, color.A));
     }
 
     private void DrawShopIcon(Vector2 center, Color color)
