@@ -29,6 +29,8 @@ public partial class Game : Node2D
         _ambient = new CanvasModulate { Name = "AmbientLight", Color = Colors.White };
         AddChild(_ambient);
 
+        AddWorldGrade();
+
         // Create player
         var playerScene = GD.Load<PackedScene>("res://scenes/player/Player.tscn");
         _player = playerScene.Instantiate<Player.PlayerController>();
@@ -147,6 +149,27 @@ public partial class Game : Node2D
         {
             _hud?.HideBossBar();
         }
+    }
+
+    /// <summary>
+    /// Full-screen colour grade + vignette over the world only: a CanvasLayer at layer 5 sits above
+    /// the world and below the HUD (layer 10), so the HUD and menus are never graded.
+    /// </summary>
+    private void AddWorldGrade()
+    {
+        const string path = "res://shaders/world_grade.gdshader";
+        if (!ResourceLoader.Exists(path)) return;
+
+        var layer = new CanvasLayer { Name = "WorldGrade", Layer = 5 };
+        var rect = new ColorRect
+        {
+            Name = "GradeRect",
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Material = new ShaderMaterial { Shader = GD.Load<Shader>(path) }
+        };
+        rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(rect);
+        AddChild(layer);
     }
 
     /// <summary>Fades the world's ambient darkness to the current room's mood (HUD unaffected).</summary>
