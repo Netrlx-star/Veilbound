@@ -135,16 +135,35 @@ public partial class Room : Node2D
             _ => AssetGenerator.FloorTileTexture
         };
 
-        var floor = new TextureRect
-        {
-            Texture = floorTex,
-            Position = Vector2.Zero,
-            Size = new Vector2(RoomWidth, RoomHeight),
-            StretchMode = TextureRect.StretchModeEnum.Tile,
-            ZIndex = -10
-        };
+        var floor = MakeTiledSurface($"floor_{ThemeId}", floorTex, Vector2.Zero, new Vector2(RoomWidth, RoomHeight));
+        floor.ZIndex = -10;
         AddChild(floor);
         MoveChild(floor, 0);
+    }
+
+    /// <summary>Lower-case theme id used for art manifest keys, e.g. "dungeon", "deserttomb".</summary>
+    private string ThemeId => Theme.ToString().ToLowerInvariant();
+
+    /// <summary>
+    /// A tiled floor/wall surface: installed pack art from the manifest (shown at its pixel scale,
+    /// e.g. 16 px tiles at 2x) when available, otherwise the procedural texture at 1x.
+    /// </summary>
+    private static TextureRect MakeTiledSurface(string artId, Texture2D fallback, Vector2 position, Vector2 size)
+    {
+        var packTex = ArtLibrary.GetTexture(artId, out float scale);
+        bool usePack = packTex != null;
+        float s = usePack ? scale : 1.0f;
+
+        return new TextureRect
+        {
+            Name = usePack ? $"PackSurface_{artId}" : "Surface",
+            Texture = usePack ? packTex : fallback,
+            Position = position,
+            Size = size / s,
+            Scale = Vector2.One * s,
+            StretchMode = TextureRect.StretchModeEnum.Tile,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
     }
 
     private void BuildDecorations()
@@ -417,13 +436,7 @@ public partial class Room : Node2D
             _ => AssetGenerator.WallTileTexture
         };
 
-        var texture = new TextureRect
-        {
-            Texture = wallTex,
-            Position = -size / 2.0f,
-            Size = size,
-            StretchMode = TextureRect.StretchModeEnum.Tile
-        };
+        var texture = MakeTiledSurface($"wall_{ThemeId}", wallTex, -size / 2.0f, size);
         wall.AddChild(texture);
 
         _wallsContainer.AddChild(wall);

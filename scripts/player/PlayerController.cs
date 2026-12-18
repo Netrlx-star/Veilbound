@@ -63,6 +63,13 @@ public partial class PlayerController : CharacterBody2D
     private CollisionShape2D _collisionShape;
     private Node2D _projectileSpawnPoint;
     private Vector2 _lastMoveDirection = Vector2.Right;
+    private Systems.ActorVisual _visual; // animated sprite-sheet art, null when only procedural art exists
+
+    /// <summary>True when animated pack art replaced the procedural sprite (debug/test helper).</summary>
+    public bool HasAnimatedArt => _visual != null;
+
+    /// <summary>Name of the animation currently playing on the pack art, or "" (debug/test helper).</summary>
+    public string CurrentArtAnimation => _visual?.Animation.ToString() ?? "";
     private float _walkTimer = 0.0f;
 
     // ── Signals ──
@@ -107,6 +114,10 @@ public partial class PlayerController : CharacterBody2D
             Stats.MoveSpeed = 215.0f;
             Stats.KnockbackForce = 280.0f;
         }
+
+        // Animated pack art if installed (assets/art_manifest.json); otherwise the procedural sprite stays
+        _visual = Systems.ActorVisual.TryAttach(_sprite,
+            charClass == Systems.PlayerClass.Bladesmith ? "hero_bladesmith" : "hero_wanderer");
 
         EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
         EmitSignal(SignalName.StatsChanged);
@@ -408,22 +419,41 @@ public partial class PlayerController : CharacterBody2D
 
     private void SpawnAfterimage()
     {
-        if (_sprite?.Texture == null) return;
         var scene = GetTree().CurrentScene;
-        if (scene == null) return;
+        if (scene == null || _sprite == null) return;
 
-        var ghost = new Sprite2D
+        Sprite2D ghost;
+        var frameTex = _visual?.CurrentFrameTexture;
+        if (frameTex != null)
         {
-            Texture = _sprite.Texture,
-            FlipH = _sprite.FlipH,
-            Hframes = _sprite.Hframes,
-            Vframes = _sprite.Vframes,
-            Frame = _sprite.Frame,
-            GlobalPosition = _sprite.GlobalPosition,
-            GlobalScale = _sprite.GlobalScale,
-            Modulate = new Color(0.45f, 0.80f, 1.0f, 0.45f),
-            ZIndex = ZIndex - 1
-        };
+            // Ghost of the current animation frame of the pack art
+            ghost = new Sprite2D
+            {
+                Texture = frameTex,
+                FlipH = _visual.FlipH,
+                Offset = _visual.Offset,
+                GlobalPosition = _visual.GlobalPosition,
+                GlobalScale = _visual.GlobalScale,
+                Modulate = new Color(0.45f, 0.80f, 1.0f, 0.45f),
+                ZIndex = ZIndex - 1
+            };
+        }
+        else
+        {
+            if (_sprite.Texture == null) return;
+            ghost = new Sprite2D
+            {
+                Texture = _sprite.Texture,
+                FlipH = _sprite.FlipH,
+                Hframes = _sprite.Hframes,
+                Vframes = _sprite.Vframes,
+                Frame = _sprite.Frame,
+                GlobalPosition = _sprite.GlobalPosition,
+                GlobalScale = _sprite.GlobalScale,
+                Modulate = new Color(0.45f, 0.80f, 1.0f, 0.45f),
+                ZIndex = ZIndex - 1
+            };
+        }
         scene.AddChild(ghost);
 
         var tween = ghost.CreateTween();
@@ -437,6 +467,7 @@ public partial class PlayerController : CharacterBody2D
         {
             Velocity = _dashDirection * DashSpeed;
             MoveAndSlide();
+            _visual?.SetMotion(Velocity, _dashDirection);
             return;
         }
 
@@ -465,12 +496,16 @@ public partial class PlayerController : CharacterBody2D
             _sprite.FlipH = inputDir.X < 0;
         }
 
+        _visual?.SetMotion(Velocity, inputDir != Vector2.Zero ? inputDir : Vector2.Zero);
         AnimateWalk(delta, inputDir);
     }
 
     private void AnimateWalk(double delta, Vector2 inputDir)
     {
         if (_sprite == null) return;
+
+        // Real run frames replace the procedural step sway: just ease back to neutral
+        if (_visual != null) inputDir = Vector2.Zero;
 
         if (inputDir != Vector2.Zero)
         {
@@ -544,6 +579,7 @@ public partial class PlayerController : CharacterBody2D
         // Subtle thrust impulse forward with the swing
         Velocity += direction * 70.0f;
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Slash);
+        _visual?.PlayOneShot("attack", direction);
     }
 
     private Vector2 GetShootDirection()
@@ -588,6 +624,7 @@ public partial class PlayerController : CharacterBody2D
 
         var spawnPos = _projectileSpawnPoint?.GlobalPosition ?? GlobalPosition;
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Shoot, 0.08f, -2.5f);
+        _visual?.PlayOneShot("cast", direction); // only if the pack has a "cast" animation
         int count = Mathf.Max(1, Stats.Multishot);
 
         if (count == 1)
@@ -676,6 +713,8 @@ public partial class PlayerController : CharacterBody2D
             _sprite.Modulate = new Color(1, 0.3f, 0.3f);
         }
 
+        if (!died) _visual?.PlayOneShot("hurt");
+
         if (died)
         {
             OnDeath();
@@ -746,8 +785,12 @@ public partial class PlayerController : CharacterBody2D
         SetPhysicsProcess(false);
         _collisionShape.SetDeferred("disabled", true);
 
-        // Flash and collapse animation
-        if (_sprite != null)
+        // Flash and collapse animation (pack art plays its own death animation instead of squashing)
+        if (_visual != null)
+        {
+            _visual.PlayDeath();
+        }
+        else if (_sprite != null)
         {
             var tween = CreateTween();
             tween.TweenProperty(_sprite, "modulate:a", 0.3f, 0.5);

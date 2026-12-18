@@ -25,6 +25,10 @@ Thumbs.db
 # Mono/.NET
 *.mono/
 
+# Licensed art packs that forbid redistribution: usable in builds, never pushed (see assets/licensed/README.md)
+assets/licensed/*
+!assets/licensed/README.md
+
 # Exported game builds (Windows .exe etc.)
 build/
 

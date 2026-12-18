@@ -1,0 +1,214 @@
+using Godot;
+using System.Collections.Generic;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Veilbound.Systems;
+
+/// <summary>
+/// Loads optional pixel-art assets described in res://assets/art_manifest.json.
+///
+/// Every lookup is allowed to fail: if a pack is not installed (it lives in the git-ignored
+/// assets/licensed/ folder, or simply hasn't been downloaded), callers get null and keep using
+/// the procedural art from AssetGenerator. A fresh public clone therefore always runs.
+///
+/// For tests and tooling the manifest path can be overridden with the VEILBOUND_ART_MANIFEST
+/// environment variable (same pattern as VEILBOUND_API_URL).
+/// </summary>
+public static class ArtLibrary
+{
+    public const string DefaultManifestPath = "res://assets/art_manifest.json";
+
+    // ── Manifest model ──
+    public class AnimationDef
+    {
+        public string Sheet { get; set; }        // optional: overrides the actor's sheet
+        public int Row { get; set; }
+        public int Column { get; set; }          // first frame column (default 0)
+        public int Count { get; set; } = 1;
+        public float Fps { get; set; } = 8.0f;
+        public bool Loop { get; set; } = true;
+        public bool PingPong { get; set; }       // loop back and forth (breathing idles)
+        public int[] Frame { get; set; }         // optional: overrides the actor's frame size
+    }
+
+    public class ActorDef
+    {
+        public string Sheet { get; set; }
+        public int[] Frame { get; set; } = { 32, 32 };
+        public float Scale { get; set; } = 2.0f;
+        public float[] Offset { get; set; } = { 0, 0 };
+        public Dictionary<string, AnimationDef> Animations { get; set; } = new();
+    }
+
+    public class TextureDef
+    {
+        public string Path { get; set; }
+        public float Scale { get; set; } = 2.0f;
+        public int[] Region { get; set; }        // optional [x, y, w, h] inside a tileset atlas
+    }
+
+    public class Manifest
+    {
+        public int Version { get; set; } = 1;
+        public Dictionary<string, ActorDef> Actors { get; set; } = new();
+        public Dictionary<string, TextureDef> Textures { get; set; } = new();
+    }
+
+    private static Manifest _manifest;
+    private static readonly Dictionary<string, Texture2D> _textureCache = new();
+    private static readonly Dictionary<string, SpriteFrames> _framesCache = new();
+    private static readonly HashSet<string> _missingWarned = new();
+
+    public static Manifest Data => _manifest ??= LoadManifest();
+
+    /// <summary>Drops all cached art so the manifest and files are re-read (e.g. after installing a pack).</summary>
+    public static void Reload()
+    {
+        _manifest = null;
+        _textureCache.Clear();
+        _framesCache.Clear();
+        _missingWarned.Clear();
+    }
+
+    private static Manifest LoadManifest()
+    {
+        string path = System.Environment.GetEnvironmentVariable("VEILBOUND_ART_MANIFEST")?.Trim();
+        if (string.IsNullOrEmpty(path)) path = DefaultManifestPath;
+
+        if (!FileAccess.FileExists(path))
+        {
+            GD.Print($"[ArtLibrary] No art manifest at {path}; using procedural art only.");
+            return new Manifest();
+        }
+
+        try
+        {
+            string json = FileAccess.GetFileAsString(path);
+            var options = new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true,
+                ReadCommentHandling = JsonCommentHandling.Skip,
+                AllowTrailingCommas = true,
+                NumberHandling = JsonNumberHandling.AllowReadingFromString
+            };
+            var manifest = JsonSerializer.Deserialize<Manifest>(json, options) ?? new Manifest();
+            manifest.Actors ??= new();
+            manifest.Textures ??= new();
+            return manifest;
+        }
+        catch (System.Exception ex)
+        {
+            GD.PrintErr($"[ArtLibrary] Could not read {path}: {ex.Message}. Using procedural art only.");
+            return new Manifest();
+        }
+    }
+
+    /// <summary>
+    /// Loads an image file: imported resources first (editor and exported builds), then raw
+    /// image files on disk (freshly copied packs the editor hasn't imported yet, absolute paths in tests).
+    /// Returns null if the file isn't there.
+    /// </summary>
+    public static Texture2D LoadTextureFile(string path)
+    {
+        if (string.IsNullOrEmpty(path)) return null;
+        if (_textureCache.TryGetValue(path, out var cached)) return cached;
+
+        Texture2D tex = null;
+        if (ResourceLoader.Exists(path))
+        {
+            tex = ResourceLoader.Load<Texture2D>(path);
+        }
+        else if (FileAccess.FileExists(path))
+        {
+            var image = Image.LoadFromFile(path);
+            if (image != null && !image.IsEmpty()) tex = ImageTexture.CreateFromImage(image);
+        }
+
+        if (tex == null && _missingWarned.Add(path))
+        {
+            GD.Print($"[ArtLibrary] Art not installed: {path} (procedural fallback in use)");
+        }
+
+        _textureCache[path] = tex;
+        return tex;
+    }
+
+    /// <summary>A single texture (floor/wall tile, prop) or null when not installed.</summary>
+    public static Texture2D GetTexture(string id, out float scale)
+    {
+        scale = 1.0f;
+        if (!Data.Textures.TryGetValue(id, out var def) || def == null) return null;
+
+        var tex = LoadTextureFile(def.Path);
+        if (tex == null) return null;
+        scale = def.Scale <= 0 ? 1.0f : def.Scale;
+
+        if (def.Region is { Length: 4 })
+        {
+            string key = $"{def.Path}#{string.Join(",", def.Region)}";
+            if (_textureCache.TryGetValue(key, out var region) && region != null) return region;
+            region = new AtlasTexture
+            {
+                Atlas = tex,
+                Region = new Rect2(def.Region[0], def.Region[1], def.Region[2], def.Region[3]),
+                FilterClip = true
+            };
+            _textureCache[key] = region;
+            return region;
+        }
+        return tex;
+    }
+
+    /// <summary>Actor definition (scale, offset) or null.</summary>
+    public static ActorDef GetActor(string actorId) =>
+        actorId != null && Data.Actors.TryGetValue(actorId, out var def) ? def : null;
+
+    /// <summary>
+    /// Builds (and caches) the SpriteFrames for an actor from its sprite sheet(s).
+    /// Animations whose sheet is missing are skipped; returns null if none could be built.
+    /// </summary>
+    public static SpriteFrames GetFrames(string actorId)
+    {
+        if (string.IsNullOrEmpty(actorId)) return null;
+        if (_framesCache.TryGetValue(actorId, out var cached)) return cached;
+
+        var actor = GetActor(actorId);
+        SpriteFrames frames = null;
+
+        if (actor != null && actor.Animations.Count > 0)
+        {
+            frames = new SpriteFrames();
+            foreach (var (name, anim) in actor.Animations)
+            {
+                var sheet = LoadTextureFile(anim.Sheet ?? actor.Sheet);
+                if (sheet == null || anim.Count <= 0) continue;
+
+                int fw = anim.Frame is { Length: 2 } ? anim.Frame[0] : actor.Frame[0];
+                int fh = anim.Frame is { Length: 2 } ? anim.Frame[1] : actor.Frame[1];
+
+                frames.AddAnimation(name);
+                frames.SetAnimationSpeed(name, anim.Fps);
+                frames.SetAnimationLoopMode(name, !anim.Loop
+                    ? SpriteFrames.LoopMode.None
+                    : anim.PingPong ? SpriteFrames.LoopMode.Pingpong : SpriteFrames.LoopMode.Linear);
+                for (int i = 0; i < anim.Count; i++)
+                {
+                    frames.AddFrame(name, new AtlasTexture
+                    {
+                        Atlas = sheet,
+                        Region = new Rect2((anim.Column + i) * fw, anim.Row * fh, fw, fh),
+                        FilterClip = true // stops neighbouring frames bleeding in
+                    });
+                }
+            }
+
+            if (frames.HasAnimation("default") && frames.GetFrameCount("default") == 0)
+                frames.RemoveAnimation("default");
+            if (frames.GetAnimationNames().Length == 0) frames = null;
+        }
+
+        _framesCache[actorId] = frames;
+        return frames;
+    }
+}

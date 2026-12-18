@@ -1,0 +1,159 @@
+using Godot;
+
+namespace Veilbound.Systems;
+
+/// <summary>
+/// Sprite-sheet animation layer for a character, built from ArtLibrary.
+///
+/// It is attached as a CHILD of the character's existing Sprite2D, whose own texture is then
+/// hidden (SelfModulate alpha 0). Everything the game already does to that Sprite2D keeps
+/// working on the new art: hit-flash Modulate, blink Visible, squash/stretch Scale, rotation,
+/// step bob Position. If the art isn't installed, TryAttach returns null and nothing changes.
+///
+/// Animation names in the manifest follow "state_direction", e.g. "run_down", "idle_left",
+/// "attack_up", "death_down". A missing "_left" animation falls back to "_right" mirrored;
+/// a missing direction falls back to the bare state name ("death"), then to "idle".
+/// </summary>
+public partial class ActorVisual : AnimatedSprite2D
+{
+    private static readonly string[] Directions = { "down", "up", "left", "right" };
+
+    private Sprite2D _host;
+    private string _state = "idle";
+    private string _facing = "down";
+    private string _oneShot;          // playing a non-looping state (hurt/attack/death)
+    private bool _locked;             // death: stay on the last frame
+
+    public string ActorId { get; private set; }
+
+    /// <summary>
+    /// Adds the animated art under <paramref name="host"/> if the actor's sheets are installed.
+    /// </summary>
+    public static ActorVisual TryAttach(Sprite2D host, string actorId)
+    {
+        if (host == null) return null;
+        var frames = ArtLibrary.GetFrames(actorId);
+        if (frames == null) return null;
+
+        var def = ArtLibrary.GetActor(actorId);
+        var visual = new ActorVisual
+        {
+            Name = "ActorVisual",
+            SpriteFrames = frames,
+            ActorId = actorId,
+            _host = host,
+            Scale = Vector2.One * (def?.Scale ?? 2.0f),
+            Offset = def?.Offset is { Length: 2 } ? new Vector2(def.Offset[0], def.Offset[1]) : Vector2.Zero,
+            TextureFilter = TextureFilterEnum.Nearest
+        };
+        host.AddChild(visual);
+
+        // Hide the procedural texture but keep the node (its transform/modulate drive this child)
+        host.SelfModulate = new Color(1, 1, 1, 0);
+
+        visual.AnimationFinished += visual.OnAnimationFinished;
+        visual.ApplyAnimation(restart: true);
+        return visual;
+    }
+
+    /// <summary>Call every physics frame: picks idle/run and the facing direction.</summary>
+    public void SetMotion(Vector2 velocity, Vector2 facing, float runThreshold = 12.0f)
+    {
+        if (_locked) return;
+        if (facing != Vector2.Zero) _facing = DirectionName(facing);
+        _state = velocity.Length() > runThreshold ? "run" : "idle";
+        if (_oneShot == null) ApplyAnimation(restart: false);
+    }
+
+    /// <summary>Plays a non-looping state (hurt, attack, cast) once, then returns to idle/run.</summary>
+    public void PlayOneShot(string state, Vector2? facing = null)
+    {
+        if (_locked) return;
+        if (facing is Vector2 f && f != Vector2.Zero) _facing = DirectionName(f);
+        if (ResolveAnimation(state, out _, out _) == null) return; // pack has no such animation
+        _oneShot = state;
+        ApplyAnimation(restart: true);
+    }
+
+    /// <summary>Plays the death animation and freezes on its last frame.</summary>
+    public void PlayDeath()
+    {
+        if (_locked) return;
+        if (ResolveAnimation("death", out _, out _) == null) return;
+        _oneShot = "death";
+        ApplyAnimation(restart: true);
+        _locked = true;
+    }
+
+    /// <summary>Current frame texture (for afterimages/ghosts) or null.</summary>
+    public Texture2D CurrentFrameTexture =>
+        SpriteFrames != null && Animation != "" ? SpriteFrames.GetFrameTexture(Animation, Frame) : null;
+
+    private void OnAnimationFinished()
+    {
+        if (_locked) return; // death holds the last frame
+        _oneShot = null;
+        ApplyAnimation(restart: true);
+    }
+
+    private void ApplyAnimation(bool restart)
+    {
+        string state = _oneShot ?? _state;
+        string anim = ResolveAnimation(state, out bool flip, out _)
+                      ?? ResolveAnimation("idle", out flip, out _);
+        if (anim == null) return;
+
+        FlipH = flip;
+        if (Animation == anim && IsPlaying() && !restart) return;
+
+        if (!restart && Animation != anim && SpriteFrames.GetFrameCount(anim) == SpriteFrames.GetFrameCount(Animation))
+        {
+            // Turning while running: keep the stride phase instead of restarting the cycle
+            int frame = Frame;
+            float progress = FrameProgress;
+            Play(anim);
+            SetFrameAndProgress(frame, progress);
+            return;
+        }
+        Play(anim);
+    }
+
+    /// <summary>Finds the best animation for a state in the current facing direction.</summary>
+    private string ResolveAnimation(string state, out bool flip, out string direction)
+    {
+        flip = false;
+        direction = _facing;
+        if (SpriteFrames == null) return null;
+
+        string exact = $"{state}_{_facing}";
+        if (SpriteFrames.HasAnimation(exact)) return exact;
+
+        if (_facing == "left" && SpriteFrames.HasAnimation($"{state}_right"))
+        {
+            flip = true;
+            return $"{state}_right";
+        }
+        if (_facing == "right" && SpriteFrames.HasAnimation($"{state}_left"))
+        {
+            flip = true;
+            return $"{state}_left";
+        }
+        if (SpriteFrames.HasAnimation(state))
+        {
+            flip = _facing == "left";
+            return state;
+        }
+        // Side views without up/down rows: use the horizontal variant
+        foreach (var d in Directions)
+        {
+            if (SpriteFrames.HasAnimation($"{state}_{d}")) return $"{state}_{d}";
+        }
+        return null;
+    }
+
+    private static string DirectionName(Vector2 v)
+    {
+        if (Mathf.Abs(v.X) >= Mathf.Abs(v.Y)) return v.X < 0 ? "left" : "right";
+        return v.Y < 0 ? "up" : "down";
+    }
+}

@@ -1,0 +1,28 @@
+{
+  "_notes": [
+    "Veilbound art manifest, read by scripts/systems/ArtLibrary.cs.",
+    "Every entry is OPTIONAL: if a file isn't installed, the game keeps its procedural art.",
+    "Licensed packs live in assets/licensed/ (git-ignored), open ones in assets/third_party/.",
+    "Actors: one sprite sheet (or one sheet per animation) sliced into a grid of 'frame' pixels.",
+    "Animation names are state_direction: idle/run/attack/hurt/death + down/up/left/right; a missing _left is mirrored from _right.",
+    "scale 2 = one art pixel per two world units.",
+    "Textures: single images, or a [x, y, w, h] region inside a tileset. Room tiles use floor_<theme> / wall_<theme> with themes dungeon, spaceship, deserttomb, sweetdessert.",
+    "The entries below are placeholders until the week-1 pack test measures the real frame sizes and rows; until those files exist they are skipped."
+  ],
+  "version": 1,
+  "actors": {
+    "hero_bladesmith": {
+      "sheet": "res://assets/licensed/craftpix/swordsman/PLACEHOLDER.png",
+      "frame": [64, 64],
+      "scale": 2,
+      "offset": [0, -8],
+      "animations": {
+        "idle_down": { "row": 0, "count": 4, "fps": 6 },
+        "run_down": { "row": 1, "count": 6, "fps": 10 }
+      }
+    }
+  },
+  "textures": {
+    "floor_dungeon": { "path": "res://assets/licensed/craftpix/tiles/PLACEHOLDER.png", "scale": 2, "region": [0, 0, 16, 16] }
+  }
+}
