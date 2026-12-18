@@ -52,8 +52,10 @@ public partial class PlayerController : CharacterBody2D
 
     public bool IsSlowed => _slowTimer > 0;
 
+    private double _dashCooldownMax = DashCooldown;
+
     /// <summary>0 = just used, 1 = ready to dash again.</summary>
-    public float DashReadyRatio => (float)Mathf.Clamp(1.0 - _dashCooldownTimer / DashCooldown, 0.0, 1.0);
+    public float DashReadyRatio => (float)Mathf.Clamp(1.0 - _dashCooldownTimer / _dashCooldownMax, 0.0, 1.0);
 
     // ── References ──
     private Sprite2D _sprite;
@@ -111,6 +113,22 @@ public partial class PlayerController : CharacterBody2D
         EmitSignal(SignalName.ConsumablesChanged, Stats.Coins, Stats.Bombs, Stats.Keys);
         NotifyActiveItemChanged();
     }
+
+    /// <summary>
+    /// Grants a passive relic by name exactly as a pedestal would (debug/test helper).
+    /// Returns false if no relic has that name.
+    /// </summary>
+    public bool GrantRelic(string relicName)
+    {
+        var item = Items.ItemData.FindByName(relicName);
+        if (item == null) return false;
+        item.ApplyTo(this);
+        Stats.ItemsCollected++;
+        NotifyStatsChanged();
+        return true;
+    }
+
+    public bool HasSynergy(string synergyId) => Stats.ActiveSynergies.Contains(synergyId);
 
     public void NotifyActiveItemChanged()
     {
@@ -337,7 +355,8 @@ public partial class PlayerController : CharacterBody2D
 
         _dashTimer = DashDuration;
         _dashIFrameTimer = DashIFrameDuration;
-        _dashCooldownTimer = DashCooldown;
+        _dashCooldownMax = DashCooldown * Stats.DashCooldownMultiplier; // Wind Walker synergy shortens it
+        _dashCooldownTimer = _dashCooldownMax;
         _afterimageTimer = 0.0;
 
         if (_sprite != null)
@@ -584,8 +603,21 @@ public partial class PlayerController : CharacterBody2D
         projectile.Damage = Stats.Damage;
         projectile.MaxRange = Stats.ProjectileRange;
         projectile.IsPiercing = Stats.HasPiercing;
-        projectile.BouncesRemaining = Stats.HasBouncing ? 2 : 0;
+        projectile.BouncesRemaining = Stats.HasBouncing ? (Stats.HasReaperRicochet ? 4 : 2) : 0;
+        projectile.DamageGrowthOnBounce = Stats.HasReaperRicochet ? 1.15f : 1.0f;
         projectile.InflictedStatus = Stats.InflictedStatus;
+
+        // Synergies: Caustic Flame always poisons + burns; Glacial Lance always chills and shatters chilled foes
+        if (Stats.HasCausticFlame)
+        {
+            projectile.InflictedStatus = Enemies.StatusEffectType.Poison;
+            projectile.SecondaryStatus = Enemies.StatusEffectType.Burn;
+        }
+        else if (Stats.HasGlacialLance && Stats.InflictedStatus != Enemies.StatusEffectType.Slow)
+        {
+            projectile.SecondaryStatus = Enemies.StatusEffectType.Slow;
+        }
+        projectile.ShatterSlowed = Stats.HasGlacialLance;
         projectile.GlobalPosition = position;
         GetTree().CurrentScene.AddChild(projectile);
     }

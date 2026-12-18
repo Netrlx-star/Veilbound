@@ -229,28 +229,12 @@ public partial class ItemPedestal : Node2D
         }
         else if (Item != null)
         {
-            // Apply passive item bonuses to player
-            player.Stats.Damage += Item.DamageBonus;
-            player.Stats.FireRate = Mathf.Max(0.12f, player.Stats.FireRate - Item.FireRateReduction);
-            player.Stats.MoveSpeed += Item.SpeedBonus;
-            player.Stats.ProjectileRange += Item.RangeBonus;
-            player.Stats.Multishot += Item.MultishotBonus;
-
-            if (Item.GrantsPiercing) player.Stats.HasPiercing = true;
-            if (Item.GrantsBouncing) player.Stats.HasBouncing = true;
-            if (Item.InflictsStatus != Enemies.StatusEffectType.None) player.Stats.InflictedStatus = Item.InflictsStatus;
-
-            if (Item.MaxHealthBonus > 0)
-            {
-                player.Stats.MaxHealth += Item.MaxHealthBonus;
-                player.Heal(Item.MaxHealthBonus);
-            }
-
             string statSummary = Item.GetStatSummary();
             string bannerDesc = !string.IsNullOrEmpty(statSummary) ? $"{Item.Description}\n{statSummary}" : Item.Description;
             UI.HUD.Instance?.ShowItemBanner(Item.Name, bannerDesc, Item.ItemColor);
-            UI.HUD.Instance?.AddPassiveRelic(Item);
-            player.Stats.CollectedItems.Add(Item);
+
+            // Stats, relic tray, collection and synergies
+            Item.ApplyTo(player);
         }
 
             player.Stats.ItemsCollected++;

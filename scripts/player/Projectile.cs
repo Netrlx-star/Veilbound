@@ -17,6 +17,11 @@ public partial class Projectile : Area2D
     public int BouncesRemaining { get; set; } = 0;
     public Enemies.StatusEffectType InflictedStatus { get; set; } = Enemies.StatusEffectType.None;
 
+    // ── Synergy modifiers ──
+    public Enemies.StatusEffectType SecondaryStatus { get; set; } = Enemies.StatusEffectType.None; // Caustic Flame / Glacial Lance
+    public float DamageGrowthOnBounce { get; set; } = 1.0f; // Reaper's Ricochet
+    public bool ShatterSlowed { get; set; } = false;         // Glacial Lance
+
     // ── Internal ──
     private Vector2 _startPosition;
     private float _distanceTraveled = 0.0f;
@@ -65,6 +70,7 @@ public partial class Projectile : Area2D
             if (BouncesRemaining > 0)
             {
                 BouncesRemaining--;
+                Damage *= DamageGrowthOnBounce;
                 // Invert direction with slight reflection angle
                 Direction = -Direction + new Vector2((float)GD.RandRange(-0.2, 0.2), (float)GD.RandRange(-0.2, 0.2)).Normalized();
                 return;
@@ -82,13 +88,25 @@ public partial class Projectile : Area2D
 
             if (body is Enemies.BaseEnemy enemy)
             {
-                enemy.TakeDamage(Damage);
+                float damage = Damage;
+                if (ShatterSlowed && enemy.StatusManager != null && enemy.StatusManager.HasEffect(Enemies.StatusEffectType.Slow))
+                {
+                    damage *= 1.75f;
+                    UI.FloatingCombatText.Spawn(GetTree().CurrentScene, enemy.GlobalPosition + new Vector2(0, -18), 0.0f,
+                        new Color(0.6f, 0.9f, 1.0f), true, "SHATTER");
+                }
+
+                enemy.TakeDamage(damage);
                 enemy.ApplyKnockback(Direction, 200.0f);
 
-                // Inflict status effect if present
+                // Inflict status effect(s) if present
                 if (InflictedStatus != Enemies.StatusEffectType.None)
                 {
                     enemy.StatusManager?.ApplyEffect(InflictedStatus, 3.5f, Damage * 0.4f);
+                }
+                if (SecondaryStatus != Enemies.StatusEffectType.None && SecondaryStatus != InflictedStatus)
+                {
+                    enemy.StatusManager?.ApplyEffect(SecondaryStatus, 3.5f, Damage * 0.4f);
                 }
 
                 // Bloodbound rally recovery

@@ -149,6 +149,38 @@ public class ItemData
         }
     };
 
+    /// <summary>
+    /// Applies this passive relic to the player: stat bonuses, flags, the HUD relic tray,
+    /// the collected-items list, and any synergy it completes.
+    /// </summary>
+    public void ApplyTo(Player.PlayerController player)
+    {
+        if (player == null) return;
+        var stats = player.Stats;
+
+        stats.Damage += DamageBonus;
+        stats.FireRate = Mathf.Max(0.12f, stats.FireRate - FireRateReduction);
+        stats.MoveSpeed += SpeedBonus;
+        stats.ProjectileRange += RangeBonus;
+        stats.Multishot += MultishotBonus;
+
+        if (GrantsPiercing) stats.HasPiercing = true;
+        if (GrantsBouncing) stats.HasBouncing = true;
+        if (InflictsStatus != Enemies.StatusEffectType.None) stats.InflictedStatus = InflictsStatus;
+
+        if (MaxHealthBonus > 0)
+        {
+            stats.MaxHealth += MaxHealthBonus;
+            player.Heal(MaxHealthBonus);
+        }
+
+        UI.HUD.Instance?.AddPassiveRelic(this);
+        stats.CollectedItems.Add(this);
+        SynergyData.ActivateNewSynergies(player);
+    }
+
+    public static ItemData FindByName(string name) => ItemCatalog.Find(i => i.Name == name);
+
     public static ItemData GetRandomItem()
     {
         int index = GD.RandRange(0, ItemCatalog.Count - 1);

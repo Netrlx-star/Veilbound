@@ -53,6 +53,8 @@ public partial class StatusEffectManager : Node
         }
     }
 
+    public bool HasEffect(StatusEffectType type) => _activeEffects.ContainsKey(type);
+
     public void RefreshBaseSpeed(float newBaseSpeed)
     {
         _originalSpeed = newBaseSpeed;

@@ -43,6 +43,13 @@ public class PlayerStats
     public bool HasBladeDeflection { get; set; } = false; // Blasphemy / Casey bullet reflection
     public Enemies.StatusEffectType InflictedStatus { get; set; } = Enemies.StatusEffectType.None;
 
+    // ── Relic Synergies (see Items.SynergyData) ──
+    public System.Collections.Generic.HashSet<string> ActiveSynergies { get; } = new();
+    public bool HasCausticFlame { get; set; } = false;    // Viper Fang + Solar Core
+    public bool HasReaperRicochet { get; set; } = false;  // Death Scythe + Rubber Core
+    public bool HasGlacialLance { get; set; } = false;    // Frost Needle + Ghost Needle
+    public float DashCooldownMultiplier { get; set; } = 1.0f; // Wind Walker lowers it
+
     // ── Active Item Slot & Passive Relics ──
     public Items.ActiveItemData HeldActiveItem { get; set; } = null;
     public int ActiveItemCharges { get; set; } = 0;
@@ -74,6 +81,11 @@ public class PlayerStats
         HasBouncing = false;
         HasBladeDeflection = false;
         InflictedStatus = Enemies.StatusEffectType.None;
+        ActiveSynergies.Clear();
+        HasCausticFlame = false;
+        HasReaperRicochet = false;
+        HasGlacialLance = false;
+        DashCooldownMultiplier = 1.0f;
         HeldActiveItem = null;
         ActiveItemCharges = 0;
         CollectedItems.Clear();

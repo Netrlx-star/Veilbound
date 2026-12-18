@@ -362,12 +362,63 @@ public partial class BaseEnemy : CharacterBody2D
             SpawnVolatileBurst();
         }
 
+        // Caustic Flame synergy: poisoned or burning foes burst on death, hurting their neighbours
+        if (player != null && player.Stats.HasCausticFlame && StatusManager != null &&
+            (StatusManager.HasEffect(StatusEffectType.Poison) || StatusManager.HasEffect(StatusEffectType.Burn)))
+        {
+            SpawnCausticBurst(player.Stats.Damage * 1.5f);
+        }
+
         // Simple death animation: shrink and fade
         var tween = CreateTween();
         tween.SetParallel(true);
         tween.TweenProperty(this, "scale", Vector2.Zero, 0.3);
         tween.TweenProperty(this, "modulate:a", 0.0f, 0.3);
         tween.Chain().TweenCallback(Callable.From(QueueFree));
+    }
+
+    private const float CausticBurstRadius = 90.0f;
+
+    private void SpawnCausticBurst(float damage)
+    {
+        var scene = GetTree().CurrentScene;
+        if (scene == null) return;
+        Vector2 origin = GlobalPosition;
+
+        var fx = new CpuParticles2D
+        {
+            GlobalPosition = origin,
+            OneShot = true,
+            Explosiveness = 0.9f,
+            Amount = 26,
+            Lifetime = 0.45,
+            Spread = 180.0f,
+            Gravity = Vector2.Zero,
+            InitialVelocityMin = 90.0f,
+            InitialVelocityMax = 190.0f,
+            ScaleAmountMin = 2.0f,
+            ScaleAmountMax = 4.0f,
+            Color = new Color(0.70f, 0.95f, 0.20f, 0.95f)
+        };
+        scene.AddChild(fx);
+        fx.Emitting = true;
+        GetTree().CreateTimer(0.7).Timeout += () => { if (IsInstanceValid(fx)) fx.QueueFree(); };
+        Systems.CameraShaker.Shake(0.15f);
+
+        // Damage neighbours a moment later so chain reactions ripple outward instead of resolving in one frame
+        var tree = GetTree();
+        tree.CreateTimer(0.08).Timeout += () =>
+        {
+            foreach (Node node in tree.GetNodesInGroup("enemies"))
+            {
+                if (node is BaseEnemy other && IsInstanceValid(other) && !other.IsDead && other != this &&
+                    other.GlobalPosition.DistanceTo(origin) <= CausticBurstRadius)
+                {
+                    other.TakeDamage(damage);
+                    other.StatusManager?.ApplyEffect(StatusEffectType.Poison, 2.5f, damage * 0.25f);
+                }
+            }
+        };
     }
 
     private void SpawnVolatileBurst()
