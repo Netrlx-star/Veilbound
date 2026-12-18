@@ -15,6 +15,7 @@ public partial class VeilSovereignBoss : BossBase
     public const string BossName = "THE VEIL SOVEREIGN";
 
     public override string DisplayName => BossName;
+    protected override Color DeathColor => new(1.0f, 0.85f, 0.35f);
 
     public override string GetIntroSubtitle(int attackTier) => attackTier >= 2
         ? "Ascended Monarch · The Veil Unmade"

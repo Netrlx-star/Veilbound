@@ -436,14 +436,20 @@ public static class AssetGenerator
             Plot(sx, 10, gold); Plot(sx, 9, gold); Plot(sx, 8, goldDark);
         }
 
-        // Twin blades held out to each side
-        for (int i = 0; i < 16; i++)
+        // Twin blades held low and outward, below the wings so they read clearly
+        var bladeShade = new Color(0.45f, 0.62f, 0.80f);
+        for (int i = 0; i < 18; i++)
         {
-            Plot(20 - i, 36 - i, blade); Plot(21 - i, 36 - i, bladeEdge);
-            Plot(43 + i, 36 - i, blade); Plot(42 + i, 36 - i, bladeEdge);
+            int ly = 40 + i, lx = 21 - i * 2 / 3;   // left blade: down-left
+            int rx = 42 + i * 2 / 3;                 // right blade: down-right (mirrored)
+            Plot(lx - 1, ly, outline); Plot(lx, ly, blade); Plot(lx + 1, ly, bladeEdge); Plot(lx + 2, ly, bladeShade);
+            Plot(rx + 1, ly, outline); Plot(rx, ly, blade); Plot(rx - 1, ly, bladeEdge); Plot(rx - 2, ly, bladeShade);
         }
-        // Hilts
-        for (int k = -2; k <= 2; k++) { Plot(22 + k, 38 + k, gold); Plot(41 - k, 38 + k, gold); }
+        // Blade tips
+        Plot(9, 58, bladeEdge); Plot(54, 58, bladeEdge);
+        // Gold cross-guards and grips at the hands
+        for (int k = -3; k <= 3; k++) { Plot(21 + k, 39, gold); Plot(42 + k, 39, gold); }
+        for (int y = 35; y <= 38; y++) { Plot(21, y, goldDark); Plot(42, y, goldDark); }
 
         return img;
     }

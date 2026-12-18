@@ -15,6 +15,7 @@ public partial class ShadowWeaverBoss : BossBase
     public const string BossName = "THE SHADOW WEAVER";
 
     public override string DisplayName => BossName;
+    protected override Color DeathColor => new(0.70f, 0.40f, 1.0f);
 
     public override string GetIntroSubtitle(int attackTier) => attackTier >= 2
         ? "Matriarch of the Starless Loom"
