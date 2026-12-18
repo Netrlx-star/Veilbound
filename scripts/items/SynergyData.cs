@@ -55,6 +55,14 @@ public class SynergyData
         }
     };
 
+    public static SynergyData FindById(string id) => Catalog.Find(s => s.Id == id);
+
+    /// <summary>All synergies that include the given relic.</summary>
+    public static List<SynergyData> ForRelic(string relicName) =>
+        Catalog.FindAll(s => s.ItemA == relicName || s.ItemB == relicName);
+
+    public string PartnerOf(string relicName) => relicName == ItemA ? ItemB : ItemA;
+
     /// <summary>
     /// Activates every synergy the player has just completed, applies its effect and announces it.
     /// Returns the synergies activated by this call.

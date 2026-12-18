@@ -780,9 +780,19 @@ public partial class RoomManager : Node2D
     /// 3-boss rotation: Floor 1 Veil Goliath, Floor 2 Shadow Weaver, Floor 3 Veil Sovereign,
     /// then the cycle repeats (with stronger scaling) through the endless descent.
     /// </summary>
+    private static int GetBossSlotForFloor(int floor) => (Mathf.Max(1, floor) - 1) % 3;
+
+    /// <summary>Name of the boss guarding the given floor (same rotation as the spawned boss).</summary>
+    public static string GetBossNameForFloor(int floor) => GetBossSlotForFloor(floor) switch
+    {
+        1 => Bosses.ShadowWeaverBoss.BossName,
+        2 => Bosses.VeilSovereignBoss.BossName,
+        _ => Bosses.BossEnemy.BossName
+    };
+
     private PackedScene GetBossSceneForFloor(int floor)
     {
-        int slot = (Mathf.Max(1, floor) - 1) % 3;
+        int slot = GetBossSlotForFloor(floor);
         PackedScene scene = slot switch
         {
             1 => _shadowWeaverScene,

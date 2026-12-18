@@ -30,6 +30,8 @@ public partial class PauseMenu : Control
     private Label _summaryRoomsLabel;
     private Label _summaryKillsLabel;
     private Label _summaryTreasuryLabel;
+    private Label _summaryBossLabel;
+    private Label _summarySecretLabel;
 
     private Button _resumeButton;
     private Button _settingsButton;
@@ -80,6 +82,19 @@ public partial class PauseMenu : Control
         _summaryRoomsLabel = GetNodeOrNull<Label>("%SummaryRoomsLabel");
         _summaryKillsLabel = GetNodeOrNull<Label>("%SummaryKillsLabel");
         _summaryTreasuryLabel = GetNodeOrNull<Label>("%SummaryTreasuryLabel");
+
+        // Floor guardian + secret chamber lines, added under the treasury line
+        if (_summaryTreasuryLabel?.GetParent() is Container summaryBox)
+        {
+            _summaryBossLabel = new Label { Name = "SummaryBossLabel" };
+            _summaryBossLabel.AddThemeFontSizeOverride("font_size", 13);
+            _summaryBossLabel.AddThemeColorOverride("font_color", new Color(0.95f, 0.45f, 0.45f));
+            summaryBox.AddChild(_summaryBossLabel);
+
+            _summarySecretLabel = new Label { Name = "SummarySecretLabel" };
+            _summarySecretLabel.AddThemeFontSizeOverride("font_size", 13);
+            summaryBox.AddChild(_summarySecretLabel);
+        }
 
         _resumeButton = GetNode<Button>("%ResumeButton");
         _settingsButton = GetNode<Button>("%SettingsButton");
@@ -259,6 +274,9 @@ public partial class PauseMenu : Control
         string statusText = stats.InflictedStatus != Enemies.StatusEffectType.None
             ? stats.InflictedStatus.ToString()
             : "None";
+        if (stats.HasCausticFlame) statusText = "Poison + Burn";
+        else if (stats.HasGlacialLance && stats.InflictedStatus != Enemies.StatusEffectType.Slow)
+            statusText = stats.InflictedStatus == Enemies.StatusEffectType.None ? "Frost" : $"{statusText} + Frost";
         Color statusColor = stats.InflictedStatus switch
         {
             Enemies.StatusEffectType.Poison => new Color(0.4f, 0.95f, 0.4f),
@@ -266,7 +284,11 @@ public partial class PauseMenu : Control
             Enemies.StatusEffectType.Bleed => new Color(0.95f, 0.2f, 0.3f),
             _ => DimTextColor
         };
-        AddTelemetryRow("Curse Afflicted", statusText, statusColor);
+        AddTelemetryRow("Curse Afflicted", statusText, stats.HasCausticFlame ? new Color(0.75f, 0.95f, 0.25f) : statusColor);
+
+        string dashKey = Systems.SettingsManager.Instance?.GetActionKeyName("dash") ?? "Shift";
+        float dashCd = (float)Player.PlayerController.DashCooldown * stats.DashCooldownMultiplier;
+        AddTelemetryRow($"Dodge Dash [{dashKey}]", $"{dashCd:F1}s cooldown", stats.DashCooldownMultiplier < 1.0f ? CyanAccentColor : DefaultTextColor);
 
         _telemetryBox.AddChild(new HSeparator());
 
@@ -314,8 +336,11 @@ public partial class PauseMenu : Control
             child.QueueFree();
 
         var items = stats?.CollectedItems ?? new List<Items.ItemData>();
+        int synergyCount = stats?.ActiveSynergies.Count ?? 0;
         if (_rosaryCountLabel != null)
-            _rosaryCountLabel.Text = $"Claimed Relics & Arcana ({items.Count})";
+            _rosaryCountLabel.Text = synergyCount > 0
+                ? $"Claimed Relics & Arcana ({items.Count}) · ✦ {synergyCount} Synerg{(synergyCount == 1 ? "y" : "ies")}"
+                : $"Claimed Relics & Arcana ({items.Count})";
 
         var scroll = _rosaryGrid.GetParent<ScrollContainer>();
 
@@ -365,8 +390,50 @@ public partial class PauseMenu : Control
             _rosaryGrid.AddChild(btn);
         }
 
+        // Active synergies get their own glowing ✦ tiles after the relics
+        foreach (var synergyId in stats.ActiveSynergies)
+        {
+            var syn = Items.SynergyData.FindById(synergyId);
+            if (syn == null) continue;
+
+            var btn = new Button
+            {
+                CustomMinimumSize = new Vector2(44, 44),
+                TooltipText = $"Synergy: {syn.Name}",
+                Text = "✦"
+            };
+            var normalBox = Systems.AtmosphereGenerator.CreateGothicStyleBox(
+                new Color(syn.Color.R * 0.30f, syn.Color.G * 0.30f, syn.Color.B * 0.30f, 0.95f), syn.Color, 2.0f, 4.0f);
+            var hoverBox = Systems.AtmosphereGenerator.CreateGothicStyleBox(
+                new Color(syn.Color.R * 0.55f, syn.Color.G * 0.55f, syn.Color.B * 0.55f, 1.0f), GoldAccentColor, 2.0f, 4.0f);
+            btn.AddThemeStyleboxOverride("normal", normalBox);
+            btn.AddThemeStyleboxOverride("hover", hoverBox);
+            btn.AddThemeStyleboxOverride("pressed", hoverBox);
+            btn.AddThemeStyleboxOverride("focus", hoverBox);
+            btn.AddThemeColorOverride("font_color", syn.Color);
+            btn.AddThemeFontSizeOverride("font_size", 18);
+
+            btn.MouseEntered += () => DisplaySynergyInspection(syn);
+            btn.Pressed += () => DisplaySynergyInspection(syn);
+            _rosaryGrid.AddChild(btn);
+        }
+
         // Default display the first relic
         DisplayRelicInspection(items[0]);
+    }
+
+    private void DisplaySynergyInspection(Items.SynergyData syn)
+    {
+        if (syn == null) return;
+
+        if (_inspectionTitle != null)
+        {
+            _inspectionTitle.Text = syn.Name;
+            _inspectionTitle.AddThemeColorOverride("font_color", syn.Color);
+        }
+        if (_inspectionType != null) _inspectionType.Text = "✦ RELIC SYNERGY ✦";
+        if (_inspectionDesc != null) _inspectionDesc.Text = syn.Description;
+        if (_inspectionStats != null) _inspectionStats.Text = $"Forged from: {syn.ItemA} + {syn.ItemB}";
     }
 
     private void DisplayRelicInspection(Items.ItemData item)
@@ -388,7 +455,20 @@ public partial class PauseMenu : Control
         if (_inspectionStats != null)
         {
             string summary = item.GetStatSummary();
-            _inspectionStats.Text = !string.IsNullOrEmpty(summary) ? $"Stat Boons: {summary}" : "";
+            string text = !string.IsNullOrEmpty(summary) ? $"Stat Boons: {summary}" : "";
+
+            // Synergy hints: which relic completes a pairing, and whether it is already active
+            var stats = Player.PlayerController.Instance?.Stats;
+            foreach (var syn in Items.SynergyData.ForRelic(item.Name))
+            {
+                bool active = stats != null && stats.ActiveSynergies.Contains(syn.Id);
+                string line = active
+                    ? $"✦ {syn.Name} ACTIVE (with {syn.PartnerOf(item.Name)})"
+                    : $"✧ Pairs with {syn.PartnerOf(item.Name)} → {syn.Name}";
+                text = string.IsNullOrEmpty(text) ? line : $"{text}\n{line}";
+            }
+
+            _inspectionStats.Text = text;
         }
     }
 
@@ -416,6 +496,21 @@ public partial class PauseMenu : Control
 
         if (_summaryTreasuryLabel != null)
             _summaryTreasuryLabel.Text = $"🪙 {stats?.Coins ?? 0}   💣 {stats?.Bombs ?? 0}   🗝 {stats?.Keys ?? 0}";
+
+        if (_summaryBossLabel != null)
+            _summaryBossLabel.Text = $"💀 Guardian: {Systems.RoomManager.GetBossNameForFloor(floor)}";
+
+        if (_summarySecretLabel != null)
+        {
+            var rm = Systems.RoomManager.Instance;
+            bool hasSecret = rm?.SecretRoomPos != null;
+            bool found = rm?.IsSecretRevealed ?? false;
+            _summarySecretLabel.Visible = hasSecret;
+            _summarySecretLabel.Text = found
+                ? "◆ Secret Chamber: Found"
+                : "◆ Secret Chamber: Hidden · seek a cracked wall";
+            _summarySecretLabel.AddThemeColorOverride("font_color", found ? new Color(0.80f, 0.60f, 1.0f) : DimTextColor);
+        }
     }
 
     private void StyleGothicButton(Button button, bool isAccent = false, int dangerLevel = 0)
