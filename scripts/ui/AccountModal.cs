@@ -125,11 +125,32 @@ public partial class AccountModal : Control
         ClearInputs();
         ClearFeedback();
         RefreshView(startOnRegister);
+        PrefillLastUsername();
 
         Visible = true;
         Modulate = new Color(1, 1, 1, 0);
         var tween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
         tween.TweenProperty(this, "modulate:a", 1.0f, 0.20f);
+    }
+
+    /// <summary>
+    /// On the Sign In tab, fill in the last username used on this computer and jump to the password,
+    /// so returning players only type their password (the password itself is never stored).
+    /// </summary>
+    private void PrefillLastUsername()
+    {
+        if (_isRegisterMode || !_authView.Visible) return;
+        string last = SettingsManager.Instance?.LastUsername ?? "";
+        if (string.IsNullOrEmpty(last)) return;
+
+        _usernameInput.Text = last;
+        _passwordInput.GrabFocus();
+    }
+
+    private static void RememberUsername()
+    {
+        string name = DatabaseManager.Instance?.CurrentUser?.Username;
+        if (!string.IsNullOrEmpty(name)) SettingsManager.Instance?.SetLastUsername(name);
     }
 
     public void Close()
@@ -248,6 +269,7 @@ public partial class AccountModal : Control
             return;
         }
 
+        RememberUsername();
         ShowFeedback(result.Message, isError: false);
         Close();
     }
@@ -274,7 +296,11 @@ public partial class AccountModal : Control
         if (!GodotObject.IsInstanceValid(this)) return;
         SetBusy(false);
 
-        if (res.Success) RefreshView();
+        if (res.Success)
+        {
+            RememberUsername();
+            RefreshView();
+        }
         ShowFeedback(res.Message, isError: !res.Success);
     }
 
@@ -311,6 +337,7 @@ public partial class AccountModal : Control
 
         ClearInputs();
         RefreshView(startOnRegister: false);
+        PrefillLastUsername();
         ShowFeedback("Signed out of Soul Ledger.", isError: false);
     }
 

@@ -103,6 +103,16 @@ public partial class SettingsManager : Node
         }
     }
 
+    // ── Account convenience: remember only the last username (never the password) ──
+    public string LastUsername => (string)_config.GetValue("Account", "LastUsername", "");
+
+    public void SetLastUsername(string username)
+    {
+        if (string.IsNullOrWhiteSpace(username)) return;
+        _config.SetValue("Account", "LastUsername", username.Trim());
+        SaveSettings();
+    }
+
     public void SetShootingMode(ShootingControlMode mode)
     {
         ShootingMode = mode;

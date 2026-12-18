@@ -255,6 +255,10 @@ public partial class MainMenu : Control
         button.AddThemeStyleboxOverride("pressed", pressedBox);
         button.AddThemeStyleboxOverride("focus", hoverBox);
 
+        // Give the hover colour tween a starting value (without it the first hover/focus tween errors out)
+        if (!button.HasThemeColorOverride("font_color"))
+            button.AddThemeColorOverride("font_color", DefaultButtonTextColor);
+
         button.PivotOffset = button.Size / 2.0f;
         button.MouseEntered += () => AnimateButtonHover(button, true);
         button.FocusEntered += () => AnimateButtonHover(button, true);
