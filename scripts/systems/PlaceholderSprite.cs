@@ -22,6 +22,8 @@ public partial class PlaceholderSprite : Node
         string nodeName = parent.Name;
 
         if (parent is Player.PlayerController || nodeName.Contains("Player")) sprite.Texture = AssetGenerator.PlayerTexture;
+        else if (parent is Enemies.ChargerEnemy) sprite.Texture = AssetGenerator.ChargerTexture;
+        else if (parent is Enemies.TurretEnemy) sprite.Texture = AssetGenerator.TurretTexture;
         else if (parent is Enemies.SlimeEnemy || nodeName.Contains("Slime")) sprite.Texture = AssetGenerator.SlimeTexture;
         else if (parent is Enemies.FlyEnemy || nodeName.Contains("Fly")) sprite.Texture = AssetGenerator.FlyTexture;
         else if (parent is Enemies.ChaserEnemy || nodeName.Contains("Chaser")) sprite.Texture = AssetGenerator.ChaserTexture;

@@ -72,6 +72,8 @@ public partial class RoomManager : Node2D
     private PackedScene _flyEnemyScene;
     private PackedScene _chaserEnemyScene;
     private PackedScene _shooterEnemyScene;
+    private PackedScene _chargerEnemyScene;
+    private PackedScene _turretEnemyScene;
     private PackedScene _bossScene;
     private PackedScene _shadowWeaverScene;
     private PackedScene _veilSovereignScene;
@@ -91,6 +93,8 @@ public partial class RoomManager : Node2D
         _flyEnemyScene = GD.Load<PackedScene>("res://scenes/enemies/FlyEnemy.tscn");
         _chaserEnemyScene = GD.Load<PackedScene>("res://scenes/enemies/ChaserEnemy.tscn");
         _shooterEnemyScene = GD.Load<PackedScene>("res://scenes/enemies/ShooterEnemy.tscn");
+        _chargerEnemyScene = GD.Load<PackedScene>("res://scenes/enemies/ChargerEnemy.tscn");
+        _turretEnemyScene = GD.Load<PackedScene>("res://scenes/enemies/TurretEnemy.tscn");
         _bossScene = GD.Load<PackedScene>("res://scenes/bosses/BossEnemy.tscn");
         _shadowWeaverScene = GD.Load<PackedScene>("res://scenes/bosses/ShadowWeaverBoss.tscn");
         _veilSovereignScene = GD.Load<PackedScene>("res://scenes/bosses/VeilSovereignBoss.tscn");
@@ -686,7 +690,8 @@ public partial class RoomManager : Node2D
         {
             case 1: // Normal room (scaled roster, count & optional Nightmare Floor 5+ Curse)
                 var enemyScenes = DifficultyScaler.GetAvailableEnemyPool(
-                    floor, mode, _slimeEnemyScene, _flyEnemyScene, _chaserEnemyScene, _shooterEnemyScene);
+                    floor, mode, _slimeEnemyScene, _flyEnemyScene, _chaserEnemyScene, _shooterEnemyScene,
+                    _chargerEnemyScene, _turretEnemyScene);
                 bool isCursed = DifficultyScaler.RollCursedRoom(floor, mode);
                 int enemyCount = DifficultyScaler.GetEnemyCount(floor, mode, isCursed);
 

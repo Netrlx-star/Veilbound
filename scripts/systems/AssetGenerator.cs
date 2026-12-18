@@ -17,6 +17,8 @@ public static class AssetGenerator
     public static Texture2D FlyTexture { get; private set; }
     public static Texture2D ChaserTexture { get; private set; }
     public static Texture2D ShooterTexture { get; private set; }
+    public static Texture2D ChargerTexture { get; private set; }
+    public static Texture2D TurretTexture { get; private set; }
     public static Texture2D SlimeTexture { get; private set; }
     public static Texture2D GoliathBossTexture { get; private set; }
     public static Texture2D ShadowWeaverBossTexture { get; private set; }
@@ -60,6 +62,8 @@ public static class AssetGenerator
         FlyTexture = GenerateAndSave("res://assets/enemies/fly.png", BuildFlySprite(24, 24));
         ChaserTexture = GenerateAndSave("res://assets/enemies/chaser.png", BuildChaserSprite(32, 32));
         ShooterTexture = GenerateAndSave("res://assets/enemies/shooter.png", BuildShooterSprite(32, 32));
+        ChargerTexture = GenerateAndSave("res://assets/enemies/charger.png", BuildChargerSprite(32, 32));
+        TurretTexture = GenerateAndSave("res://assets/enemies/turret.png", BuildTurretSprite(32, 32));
         SlimeTexture = GenerateAndSave("res://assets/enemies/slime.png", BuildSlimeSprite(28, 24));
         GoliathBossTexture = GenerateAndSave("res://assets/bosses/goliath.png", BuildGoliathSprite(64, 64));
         ShadowWeaverBossTexture = GenerateAndSave("res://assets/bosses/shadow_weaver.png", BuildShadowWeaverSprite(64, 64));
@@ -225,6 +229,133 @@ public static class AssetGenerator
         // Pedipalps / fangs
         Plot(30, 26, rune); Plot(33, 26, rune);
         Plot(30, 27, outline); Plot(33, 27, outline);
+
+        return img;
+    }
+
+    // ══════════════════════════════════════════════
+    //  ENEMY: HORNED CHARGER (squat bull-beast with curved horns)
+    // ══════════════════════════════════════════════
+    private static Image BuildChargerSprite(int w, int h)
+    {
+        var img = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
+        img.Fill(Colors.Transparent);
+
+        var outline = new Color(0.10f, 0.05f, 0.03f);
+        var hide = new Color(0.52f, 0.26f, 0.16f);
+        var hideShade = new Color(0.34f, 0.16f, 0.10f);
+        var hideLight = new Color(0.68f, 0.40f, 0.24f);
+        var horn = new Color(0.92f, 0.86f, 0.70f);
+        var hornShade = new Color(0.66f, 0.58f, 0.44f);
+        var eye = new Color(1.0f, 0.25f, 0.15f);
+        var hoof = new Color(0.16f, 0.12f, 0.10f);
+
+        void Plot(int x, int y, Color c) { if (x >= 0 && y >= 0 && x < w && y < h) img.SetPixel(x, y, c); }
+
+        // Bulky body
+        for (int y = 12; y <= 27; y++)
+        {
+            for (int x = 5; x <= 26; x++)
+            {
+                float dx = (x - 15.5f) / 10.5f, dy = (y - 19.5f) / 8.0f;
+                float d = dx * dx + dy * dy;
+                if (d > 1.0f) continue;
+                if (d > 0.82f) Plot(x, y, outline);
+                else if (y > 23 || x > 22) Plot(x, y, hideShade);
+                else if (y < 16 && x < 14) Plot(x, y, hideLight);
+                else Plot(x, y, hide);
+            }
+        }
+
+        // Stubby legs with hooves
+        int[] legX = { 8, 13, 19, 24 };
+        foreach (int lx in legX)
+        {
+            for (int y = 26; y <= 29; y++) { Plot(lx, y, hideShade); Plot(lx + 1, y, hideShade); }
+            Plot(lx, 30, hoof); Plot(lx + 1, 30, hoof);
+        }
+
+        // Head (lowered, charging) and snout
+        for (int y = 10; y <= 19; y++)
+            for (int x = 10; x <= 21; x++)
+            {
+                float dx = (x - 15.5f) / 5.5f, dy = (y - 14.5f) / 4.8f;
+                float d = dx * dx + dy * dy;
+                if (d <= 1.0f) Plot(x, y, d > 0.75f ? outline : hide);
+            }
+        for (int x = 13; x <= 18; x++) { Plot(x, 18, hideLight); Plot(x, 19, outline); }
+        Plot(14, 18, outline); Plot(17, 18, outline); // nostrils
+
+        // Glaring eyes
+        Plot(12, 13, eye); Plot(13, 13, eye); Plot(18, 13, eye); Plot(19, 13, eye);
+
+        // Curved horns sweeping up and out
+        int[,] hornL = { { 10, 11 }, { 9, 10 }, { 8, 9 }, { 7, 7 }, { 7, 6 }, { 8, 4 }, { 9, 3 } };
+        for (int i = 0; i < hornL.GetLength(0); i++)
+        {
+            int hx = hornL[i, 0], hy = hornL[i, 1];
+            Plot(hx, hy, i < 4 ? horn : hornShade);
+            Plot(hx + 1, hy, i < 4 ? hornShade : horn);
+            Plot(31 - hx, hy, i < 4 ? horn : hornShade);
+            Plot(30 - hx, hy, i < 4 ? hornShade : horn);
+        }
+
+        return img;
+    }
+
+    // ══════════════════════════════════════════════
+    //  ENEMY: STONE EYE TURRET (obsidian totem with a single eye)
+    // ══════════════════════════════════════════════
+    private static Image BuildTurretSprite(int w, int h)
+    {
+        var img = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
+        img.Fill(Colors.Transparent);
+
+        var outline = new Color(0.03f, 0.02f, 0.05f);
+        var stone = new Color(0.16f, 0.13f, 0.20f);
+        var stoneLight = new Color(0.30f, 0.26f, 0.36f);
+        var stoneDark = new Color(0.09f, 0.07f, 0.12f);
+        var rune = new Color(1.0f, 0.50f, 0.25f);
+        var eyeWhite = new Color(0.95f, 0.90f, 0.80f);
+        var iris = new Color(1.0f, 0.45f, 0.15f);
+        var pupil = new Color(0.05f, 0.02f, 0.02f);
+
+        void Plot(int x, int y, Color c) { if (x >= 0 && y >= 0 && x < w && y < h) img.SetPixel(x, y, c); }
+
+        // Tapered pillar with a wide base
+        for (int y = 3; y <= 30; y++)
+        {
+            int half = y < 26 ? 7 + (y - 3) / 8 : 11;
+            for (int x = 16 - half; x <= 15 + half; x++)
+            {
+                bool edge = x == 16 - half || x == 15 + half || y == 3 || y == 30;
+                Color c = edge ? outline : (x < 14 ? stoneLight : (x > 19 ? stoneDark : stone));
+                Plot(x, y, c);
+            }
+        }
+
+        // Pointed cap
+        for (int y = 0; y <= 3; y++)
+            for (int x = 16 - (y + 2); x <= 15 + (y + 2); x++)
+                Plot(x, y, y == 0 ? outline : stoneLight);
+
+        // Glowing runes down the sides
+        for (int y = 20; y <= 27; y += 3) { Plot(11, y, rune); Plot(20, y, rune); }
+        for (int x = 9; x <= 22; x += 2) Plot(x, 28, rune);
+
+        // The great eye
+        for (int y = 8; y <= 16; y++)
+            for (int x = 10; x <= 21; x++)
+            {
+                float dx = (x - 15.5f) / 5.5f, dy = (y - 12.0f) / 4.0f;
+                float d = dx * dx + dy * dy;
+                if (d > 1.0f) continue;
+                if (d > 0.78f) Plot(x, y, outline);
+                else Plot(x, y, eyeWhite);
+            }
+        for (int y = 10; y <= 14; y++)
+            for (int x = 13; x <= 18; x++)
+                Plot(x, y, (x == 15 || x == 16) && y >= 11 && y <= 13 ? pupil : iris);
 
         return img;
     }

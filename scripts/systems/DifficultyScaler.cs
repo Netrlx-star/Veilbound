@@ -279,6 +279,8 @@ public static class DifficultyScaler
     ///   Normal F1-2: Slime, Fly | F3+: + Chaser, Shooter
     ///   Hard   F1: Slime, Fly | F2: + Chaser | F3+: + Shooter
     ///   Nightmare F1: Slime, Fly, Chaser | F2+: + Shooter
+    /// Horned Charger joins on Floor 2+ (Nightmare: Floor 1+),
+    /// Stone Eye Turret on Floor 3+ (Nightmare: Floor 2+).
     /// </summary>
     public static PackedScene[] GetAvailableEnemyPool(
         int floor,
@@ -286,7 +288,9 @@ public static class DifficultyScaler
         PackedScene slime,
         PackedScene fly,
         PackedScene chaser,
-        PackedScene shooter)
+        PackedScene shooter,
+        PackedScene charger = null,
+        PackedScene turret = null)
     {
         var pool = new List<PackedScene>();
         if (slime != null) pool.Add(slime);
@@ -307,6 +311,11 @@ public static class DifficultyScaler
 
         if (unlockChaser && chaser != null) pool.Add(chaser);
         if (unlockShooter && shooter != null) pool.Add(shooter);
+
+        bool unlockCharger = mode == DifficultyMode.Nightmare || floor >= 2;
+        bool unlockTurret = mode == DifficultyMode.Nightmare ? floor >= 2 : floor >= 3;
+        if (unlockCharger && charger != null) pool.Add(charger);
+        if (unlockTurret && turret != null) pool.Add(turret);
 
         return pool.ToArray();
     }
