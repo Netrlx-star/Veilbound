@@ -36,6 +36,7 @@ public partial class GameOverScreen : Control
         _panel = GetNodeOrNull<PanelContainer>("%PanelContainer");
         _divider = GetNodeOrNull<ColorRect>("%Divider");
         _titleLabel = GetNodeOrNull<Label>("%TitleLabel");
+        UiFonts.ApplyTitle(_titleLabel);
         _subtitleLabel = GetNodeOrNull<Label>("%SubtitleLabel");
         _scoreBannerLabel = GetNodeOrNull<Label>("%ScoreBannerLabel");
         _dbStatusLabel = GetNodeOrNull<Label>("%DbStatusLabel");

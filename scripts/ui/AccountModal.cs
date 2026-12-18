@@ -49,6 +49,7 @@ public partial class AccountModal : Control
 
         _panel = GetNodeOrNull<PanelContainer>("%AccountPanel");
         _headerTitle = GetNode<Label>("%AccountTitleLabel");
+        UiFonts.ApplyTitle(_headerTitle);
         _headerSubtitle = GetNode<Label>("%AccountSubtitleLabel");
         _feedbackLabel = GetNode<Label>("%FeedbackLabel");
 

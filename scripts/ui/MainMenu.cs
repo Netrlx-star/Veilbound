@@ -87,6 +87,7 @@ public partial class MainMenu : Control
         _difficultyTitleLabel = GetNodeOrNull<Label>("%DifficultyTitleLabel");
         _difficultyDescLabel = GetNodeOrNull<Label>("%DifficultyDescLabel");
         _titleLabel = GetNodeOrNull<Label>("%TitleLabel");
+        UiFonts.ApplyTitle(_titleLabel);
         _settingsMenu = GetNodeOrNull<SettingsMenu>("%SettingsMenu");
         _accountModal = GetNodeOrNull<AccountModal>("%AccountModal");
         _leaderboardModal = GetNodeOrNull<LeaderboardModal>("%LeaderboardModal");

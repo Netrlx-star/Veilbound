@@ -126,6 +126,7 @@ public partial class TacticalMapOverlay : Control
         };
         titleLabel.AddThemeColorOverride("font_color", new Color(1.0f, 0.88f, 0.40f));
         titleLabel.AddThemeFontSizeOverride("font_size", 22);
+        UiFonts.ApplyTitle(titleLabel);
         headerVBox.AddChild(titleLabel);
 
         _subtitleLabel = new Label

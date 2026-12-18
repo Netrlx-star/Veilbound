@@ -62,6 +62,7 @@ public partial class PauseMenu : Control
         _vignetteOverlay = GetNodeOrNull<TextureRect>("%VignetteOverlay");
         _pausePanel = GetNodeOrNull<VBoxContainer>("%PausePanel");
         _titleLabel = GetNodeOrNull<Label>("%TitleLabel");
+        UiFonts.ApplyTitle(_titleLabel);
 
         _leftPanel = GetNodeOrNull<PanelContainer>("%LeftTelemetryPanel");
         _centerPanel = GetNodeOrNull<PanelContainer>("%CenterRosaryPanel");

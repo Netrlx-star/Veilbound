@@ -101,6 +101,10 @@ dash={
 ]
 }
 
+[gui]
+
+theme/custom_font="res://assets/third_party/fonts/PixelifySans.ttf"
+
 [layer_names]
 
 2d_physics/layer_1="walls"

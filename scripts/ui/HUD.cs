@@ -172,6 +172,7 @@ public partial class HUD : CanvasLayer
         _itemBanner = GetNodeOrNull<PanelContainer>("%ItemBanner");
         _bannerIcon = GetNodeOrNull<TextureRect>("%BannerIcon");
         _bannerTitle = GetNodeOrNull<Label>("%BannerTitle");
+        UiFonts.ApplyTitle(_bannerTitle);
         _bannerSubtitle = GetNodeOrNull<Label>("%BannerSubtitle");
         _bannerDismissHint = GetNodeOrNull<Label>("%BannerDismissHint");
         _bannerCloseBtn = GetNodeOrNull<Button>("%BannerCloseBtn");
@@ -233,6 +234,7 @@ public partial class HUD : CanvasLayer
         _minimap = GetNodeOrNull<Minimap>("%Minimap");
         _bossBarContainer = GetNodeOrNull<Control>("%BossBarContainer");
         _bossNameLabel = GetNodeOrNull<Label>("%BossNameLabel");
+        UiFonts.ApplyTitle(_bossNameLabel);
         _bossHPLabel = GetNodeOrNull<Label>("%BossHPLabel");
         _bossProgressBar = GetNodeOrNull<ProgressBar>("%BossProgressBar");
         _bossGhostBar = GetNodeOrNull<ProgressBar>("%BossGhostBar");
@@ -1051,6 +1053,7 @@ public partial class HUD : CanvasLayer
         _bossIntroTitle.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.95f));
         _bossIntroTitle.AddThemeConstantOverride("shadow_offset_x", 2);
         _bossIntroTitle.AddThemeConstantOverride("shadow_offset_y", 2);
+        UiFonts.ApplyTitle(_bossIntroTitle);
         vbox.AddChild(_bossIntroTitle);
 
         _bossIntroSubtitle = new Label
@@ -1194,6 +1197,7 @@ public partial class HUD : CanvasLayer
         _escalationTitle = new Label { HorizontalAlignment = HorizontalAlignment.Center };
         _escalationTitle.AddThemeFontSizeOverride("font_size", 13);
         _escalationTitle.AddThemeColorOverride("font_color", new Color(1.0f, 0.85f, 0.35f));
+        UiFonts.ApplyTitle(_escalationTitle, 1.5f);
         vbox.AddChild(_escalationTitle);
 
         _escalationSubtitle = new Label { HorizontalAlignment = HorizontalAlignment.Center };
