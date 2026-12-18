@@ -437,8 +437,20 @@ public partial class Room : Node2D
             _ => AssetGenerator.WallTileTexture
         };
 
-        var texture = MakeTiledSurface($"wall_{ThemeId}", wallTex, -size / 2.0f, size);
-        wall.AddChild(texture);
+        // Pack wall pieces for this theme (face, top, rims) if installed, else a tiled texture
+        var wallDef = ArtLibrary.GetWalls(ThemeId, out var tileset);
+        var pieces = wallDef != null && !string.IsNullOrEmpty(side)
+            ? WallPieceStrip.Create(wallDef, tileset, side, size)
+            : null;
+        if (pieces != null)
+        {
+            pieces.Position = -size / 2.0f;
+            wall.AddChild(pieces);
+        }
+        else
+        {
+            wall.AddChild(MakeTiledSurface($"wall_{ThemeId}", wallTex, -size / 2.0f, size));
+        }
 
         _wallsContainer.AddChild(wall);
     }

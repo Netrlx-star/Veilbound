@@ -7,7 +7,8 @@
                    "Animation states used by the game: idle, run, attack, cast, hurt, death. scale 2 = one art pixel per two world units. offset centres the body in the frame (art pixels). hitboxRadius (world units) replaces an enemy\u0027s circle hitbox when the art is installed.",
                    "Textures: single images, or a [x, y, w, h] region inside a tileset. Room tiles use floor_\u003ctheme\u003e / wall_\u003ctheme\u003e with themes dungeon, spaceship, deserttomb, sweetdessert.",
                    "CraftPix top-down sheets (measured 2026-12-18): 64x64 frames, rows down/left/right/up.",
-                   "CraftPix Free Wizard \u0027Wanderer Magican\u0027 (hero_wanderer): side-view, 128x128 frames facing right (mirrored for left), body 34x66 px shown at scale 1 - a deliberate finer-pixel exception for the hero."
+                   "CraftPix Free Wizard \u0027Wanderer Magican\u0027 (hero_wanderer): side-view, 128x128 frames facing right (mirrored for left), body 34x66 px shown at scale 1 - a deliberate finer-pixel exception for the hero.",
+                   "Walls: per theme, tileset pieces [column, row] stacked across the wall thickness (top/bottom: rows listed top to bottom; left/right: columns listed left to right), repeated along the wall. Dungeon: dark wall top + cobblestone face on the top wall, rims facing the room elsewhere."
                ],
     "version":  1,
     "actors":  {
@@ -573,5 +574,52 @@
                                                           32
                                                       ]
                                        }
-                 }
+                 },
+    "walls":  {
+                  "dungeon":  {
+                                  "path":  "res://assets/licensed/craftpix/tiles/dungeon/PNG/walls_floor.png",
+                                  "tile":  16,
+                                  "scale":  2,
+                                  "top":  [
+                                              [
+                                                  1,
+                                                  1
+                                              ],
+                                              [
+                                                  1,
+                                                  3
+                                              ]
+                                          ],
+                                  "bottom":  [
+                                                 [
+                                                     1,
+                                                     0
+                                                 ],
+                                                 [
+                                                     1,
+                                                     1
+                                                 ]
+                                             ],
+                                  "left":  [
+                                               [
+                                                   1,
+                                                   1
+                                               ],
+                                               [
+                                                   2,
+                                                   1
+                                               ]
+                                           ],
+                                  "right":  [
+                                                [
+                                                    0,
+                                                    1
+                                                ],
+                                                [
+                                                    1,
+                                                    1
+                                                ]
+                                            ]
+                              }
+              }
 }

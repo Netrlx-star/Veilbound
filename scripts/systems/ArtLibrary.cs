@@ -53,11 +53,46 @@ public static class ArtLibrary
         public int[] Region { get; set; }        // optional [x, y, w, h] inside a tileset atlas
     }
 
+    /// <summary>
+    /// Wall pieces from a tileset, per room side. Each side lists tile coordinates [column, row]
+    /// across the wall's thickness: rows from top to bottom for "top"/"bottom" walls, columns from
+    /// left to right for "left"/"right" walls. Each piece repeats along the wall's length.
+    /// </summary>
+    public class WallDef
+    {
+        public string Path { get; set; }
+        public int Tile { get; set; } = 16;
+        public float Scale { get; set; } = 2.0f;
+        public int[][] Top { get; set; }
+        public int[][] Bottom { get; set; }
+        public int[][] Left { get; set; }
+        public int[][] Right { get; set; }
+
+        public int[][] ForSide(string side) => side switch
+        {
+            "top" => Top,
+            "bottom" => Bottom,
+            "left" => Left,
+            "right" => Right,
+            _ => null
+        };
+    }
+
     public class Manifest
     {
         public int Version { get; set; } = 1;
         public Dictionary<string, ActorDef> Actors { get; set; } = new();
         public Dictionary<string, TextureDef> Textures { get; set; } = new();
+        public Dictionary<string, WallDef> Walls { get; set; } = new();
+    }
+
+    /// <summary>Wall piece definition and its tileset for a theme, or null when not installed.</summary>
+    public static WallDef GetWalls(string themeId, out Texture2D tileset)
+    {
+        tileset = null;
+        if (themeId == null || !Data.Walls.TryGetValue(themeId, out var def) || def == null) return null;
+        tileset = LoadTextureFile(def.Path);
+        return tileset == null ? null : def;
     }
 
     private static Manifest _manifest;
@@ -100,6 +135,7 @@ public static class ArtLibrary
             var manifest = JsonSerializer.Deserialize<Manifest>(json, options) ?? new Manifest();
             manifest.Actors ??= new();
             manifest.Textures ??= new();
+            manifest.Walls ??= new();
             return manifest;
         }
         catch (System.Exception ex)
