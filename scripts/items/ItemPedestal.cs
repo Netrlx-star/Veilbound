@@ -21,6 +21,36 @@ public partial class ItemPedestal : Node2D
     private float _floatTimer = 0.0f;
     private float _flashCooldown = 0.0f;
     private bool _collected = false;
+    private Label _synergyBadge;
+
+    /// <summary>
+    /// The synergy this relic would complete right now (the player owns its partner and the
+    /// synergy isn't active yet), or null.
+    /// </summary>
+    public SynergyData GetCompletingSynergy(Player.PlayerController player)
+    {
+        if (Item == null || player == null) return null;
+        foreach (var syn in SynergyData.ForRelic(Item.Name))
+        {
+            if (player.Stats.ActiveSynergies.Contains(syn.Id)) continue;
+            string partner = syn.PartnerOf(Item.Name);
+            if (player.Stats.CollectedItems.Exists(i => i.Name == partner)) return syn;
+        }
+        return null;
+    }
+
+    /// <summary>Chooses the passive relic by name before the pedestal enters the tree (debug/test helper).</summary>
+    public bool SetRelic(string relicName)
+    {
+        var item = ItemData.FindByName(relicName);
+        if (item == null) return false;
+        Item = item;
+        ActiveItem = null;
+        return true;
+    }
+
+    /// <summary>Text currently shown on the synergy badge, or "" when hidden (for tests).</summary>
+    public string SynergyBadgeText => _synergyBadge != null && _synergyBadge.Visible ? _synergyBadge.Text : "";
 
     public override void _Ready()
     {
@@ -65,7 +95,41 @@ public partial class ItemPedestal : Node2D
             SetupAppraisalCard();
         }
 
+        _synergyBadge = new Label
+        {
+            Name = "SynergyBadge",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Position = new Vector2(-90, -82),
+            Size = new Vector2(180, 30),
+            Visible = false,
+            ZIndex = 25
+        };
+        _synergyBadge.AddThemeFontSizeOverride("font_size", 11);
+        _synergyBadge.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.95f));
+        _synergyBadge.AddThemeConstantOverride("shadow_offset_x", 1);
+        _synergyBadge.AddThemeConstantOverride("shadow_offset_y", 1);
+        AddChild(_synergyBadge);
+
         _pickupArea.BodyEntered += OnBodyEntered;
+    }
+
+    private void UpdateSynergyBadge(Player.PlayerController player)
+    {
+        if (_synergyBadge == null) return;
+
+        var syn = GetCompletingSynergy(player);
+        if (syn == null)
+        {
+            _synergyBadge.Visible = false;
+            return;
+        }
+
+        _synergyBadge.Text = $"✦ SYNERGY ✦\n{syn.Name}";
+        _synergyBadge.AddThemeColorOverride("font_color", syn.Color);
+        _synergyBadge.Modulate = new Color(1, 1, 1, 0.75f + 0.25f * Mathf.Sin(_floatTimer * 1.6f));
+        // Sit above the shop appraisal card when that is showing
+        _synergyBadge.Position = new Vector2(-90, _appraisalCard != null && _appraisalCard.Visible ? -112 : -82);
+        _synergyBadge.Visible = true;
     }
 
     private void SetupAppraisalCard()
@@ -121,8 +185,10 @@ public partial class ItemPedestal : Node2D
         string itemName = ActiveItem != null ? ActiveItem.Name : (Item != null ? Item.Name : "Relic");
         string itemDesc = ActiveItem != null ? ActiveItem.Description : (Item != null ? Item.Description : "");
         string prompt = canAfford ? $"[Walk In: {Price}¢]" : $"[Need More: {Price}¢]";
+        var syn = GetCompletingSynergy(Player.PlayerController.Instance);
+        string synergyLine = syn != null ? $"\n✦ Completes {syn.Name}!" : "";
 
-        _appraisalLabel.Text = $"{itemName}\n{itemDesc}\n{prompt}";
+        _appraisalLabel.Text = $"{itemName}\n{itemDesc}{synergyLine}\n{prompt}";
         _appraisalCard.Visible = true;
     }
 
@@ -133,6 +199,8 @@ public partial class ItemPedestal : Node2D
         // Floating animation for the item
         _floatTimer += (float)delta * 3.0f;
         _itemSprite.Position = new Vector2(0, -28.0f + Mathf.Sin(_floatTimer) * 4.0f);
+
+        UpdateSynergyBadge(Player.PlayerController.Instance);
 
         // Live shop affordability & appraisal proximity check
         if (Price > 0)
@@ -218,6 +286,7 @@ public partial class ItemPedestal : Node2D
         }
 
         _collected = true;
+        if (_synergyBadge != null) _synergyBadge.Visible = false;
 
         if (ActiveItem != null)
         {
