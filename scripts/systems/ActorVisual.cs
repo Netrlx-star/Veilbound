@@ -17,6 +17,7 @@ namespace Veilbound.Systems;
 public partial class ActorVisual : AnimatedSprite2D
 {
     private static readonly string[] Directions = { "down", "up", "left", "right" };
+    private const string ShaderPath = "res://shaders/actor_sprite.gdshader";
 
     private Sprite2D _host;
     private string _state = "idle";
@@ -46,6 +47,10 @@ public partial class ActorVisual : AnimatedSprite2D
             Offset = def?.Offset is { Length: 2 } ? new Vector2(def.Offset[0], def.Offset[1]) : Vector2.Zero,
             TextureFilter = TextureFilterEnum.Nearest
         };
+        // Shared outline / flash / dissolve shader; one material per actor so each flashes on its own
+        var shader = ResourceLoader.Exists(ShaderPath) ? GD.Load<Shader>(ShaderPath) : null;
+        if (shader != null) visual.Material = new ShaderMaterial { Shader = shader };
+
         host.AddChild(visual);
 
         // Hide the procedural texture but keep the node (its transform/modulate drive this child)
@@ -84,6 +89,34 @@ public partial class ActorVisual : AnimatedSprite2D
         ApplyAnimation(restart: true);
         _locked = true;
     }
+
+    private Tween _flashTween;
+
+    /// <summary>Short white hit flash (shader based, keeps Modulate tints).</summary>
+    public void Flash(float strength = 1.0f, double duration = 0.12)
+    {
+        if (Material is not ShaderMaterial mat) return;
+        _flashTween?.Kill();
+        mat.SetShaderParameter("flash", strength);
+        _flashTween = CreateTween();
+        _flashTween.TweenMethod(Callable.From<float>(v => mat.SetShaderParameter("flash", v)), strength, 0.0f, duration);
+    }
+
+    /// <summary>
+    /// Tween that dissolves the art away texel by texel; returns null when the shader is missing
+    /// (callers then fall back to an alpha fade).
+    /// </summary>
+    public Tween Dissolve(double duration)
+    {
+        if (Material is not ShaderMaterial mat) return null;
+        var tween = CreateTween();
+        tween.TweenMethod(Callable.From<float>(v => mat.SetShaderParameter("dissolve", v)), 0.0f, 1.0f, duration);
+        return tween;
+    }
+
+    /// <summary>Current value of a shader parameter (debug/test helper).</summary>
+    public float ShaderValue(string name) =>
+        Material is ShaderMaterial mat ? (float)mat.GetShaderParameter(name) : -1.0f;
 
     /// <summary>True while a hurt/attack/cast/death animation is playing.</summary>
     public bool IsPlayingOneShot => _oneShot != null;

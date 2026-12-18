@@ -58,6 +58,9 @@ public partial class BaseEnemy : CharacterBody2D
     /// <summary>Animation currently playing on the pack art, or "" (debug/test helper).</summary>
     public string CurrentArtAnimation => _visual?.Animation.ToString() ?? "";
 
+    /// <summary>Current value of an art shader parameter such as "flash" or "dissolve", -1 without art (debug/test helper).</summary>
+    public float ArtShaderValue(string name) => _visual?.ShaderValue(name) ?? -1.0f;
+
     // ── Signals ──
     [Signal] public delegate void EnemyDiedEventHandler();
 
@@ -353,6 +356,7 @@ public partial class BaseEnemy : CharacterBody2D
 
         // 4. Directional Impact Hit Sparks
         SpawnHitSparks(GlobalPosition, isCrit);
+        _visual?.Flash(isCrit ? 1.0f : 0.85f);
 
         if (CurrentHealth <= 0)
         {
@@ -436,8 +440,16 @@ public partial class BaseEnemy : CharacterBody2D
             RemoveFromGroup("enemies"); // the lingering corpse no longer counts as a live enemy
             _visual.PlayDeath();
             var fade = CreateTween();
-            fade.TweenInterval(_visual.DeathDuration + 0.25);
-            fade.TweenProperty(this, "modulate:a", 0.0f, 0.35);
+            fade.TweenInterval(_visual.DeathDuration + 0.15);
+            if (_visual.Material is ShaderMaterial mat)
+            {
+                // Texel-by-texel dissolve with a glowing rim
+                fade.TweenMethod(Callable.From<float>(v => mat.SetShaderParameter("dissolve", v)), 0.0f, 1.0f, 0.45);
+            }
+            else
+            {
+                fade.TweenProperty(this, "modulate:a", 0.0f, 0.35);
+            }
             fade.TweenCallback(Callable.From(QueueFree));
             return;
         }

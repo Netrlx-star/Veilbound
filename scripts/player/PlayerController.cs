@@ -714,6 +714,7 @@ public partial class PlayerController : CharacterBody2D
         }
 
         if (!died) _visual?.PlayOneShot("hurt");
+        _visual?.Flash(0.8f);
 
         if (died)
         {
