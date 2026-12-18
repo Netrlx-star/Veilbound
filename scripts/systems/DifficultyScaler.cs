@@ -336,7 +336,7 @@ public static class DifficultyScaler
         return f switch
         {
             1 => ("CHAPTER I · THE SUNKEN CRYPT", "The Sunken Crypt", "Ancient flagstones & restless shades", new Color(0.80f, 0.78f, 0.92f)),
-            2 => ("CHAPTER II · ASTRAL SANCTUM", "Astral Sanctum", "Starlit vaults where the Veil grows thin", new Color(0.40f, 0.88f, 1.0f)),
+            2 => ("CHAPTER II · ASTRAL SANCTUM", "Astral Sanctum", "Starlit vaults haunted by the Shadow Weaver", new Color(0.40f, 0.88f, 1.0f)),
             3 => ("CHAPTER III · THE VEIL CORE", "The Veil Core", "Heart of the Veil · Defeat the Boss to claim Victory", new Color(1.0f, 0.84f, 0.34f)),
             _ => ($"CHAPTER {f} · ABYSSAL DEPTHS", "Abyssal Depths", $"Uncharted descent · {GetEnemyHpMultiplier(f, CurrentMode):F2}× Threat", new Color(0.95f, 0.34f, 0.42f))
         };

@@ -49,6 +49,7 @@ public partial class RoomManager : Node2D
     private PackedScene _chaserEnemyScene;
     private PackedScene _shooterEnemyScene;
     private PackedScene _bossScene;
+    private PackedScene _shadowWeaverScene;
     private PackedScene _trapdoorScene;
 
     // ── Themes ──
@@ -66,6 +67,7 @@ public partial class RoomManager : Node2D
         _chaserEnemyScene = GD.Load<PackedScene>("res://scenes/enemies/ChaserEnemy.tscn");
         _shooterEnemyScene = GD.Load<PackedScene>("res://scenes/enemies/ShooterEnemy.tscn");
         _bossScene = GD.Load<PackedScene>("res://scenes/bosses/BossEnemy.tscn");
+        _shadowWeaverScene = GD.Load<PackedScene>("res://scenes/bosses/ShadowWeaverBoss.tscn");
         _trapdoorScene = GD.Load<PackedScene>("res://scenes/rooms/Trapdoor.tscn");
 
         var gm = GameManager.Instance;
@@ -573,32 +575,40 @@ public partial class RoomManager : Node2D
         }
     }
 
+    /// <summary>
+    /// Floor 2 (and every 3rd floor after it in the endless descent) meets the Shadow Weaver;
+    /// the other floors meet the Veil Goliath.
+    /// </summary>
+    private PackedScene GetBossSceneForFloor(int floor)
+    {
+        bool weaverFloor = floor >= 2 && (floor - 2) % 3 == 0;
+        if (weaverFloor && _shadowWeaverScene != null) return _shadowWeaverScene;
+        return _bossScene;
+    }
+
     private void SpawnBoss(Room room, Vector2I gridPos)
     {
-        if (_bossScene == null) return;
-
         int floor = DifficultyScaler.CurrentFloor;
         var mode = DifficultyScaler.CurrentMode;
         int tier = DifficultyScaler.GetBossAttackTier(floor, mode);
 
-        var boss = _bossScene.Instantiate<Bosses.BossEnemy>();
+        var bossScene = GetBossSceneForFloor(floor);
+        if (bossScene == null) return;
+
+        var boss = bossScene.Instantiate<Bosses.BossBase>();
         boss.Position = new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f);
         boss.SpawnFloor = floor;
         boss.SpawnDifficulty = mode;
         room.LockRoom();
 
-        string bossSubtitle = tier >= 2
-            ? "Awakened Titan · The Veil Consumes"
-            : tier == 1
-                ? "Frenzied Titan of the Shattered Core"
-                : "Ancient Titan of the Shattered Core";
+        string bossName = boss.DisplayName;
 
         // Dramatic Boss Encounter Title Splash Intro
-        UI.HUD.Instance?.ShowBossIntro(Bosses.BossEnemy.BossName, bossSubtitle);
+        UI.HUD.Instance?.ShowBossIntro(bossName, boss.GetIntroSubtitle(tier));
 
         boss.BossHealthUpdated += (cur, max) =>
         {
-            EmitSignal(SignalName.BossHealthChanged, Bosses.BossEnemy.BossName, cur, max);
+            EmitSignal(SignalName.BossHealthChanged, bossName, cur, max);
         };
 
         boss.EnemyDied += () =>

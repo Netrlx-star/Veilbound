@@ -37,6 +37,21 @@ public partial class PlayerController : CharacterBody2D
 
     public bool IsDashing => _dashTimer > 0;
 
+    // ── Movement slow (e.g. Shadow Weaver webs). The dodge dash ignores it. ──
+    private double _slowTimer = 0.0;
+    private float _slowFactor = 1.0f;
+
+    /// <summary>Slows walking to <paramref name="factor"/> of normal speed for <paramref name="duration"/> seconds.
+    /// Calling it again while slowed keeps the strongest slow and refreshes the timer.</summary>
+    public void ApplySlow(float factor, double duration)
+    {
+        factor = Mathf.Clamp(factor, 0.1f, 1.0f);
+        _slowFactor = _slowTimer > 0 ? Mathf.Min(_slowFactor, factor) : factor;
+        _slowTimer = Mathf.Max(_slowTimer, duration);
+    }
+
+    public bool IsSlowed => _slowTimer > 0;
+
     /// <summary>0 = just used, 1 = ready to dash again.</summary>
     public float DashReadyRatio => (float)Mathf.Clamp(1.0 - _dashCooldownTimer / DashCooldown, 0.0, 1.0);
 
@@ -391,7 +406,15 @@ public partial class PlayerController : CharacterBody2D
             _lastMoveDirection = inputDir.Normalized();
         }
 
-        Velocity = inputDir.Normalized() * Stats.MoveSpeed;
+        float speedFactor = 1.0f;
+        if (_slowTimer > 0)
+        {
+            _slowTimer -= delta;
+            speedFactor = _slowFactor;
+            if (_slowTimer <= 0) _slowFactor = 1.0f;
+        }
+
+        Velocity = inputDir.Normalized() * Stats.MoveSpeed * speedFactor;
 
         MoveAndSlide();
 

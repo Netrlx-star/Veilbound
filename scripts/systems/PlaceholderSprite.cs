@@ -26,6 +26,7 @@ public partial class PlaceholderSprite : Node
         else if (parent is Enemies.FlyEnemy || nodeName.Contains("Fly")) sprite.Texture = AssetGenerator.FlyTexture;
         else if (parent is Enemies.ChaserEnemy || nodeName.Contains("Chaser")) sprite.Texture = AssetGenerator.ChaserTexture;
         else if (parent is Enemies.ShooterEnemy || nodeName.Contains("Shooter")) sprite.Texture = AssetGenerator.ShooterTexture;
+        else if (parent is Bosses.ShadowWeaverBoss) sprite.Texture = AssetGenerator.ShadowWeaverBossTexture;
         else if (parent is Bosses.BossEnemy || nodeName.Contains("Boss")) sprite.Texture = AssetGenerator.GoliathBossTexture;
         else if (parent is Environments.RoomObstacle obs)
         {

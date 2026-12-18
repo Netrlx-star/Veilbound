@@ -19,6 +19,7 @@ public static class AssetGenerator
     public static Texture2D ShooterTexture { get; private set; }
     public static Texture2D SlimeTexture { get; private set; }
     public static Texture2D GoliathBossTexture { get; private set; }
+    public static Texture2D ShadowWeaverBossTexture { get; private set; }
 
     // Themes
     public static Texture2D FloorTileTexture { get; private set; }
@@ -60,6 +61,7 @@ public static class AssetGenerator
         ShooterTexture = GenerateAndSave("res://assets/enemies/shooter.png", BuildShooterSprite(32, 32));
         SlimeTexture = GenerateAndSave("res://assets/enemies/slime.png", BuildSlimeSprite(28, 24));
         GoliathBossTexture = GenerateAndSave("res://assets/bosses/goliath.png", BuildGoliathSprite(64, 64));
+        ShadowWeaverBossTexture = GenerateAndSave("res://assets/bosses/shadow_weaver.png", BuildShadowWeaverSprite(64, 64));
 
         FloorTileTexture = GenerateAndSave("res://assets/environments/floor_tile.png", BuildFloorTexture(64, 64));
         WallTileTexture = GenerateAndSave("res://assets/environments/wall_stone.png", BuildWallTexture(64, 64));
@@ -100,6 +102,129 @@ public static class AssetGenerator
 
         image.SavePng(path);
         return ImageTexture.CreateFromImage(image);
+    }
+
+    // ══════════════════════════════════════════════
+    //  BOSS: THE SHADOW WEAVER (hooded arachnid sorceress)
+    // ══════════════════════════════════════════════
+    private static Image BuildShadowWeaverSprite(int w, int h)
+    {
+        var img = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
+        img.Fill(Colors.Transparent);
+
+        var outline = new Color(0.06f, 0.03f, 0.10f);
+        var legDark = new Color(0.16f, 0.09f, 0.26f);
+        var legLight = new Color(0.34f, 0.22f, 0.52f);
+        var abdomen = new Color(0.22f, 0.12f, 0.36f);
+        var abdomenShade = new Color(0.13f, 0.07f, 0.22f);
+        var abdomenShine = new Color(0.40f, 0.26f, 0.62f);
+        var rune = new Color(0.78f, 0.52f, 1.0f);
+        var hood = new Color(0.30f, 0.16f, 0.48f);
+        var hoodShade = new Color(0.18f, 0.09f, 0.30f);
+        var face = new Color(0.05f, 0.02f, 0.08f);
+        var eye = new Color(0.40f, 0.95f, 1.0f);
+        var eyeHot = new Color(0.95f, 0.45f, 1.0f);
+
+        void Plot(int x, int y, Color c)
+        {
+            if (x >= 0 && y >= 0 && x < w && y < h) img.SetPixel(x, y, c);
+        }
+
+        void Line(int x0, int y0, int x1, int y1, Color c, int thickness)
+        {
+            int steps = Mathf.Max(Mathf.Abs(x1 - x0), Mathf.Abs(y1 - y0));
+            for (int i = 0; i <= steps; i++)
+            {
+                float t = steps == 0 ? 0 : (float)i / steps;
+                int x = Mathf.RoundToInt(Mathf.Lerp(x0, x1, t));
+                int y = Mathf.RoundToInt(Mathf.Lerp(y0, y1, t));
+                for (int ox = 0; ox < thickness; ox++)
+                    for (int oy = 0; oy < thickness; oy++)
+                        Plot(x + ox, y + oy, c);
+            }
+        }
+
+        void Ellipse(float cx, float cy, float rx, float ry, Color fill, Color shade, Color shine)
+        {
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = (x - cx) / rx;
+                    float dy = (y - cy) / ry;
+                    float d = dx * dx + dy * dy;
+                    if (d > 1.0f) continue;
+                    if (d > 0.82f) Plot(x, y, outline);
+                    else if (dx > 0.35f || dy > 0.45f) Plot(x, y, shade);
+                    else if (dx < -0.25f && dy < -0.2f) Plot(x, y, shine);
+                    else Plot(x, y, fill);
+                }
+            }
+        }
+
+        // 8 jointed legs (4 per side): hip -> knee (raised) -> foot
+        int[] hipY = { 30, 33, 36, 39 };
+        int[] kneeY = { 14, 20, 26, 33 };
+        int[] footY = { 24, 34, 46, 56 };
+        int[] kneeX = { 12, 7, 6, 10 };
+        int[] footX = { 3, 1, 2, 6 };
+        for (int i = 0; i < 4; i++)
+        {
+            // left
+            Line(27, hipY[i], kneeX[i], kneeY[i], legDark, 2);
+            Line(kneeX[i], kneeY[i], footX[i], footY[i], legDark, 2);
+            Plot(kneeX[i], kneeY[i], legLight);
+            // right (mirrored)
+            Line(36, hipY[i], 63 - kneeX[i], kneeY[i], legDark, 2);
+            Line(63 - kneeX[i], kneeY[i], 63 - footX[i], footY[i], legDark, 2);
+            Plot(63 - kneeX[i], kneeY[i], legLight);
+        }
+
+        // Abdomen (large, lower) with glowing hourglass rune
+        Ellipse(31.5f, 46.0f, 14.0f, 12.0f, abdomen, abdomenShade, abdomenShine);
+        for (int y = 40; y <= 52; y++)
+        {
+            int half = Mathf.Abs(y - 46);
+            int width = 1 + half / 2;
+            for (int x = 31 - width + 1; x <= 32 + width - 1; x++)
+            {
+                if (y == 46 || half >= 2) Plot(x, y, rune);
+            }
+        }
+
+        // Cephalothorax / hooded torso
+        Ellipse(31.5f, 30.0f, 9.5f, 9.0f, hood, hoodShade, abdomenShine);
+
+        // Pointed hood rising above the head
+        for (int y = 8; y <= 24; y++)
+        {
+            float t = (y - 8) / 16.0f;
+            int half = Mathf.RoundToInt(Mathf.Lerp(1.0f, 9.0f, t));
+            for (int x = 32 - half; x <= 31 + half; x++)
+            {
+                bool edge = x == 32 - half || x == 31 + half;
+                Plot(x, y, edge ? outline : (x > 32 ? hoodShade : hood));
+            }
+        }
+
+        // Shadowed face opening
+        for (int y = 17; y <= 25; y++)
+        {
+            int half = y < 20 ? 3 : 5;
+            for (int x = 32 - half; x <= 31 + half; x++) Plot(x, y, face);
+        }
+
+        // Cluster of six glowing eyes
+        Plot(28, 20, eye); Plot(35, 20, eye);
+        Plot(30, 19, eyeHot); Plot(33, 19, eyeHot);
+        Plot(29, 22, eye); Plot(34, 22, eye);
+        Plot(31, 21, eye); Plot(32, 21, eye);
+
+        // Pedipalps / fangs
+        Plot(30, 26, rune); Plot(33, 26, rune);
+        Plot(30, 27, outline); Plot(33, 27, outline);
+
+        return img;
     }
 
     // ══════════════════════════════════════════════

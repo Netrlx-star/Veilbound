@@ -7,9 +7,17 @@ namespace Veilbound.Bosses;
 /// Inspired by Monstro from The Binding of Isaac.
 /// Features high HP, leap-slam attacks with projectile bursts, and aimed spit attacks.
 /// </summary>
-public partial class BossEnemy : Enemies.BaseEnemy
+public partial class BossEnemy : BossBase
 {
     public const string BossName = "VEIL GOLIATH";
+
+    public override string DisplayName => BossName;
+
+    public override string GetIntroSubtitle(int attackTier) => attackTier >= 2
+        ? "Awakened Titan · The Veil Consumes"
+        : attackTier == 1
+            ? "Frenzied Titan of the Shattered Core"
+            : "Ancient Titan of the Shattered Core";
 
     private enum BossState { Idle, PreparingLeap, InAir, Landing, SpewingTears }
 
@@ -25,8 +33,6 @@ public partial class BossEnemy : Enemies.BaseEnemy
     private int _projectileDamage = 1;
     private int _attackTier = 0;
     private PackedScene _projectileScene;
-
-    [Signal] public delegate void BossHealthUpdatedEventHandler(float current, float max);
 
     protected override void EnemyReady()
     {
@@ -76,7 +82,7 @@ public partial class BossEnemy : Enemies.BaseEnemy
         }
 
         // Emit current health for HUD
-        EmitSignal(SignalName.BossHealthUpdated, CurrentHealth, MaxHealth);
+        EmitBossHealth();
     }
 
     private void HandleIdleState()

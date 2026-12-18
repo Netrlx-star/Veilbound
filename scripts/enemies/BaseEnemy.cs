@@ -64,7 +64,7 @@ public partial class BaseEnemy : CharacterBody2D
         var mode = EffectiveDifficulty;
 
         // 2. Champion & Elite dual-modifier roll (excluding bosses)
-        if (!(this is Bosses.BossEnemy) && !_championRolled)
+        if (!(this is Bosses.BossBase) && !_championRolled)
         {
             if (Champion != ChampionType.None)
             {
@@ -188,7 +188,7 @@ public partial class BaseEnemy : CharacterBody2D
         if (IsScaled) return;
         IsScaled = true;
 
-        float hpMult = this is Bosses.BossEnemy
+        float hpMult = this is Bosses.BossBase
             ? Systems.DifficultyScaler.GetBossHpMultiplier(floor, mode)
             : Systems.DifficultyScaler.GetEnemyHpMultiplier(floor, mode);
 
