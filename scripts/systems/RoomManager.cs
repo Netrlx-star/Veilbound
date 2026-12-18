@@ -173,14 +173,18 @@ public partial class RoomManager : Node2D
             {
                 _grid[pos.X, pos.Y] = 1;
 
-                // Varied atmospheric themes
-                RoomThemeType[] availableThemes = {
-                    RoomThemeType.Dungeon,
-                    RoomThemeType.Spaceship,
-                    RoomThemeType.DesertTomb,
-                    RoomThemeType.SweetDessert
+                // Guaranteed diverse room terrains with chapter weighting per floor
+                int currentFloor = DifficultyScaler.CurrentFloor;
+                RoomThemeType[] floorWeightedThemes = currentFloor switch
+                {
+                    2 => new[] { RoomThemeType.Spaceship, RoomThemeType.Spaceship, RoomThemeType.DesertTomb, RoomThemeType.Dungeon, RoomThemeType.SweetDessert },
+                    >= 3 => new[] { RoomThemeType.Dungeon, RoomThemeType.SweetDessert, RoomThemeType.DesertTomb, RoomThemeType.Spaceship },
+                    _ => new[] { RoomThemeType.Dungeon, RoomThemeType.DesertTomb, RoomThemeType.Spaceship, RoomThemeType.SweetDessert }
                 };
-                _roomThemes[pos] = availableThemes[GD.RandRange(0, availableThemes.Length - 1)];
+                int themeIdx = (roomPositions.Count <= floorWeightedThemes.Length)
+                    ? roomPositions.Count - 1
+                    : GD.RandRange(0, floorWeightedThemes.Length - 1);
+                _roomThemes[pos] = floorWeightedThemes[themeIdx];
 
                 roomPositions.Add(pos);
                 AddNeighborCandidates(pos, candidates, roomPositions);

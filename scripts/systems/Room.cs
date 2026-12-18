@@ -63,6 +63,7 @@ public partial class Room : Node2D
     private Node2D _decorContainer;
     private Node2D _enemiesContainer;
     private Node2D _atmosphereContainer;
+    private readonly List<Node2D> _torches = new();
 
     // ── Signals ──
     [Signal] public delegate void RoomClearedEventHandler();
@@ -213,6 +214,52 @@ public partial class Room : Node2D
         };
         var dustParticles = AtmosphereGenerator.CreateAmbientDustParticles(new Vector2(RoomWidth, RoomHeight), dustTint, 26);
         _atmosphereContainer.AddChild(dustParticles);
+
+        // Flickering Wall Torches with soft radial light pools along non-doorway wall spans
+        SpawnWallTorches(GetTorchFlameColor());
+    }
+
+    private Color GetTorchFlameColor()
+    {
+        if (IsCursed) return new Color(0.95f, 0.20f, 0.52f);
+        if (RoomType == 2) return new Color(0.98f, 0.26f, 0.18f);
+        if (RoomType == 4) return new Color(1.0f, 0.84f, 0.30f);
+
+        return Theme switch
+        {
+            RoomThemeType.Spaceship => new Color(0.28f, 0.88f, 1.0f),
+            RoomThemeType.DesertTomb => new Color(1.0f, 0.74f, 0.22f),
+            RoomThemeType.SweetDessert => new Color(0.98f, 0.44f, 0.84f),
+            _ => new Color(1.0f, 0.56f, 0.18f)
+        };
+    }
+
+    private void SpawnWallTorches(Color flameColor)
+    {
+        foreach (var torch in _torches)
+        {
+            if (IsInstanceValid(torch)) torch.QueueFree();
+        }
+        _torches.Clear();
+
+        Vector2[] torchPositions =
+        {
+            new Vector2(240.0f, WallThickness - 10.0f),
+            new Vector2(460.0f, WallThickness - 10.0f),
+            new Vector2(820.0f, WallThickness - 10.0f),
+            new Vector2(1040.0f, WallThickness - 10.0f),
+            new Vector2(WallThickness - 8.0f, 175.0f),
+            new Vector2(RoomWidth - WallThickness + 8.0f, 175.0f),
+            new Vector2(WallThickness - 8.0f, 545.0f),
+            new Vector2(RoomWidth - WallThickness + 8.0f, 545.0f)
+        };
+
+        foreach (var pos in torchPositions)
+        {
+            var torch = AtmosphereGenerator.CreateWallTorch(pos, flameColor);
+            _atmosphereContainer.AddChild(torch);
+            _torches.Add(torch);
+        }
     }
 
     private void BuildWalls()
@@ -491,6 +538,8 @@ public partial class Room : Node2D
     {
         IsCursed = cursed;
         if (!cursed || _atmosphereContainer == null) return;
+
+        SpawnWallTorches(GetTorchFlameColor());
 
         var cursedEmbers = AtmosphereGenerator.CreateEmberParticles(
             new Vector2(RoomWidth / 2.0f, RoomHeight * 0.65f),

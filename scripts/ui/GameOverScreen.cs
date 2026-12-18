@@ -187,9 +187,10 @@ public partial class GameOverScreen : Control
 
         UpdateRecordOutcome(outcome);
 
+        var chapter = Systems.DifficultyScaler.GetFloorChapter(floor);
         if (_floorStatLabel != null)
         {
-            _floorStatLabel.Text = $"🏛️  Depth: Floor {floor} [{profile.ShortName} · {profile.Title}]";
+            _floorStatLabel.Text = $"🏛️  Depth: Floor {floor} · {chapter.ShortName} [{profile.ShortName}]";
             _floorStatLabel.AddThemeColorOverride("font_color", profile.AccentColor);
         }
         if (_roomsStatLabel != null) _roomsStatLabel.Text = $"🗝️  Chambers Purged: {rooms}";

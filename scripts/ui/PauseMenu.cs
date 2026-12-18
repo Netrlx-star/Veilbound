@@ -401,9 +401,10 @@ public partial class PauseMenu : Control
         var profile = Systems.DifficultyScaler.GetProfile(mode);
         float hpMult = Systems.DifficultyScaler.GetEnemyHpMultiplier(floor, mode);
 
+        var chapter = Systems.DifficultyScaler.GetFloorChapter(floor);
         if (_summaryFloorLabel != null)
         {
-            _summaryFloorLabel.Text = $"Floor {floor} · {profile.ShortName} ({hpMult:F2}× Foes)";
+            _summaryFloorLabel.Text = $"Floor {floor} · {chapter.ShortName} · {profile.ShortName} ({hpMult:F2}× HP)";
             _summaryFloorLabel.AddThemeColorOverride("font_color", profile.AccentColor);
         }
 

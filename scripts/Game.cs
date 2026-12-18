@@ -68,15 +68,24 @@ public partial class Game : Node2D
         _hud?.UpdateRoomsDisplay(Systems.GameManager.Instance?.RoomsCleared ?? 0);
         OnRoomEntered(_roomManager.CurrentRoomPos);
 
+        int startFloor = Systems.GameManager.Instance?.CurrentFloor ?? 1;
+        var chapter = Systems.DifficultyScaler.GetFloorChapter(startFloor);
         var startMode = Systems.DifficultyScaler.CurrentMode;
-        if (startMode != Systems.DifficultyMode.Normal && (Systems.GameManager.Instance?.CurrentFloor ?? 1) == 1)
+        if (startFloor == 1)
         {
-            var profile = Systems.DifficultyScaler.GetProfile(startMode);
-            _hud?.ShowEscalationBanner(
-                $"✦ {profile.ShortName} · {profile.Title.ToUpper()} ✦",
-                profile.Subtitle,
-                profile.AccentColor
-            );
+            if (startMode != Systems.DifficultyMode.Normal)
+            {
+                var profile = Systems.DifficultyScaler.GetProfile(startMode);
+                _hud?.ShowEscalationBanner(
+                    $"{chapter.Title} · {profile.ShortName}",
+                    profile.Subtitle,
+                    profile.AccentColor
+                );
+            }
+            else
+            {
+                _hud?.ShowEscalationBanner(chapter.Title, chapter.Subtitle, chapter.Accent);
+            }
         }
     }
 
@@ -202,13 +211,18 @@ public partial class Game : Node2D
 
         OnRoomEntered(_roomManager.CurrentRoomPos);
 
+        var chapter = Systems.DifficultyScaler.GetFloorChapter(newFloor);
         if (Systems.DifficultyScaler.IsMilestoneFloor(newFloor))
         {
             _hud?.ShowEscalationBanner(
-                $"⚠ FLOOR {newFloor} MILESTONE ⚠",
+                $"{chapter.Title}  (MILESTONE)",
                 Systems.DifficultyScaler.GetMilestoneDescription(newFloor),
                 new Color(1.0f, 0.72f, 0.25f)
             );
+        }
+        else
+        {
+            _hud?.ShowEscalationBanner(chapter.Title, chapter.Subtitle, chapter.Accent);
         }
     }
 

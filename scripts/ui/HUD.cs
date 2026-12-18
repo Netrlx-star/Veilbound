@@ -807,11 +807,12 @@ public partial class HUD : CanvasLayer
         if (_floorLabel == null) return;
         var mode = Systems.DifficultyScaler.CurrentMode;
         var profile = Systems.DifficultyScaler.GetProfile(mode);
+        var chapter = Systems.DifficultyScaler.GetFloorChapter(floor);
 
         _floorLabel.Text = mode == Systems.DifficultyMode.Normal
-            ? $"Floor {floor}"
-            : $"Floor {floor} · {profile.ShortName}";
-        _floorLabel.AddThemeColorOverride("font_color", profile.AccentColor);
+            ? $"Floor {floor} · {chapter.ShortName}"
+            : $"Floor {floor} · {chapter.ShortName} [{profile.ShortName}]";
+        _floorLabel.AddThemeColorOverride("font_color", mode == Systems.DifficultyMode.Normal ? chapter.Accent : profile.AccentColor);
     }
 
     public void UpdateRoomsDisplay(int rooms)
