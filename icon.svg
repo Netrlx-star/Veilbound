@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="70%">
+      <stop offset="0%" stop-color="#2a1a44"/>
+      <stop offset="100%" stop-color="#0c0814"/>
+    </radialGradient>
+    <radialGradient id="iris" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e8fbff"/>
+      <stop offset="35%" stop-color="#5fe6ff"/>
+      <stop offset="100%" stop-color="#2a6bd1"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#a873ff" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#a873ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Gothic tile -->
+  <rect x="4" y="4" width="120" height="120" rx="20" fill="url(#bg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="20" fill="none" stroke="#c9a54a" stroke-width="4"/>
+  <rect x="11" y="11" width="106" height="106" rx="14" fill="none" stroke="#5b4380" stroke-width="2"/>
+
+  <!-- Veil glow -->
+  <circle cx="64" cy="64" r="46" fill="url(#glow)"/>
+
+  <!-- Veil drapes framing the eye -->
+  <path d="M18 40 Q64 14 110 40 Q96 50 64 50 Q32 50 18 40 Z" fill="#6c45b8" opacity="0.85"/>
+  <path d="M18 88 Q64 114 110 88 Q96 78 64 78 Q32 78 18 88 Z" fill="#6c45b8" opacity="0.85"/>
+
+  <!-- The eye -->
+  <path d="M22 64 Q64 30 106 64 Q64 98 22 64 Z" fill="#f2ecff" stroke="#120a20" stroke-width="4"/>
+  <circle cx="64" cy="64" r="19" fill="url(#iris)" stroke="#120a20" stroke-width="3"/>
+  <ellipse cx="64" cy="64" rx="5" ry="12" fill="#0c0814"/>
+  <circle cx="58" cy="57" r="4" fill="#ffffff"/>
+
+  <!-- Small runes -->
+  <path d="M64 18 L68 26 L64 24 L60 26 Z" fill="#c9a54a"/>
+  <path d="M64 110 L68 102 L64 104 L60 102 Z" fill="#c9a54a"/>
+</svg>
