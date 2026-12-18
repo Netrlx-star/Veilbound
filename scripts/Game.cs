@@ -14,6 +14,8 @@ public partial class Game : Node2D
     private UI.HUD _hud;
     private Systems.CameraShaker _camera;
     private bool _summaryShown = false;
+    private CanvasModulate _ambient;   // dark per-room ambient for the world (HUD is on CanvasLayers)
+    private Tween _ambientTween;
 
     public override void _Ready()
     {
@@ -21,6 +23,11 @@ public partial class Game : Node2D
         // nearest-neighbour filtering. The HUD lives on CanvasLayers, so menus and soft UI
         // gradients keep the project's default smooth filtering.
         TextureFilter = TextureFilterEnum.Nearest;
+
+        // World lighting: ambient darkness set per room in UpdateAmbientLight; torches and the
+        // player's lantern light it back up
+        _ambient = new CanvasModulate { Name = "AmbientLight", Color = Colors.White };
+        AddChild(_ambient);
 
         // Create player
         var playerScene = GD.Load<PackedScene>("res://scenes/player/Player.tscn");
@@ -133,12 +140,26 @@ public partial class Game : Node2D
     private void OnRoomEntered(Vector2I currentPos)
     {
         _hud?.UpdateMinimap(_roomManager.MapGrid, _roomManager.VisitedRooms, currentPos);
+        UpdateAmbientLight();
 
         // Hide boss bar if entering a non-boss room
         if (_roomManager.Grid[currentPos.X, currentPos.Y] != 2)
         {
             _hud?.HideBossBar();
         }
+    }
+
+    /// <summary>Fades the world's ambient darkness to the current room's mood (HUD unaffected).</summary>
+    private void UpdateAmbientLight()
+    {
+        var room = _roomManager?.CurrentRoom;
+        if (_ambient == null || room == null || !IsInstanceValid(room)) return;
+
+        var target = Systems.RoomLighting.GetAmbient(room.Theme, room.RoomType, room.IsCursed);
+        Systems.RoomLighting.SetCurrentAmbient(target);
+        _ambientTween?.Kill();
+        _ambientTween = CreateTween();
+        _ambientTween.TweenProperty(_ambient, "color", target, 0.35);
     }
 
     private void OnPlayerHealthChanged(int currentHealth, int maxHealth)

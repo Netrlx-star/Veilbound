@@ -50,6 +50,9 @@ public partial class RoomManager : Node2D
         }
     }
 
+    /// <summary>The room node the player is currently in.</summary>
+    public Room CurrentRoom => _currentRoom;
+
     public bool IsSecretRevealed => _secretRevealed;
     public Vector2I? SecretRoomPos => _secretRoomPos;
 

@@ -30,6 +30,7 @@ public partial class Projectile : Area2D
     public override void _Ready()
     {
         _startPosition = GlobalPosition;
+        Modulate = Systems.RoomLighting.EmissiveBoost(); // tears glow: unaffected by the room's darkness
 
         var sprite = GetNodeOrNull<Sprite2D>("Sprite2D");
         if (sprite != null && sprite.Texture == null)

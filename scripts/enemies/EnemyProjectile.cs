@@ -20,6 +20,7 @@ public partial class EnemyProjectile : Area2D
     public override void _Ready()
     {
         AddToGroup("enemy_projectiles");
+        Modulate = Systems.RoomLighting.EmissiveBoost(); // bullets stay fully readable in dark rooms
 
         var sprite = GetNodeOrNull<Sprite2D>("Sprite2D");
         if (sprite != null && sprite.Texture == null)

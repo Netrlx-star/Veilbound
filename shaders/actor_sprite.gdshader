@@ -25,10 +25,6 @@ float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 
-// Built-ins like TEXTURE only exist inside fragment(), so the texture is passed in
-bool is_body(sampler2D tex, vec2 uv) {
-    return texture(tex, uv).a >= body_alpha;
-}
 
 void fragment() {
     vec4 c = texture(TEXTURE, UV);
@@ -36,8 +32,12 @@ void fragment() {
 
     // Outline: a non-body pixel (transparent or shadow) touching the body becomes outline
     if (c.a < body_alpha) {
-        bool edge = is_body(TEXTURE, UV + vec2(px.x, 0.0)) || is_body(TEXTURE, UV - vec2(px.x, 0.0))
-                 || is_body(TEXTURE, UV + vec2(0.0, px.y)) || is_body(TEXTURE, UV - vec2(0.0, px.y));
+        // Sampled inline: passing the TEXTURE built-in into a helper function makes Godot's shader
+        // compiler log a "custom_samplers" error
+        float neighbour = max(
+            max(texture(TEXTURE, UV + vec2(px.x, 0.0)).a, texture(TEXTURE, UV - vec2(px.x, 0.0)).a),
+            max(texture(TEXTURE, UV + vec2(0.0, px.y)).a, texture(TEXTURE, UV - vec2(0.0, px.y)).a));
+        bool edge = neighbour >= body_alpha;
         if (edge) {
             c = outline_color;
         }

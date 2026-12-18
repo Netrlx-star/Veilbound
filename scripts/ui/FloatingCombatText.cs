@@ -12,6 +12,7 @@ public partial class FloatingCombatText : Node2D
     private Vector2 _velocity;
     private float _lifetime = 0.55f;
     private float _timer = 0.0f;
+    private Color _boost = Colors.White; // cancels the room's dark ambient so numbers stay readable
 
     public static void Spawn(Node parent, Vector2 worldPos, float amount, Color color, bool isCritical = false, string customText = "")
     {
@@ -26,6 +27,8 @@ public partial class FloatingCombatText : Node2D
     {
         GlobalPosition = worldPos + new Vector2((float)GD.RandRange(-8.0, 8.0), (float)GD.RandRange(-6.0, 4.0));
         ZIndex = 25; // Render above room obstacles and enemies
+        _boost = Systems.RoomLighting.EmissiveBoost();
+        Modulate = _boost;
 
         _label = new Label
         {
@@ -116,7 +119,7 @@ public partial class FloatingCombatText : Node2D
         if (_timer >= _lifetime * 0.5f)
         {
             float fadeProgress = (_timer - _lifetime * 0.5f) / (_lifetime * 0.5f);
-            Modulate = new Color(1, 1, 1, Mathf.Clamp(1.0f - fadeProgress, 0.0f, 1.0f));
+            Modulate = new Color(_boost.R, _boost.G, _boost.B, Mathf.Clamp(1.0f - fadeProgress, 0.0f, 1.0f));
         }
 
         if (_timer >= _lifetime)

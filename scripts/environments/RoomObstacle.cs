@@ -29,6 +29,9 @@ public partial class RoomObstacle : StaticBody2D
                 ? Systems.AssetGenerator.RockObstacleTexture
                 : Systems.AssetGenerator.PotObstacleTexture;
         }
+
+        // Rocks and pots cast shadows from the player's lantern (a smaller core so the sprite itself stays lit)
+        Systems.RoomLighting.AddOccluder(GetNodeOrNull<CollisionShape2D>("CollisionShape2D"), 0.55f);
     }
 
     /// <summary>

@@ -427,6 +427,7 @@ public partial class Room : Node2D
         var shape = new RectangleShape2D { Size = size };
         var collision = new CollisionShape2D { Shape = shape };
         wall.AddChild(collision);
+        RoomLighting.AddOccluder(collision); // walls block light from shadow-casting lights
 
         Texture2D wallTex = Theme switch
         {

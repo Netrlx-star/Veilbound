@@ -372,17 +372,10 @@ public static class AtmosphereGenerator
     {
         var torch = new Node2D { Position = position, Name = "WallTorch" };
 
-        // 1. Soft radial light glow on the wall and floor
-        var glow = new TextureRect
-        {
-            Texture = CreateRadialLightTexture(flameColor),
-            Position = new Vector2(-80, -75),
-            Size = new Vector2(160, 160),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.Scale,
-            ZIndex = -1,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
+        // 1. Real light: lights the floor, walls and characters against the room's dark ambient.
+        //    No shadows (the torch sits inside the wall's occluder, and shadows cost the most).
+        var glow = RoomLighting.CreateLight(flameColor.Lerp(Colors.White, 0.25f), 175.0f, 1.0f);
+        glow.Name = "TorchLight";
         torch.AddChild(glow);
 
         // 2. Iron Sconce Bracket
@@ -412,16 +405,19 @@ public static class AtmosphereGenerator
             ScaleAmountMin = 1.0f,
             ScaleAmountMax = 2.2f,
             Color = flameColor,
-            ZIndex = 2
+            ZIndex = 2,
+            Modulate = new Color(1.9f, 1.9f, 1.9f) // flames are light sources: stay bright under the dark ambient
         };
         torch.AddChild(embers);
 
-        // 4. Smooth organic light flicker tween
+        // 4. Organic flicker of the light's brightness and reach
         var tween = torch.CreateTween().SetLoops();
-        tween.TweenProperty(glow, "modulate:a", 0.62f, 0.11);
-        tween.TweenProperty(glow, "modulate:a", 0.95f, 0.13);
-        tween.TweenProperty(glow, "modulate:a", 0.70f, 0.09);
-        tween.TweenProperty(glow, "modulate:a", 0.88f, 0.12);
+        tween.TweenProperty(glow, "energy", 0.82f, 0.11);
+        tween.TweenProperty(glow, "energy", 1.05f, 0.13);
+        tween.Parallel().TweenProperty(glow, "texture_scale", glow.TextureScale * 1.04f, 0.13);
+        tween.TweenProperty(glow, "energy", 0.90f, 0.09);
+        tween.TweenProperty(glow, "energy", 1.0f, 0.12);
+        tween.Parallel().TweenProperty(glow, "texture_scale", glow.TextureScale, 0.12);
 
         return torch;
     }

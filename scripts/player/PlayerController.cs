@@ -115,6 +115,11 @@ public partial class PlayerController : CharacterBody2D
             Stats.KnockbackForce = 280.0f;
         }
 
+        // Lantern: warm light that follows the player and casts shadows from rocks, pots and walls
+        var lantern = Systems.RoomLighting.CreateLight(new Color(1.0f, 0.84f, 0.62f), 290.0f, 0.78f, shadows: true);
+        lantern.Name = "Lantern";
+        AddChild(lantern);
+
         // Animated pack art if installed (assets/art_manifest.json); otherwise the procedural sprite stays
         _visual = Systems.ActorVisual.TryAttach(_sprite,
             charClass == Systems.PlayerClass.Bladesmith ? "hero_bladesmith" : "hero_wanderer");
