@@ -37,6 +37,15 @@ public class SavedRunData
     public int Keys { get; set; } = 1;
     public int EnemiesKilled { get; set; } = 0;
     public int ItemsCollected { get; set; } = 0;
+
+    // Loadout (Version 2+). Older saves simply leave these at their defaults.
+    public List<string> RelicNames { get; set; } = new();
+    public List<string> SynergyIds { get; set; } = new();
+    public bool HasPiercing { get; set; } = false;
+    public bool HasBouncing { get; set; } = false;
+    public int InflictedStatus { get; set; } = 0;
+    public string ActiveItemName { get; set; } = "";
+    public int ActiveItemCharges { get; set; } = 0;
 }
 
 /// <summary>
@@ -91,8 +100,16 @@ public static class SaveManager
             Bombs = player.Stats.Bombs,
             Keys = player.Stats.Keys,
             EnemiesKilled = player.Stats.EnemiesKilled,
-            ItemsCollected = player.Stats.ItemsCollected
+            ItemsCollected = player.Stats.ItemsCollected,
+            Version = 2,
+            HasPiercing = player.Stats.HasPiercing,
+            HasBouncing = player.Stats.HasBouncing,
+            InflictedStatus = (int)player.Stats.InflictedStatus,
+            ActiveItemName = player.Stats.HeldActiveItem?.Name ?? "",
+            ActiveItemCharges = player.Stats.ActiveItemCharges
         };
+        foreach (var relic in player.Stats.CollectedItems) data.RelicNames.Add(relic.Name);
+        data.SynergyIds.AddRange(player.Stats.ActiveSynergies);
 
         // Flatten grid
         var grid = roomMgr.Grid;

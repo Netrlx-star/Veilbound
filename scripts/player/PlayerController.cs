@@ -130,6 +130,28 @@ public partial class PlayerController : CharacterBody2D
 
     public bool HasSynergy(string synergyId) => Stats.ActiveSynergies.Contains(synergyId);
 
+    /// <summary>Equips an active item by name (debug/test helper). Returns false if unknown.</summary>
+    public bool GrantActiveItem(string itemName, int charges = -1)
+    {
+        var item = Items.ActiveItemData.FindByName(itemName);
+        if (item == null) return false;
+        SetActiveItem(item);
+        if (charges >= 0) Stats.ActiveItemCharges = Mathf.Clamp(charges, 0, item.MaxCharges);
+        NotifyActiveItemChanged();
+        return true;
+    }
+
+    /// <summary>One-line description of the current loadout (debug/test helper).</summary>
+    public string DebugLoadoutSummary()
+    {
+        var relics = new System.Collections.Generic.List<string>();
+        foreach (var r in Stats.CollectedItems) relics.Add(r.Name);
+        return $"relics={relics.Count} synergies={Stats.ActiveSynergies.Count} " +
+               $"active={Stats.HeldActiveItem?.Name ?? "none"}:{Stats.ActiveItemCharges} " +
+               $"pierce={Stats.HasPiercing} bounce={Stats.HasBouncing} status={Stats.InflictedStatus} " +
+               $"multishot={Stats.Multishot} damage={Stats.Damage:0.##} dashMult={Stats.DashCooldownMultiplier:0.##}";
+    }
+
     public void NotifyActiveItemChanged()
     {
         string itemName = Stats.HeldActiveItem != null ? Stats.HeldActiveItem.Name : "None";

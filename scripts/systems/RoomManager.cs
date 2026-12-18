@@ -188,6 +188,29 @@ public partial class RoomManager : Node2D
             pc.Stats.EnemiesKilled = data.EnemiesKilled;
             pc.Stats.ItemsCollected = data.ItemsCollected;
 
+            // Loadout: flags, relic tray, synergies and active item (stats above already include relic bonuses)
+            pc.Stats.HasPiercing = data.HasPiercing;
+            pc.Stats.HasBouncing = data.HasBouncing;
+            pc.Stats.InflictedStatus = (Enemies.StatusEffectType)data.InflictedStatus;
+
+            foreach (var relicName in data.RelicNames ?? new List<string>())
+            {
+                var relic = Items.ItemData.FindByName(relicName);
+                if (relic != null) pc.Stats.CollectedItems.Add(relic); // HUD tray is synced by Game once the HUD exists
+            }
+
+            foreach (var synergyId in data.SynergyIds ?? new List<string>())
+            {
+                Items.SynergyData.RestoreFlags(synergyId, pc.Stats);
+            }
+
+            var active = Items.ActiveItemData.FindByName(data.ActiveItemName);
+            if (active != null)
+            {
+                pc.Stats.HeldActiveItem = active;
+                pc.Stats.ActiveItemCharges = Mathf.Clamp(data.ActiveItemCharges, 0, active.MaxCharges);
+            }
+
             pc.NotifyStatsChanged();
         }
     }

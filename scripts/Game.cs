@@ -60,6 +60,13 @@ public partial class Game : Node2D
             Systems.GameManager.Instance.RunEnded += OnRunEnded;
         }
 
+        // Continued runs: show restored relics and active item now that the HUD exists
+        foreach (var relic in _player.Stats.CollectedItems)
+        {
+            _hud?.AddPassiveRelic(relic);
+        }
+        _player.NotifyActiveItemChanged();
+
         // Initial HUD & Minimap update
         OnPlayerHealthChanged(_player.Stats.CurrentHealth, _player.Stats.MaxHealth);
         OnPlayerStatsChanged();

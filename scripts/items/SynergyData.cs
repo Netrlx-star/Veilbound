@@ -100,24 +100,31 @@ public class SynergyData
 
     private static void Apply(SynergyData syn, Player.PlayerStats stats)
     {
-        switch (syn.Id)
+        RestoreFlags(syn.Id, stats);
+
+        // One-time stat bonuses (these are part of the saved stats, so a loaded run must not re-apply them)
+        if (syn.Id == "prism_storm")
         {
-            case "caustic_flame":
-                stats.HasCausticFlame = true;
-                break;
-            case "reaper_ricochet":
-                stats.HasReaperRicochet = true;
-                break;
-            case "glacial_lance":
-                stats.HasGlacialLance = true;
-                break;
-            case "prism_storm":
-                stats.Multishot += 1;
-                stats.FireRate = Mathf.Max(0.12f, stats.FireRate - 0.03f);
-                break;
-            case "wind_walker":
-                stats.DashCooldownMultiplier = 0.6f;
-                break;
+            stats.Multishot += 1;
+            stats.FireRate = Mathf.Max(0.12f, stats.FireRate - 0.03f);
+        }
+    }
+
+    /// <summary>
+    /// Marks a synergy active and sets its behaviour flags without touching numeric stats.
+    /// Used when continuing a saved run.
+    /// </summary>
+    public static void RestoreFlags(string id, Player.PlayerStats stats)
+    {
+        if (string.IsNullOrEmpty(id) || stats == null) return;
+        stats.ActiveSynergies.Add(id);
+
+        switch (id)
+        {
+            case "caustic_flame":   stats.HasCausticFlame = true; break;
+            case "reaper_ricochet": stats.HasReaperRicochet = true; break;
+            case "glacial_lance":   stats.HasGlacialLance = true; break;
+            case "wind_walker":     stats.DashCooldownMultiplier = 0.6f; break;
         }
     }
 }

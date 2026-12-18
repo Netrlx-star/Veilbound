@@ -58,6 +58,9 @@ public class ActiveItemData
         }
     };
 
+    public static ActiveItemData FindByName(string name) =>
+        string.IsNullOrEmpty(name) ? null : ActiveItemCatalog.Find(i => i.Name == name);
+
     public static ActiveItemData GetRandomActiveItem()
     {
         int index = GD.RandRange(0, ActiveItemCatalog.Count - 1);
