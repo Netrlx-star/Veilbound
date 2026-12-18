@@ -49,7 +49,13 @@ public partial class ActorVisual : AnimatedSprite2D
         };
         // Shared outline / flash / dissolve shader; one material per actor so each flashes on its own
         var shader = ResourceLoader.Exists(ShaderPath) ? GD.Load<Shader>(ShaderPath) : null;
-        if (shader != null) visual.Material = new ShaderMaterial { Shader = shader };
+        if (shader != null)
+        {
+            var mat = new ShaderMaterial { Shader = shader };
+            if (def?.OutlineColor is { Length: >= 3 } oc)
+                mat.SetShaderParameter("outline_color", new Color(oc[0], oc[1], oc[2], oc.Length >= 4 ? oc[3] : 1.0f));
+            visual.Material = mat;
+        }
 
         host.AddChild(visual);
 

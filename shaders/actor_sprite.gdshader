@@ -13,6 +13,14 @@ uniform vec4 flash_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform float dissolve : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 dissolve_edge_color : source_color = vec4(0.75, 0.45, 1.0, 1.0);
 
+// In fragment(), Godot's COLOR already includes the texture colour, so the node's own colour
+// (Modulate x vertex colour) is captured here in vertex(), where COLOR does not include it yet.
+varying vec4 node_color;
+
+void vertex() {
+    node_color = COLOR;
+}
+
 float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -50,5 +58,7 @@ void fragment() {
     }
 
     // Multiply by the node's colour last, so Modulate tints (champions, poison, frost) keep working
-    COLOR = c * COLOR;
+    // (NOT by fragment COLOR: that already contains the texture and would darken the art and
+    // erase the outline, which lives on transparent pixels)
+    COLOR = c * node_color;
 }

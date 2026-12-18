@@ -6,7 +6,8 @@
                    "Actors: sprite sheets sliced into a grid of \u0027frame\u0027 pixels. \u0027directions\u0027 maps direction names to sheet rows and creates state_direction animations; a missing _left is mirrored from _right.",
                    "Animation states used by the game: idle, run, attack, cast, hurt, death. scale 2 = one art pixel per two world units. offset centres the body in the frame (art pixels). hitboxRadius (world units) replaces an enemy\u0027s circle hitbox when the art is installed.",
                    "Textures: single images, or a [x, y, w, h] region inside a tileset. Room tiles use floor_\u003ctheme\u003e / wall_\u003ctheme\u003e with themes dungeon, spaceship, deserttomb, sweetdessert.",
-                   "CraftPix top-down sheets (measured 2026-12-18): 64x64 frames, rows down/left/right/up."
+                   "CraftPix top-down sheets (measured 2026-12-18): 64x64 frames, rows down/left/right/up.",
+                   "CraftPix Free Wizard \u0027Wanderer Magican\u0027 (hero_wanderer): side-view, 128x128 frames facing right (mirrored for left), body 34x66 px shown at scale 1 - a deliberate finer-pixel exception for the hero."
                ],
     "version":  1,
     "actors":  {
@@ -81,6 +82,53 @@
                                                                         }
                                                           }
                                        },
+                   "hero_wanderer":  {
+                                         "frame":  [
+                                                       128,
+                                                       128
+                                                   ],
+                                         "scale":  1,
+                                         "offset":  [
+                                                        0,
+                                                        -31
+                                                    ],
+                                         "animations":  {
+                                                            "idle":  {
+                                                                         "sheet":  "res://assets/licensed/craftpix/wizard/Wanderer Magican/Idle.png",
+                                                                         "count":  8,
+                                                                         "fps":  8
+                                                                     },
+                                                            "run":  {
+                                                                        "sheet":  "res://assets/licensed/craftpix/wizard/Wanderer Magican/Run.png",
+                                                                        "count":  8,
+                                                                        "fps":  13
+                                                                    },
+                                                            "cast":  {
+                                                                         "sheet":  "res://assets/licensed/craftpix/wizard/Wanderer Magican/Attack_1.png",
+                                                                         "count":  7,
+                                                                         "fps":  20,
+                                                                         "loop":  false
+                                                                     },
+                                                            "hurt":  {
+                                                                         "sheet":  "res://assets/licensed/craftpix/wizard/Wanderer Magican/Hurt.png",
+                                                                         "count":  4,
+                                                                         "fps":  12,
+                                                                         "loop":  false
+                                                                     },
+                                                            "death":  {
+                                                                          "sheet":  "res://assets/licensed/craftpix/wizard/Wanderer Magican/Dead.png",
+                                                                          "count":  4,
+                                                                          "fps":  7,
+                                                                          "loop":  false
+                                                                      }
+                                                        },
+                                         "outlineColor":  [
+                                                              0.62,
+                                                              0.5,
+                                                              0.95,
+                                                              0.95
+                                                          ]
+                                     },
                    "enemy_chaser":  {
                                         "frame":  [
                                                       64,
