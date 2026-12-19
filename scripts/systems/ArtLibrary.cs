@@ -51,6 +51,23 @@ public static class ArtLibrary
         public string Path { get; set; }
         public float Scale { get; set; } = 2.0f;
         public int[] Region { get; set; }        // optional [x, y, w, h] inside a tileset atlas
+        public float[] Tint { get; set; }        // optional [r, g, b] multiplier (e.g. to darken a pale floor)
+    }
+
+    /// <summary>Tint for a texture id ([r, g, b] in the manifest), white when none is set.</summary>
+    public static Color GetTint(string id) =>
+        Data.Textures.TryGetValue(id, out var def) && def?.Tint is { Length: >= 3 } t
+            ? new Color(t[0], t[1], t[2])
+            : Colors.White;
+
+    /// <summary>All texture ids starting with a prefix, sorted (e.g. "decal_dungeon_").</summary>
+    public static List<string> GetTextureIds(string prefix)
+    {
+        var ids = new List<string>();
+        foreach (var key in Data.Textures.Keys)
+            if (key.StartsWith(prefix, System.StringComparison.Ordinal)) ids.Add(key);
+        ids.Sort(System.StringComparer.Ordinal);
+        return ids;
     }
 
     /// <summary>

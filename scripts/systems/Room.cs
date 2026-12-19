@@ -162,12 +162,21 @@ public partial class Room : Node2D
             Size = size / s,
             Scale = Vector2.One * s,
             StretchMode = TextureRect.StretchModeEnum.Tile,
-            MouseFilter = Control.MouseFilterEnum.Ignore
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Modulate = usePack ? ArtLibrary.GetTint(artId) : Colors.White
         };
     }
 
     private void BuildDecorations()
     {
+        // Pack decals for this theme (manifest "decal_<theme>_*"): scattered bones and stones
+        var packDecals = ArtLibrary.GetTextureIds($"decal_{ThemeId}_");
+        if (packDecals.Count > 0)
+        {
+            BuildPackDecorations(packDecals);
+            return;
+        }
+
         Texture2D mainDecal = Theme switch
         {
             RoomThemeType.Spaceship => AssetGenerator.DecalTechTexture,
@@ -201,6 +210,44 @@ public partial class Room : Node2D
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
             _decorContainer.AddChild(decalRect);
+        }
+    }
+
+    /// <summary>
+    /// Scatters 5-9 small pack decals (bones, skulls, stones) on the floor: random picks, random
+    /// horizontal flips, positions snapped to the 2 px texel grid, kept clear of the door lanes.
+    /// </summary>
+    private void BuildPackDecorations(List<string> ids)
+    {
+        int count = GD.RandRange(5, 9);
+        for (int i = 0; i < count; i++)
+        {
+            string id = ids[GD.RandRange(0, ids.Count - 1)];
+            var tex = ArtLibrary.GetTexture(id, out float scale);
+            if (tex == null) continue;
+
+            Vector2 pos = Vector2.Zero;
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                pos = new Vector2(
+                    (float)GD.RandRange(WallThickness + 50, RoomWidth - WallThickness - 50),
+                    (float)GD.RandRange(WallThickness + 50, RoomHeight - WallThickness - 50));
+                bool inDoorLane = Mathf.Abs(pos.X - RoomWidth / 2) < DoorWidth || Mathf.Abs(pos.Y - RoomHeight / 2) < DoorWidth;
+                if (!inDoorLane) break;
+            }
+            pos = (pos / 2f).Round() * 2f;
+
+            var decal = new Sprite2D
+            {
+                Name = $"Decal_{id}",
+                Texture = tex,
+                Position = pos,
+                Scale = new Vector2(GD.Randf() < 0.5f ? -scale : scale, scale),
+                Modulate = new Color(1, 1, 1, (float)GD.RandRange(0.8, 1.0)),
+                TextureFilter = TextureFilterEnum.Nearest,
+                ZIndex = -5
+            };
+            _decorContainer.AddChild(decal);
         }
     }
 
@@ -498,19 +545,27 @@ public partial class Room : Node2D
         var collision = new CollisionShape2D { Shape = shape };
         door.AddChild(collision);
 
-        // Gothic door archway texture
+        // Stone archway: a wooden door for key-locked rooms, otherwise an iron portcullis that is
+        // down while the room is being fought and rises when it's cleared
         bool isLocked = DoorLocked.TryGetValue(direction, out bool locked) && locked;
-        Color doorColor = isLocked ? new Color(0.95f, 0.75f, 0.20f) : new Color(0.5f, 0.9f, 0.5f);
-
-        var visual = new TextureRect
+        DoorTargetType.TryGetValue(direction, out int arrivalType);
+        var visual = new Rooms.DoorArch
         {
-            Texture = AssetGenerator.DoorFrameTexture,
-            Position = visualPosition - triggerPos - new Vector2(DoorWidth / 2, DoorWidth / 2),
-            Size = new Vector2(DoorWidth, DoorWidth),
-            Modulate = doorColor
+            Name = "Visual",
+            Position = visualPosition - triggerPos,
+            Rotation = Rooms.DoorArch.RotationFor(direction),
+            Style = isLocked ? Rooms.DoorArch.GateStyle.WoodenDoor : Rooms.DoorArch.GateStyle.Portcullis,
+            Accent = arrivalType switch
+            {
+                2 => new Color(0.95f, 0.25f, 0.30f),   // boss
+                3 => new Color(1.0f, 0.85f, 0.30f),    // treasure
+                4 => new Color(0.90f, 0.75f, 0.35f),   // shop
+                _ => new Color(0, 0, 0, 0)
+            },
+            ZIndex = 1 // pillars stand over the wall ends
         };
+        visual.SetOpen(IsCleared && !isLocked, instant: true);
         door.AddChild(visual);
-        visual.Name = "Visual";
 
         // If locked, add a brass padlock icon
         if (isLocked)
@@ -591,8 +646,8 @@ public partial class Room : Node2D
                         door.SetMeta("locked", false);
                         DoorLocked[direction] = false;
 
-                        // Pop unlock effect on visual
-                        visual.Modulate = new Color(0.5f, 0.9f, 0.5f);
+                        // The wooden door rises
+                        visual.SetOpen(true);
                         var lockNode = door.GetNodeOrNull<Sprite2D>("LockIcon");
                         if (lockNode != null)
                         {
@@ -722,10 +777,9 @@ public partial class Room : Node2D
 
         foreach (var door in _doors)
         {
-            var visual = door.GetNodeOrNull<TextureRect>("Visual");
+            var visual = door.GetNodeOrNull<Rooms.DoorArch>("Visual");
             if (visual != null)
             {
-                visual.PivotOffset = visual.Size / 2.0f;
                 var unsealTween = visual.CreateTween();
                 unsealTween.TweenProperty(visual, "scale", new Vector2(1.22f, 1.22f), 0.12)
                     .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
@@ -785,13 +839,11 @@ public partial class Room : Node2D
     {
         foreach (var door in _doors)
         {
-            var visual = door.GetNodeOrNull<TextureRect>("Visual");
-            if (visual != null)
-            {
-                visual.Modulate = locked
-                    ? new Color(0.9f, 0.25f, 0.25f)   // Red = locked
-                    : new Color(0.45f, 0.95f, 0.5f);  // Green = open
-            }
+            var visual = door.GetNodeOrNull<Rooms.DoorArch>("Visual");
+            if (visual == null) continue;
+            // Key-locked doors stay shut until a key opens them; the rest follow the room's seal
+            bool keyLocked = door.HasMeta("locked") && (bool)door.GetMeta("locked");
+            visual.SetOpen(!locked && !keyLocked);
         }
     }
 

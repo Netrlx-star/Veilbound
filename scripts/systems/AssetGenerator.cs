@@ -47,7 +47,6 @@ public static class AssetGenerator
     // Obstacles & Items
     public static Texture2D RockObstacleTexture { get; private set; }
     public static Texture2D PotObstacleTexture { get; private set; }
-    public static Texture2D DoorFrameTexture { get; private set; }
     public static Texture2D BombEntityTexture { get; private set; }
     public static Texture2D BrokerTexture { get; private set; }
     public static Texture2D BrazierTexture { get; private set; }
@@ -89,7 +88,6 @@ public static class AssetGenerator
 
         RockObstacleTexture = GenerateAndSave("res://assets/environments/rock.png", BuildRockTexture(32, 32));
         PotObstacleTexture = GenerateAndSave("res://assets/environments/pot.png", BuildPotTexture(32, 32));
-        DoorFrameTexture = GenerateAndSave("res://assets/environments/door_frame.png", BuildDoorTexture(80, 80));
         BombEntityTexture = GenerateAndSave("res://assets/items/bomb.png", BuildBombTexture(24, 24));
         BrokerTexture = GenerateAndSave("res://assets/characters/broker.png", BuildBrokerSprite(40, 48));
         BrazierTexture = GenerateAndSave("res://assets/environments/brazier.png", BuildBrazierSprite(20, 20));
@@ -1149,35 +1147,6 @@ public static class AssetGenerator
         return img;
     }
 
-    private static Image BuildDoorTexture(int w, int h)
-    {
-        var img = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
-        img.Fill(Colors.Transparent);
-
-        var archStone = new Color(0.40f, 0.35f, 0.48f);
-        var archShadow = new Color(0.22f, 0.18f, 0.28f);
-        var ironGrate = new Color(0.15f, 0.12f, 0.18f);
-
-        // Arched frame
-        for (int y = 0; y < h; y++)
-        {
-            for (int x = 0; x < w; x++)
-            {
-                bool isBorder = (x < 12 || x >= w - 12 || y < 12);
-                if (isBorder)
-                {
-                    img.SetPixel(x, y, (x < 6 || y < 6) ? archStone : archShadow);
-                }
-                else
-                {
-                    // Dark interior entryway
-                    img.SetPixel(x, y, new Color(0.04f, 0.03f, 0.06f));
-                }
-            }
-        }
-
-        return img;
-    }
 
     private static Image BuildBombTexture(int w, int h)
     {

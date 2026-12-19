@@ -565,7 +565,7 @@
                },
     "textures":  {
                      "floor_dungeon":  {
-                                           "path":  "res://assets/licensed/craftpix/tiles/dungeon/PNG/walls_floor.png",
+                                           "path":  "res://assets/licensed/craftpix/tiles/dungeon/PNG/walls_floor.png", "tint": [0.78, 0.76, 0.84],
                                            "scale":  2,
                                            "region":  [
                                                           0,
@@ -574,6 +574,14 @@
                                                           32
                                                       ]
                                        },
+                     "decal_dungeon_bones_a":     { "path": "res://assets/licensed/craftpix/tiles/undead/PNG/Objects_separately/Bones_shadow1_1.png", "scale": 2 },
+                     "decal_dungeon_skull":       { "path": "res://assets/licensed/craftpix/tiles/undead/PNG/Objects_separately/Bones_shadow1_2.png", "scale": 2 },
+                     "decal_dungeon_skull_pile":  { "path": "res://assets/licensed/craftpix/tiles/undead/PNG/Objects_separately/Bones_shadow1_3.png", "scale": 2 },
+                     "decal_dungeon_bone":        { "path": "res://assets/licensed/craftpix/tiles/undead/PNG/Objects_separately/Bones_shadow1_5.png", "scale": 2 },
+                     "decal_dungeon_vertebra":    { "path": "res://assets/licensed/craftpix/tiles/undead/PNG/Objects_separately/Bones_shadow1_16.png", "scale": 2 },
+                     "decal_dungeon_bone_small":  { "path": "res://assets/licensed/craftpix/tiles/undead/PNG/Objects_separately/Bones_shadow1_18.png", "scale": 2 },
+                     "decal_dungeon_stone":       { "path": "res://assets/licensed/craftpix/tiles/undead/PNG/Objects_separately/Rock_shadow1_4.png", "scale": 2 },
+                     "decal_dungeon_pebble":      { "path": "res://assets/licensed/craftpix/tiles/undead/PNG/Objects_separately/Rock_shadow1_5.png", "scale": 2 },
                      "item_veil_tear":            { "path": "res://assets/third_party/icons/kyrise/crystal_01c.png", "scale": 2 },
                      "item_quickening_shard":     { "path": "res://assets/third_party/icons/kyrise/shard_01a.png", "scale": 2 },
                      "item_astral_boots":         { "path": "res://assets/third_party/icons/kyrise/boots_01d.png", "scale": 2 },
