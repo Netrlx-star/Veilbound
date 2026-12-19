@@ -28,9 +28,9 @@ public partial class MenuBackdrop : Control
     private ShaftLayer _shafts;
     private readonly System.Collections.Generic.List<(TextureRect glow, TextureRect flame)> _torches = new();
     private float _time;
-    private static ImageTexture _cryptTexture;
-    private static ImageTexture[] _flameFrames;
-    private static NoiseTexture2D _noise;
+    // Per backdrop, not static: static Godot resources outlive cleanup and are reported as leaks at exit
+    private ImageTexture[] _flameFrames;
+    private NoiseTexture2D _noise;
 
     public override void _Ready()
     {
@@ -42,7 +42,7 @@ public partial class MenuBackdrop : Control
             var scene = new TextureRect
             {
                 Name = "CryptScene",
-                Texture = _cryptTexture ??= ImageTexture.CreateFromImage(BuildCrypt()),
+                Texture = ImageTexture.CreateFromImage(BuildCrypt()),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.Scale,
                 TextureFilter = TextureFilterEnum.Nearest,
@@ -255,7 +255,7 @@ public partial class MenuBackdrop : Control
         return y >= WindowTop - grow ? r - d : -1;
     }
 
-    private static ImageTexture[] FlameFrames()
+    private ImageTexture[] FlameFrames()
     {
         if (_flameFrames != null) return _flameFrames;
         string[][] frames =

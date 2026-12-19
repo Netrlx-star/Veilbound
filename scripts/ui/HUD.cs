@@ -667,10 +667,11 @@ public partial class HUD : CanvasLayer
 
             var heartRect = new TextureRect
             {
-                Texture = Systems.PlaceholderSprite.CreateHeartTexture(state),
-                CustomMinimumSize = new Vector2(26, 22),
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize
+                Texture = HudArt.Heart(state),               // crisp 2x pixel hearts (26x24)
+                CustomMinimumSize = new Vector2(26, 24),
+                StretchMode = TextureRect.StretchModeEnum.KeepCentered,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest
             };
 
             _heartsContainer.AddChild(heartRect);

@@ -49,7 +49,15 @@ public partial class GameManager : Node
         ProcessMode = ProcessModeEnum.Always; // Keep running even when paused
         UI.UiFonts.InstallIcons();            // pixel icons in place of emoji, before any UI is drawn
         UI.UiFonts.InstallTextScaling(GetTree()); // Settings → Text Size applies to every UI control
-        GetTree().Root.Theme = UI.UiTheme.Build(); // gothic look for every control that doesn't style itself
+        // Gothic look for every control that doesn't style itself. Godot doesn't pass the root
+        // window's theme through CanvasLayers (HUD, pause, settings opened in a run), so controls
+        // sitting directly on a layer get it too.
+        var theme = UI.UiTheme.Build();
+        GetTree().Root.Theme = theme;
+        GetTree().NodeAdded += node =>
+        {
+            if (node is Control c && c.Theme == null && c.GetParent() is CanvasLayer) c.Theme = theme;
+        };
     }
 
     public override void _Process(double delta)
@@ -58,6 +66,11 @@ public partial class GameManager : Node
         {
             RunElapsedSeconds += delta;
         }
+    }
+
+    public override void _ExitTree()
+    {
+        UI.HudArt.ReleaseCache(); // free cached HUD textures before Godot's leak check at exit
     }
 
     public override void _Notification(int what)

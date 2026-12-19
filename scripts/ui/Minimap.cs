@@ -20,6 +20,7 @@ public partial class Minimap : Control
 
     // Palette
     private static readonly Color BgColor = new(0.05f, 0.04f, 0.07f, 0.88f);
+    private GothicStyleBox _frame;
     private static readonly Color FrameBorder = new(0.35f, 0.30f, 0.45f, 0.90f);
     private static readonly Color NormalRoomColor = new(0.48f, 0.48f, 0.58f, 0.95f);
     private static readonly Color NormalRoomBorder = new(0.24f, 0.24f, 0.32f, 1.0f);
@@ -64,16 +65,10 @@ public partial class Minimap : Control
     {
         if (_grid == null) return;
 
-        // Draw styled parchment/stone background frame
+        // Gothic pixel frame (same as the HUD panels): outline, border, bevel, corner rivets and crest
         var rect = new Rect2(Vector2.Zero, Size);
-        DrawRect(rect, BgColor, filled: true);
-        DrawRect(rect, FrameBorder, filled: false, width: 2.0f);
-
-        // Corner rivets
-        DrawCircle(new Vector2(4, 4), 1.5f, FrameBorder);
-        DrawCircle(new Vector2(Size.X - 4, 4), 1.5f, FrameBorder);
-        DrawCircle(new Vector2(4, Size.Y - 4), 1.5f, FrameBorder);
-        DrawCircle(new Vector2(Size.X - 4, Size.Y - 4), 1.5f, FrameBorder);
+        _frame ??= new GothicStyleBox { BgColor = BgColor, BorderColor = FrameBorder, Ornate = true };
+        _frame.Draw(GetCanvasItem(), rect);
 
         float totalGridW = GridSize * CellWidth + (GridSize - 1) * CellSpacing;
         float totalGridH = GridSize * CellHeight + (GridSize - 1) * CellSpacing;

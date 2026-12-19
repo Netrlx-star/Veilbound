@@ -1,0 +1,65 @@
+using Godot;
+
+namespace Veilbound.UI;
+
+/// <summary>
+/// Visual polish for the in-run HUD, applied once by Game after the HUD is built (so HUD.cs keeps
+/// its logic only): bigger outlined counters, and the floor name and room count set on a gothic
+/// plate instead of floating over the game. Hearts (HudArt), the minimap frame (Minimap) and the
+/// stats drawer (game theme) are styled at their source.
+/// </summary>
+public static class HudSkin
+{
+    private static readonly Color OutlineInk = new(0.03f, 0.02f, 0.05f, 0.95f);
+
+    public static void Apply(Node hud)
+    {
+        if (hud == null) return;
+
+        // Coin / bomb / key counts: larger, outlined so they read over any floor (or a faded panel)
+        foreach (var name in new[] { "CoinLabel", "BombLabel", "KeyLabel" })
+            if (hud.FindChild(name, true, false) is Label l)
+            {
+                l.AddThemeFontSizeOverride("font_size", 16);
+                Outline(l, 4);
+            }
+
+        // Stats drawer: its lines wrap, so the panel keeps its 205 px design width and slides fully
+        // off-screen when closed (a long controls line used to widen it and leave a strip showing)
+        if (hud.FindChild("DrawerPanel", true, false) is Control drawer)
+            foreach (var node in drawer.FindChildren("*", "Label", true, false))
+                if (node is Label l) l.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+
+        // Floor name + room count on a plate
+        if (hud.FindChild("InfoContainer", true, false) is Control info && info.GetParent() is Control row)
+        {
+            int index = info.GetIndex();
+            var plate = new PanelContainer
+            {
+                Name = "FloorPlate",
+                SizeFlagsVertical = Control.SizeFlags.ShrinkBegin,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
+            plate.AddThemeStyleboxOverride("panel", new GothicStyleBox
+            {
+                BgColor = new Color(0.06f, 0.04f, 0.09f, 0.82f),
+                BorderColor = new Color(0.40f, 0.34f, 0.52f, 0.85f),
+                Ornate = false,
+                ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginTop = 4, ContentMarginBottom = 5
+            });
+            row.RemoveChild(info);
+            plate.AddChild(info);
+            row.AddChild(plate);
+            row.MoveChild(plate, index);
+
+            foreach (var name in new[] { "FloorLabel", "RoomsLabel" })
+                if (info.FindChild(name, true, false) is Label l) Outline(l, 4);
+        }
+    }
+
+    private static void Outline(Label label, int size)
+    {
+        label.AddThemeConstantOverride("outline_size", size);
+        label.AddThemeColorOverride("font_outline_color", OutlineInk);
+    }
+}

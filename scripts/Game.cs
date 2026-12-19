@@ -57,6 +57,7 @@ public partial class Game : Node2D
         var hudScene = GD.Load<PackedScene>("res://scenes/ui/HUD.tscn");
         _hud = hudScene.Instantiate<UI.HUD>();
         AddChild(_hud);
+        UI.HudSkin.Apply(_hud); // outlined counters, floor-name plate
 
         // Corner panels turn see-through over the game (Settings → HUD Corners)
         var cornerFader = new UI.HudCornerFader { Name = "HudCornerFader" };
