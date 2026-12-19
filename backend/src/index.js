@@ -423,7 +423,7 @@ const PROGRESS_LIMIT = 500;           // entries per list in one sync
 const COUNTER_MAX = 10_000_000;
 const RE_UNLOCK = /^(item|char|mode|title):[a-z0-9_]{1,40}$/;
 const RE_ID = /^[a-z0-9_]{1,40}$/;
-const RE_CODEX = /^(relic|active|trinket|syn):[a-z0-9_]{1,40}$/;
+const RE_CODEX = /^(relic|active|trinket|omen|syn):[a-z0-9_]{1,40}$/;
 const RE_MARK = /^[a-z0-9_]{1,40}:(Normal|Hard|Nightmare)$/;
 
 /**

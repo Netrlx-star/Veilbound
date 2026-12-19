@@ -358,7 +358,8 @@ public static class ItemEffects
     }
 
     /// <summary>Heart drop chance multiplier (Pact of Hunger: hearts never drop).</summary>
-    public static float HeartDropMultiplier() => P?.Stats.HasRelic("pact_of_hunger") == true ? 0f : 1f;
+    public static float HeartDropMultiplier() =>
+        P?.Stats.HasRelic("pact_of_hunger") == true || GameManager.Instance?.TrialIs("bloodtide") == true ? 0f : 1f;
 
     /// <summary>Coins per coin drop (Gambler's Eye doubles; the Tithe Warden finds 50% more).</summary>
     public static int CoinDropValue(int baseValue)

@@ -24,6 +24,15 @@ public partial class ProgressionManager : Node
     private static readonly HashSet<string> LockedByDefault = AchievementCatalog.LockedByDefault();
     private readonly Dictionary<string, List<AchievementDef>> _byCounter = new();
     private HashSet<string> _runUnlocks;   // snapshot taken at run start
+    private HashSet<string> _runSeals;
+    private int _bossesThisRun;
+
+    private HashSet<string> CurrentSeals()
+    {
+        var set = new HashSet<string>();
+        foreach (var kv in Profile.Counters) if (kv.Key.StartsWith("pref_seal_") && kv.Value > 0) set.Add(kv.Key[10..]);
+        return set;
+    }
 
     // Dirty rows waiting for Flush()
     private readonly HashSet<string> _dirtyCounters = new(), _dirtyUnlocks = new(), _dirtyAchievements = new(),
@@ -71,6 +80,7 @@ public partial class ProgressionManager : Node
         GameEvents.ObstacleDestroyed += () => Add("obstacles");
         GameEvents.ActiveItemUsed += a => { if (a.Type == Items.ActiveItemType.BloodRitual) Add("dagger_uses"); };
         GameEvents.TrinketAcquired += t => SeeCodex("trinket:" + t.Id);
+        GameEvents.OmenUsed += o => SeeCodex("omen:" + o.Id);
         GameEvents.PickupCollected += (type, _) => { if (type == Items.ConsumableType.Heart) _heartThisRun = true; };
         GameEvents.RoomCleared += _ => { if (Player.PlayerController.Instance?.Stats.CurrentHealth == 1) Add("last_breath"); };
     }
@@ -186,7 +196,7 @@ public partial class ProgressionManager : Node
             Achievements = new Dictionary<string, string>(p.Achievements),
         };
         foreach (var kv in p.Counters)
-            if (kv.Key != "grandfathered" && !kv.Key.StartsWith("guest_merge")) dto.Counters[kv.Key] = kv.Value;
+            if (kv.Key != "grandfathered" && !kv.Key.StartsWith("guest_merge") && !kv.Key.StartsWith("pref_")) dto.Counters[kv.Key] = kv.Value;
         return dto;
     }
 
@@ -261,7 +271,100 @@ public partial class ProgressionManager : Node
     //  QUERIES
     // ══════════════════════════════════════════════
 
-    public bool IsUnlocked(string unlockId) => !LockedByDefault.Contains(unlockId) || Profile.Unlocks.Contains(unlockId);
+    public bool IsUnlocked(string unlockId) => !LockedByDefault.Contains(unlockId) || Profile.Unlocks.Contains(unlockId)
+        || (unlockId.StartsWith("item:") && Profile.Counter("consecrated_" + unlockId[5..]) > 0);
+
+    // ══════════════════════════════════════════════
+    //  SOUL ASH AND THE RELIQUARY
+    // ══════════════════════════════════════════════
+
+    /// <summary>Soul Ash to spend. Stored as two totals that only grow (earned, spent), so syncing
+    /// between devices can never create or destroy Ash out of order.</summary>
+    public long AshBalance => Profile.Counter("ash_earned") - Profile.Counter("ash_spent");
+
+    /// <summary>Soul Ash earned by the last finished run (shown on the run-end screen).</summary>
+    public int RunAshEarned { get; private set; }
+
+    public void AwardAsh(int amount) { if (amount > 0) Add("ash_earned", amount); }
+
+    public bool TrySpendAsh(int cost)
+    {
+        if (cost < 0 || AshBalance < cost) return false;
+        Add("ash_spent", cost);
+        Flush();
+        return true;
+    }
+
+    public long GetPref(string key) => Profile.Counter("pref_" + key);
+
+    /// <summary>A local choice (vestment, skin, seal): may go up or down; not synced.</summary>
+    public void SetPref(string key, long value)
+    {
+        Profile.Counters["pref_" + key] = value;
+        _dirtyCounters.Add("pref_" + key);
+        Flush();
+    }
+
+    public bool IsBought(string kind, string id) => Profile.Counter($"bought_{kind}_{id}") > 0;
+
+    /// <summary>Buys a Reliquary entry once (vestment or skin). False if already owned or too poor.</summary>
+    public bool Buy(string kind, string id, int cost)
+    {
+        if (IsBought(kind, id) || !TrySpendAsh(cost)) return false;
+        SetMax($"bought_{kind}_{id}", 1);
+        Flush();
+        return true;
+    }
+
+    /// <summary>The vestment chosen for a hero (null = the standard kit). Only owned vestments count.</summary>
+    public VestmentDef SelectedVestment(string heroId)
+    {
+        var list = MetaCatalog.VestmentsFor(heroId);
+        long i = GetPref("vest_" + heroId);
+        if (i < 1 || i > list.Count) return null;
+        var v = list[(int)i - 1];
+        return IsBought("vest", v.Id) ? v : null;
+    }
+
+    public bool IsSkinAvailable(string heroId, SkinDef skin) =>
+        skin.Id == "default" || (skin.RequiredMark is { } m ? HasMark(heroId, m) : IsBought("skin", skin.Id));
+
+    /// <summary>The palette chosen for a hero (Default if the choice isn't available).</summary>
+    public SkinDef SelectedSkin(string heroId)
+    {
+        long i = GetPref("skin_" + heroId);
+        if (i < 0 || i >= MetaCatalog.Skins.Count) return MetaCatalog.Skins[0];
+        var s = MetaCatalog.Skins[(int)i];
+        return IsSkinAvailable(heroId, s) ? s : MetaCatalog.Skins[0];
+    }
+
+    // ── Pool curation: seal up to 5 unlocked items out of the pools, or consecrate a locked one ──
+    public bool IsSealed(string itemId) => GetPref("seal_" + itemId) > 0;
+
+    public int SealCount()
+    {
+        int n = 0;
+        foreach (var kv in Profile.Counters) if (kv.Key.StartsWith("pref_seal_") && kv.Value > 0) n++;
+        return n;
+    }
+
+    /// <summary>Seals or unseals an item (max 5 sealed). Returns the new state.</summary>
+    public bool ToggleSeal(string itemId)
+    {
+        if (IsSealed(itemId)) { SetPref("seal_" + itemId, 0); return false; }
+        if (SealCount() >= MetaCatalog.MaxSeals) return false;
+        SetPref("seal_" + itemId, 1);
+        return true;
+    }
+
+    /// <summary>Pays Soul Ash to unlock a locked item early.</summary>
+    public bool Consecrate(string itemId)
+    {
+        if (IsUnlocked("item:" + itemId) || !TrySpendAsh(MetaCatalog.ConsecrateCost)) return false;
+        SetMax("consecrated_" + itemId, 1);
+        Flush();
+        return true;
+    }
 
     public bool IsHeroUnlocked(CharacterDef hero) => hero == null || IsUnlocked("char:" + hero.Id);
 
@@ -276,8 +379,10 @@ public partial class ProgressionManager : Node
     public bool IsItemAvailableThisRun(string itemId)
     {
         string key = "item:" + itemId;
+        // Sealed items stay out (not in the Daily Rite, which ignores curation)
+        if ((_runSeals ?? CurrentSeals()).Contains(itemId)) return false;
         if (!LockedByDefault.Contains(key)) return true;
-        return (_runUnlocks ?? Profile.Unlocks).Contains(key);
+        return (_runUnlocks ?? Profile.Unlocks).Contains(key) || Profile.Counter("consecrated_" + itemId) > 0;
     }
 
     public bool HasAchievement(string id) => Profile.Achievements.ContainsKey(id);
@@ -324,8 +429,11 @@ public partial class ProgressionManager : Node
     private void OnRunStarted(CharacterDef hero, DifficultyMode mode, bool continued)
     {
         _runUnlocks = new HashSet<string>(Profile.Unlocks);
-        // The Daily Rite is the same run for everyone: every item is in its pool
-        if (GameManager.Instance?.IsDailyRun == true) _runUnlocks.UnionWith(LockedByDefault);
+        foreach (var kv in Profile.Counters) if (kv.Key.StartsWith("consecrated_") && kv.Value > 0) _runUnlocks.Add("item:" + kv.Key[12..]);
+        _runSeals = CurrentSeals();
+        // The Daily Rite is the same run for everyone: every item is in its pool, no curation
+        if (GameManager.Instance?.IsDailyRun == true) { _runUnlocks.UnionWith(LockedByDefault); _runSeals.Clear(); }
+        if (!continued) { _bossesThisRun = 0; RunAshEarned = 0; }
         _hitThisFloor = continued; // a continued floor might already have been hit
         _secretsThisFloor.Clear();
         _recentKills.Clear();
@@ -362,6 +470,7 @@ public partial class ProgressionManager : Node
 
     private void OnBossDefeated(string bossName, int floor)
     {
+        _bossesThisRun++;
         if (floor == 1)
         {
             Add("boss_floor1");
@@ -386,6 +495,16 @@ public partial class ProgressionManager : Node
     private void OnRunEnded(bool victory, int floor)
     {
         _toasts.Clear();
+        // Soul Ash for the run (performance, not only wins), plus a Trial's reward
+        var gmAsh = GameManager.Instance;
+        int ash = MetaCatalog.RunAsh(floor, _bossesThisRun, victory, gmAsh?.SelectedDifficulty ?? DifficultyMode.Normal);
+        if (victory && gmAsh?.ActiveTrial is { } trial)
+        {
+            if (Profile.Counter("trial_" + trial.Id) == 0) ash += trial.AshReward; // first completion
+            SetMax("trial_" + trial.Id, 1);
+        }
+        RunAshEarned += ash;
+        AwardAsh(ash);
         SetMax("max_floor", floor);
         Add("runs");
         if (victory)
@@ -462,6 +581,8 @@ public partial class ProgressionManager : Node
         _dirtyAchievements.Add(a.Id);
         foreach (var r in a.Rewards) Unlock(r);
         if (_merging) { Flush(); return; }   // came from another device: no pop-up, not "this run"
+        AwardAsh(MetaCatalog.AshPerAchievement);
+        RunAshEarned += MetaCatalog.AshPerAchievement;
         RunEarned.Add(a);
         GameEvents.RaiseAchievementEarned(a);
 

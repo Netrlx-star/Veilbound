@@ -22,6 +22,7 @@ public static class ContentValidator
         var problems = new List<string>();
         CheckItems(problems);
         CheckSynergies(problems);
+        CheckMeta(problems);
         CheckHeroes(problems);
         CheckAchievements(problems);
         return problems;
@@ -86,6 +87,28 @@ public static class ContentValidator
             if (Items.ItemIcons.Get(item.Name) == null) problems.Add($"warning: active item '{item.Id}' has no icon (orb fallback)");
     }
 
+    /// <summary>Vestments, Trials and skins: ids unique, items real, every vestment's hero real.</summary>
+    private static void CheckMeta(List<string> problems)
+    {
+        bool Known(string id) => Items.ItemData.FindById(id) != null || Items.ActiveItemData.FindById(id) != null
+                                 || Items.TrinketData.FindById(id) != null || Items.OmenData.FindById(id) != null;
+        var ids = new HashSet<string>();
+        foreach (var v in MetaCatalog.Vestments)
+        {
+            if (!ids.Add("vest:" + v.Id)) problems.Add($"duplicate vestment id '{v.Id}'");
+            if (!System.Linq.Enumerable.Any(CharacterCatalog.All, h => h.Id == v.HeroId)) problems.Add($"vestment '{v.Id}' names unknown hero '{v.HeroId}'");
+            if (v.Cost <= 0) problems.Add($"vestment '{v.Id}' needs a cost");
+            foreach (var id in v.StartItems) if (!Known(id)) problems.Add($"vestment '{v.Id}' gives unknown item '{id}'");
+        }
+        foreach (var tr in MetaCatalog.Trials)
+        {
+            if (!ids.Add("trial:" + tr.Id)) problems.Add($"duplicate trial id '{tr.Id}'");
+            foreach (var id in tr.StartItems) if (!Known(id)) problems.Add($"trial '{tr.Id}' gives unknown item '{id}'");
+        }
+        foreach (var s in MetaCatalog.Skins)
+            if (!ids.Add("skin:" + s.Id)) problems.Add($"duplicate skin id '{s.Id}'");
+    }
+
     private static void CheckSynergies(List<string> problems)
     {
         var ids = new HashSet<string>();
@@ -122,7 +145,7 @@ public static class ContentValidator
                     "item" => Items.ItemData.FindById(id) != null || Items.ActiveItemData.FindById(id) != null
                               || Items.TrinketData.FindById(id) != null || Items.OmenData.FindById(id) != null,
                     "char" => CharacterCatalog.All is var heroes && System.Linq.Enumerable.Any(heroes, h => h.Id == id),
-                    "mode" => id is "hard" or "nightmare",
+                    "mode" => id is "hard" or "nightmare" or "trials",
                     "title" => !string.IsNullOrEmpty(id),
                     _ => false
                 };

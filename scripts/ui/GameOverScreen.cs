@@ -224,6 +224,14 @@ public partial class GameOverScreen : Control
         box.AddChild(panel);
         box.MoveChild(panel, _durationStatLabel.GetIndex() + 1);
 
+        if (pm.RunAshEarned > 0)
+        {
+            var ash = new Label { Name = "AshLabel", Text = $"✦ +{pm.RunAshEarned} Soul Ash   ·   {pm.AshBalance} to spend in the Reliquary", HorizontalAlignment = HorizontalAlignment.Center };
+            ash.AddThemeFontSizeOverride("font_size", 13);
+            ash.AddThemeColorOverride("font_color", new Color(0.85f, 0.80f, 1.0f));
+            panel.AddChild(ash);
+        }
+
         const int maxCards = 3;
         for (int i = 0; i < pm.RunEarned.Count && i < maxCards; i++)
             panel.AddChild(AchievementsModal.BuildRow(pm.RunEarned[i], pm, compact: true));

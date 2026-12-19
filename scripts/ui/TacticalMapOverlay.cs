@@ -264,6 +264,7 @@ public partial class TacticalMapOverlay : Control
 
     public void Open()
     {
+        if (Systems.GameManager.Instance?.TrialIs("lightless_descent") == true) return; // no map in this Trial
         if (Systems.RoomManager.Instance != null)
         {
             var rm = Systems.RoomManager.Instance;

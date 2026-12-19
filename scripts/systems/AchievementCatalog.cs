@@ -68,7 +68,7 @@ public static class AchievementCatalog
 
         // ── Difficulty ladder ──
         new() { Id = "hard_road", Name = "Hard Road", Description = "Win on Hard", Kind = AchievementKind.Mastery,
-                CounterKey = "wins_hard", Target = 1, Rewards = new[] { "mode:nightmare" } },
+                CounterKey = "wins_hard", Target = 1, Rewards = new[] { "mode:nightmare", "mode:trials" } },
         new() { Id = "nightmares_end", Name = "Nightmare's End", Description = "Win on Nightmare", Kind = AchievementKind.Mastery,
                 CounterKey = "wins_nightmare", Target = 1, Rewards = new[] { "title:veilbound" } },
 
@@ -155,7 +155,7 @@ public static class AchievementCatalog
         {
             "item" => Items.SynergyData.NameOf(id),
             "char" => FindHeroTitle(id),
-            "mode" => id == "hard" ? "Hard difficulty" : id == "nightmare" ? "Nightmare difficulty" : id,
+            "mode" => id == "hard" ? "Hard difficulty" : id == "nightmare" ? "Nightmare difficulty" : id == "trials" ? "the Trials" : id,
             "title" => $"the \"{char.ToUpper(id[0])}{id[1..]}\" title",
             _ => unlockId
         };

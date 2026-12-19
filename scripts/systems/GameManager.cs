@@ -124,6 +124,27 @@ public partial class GameManager : Node
     };
     /// <summary>True while the showcase demo profile is active (see ProgressionManager.DemoMode).</summary>
     public bool DemoMode => ProgressionManager.Instance?.DemoMode == true;
+    /// <summary>The Trial being played (a fixed-modifier run, never ranked), or null.</summary>
+    public TrialDef ActiveTrial { get; private set; }
+    private TrialDef _startingTrial;
+
+    /// <summary>Starts a Trial with the menu's hero (or the Trial's forced hero), on Normal.</summary>
+    public void StartTrial(string trialId)
+    {
+        var trial = MetaCatalog.FindTrial(trialId);
+        if (trial == null) return;
+        if (trial.ForcedHero is PlayerClass forced) SelectedClass = forced;
+        SelectedDifficulty = DifficultyMode.Normal;
+        _startingTrial = trial;
+        StartNewRun();
+    }
+
+    /// <summary>True while a Trial with this id is running.</summary>
+    public bool TrialIs(string id) => ActiveTrial?.Id == id;
+
+    /// <summary>Starts a Trial (debug/test helper).</summary>
+    public void DebugStartTrial(string id) => StartTrial(id);
+
     /// <summary>The current run is today's Daily Rite (fixed seed + hero, Normal, full item pool).</summary>
     public bool IsDailyRun { get; private set; }
     /// <summary>The Daily Rite's date ("YYYY-MM-DD", UTC) when IsDailyRun.</summary>
@@ -150,6 +171,8 @@ public partial class GameManager : Node
         SaveManager.ClearSavedRun();
         ShouldLoadSavedRun = false;
         CachedSavedRun = null;
+        ActiveTrial = _startingTrial;
+        _startingTrial = null;
         IsDailyRun = _startingDaily;
         if (!IsDailyRun) DailyDate = "";
         _startingDaily = false;
@@ -180,6 +203,7 @@ public partial class GameManager : Node
         ShouldLoadSavedRun = true;
         FreshRunPending = false;
         IsDailyRun = data.Mode == "daily";
+        ActiveTrial = MetaCatalog.FindTrial(data.TrialId);
         DailyDate = IsDailyRun ? data.DailyDate ?? "" : "";
         RunRng.Restore(data.Seed, data.RngStates);   // older saves: a fresh seed
         ItemPool.Restore(data.PoolRemoved);
@@ -275,6 +299,18 @@ public partial class GameManager : Node
 
     /// <summary>Unlocks every hero, item and difficulty for the current profile (demo/jury helper).</summary>
     public void DebugUnlockAll() => ProgressionManager.Instance?.UnlockEverything();
+
+    // ── Phase 7 (Soul Ash, Reliquary, Trials) test helpers ──
+    public long DebugAsh() => ProgressionManager.Instance?.AshBalance ?? -1;
+    public int DebugRunAsh() => ProgressionManager.Instance?.RunAshEarned ?? -1;
+    public void DebugAwardAsh(int n) => ProgressionManager.Instance?.AwardAsh(n);
+    public bool DebugBuy(string kind, string id, int cost) => ProgressionManager.Instance?.Buy(kind, id, cost) ?? false;
+    public void DebugSetPref(string key, int value) => ProgressionManager.Instance?.SetPref(key, value);
+    public bool DebugToggleSeal(string id) => ProgressionManager.Instance?.ToggleSeal(id) ?? false;
+    public bool DebugConsecrate(string id) => ProgressionManager.Instance?.Consecrate(id) ?? false;
+    public string DebugSkin(string heroId) => ProgressionManager.Instance?.SelectedSkin(heroId)?.Id ?? "";
+    public string DebugVestment(string heroId) => ProgressionManager.Instance?.SelectedVestment(heroId)?.Id ?? "";
+    public string DebugTrial() => ActiveTrial?.Id ?? "";
 
     /// <summary>A lifetime progression counter (debug/test helper).</summary>
     public long DebugCounter(string key) => ProgressionManager.Instance?.Profile.Counter(key) ?? -1;

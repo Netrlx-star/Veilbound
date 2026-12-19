@@ -909,6 +909,7 @@ public partial class RoomManager : Node2D
 
     private void SpawnShopWares(Room room, Vector2I gridPos)
     {
+        if (GameManager.Instance?.TrialIs("paupers_road") == true) { room.SetCleared(); return; } // Pauper's Road: the stalls are empty
         room.SetCleared();
         float centerX = Room.RoomWidth / 2.0f;
         float centerY = Room.RoomHeight / 2.0f;
@@ -923,6 +924,7 @@ public partial class RoomManager : Node2D
             (Items.ConsumableType.Key,   5, centerX + 60)
         };
 
+        if (GameManager.Instance?.TrialIs("bloodtide") == true) consumableSlots.RemoveAll(s => s.Type == Items.ConsumableType.Heart);
         int toRemove = Mathf.Clamp(missingSlots, 0, consumableSlots.Count);
         for (int r = 0; r < toRemove; r++)
         {
@@ -1058,7 +1060,8 @@ public partial class RoomManager : Node2D
         if (HasRoomAt(neighborPos))
         {
             // If the neighbor room is a Shop (type 4) and has not been unlocked yet, lock the door
-            bool keyring = Player.PlayerController.Instance?.Stats.HasRelic("wardens_keyring") == true;
+            bool keyring = Player.PlayerController.Instance?.Stats.HasRelic("wardens_keyring") == true
+                           || GameManager.Instance?.TrialIs("paupers_road") == true; // nothing behind it to lock
             if (_grid[neighborPos.X, neighborPos.Y] == 4 && !_unlockedRooms.Contains(neighborPos) && !keyring)
             {
                 room.DoorLocked[direction] = true;

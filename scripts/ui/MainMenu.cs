@@ -17,6 +17,8 @@ public partial class MainMenu : Control
     private Button _creditsButton;
     private CreditsModal _creditsModal;
     private AchievementsModal _achievementsModal;
+    private ReliquaryModal _reliquaryModal;
+    private Button _reliquaryButton;
     private Button _achievementsButton;
     private RichTextLabel _marksLabel;
     private Label _demoBadge;
@@ -183,23 +185,35 @@ public partial class MainMenu : Control
         // Achievements: window built in code, button above Credits
         _achievementsModal = new AchievementsModal();
         AddChild(_achievementsModal);
-        _achievementsButton = new Button { Name = "AchievementsButton", Text = "▸ ACHIEVEMENTS", CustomMinimumSize = new Vector2(340, 40) };
-        _achievementsButton.AddThemeFontSizeOverride("font_size", 16);
+        _achievementsButton = new Button { Name = "AchievementsButton", Text = "▸ ACHIEVEMENTS", CustomMinimumSize = new Vector2(167, 40), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _achievementsButton.AddThemeFontSizeOverride("font_size", 15);
+        // Achievements and the Reliquary share one row (the column is full)
+        _reliquaryModal = new ReliquaryModal();
+        AddChild(_reliquaryModal);
+        _reliquaryModal.VisibilityChanged += () => { if (!_reliquaryModal.Visible) { RefreshProgression(); UpdateCharacterDisplay(false); } };
+        _reliquaryButton = new Button { Name = "ReliquaryButton", Text = "▸ RELIQUARY", CustomMinimumSize = new Vector2(167, 40), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _reliquaryButton.AddThemeFontSizeOverride("font_size", 15);
+        var metaRow = new HBoxContainer { Name = "MetaRow", CustomMinimumSize = new Vector2(340, 40) };
+        metaRow.AddThemeConstantOverride("separation", 6);
+        metaRow.AddChild(_achievementsButton);
+        metaRow.AddChild(_reliquaryButton);
         if (_creditsButton.GetParent() is Container buttonsBox)
         {
-            buttonsBox.AddChild(_achievementsButton);
-            buttonsBox.MoveChild(_achievementsButton, _creditsButton.GetIndex());
+            buttonsBox.AddChild(metaRow);
+            buttonsBox.MoveChild(metaRow, _creditsButton.GetIndex());
         }
         _achievementsButton.Pressed += () => _achievementsModal.Open();
+        _reliquaryButton.Pressed += () => _reliquaryModal.Open();
         StyleGothicButton(_achievementsButton);
+        StyleGothicButton(_reliquaryButton, isGoldAccent: true);
 
         // Daily Rite: today's seed and hero for everyone, on its own leaderboard
         _dailyButton = new Button { Name = "DailyButton", CustomMinimumSize = new Vector2(340, 40) };
         _dailyButton.AddThemeFontSizeOverride("font_size", 15);
-        if (_achievementsButton.GetParent() is Container dailyBox)
+        if (metaRow.GetParent() is Container dailyBox)
         {
             dailyBox.AddChild(_dailyButton);
-            dailyBox.MoveChild(_dailyButton, _achievementsButton.GetIndex());
+            dailyBox.MoveChild(_dailyButton, metaRow.GetIndex());
         }
         _dailyButton.Pressed += () => Systems.GameManager.Instance?.StartDailyRun();
         StyleGothicButton(_dailyButton, isGoldAccent: true);
@@ -340,7 +354,10 @@ public partial class MainMenu : Control
     /// </summary>
     private bool ShowPackHero(Systems.CharacterDef hero)
     {
-        string id = hero.ActorId + (hero.Tint != Colors.White ? "#tint" : ""); // a tinted hero (Mummer) is its own altar figure
+        // The chosen palette (Reliquary skin) or the hero's own tint (Mummer)
+        var skin = Systems.ProgressionManager.Instance?.SelectedSkin(hero.Id);
+        Color tint = skin != null && skin.Id != "default" ? skin.Tint : hero.Tint;
+        string id = hero.ActorId + (tint != Colors.White ? "#" + tint.ToHtml() : ""); // a tinted figure is its own altar figure
         _heroFeetOffset = hero.AltarFeetOffset;
         if (_heroHost != null && _heroActorId == id) return true;
 
@@ -359,7 +376,7 @@ public partial class MainMenu : Control
             return false;
         }
         visual.SetMotion(Vector2.Zero, hero.AltarFacing);
-        if (hero.Tint != Colors.White) visual.SelfModulate = hero.Tint;
+        if (tint != Colors.White) visual.SelfModulate = tint;
         host.Position = new Vector2(Mathf.Round(stage.Size.X / 2f), stage.Size.Y - HeroFeetAboveStageBottom);
         _heroHost = host;
         _heroActorId = id;

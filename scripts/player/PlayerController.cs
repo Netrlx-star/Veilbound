@@ -117,8 +117,18 @@ public partial class PlayerController : CharacterBody2D
         AddChild(lantern);
 
         // Animated pack art if installed (assets/art_manifest.json); otherwise the procedural sprite stays
+        // Glass Pilgrimage (Trial): one heart, double damage
+        if (Systems.GameManager.Instance?.TrialIs("glass_pilgrimage") == true)
+        {
+            Stats.Block.SetBase(Stat.MaxHealth, 2);
+            Stats.MaxHealthLocked = true;
+            Stats.Block.Add(new StatMod(Stat.Damage, ModKind.PercentMult, 1.0f, "trial:glass"));
+            Stats.Recalculate();
+            Stats.CurrentHealth = Stats.MaxHealth;
+        }
+
         _visual = Systems.ActorVisual.TryAttach(_sprite, Hero.ActorId);
-        if (_visual != null && Hero.Tint != Colors.White) _visual.SelfModulate = Hero.Tint; // palette swap (Mummer)
+        ApplySkin();
 
         _chargeOrb = new ChargeOrb { Name = "ChargeOrb", Position = new Vector2(0, -12) };
         AddChild(_chargeOrb);
@@ -198,7 +208,8 @@ public partial class PlayerController : CharacterBody2D
             ["omen"] = Stats.HeldOmen?.Id ?? "",
             ["bombs"] = Stats.Bombs,
             ["keys"] = Stats.Keys,
-            ["form_body"] = InBodyForm
+            ["form_body"] = InBodyForm,
+            ["dashing"] = IsDashing
         };
     }
 
@@ -651,7 +662,8 @@ public partial class PlayerController : CharacterBody2D
             }
             if (_dashTimer <= 0) EndDash();
         }
-        else if (Input.IsActionJustPressed("dash") && _dashCooldownTimer <= 0)
+        else if (Input.IsActionJustPressed("dash") && _dashCooldownTimer <= 0
+                 && Systems.GameManager.Instance?.TrialIs("oath_of_steel") != true) // Oath of Steel: no dash
         {
             StartDash();
         }
@@ -897,14 +909,48 @@ public partial class PlayerController : CharacterBody2D
     /// <summary>The tear scene (item effects spawn their projectiles from it).</summary>
     public PackedScene ProjectileScene => _projectileScene;
 
-    /// <summary>Starting active item, and for a random-kit hero two relics + one active from the run's pools.</summary>
+    /// <summary>The hero's palette: a mastery or bought skin (Reliquary), else the hero's own tint.</summary>
+    public void ApplySkin()
+    {
+        if (_visual == null) return;
+        var skin = Systems.ProgressionManager.Instance?.SelectedSkin(Hero.Id);
+        _visual.SelfModulate = skin != null && skin.Id != "default" ? skin.Tint : Hero.Tint;
+    }
+
+    /// <summary>Gives one starting item by id (relic, active, trinket or Omen) and takes it out of the pools.</summary>
+    private void GrantStartItem(string id)
+    {
+        var pool = Systems.GameManager.Instance?.ItemPool;
+        if (Items.ItemData.FindById(id) is { } relic) { relic.ApplyTo(this); Stats.ItemsCollected++; pool?.Remove(id); }
+        else if (Items.ActiveItemData.FindById(id) is { } active) { SetActiveItem(active); pool?.Remove(id); }
+        else if (Items.TrinketData.FindById(id) is { } trinket) { SetTrinket(trinket); pool?.Remove(id); }
+        else if (Items.OmenData.FindById(id) is { } omen) SetOmen(omen);
+    }
+
+    /// <summary>Starting kit: the hero's active (unless a vestment replaces it), the chosen vestment
+    /// (not in the Daily Rite or Trials), a Trial's items, and for the Mummer a random kit.</summary>
     private void GrantStartingKit()
     {
-        if (!string.IsNullOrEmpty(Hero.StartingActiveId) && Items.ActiveItemData.FindById(Hero.StartingActiveId) is { } start)
+        var gm = Systems.GameManager.Instance;
+        bool fairRun = gm != null && (gm.IsDailyRun || gm.ActiveTrial != null);
+        var vestment = fairRun ? null : Systems.ProgressionManager.Instance?.SelectedVestment(Hero.Id);
+
+        if (!string.IsNullOrEmpty(Hero.StartingActiveId) && vestment?.ReplacesStartingActive != true
+            && Items.ActiveItemData.FindById(Hero.StartingActiveId) is { } start)
         {
             SetActiveItem(start);
-            Systems.GameManager.Instance?.ItemPool.Remove(start.Id);
+            gm?.ItemPool.Remove(start.Id);
         }
+        if (vestment != null)
+        {
+            foreach (var id in vestment.StartItems) GrantStartItem(id);
+            Stats.Bombs = Mathf.Max(0, Stats.Bombs + vestment.BombDelta);
+            Stats.Keys = Mathf.Max(0, Stats.Keys + vestment.KeyDelta);
+            Stats.Coins = Mathf.Max(0, Stats.Coins + vestment.CoinDelta);
+            EmitSignal(SignalName.ConsumablesChanged, Stats.Coins, Stats.Bombs, Stats.Keys);
+        }
+        if (gm?.ActiveTrial is { } trial)
+            foreach (var id in trial.StartItems) GrantStartItem(id);
         if (!Hero.RandomKit) return;
 
         var pool = Systems.GameManager.Instance?.ItemPool ?? new Items.ItemPool();
@@ -1216,7 +1262,7 @@ public partial class PlayerController : CharacterBody2D
         ApplyFormStats(src);
         _visual?.QueueFree();
         _visual = Systems.ActorVisual.TryAttach(_sprite, Hero.ActorId);
-        if (_visual != null && Hero.Tint != Colors.White) _visual.SelfModulate = Hero.Tint;
+        ApplySkin();
         _charge = 0f;
         NotifyStatsChanged();
     }

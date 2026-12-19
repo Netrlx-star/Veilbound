@@ -24,6 +24,10 @@ public static class HudSkin
                 Outline(l, 4);
             }
 
+        // Lightless Descent (Trial): no minimap
+        if (Systems.GameManager.Instance?.TrialIs("lightless_descent") == true && hud.FindChild("Minimap", true, false) is CanvasItem mini)
+            mini.Visible = false;
+
         // Wards (shields that absorb a hit) sit right after the hearts
         if (hud.FindChild("HeartsContainer", true, false) is Control hearts && hearts.GetParent() is Control heartRow)
         {

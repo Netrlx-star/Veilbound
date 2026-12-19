@@ -209,6 +209,13 @@ public static class ProgressionStore
             foreach (var c in codex) Exec("INSERT OR IGNORE INTO CodexSeen (ProfileId, EntryId, FirstSeenAt) VALUES ($p, $k, $t);", c);
             foreach (var m in marks) Exec("INSERT OR IGNORE INTO CompletionMarks (ProfileId, MarkId, EarnedAt) VALUES ($p, $k, $t);", m);
             foreach (var key in counters)
+                if (key.StartsWith("pref_"))
+                    // Preferences (chosen vestment, skin, seals) can go down as well as up
+                    Exec("""
+                        INSERT INTO StatCounters (ProfileId, CounterKey, Value) VALUES ($p, $k, $v)
+                        ON CONFLICT(ProfileId, CounterKey) DO UPDATE SET Value = excluded.Value;
+                        """, key, "$v", p.Counter(key));
+                else
                 Exec("""
                     INSERT INTO StatCounters (ProfileId, CounterKey, Value) VALUES ($p, $k, $v)
                     ON CONFLICT(ProfileId, CounterKey) DO UPDATE SET Value = MAX(Value, excluded.Value);

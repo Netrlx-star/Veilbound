@@ -20,7 +20,7 @@ flowchart TB
 
     subgraph Menu["Main menu scene"]
         MM[MainMenu<br/>hero altar, difficulty ladder]
-        MOD[Settings / Leaderboard / Account /<br/>Achievements / Credits windows]
+        MOD[Settings / Leaderboard / Account /<br/>Achievements / Reliquary / Credits windows]
     end
 
     subgraph Run["Game scene (one run)"]
@@ -132,6 +132,20 @@ planned floor-1 items.
 Progress rows only grow (unlocks/achievements inserted once, counters keep the larger value), so saving
 is idempotent and the cloud merge is conflict-free: the server keeps the union of every set and the
 maximum of every counter, and returns the merged state, whatever order devices sync in.
+
+**Soul Ash and the Reliquary:** every run earns Soul Ash (floors x2, bosses x3, a win +10, x1.5 on
+Hard and x2 on Nightmare; +5 per achievement; +15 the first time a Trial is won). It is stored as two
+counters that only grow, `ash_earned` and `ash_spent`, so the balance survives the max-of-counters
+cloud merge. It buys only sideways options (`MetaCatalog.cs`): two **vestments** per hero (an
+alternate starting kit that trades a bomb, key, coins or the starting active for an item), **skins**
+(palettes from Hard/Nightmare completion marks, or bought), and **pool curation** (seal up to 5 found
+items out of the pools; consecrate a locked item to unlock it early). Choices (equipped vestment,
+skin, seals) are `pref_*` counters that can go down and are never synced. Nothing raises damage,
+health or speed, so ranked runs stay comparable; the Daily Rite ignores vestments and seals.
+
+**Trials:** six fixed-modifier runs unlocked by a Hard win (Glass Pilgrimage, Pauper's Road,
+Lightless Descent, Bloodtide, Oath of Steel, Ember Rite). `GameManager.ActiveTrial` is saved with
+the run; each rule is one check (`TrialIs(id)`) at the place it changes. Trial runs are never ranked.
 
 **Daily Rite:** one seeded run per UTC day for everyone: seed = FNV-1a of the date, hero of the day
 rotating through the roster, Normal, every item in the pool. Game (`DailyRite.cs`) and server
