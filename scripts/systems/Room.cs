@@ -545,6 +545,25 @@ public partial class Room : Node2D
         var collision = new CollisionShape2D { Shape = shape };
         door.AddChild(collision);
 
+        // Invisible block filling the gap in the wall that only enemies collide with, so they can't
+        // walk (or be knocked) out of the room; the player and all bullets pass as before
+        bool horizontalWall = direction == "top" || direction == "bottom";
+        var barrier = new StaticBody2D
+        {
+            Name = "EnemyBarrier",
+            CollisionLayer = BaseEnemy.EnemyBarrierLayer,
+            CollisionMask = 0,
+            Position = visualPosition - triggerPos
+        };
+        barrier.AddChild(new CollisionShape2D
+        {
+            Shape = new RectangleShape2D
+            {
+                Size = horizontalWall ? new Vector2(DoorWidth, WallThickness) : new Vector2(WallThickness, DoorWidth)
+            }
+        });
+        door.AddChild(barrier);
+
         // Stone archway: a wooden door for key-locked rooms, otherwise an iron portcullis that is
         // down while the room is being fought and rises when it's cleared
         bool isLocked = DoorLocked.TryGetValue(direction, out bool locked) && locked;

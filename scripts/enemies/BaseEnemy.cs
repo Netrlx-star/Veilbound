@@ -64,9 +64,13 @@ public partial class BaseEnemy : CharacterBody2D
     // ── Signals ──
     [Signal] public delegate void EnemyDiedEventHandler();
 
+    /// <summary>Physics layer 8: invisible blocks in door gaps that only enemies collide with.</summary>
+    public const uint EnemyBarrierLayer = 1u << 7;
+
     public override void _Ready()
     {
         AddToGroup("enemies");
+        CollisionMask |= EnemyBarrierLayer; // enemies can't leave the room through an open doorway
 
         Sprite = GetNodeOrNull<Sprite2D>("Sprite2D");
         CollisionShape = GetNodeOrNull<CollisionShape2D>("CollisionShape2D");
