@@ -14,6 +14,8 @@ public partial class MainMenu : Control
     private Button _continueButton;
     private Button _playButton;
     private Button _leaderboardButton;
+    private Button _creditsButton;
+    private CreditsModal _creditsModal;
     private Button _characterSelectBtn;
     private Button _settingsButton;
     private Button _exitButton;
@@ -148,7 +150,25 @@ public partial class MainMenu : Control
             _heroBasePos = _heroSprite.Position;
         }
 
+        // Credits: window built in code, button added above "Surrender to Void"
+        _creditsModal = new CreditsModal();
+        AddChild(_creditsModal);
+        _creditsButton = new Button
+        {
+            Name = "CreditsButton",
+            Text = "▸ CREDITS",
+            CustomMinimumSize = new Vector2(340, 40)
+        };
+        _creditsButton.AddThemeFontSizeOverride("font_size", 16);
+        if (_exitButton.GetParent() is Container menuButtons)
+        {
+            menuButtons.AddChild(_creditsButton);
+            menuButtons.MoveChild(_creditsButton, _exitButton.GetIndex());
+        }
+        _creditsButton.Pressed += () => _creditsModal.Open();
+
         // 2. Style Gothic Buttons
+        StyleGothicButton(_creditsButton);
         StyleGothicButton(_playButton);
         if (_leaderboardButton != null) StyleGothicButton(_leaderboardButton, isGoldAccent: true);
         StyleGothicButton(_settingsButton);

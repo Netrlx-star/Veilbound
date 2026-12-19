@@ -260,28 +260,22 @@ public static class AtmosphereGenerator
     }
 
     /// <summary>
-    /// Creates a gothic stone stylebox with runic border accents.
+    /// Creates the gothic pixel-art frame used by every UI panel and button (see UI.GothicStyleBox).
+    /// <paramref name="cornerRadius"/> is ignored (the frame has chamfered pixel corners); a
+    /// <paramref name="borderWidth"/> of 0 gives a plain fill without a frame.
     /// </summary>
-    public static StyleBoxFlat CreateGothicStyleBox(Color bgColor, Color borderColor, float borderWidth = 2.0f, float cornerRadius = 4.0f)
+    public static UI.GothicStyleBox CreateGothicStyleBox(Color bgColor, Color borderColor, float borderWidth = 2.0f, float cornerRadius = 4.0f)
     {
-        var style = new StyleBoxFlat
+        return new UI.GothicStyleBox
         {
             BgColor = bgColor,
             BorderColor = borderColor,
-            BorderWidthTop = (int)borderWidth,
-            BorderWidthBottom = (int)borderWidth,
-            BorderWidthLeft = (int)borderWidth,
-            BorderWidthRight = (int)borderWidth,
-            CornerRadiusTopLeft = (int)cornerRadius,
-            CornerRadiusTopRight = (int)cornerRadius,
-            CornerRadiusBottomLeft = (int)cornerRadius,
-            CornerRadiusBottomRight = (int)cornerRadius,
+            BorderWidth = borderWidth > 0 ? 2 : 0,
             ContentMarginLeft = 14,
             ContentMarginRight = 14,
             ContentMarginTop = 8,
             ContentMarginBottom = 8
         };
-        return style;
     }
 
     /// <summary>

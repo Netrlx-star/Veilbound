@@ -82,18 +82,11 @@ public partial class GameOverScreen : Control
                 ? new Color(1.0f, 0.86f, 0.30f, 0.96f)
                 : new Color(0.70f, 0.18f, 0.28f, 0.95f);
 
-            var style = new StyleBoxFlat
+            var style = new UI.GothicStyleBox
             {
                 BgColor = new Color(0.08f, 0.06f, 0.12f, 0.96f),
                 BorderColor = borderColor,
-                BorderWidthBottom = 2,
-                BorderWidthTop = 2,
-                BorderWidthLeft = 2,
-                BorderWidthRight = 2,
-                CornerRadiusTopLeft = 6,
-                CornerRadiusTopRight = 6,
-                CornerRadiusBottomLeft = 6,
-                CornerRadiusBottomRight = 6
+                ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = 4, ContentMarginBottom = 4
             };
             _panel.AddThemeStyleboxOverride("panel", style);
         }
@@ -121,32 +114,18 @@ public partial class GameOverScreen : Control
     {
         if (btn == null) return;
 
-        var normalStyle = new StyleBoxFlat
+        var normalStyle = new UI.GothicStyleBox
         {
             BgColor = normalBg,
             BorderColor = new Color(0.85f, 0.70f, 0.25f, 0.8f),
-            BorderWidthBottom = 1,
-            BorderWidthTop = 1,
-            BorderWidthLeft = 1,
-            BorderWidthRight = 1,
-            CornerRadiusTopLeft = 4,
-            CornerRadiusTopRight = 4,
-            CornerRadiusBottomLeft = 4,
-            CornerRadiusBottomRight = 4
+            ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = 4, ContentMarginBottom = 4
         };
 
-        var hoverStyle = new StyleBoxFlat
+        var hoverStyle = new UI.GothicStyleBox
         {
             BgColor = hoverBg,
             BorderColor = new Color(1.0f, 0.88f, 0.40f, 1.0f),
-            BorderWidthBottom = 1,
-            BorderWidthTop = 1,
-            BorderWidthLeft = 1,
-            BorderWidthRight = 1,
-            CornerRadiusTopLeft = 4,
-            CornerRadiusTopRight = 4,
-            CornerRadiusBottomLeft = 4,
-            CornerRadiusBottomRight = 4
+            ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = 4, ContentMarginBottom = 4
         };
 
         btn.AddThemeStyleboxOverride("normal", normalStyle);

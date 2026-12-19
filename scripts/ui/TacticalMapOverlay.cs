@@ -76,20 +76,11 @@ public partial class TacticalMapOverlay : Control
 
         // Modal Frame Stylebox
         var panelBox = new PanelContainer();
-        var style = new StyleBoxFlat
+        var style = new UI.GothicStyleBox
         {
             BgColor = PanelBgColor,
             BorderColor = FrameBorder,
-            BorderWidthBottom = 2,
-            BorderWidthTop = 2,
-            BorderWidthLeft = 2,
-            BorderWidthRight = 2,
-            CornerRadiusTopLeft = 8,
-            CornerRadiusTopRight = 8,
-            CornerRadiusBottomLeft = 8,
-            CornerRadiusBottomRight = 8,
-            ShadowColor = new Color(0, 0, 0, 0.85f),
-            ShadowSize = 16
+            ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = 4, ContentMarginBottom = 4
         };
         panelBox.AddThemeStyleboxOverride("panel", style);
         _modalRoot.AddChild(panelBox);

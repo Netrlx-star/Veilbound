@@ -131,18 +131,11 @@ public partial class HUD : CanvasLayer
         _topLeftPanel = GetNodeOrNull<PanelContainer>("TopLeftPanel");
         if (_topLeftPanel != null)
         {
-            var crestStyle = new StyleBoxFlat
+            var crestStyle = new GothicStyleBox
             {
                 BgColor = new Color(0.06f, 0.05f, 0.09f, 0.88f),
                 BorderColor = new Color(0.40f, 0.34f, 0.52f, 0.90f),
-                BorderWidthBottom = 2,
-                BorderWidthTop = 2,
-                BorderWidthLeft = 2,
-                BorderWidthRight = 2,
-                CornerRadiusTopLeft = 6,
-                CornerRadiusTopRight = 6,
-                CornerRadiusBottomLeft = 6,
-                CornerRadiusBottomRight = 6
+                ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = 4, ContentMarginBottom = 4
             };
             _topLeftPanel.AddThemeStyleboxOverride("panel", crestStyle);
         }
@@ -265,18 +258,11 @@ public partial class HUD : CanvasLayer
     {
         if (_activeItemContainer == null) return;
 
-        var style = new StyleBoxFlat
+        var style = new GothicStyleBox
         {
             BgColor = new Color(0.12f, 0.09f, 0.16f, 0.88f),
             BorderColor = isPrimed ? new Color(1.0f, 0.85f, 0.2f, 0.95f) : new Color(0.35f, 0.30f, 0.45f, 0.80f),
-            BorderWidthBottom = 2,
-            BorderWidthTop = 2,
-            BorderWidthLeft = 2,
-            BorderWidthRight = 2,
-            CornerRadiusTopLeft = 4,
-            CornerRadiusTopRight = 4,
-            CornerRadiusBottomLeft = 4,
-            CornerRadiusBottomRight = 4
+            ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = 4, ContentMarginBottom = 4
         };
         _activeItemContainer.AddThemeStyleboxOverride("panel", style);
     }
@@ -285,50 +271,45 @@ public partial class HUD : CanvasLayer
     {
         if (_bossBarContainer != null) _bossBarContainer.Visible = false;
 
-        // Front bar: Deep crimson blood
+        // A chunkier track: 24 px tall, so the pixel fill has room for its lit/shaded edges
+        if (_bossProgressBar?.GetParent() is Control barStack)
+            barStack.CustomMinimumSize = new Vector2(barStack.CustomMinimumSize.X, 24);
+        if (_bossBarContainer != null)
+        {
+            // ...and lifted a little off the screen edge to make room for it
+            _bossBarContainer.OffsetTop -= 10;
+            _bossBarContainer.OffsetBottom -= 10;
+        }
+        float tickSpacing = (_bossProgressBar?.GetParent() as Control)?.CustomMinimumSize.X / 10f ?? 44f;
+
+        // Front bar: deep crimson blood, pixel fill with a tick every 10%
         if (_bossProgressBar != null)
         {
-            var frontFill = new StyleBoxFlat
-            {
-                BgColor = new Color(0.85f, 0.15f, 0.22f, 1.0f),
-                CornerRadiusTopLeft = 3,
-                CornerRadiusTopRight = 3,
-                CornerRadiusBottomLeft = 3,
-                CornerRadiusBottomRight = 3
-            };
-            var emptyBg = new StyleBoxFlat { BgColor = Colors.Transparent };
-            _bossProgressBar.AddThemeStyleboxOverride("fill", frontFill);
-            _bossProgressBar.AddThemeStyleboxOverride("background", emptyBg);
+            _bossFrontFill = new GothicBarFill { FillColor = BossHealthyColor, TickSpacing = tickSpacing };
+            _bossProgressBar.AddThemeStyleboxOverride("fill", _bossFrontFill);
+            _bossProgressBar.AddThemeStyleboxOverride("background", new StyleBoxEmpty());
         }
 
-        // Ghost bar: Trailing amber damage chip
+        // Ghost bar: trailing amber damage chip, drawn on the framed track
         if (_bossGhostBar != null)
         {
-            var ghostFill = new StyleBoxFlat
+            var ghostFill = new GothicBarFill { FillColor = new Color(0.95f, 0.75f, 0.35f, 0.95f) };
+            var track = new GothicStyleBox
             {
-                BgColor = new Color(0.95f, 0.75f, 0.35f, 0.95f),
-                CornerRadiusTopLeft = 3,
-                CornerRadiusTopRight = 3,
-                CornerRadiusBottomLeft = 3,
-                CornerRadiusBottomRight = 3
-            };
-            var ghostBg = new StyleBoxFlat
-            {
-                BgColor = new Color(0.08f, 0.06f, 0.10f, 0.90f),
-                BorderColor = new Color(0.40f, 0.32f, 0.45f, 0.90f),
-                BorderWidthBottom = 1,
-                BorderWidthTop = 1,
-                BorderWidthLeft = 1,
-                BorderWidthRight = 1,
-                CornerRadiusTopLeft = 4,
-                CornerRadiusTopRight = 4,
-                CornerRadiusBottomLeft = 4,
-                CornerRadiusBottomRight = 4
+                BgColor = new Color(0.05f, 0.03f, 0.06f, 0.94f),
+                BorderColor = new Color(0.55f, 0.20f, 0.26f, 0.95f),
+                Ornate = false
             };
             _bossGhostBar.AddThemeStyleboxOverride("fill", ghostFill);
-            _bossGhostBar.AddThemeStyleboxOverride("background", ghostBg);
+            _bossGhostBar.AddThemeStyleboxOverride("background", track);
         }
     }
+
+    private static readonly Color BossHealthyColor = new(0.85f, 0.15f, 0.22f);
+    private static readonly Color BossEnragedColor = new(1.0f, 0.32f, 0.18f);
+    private GothicBarFill _bossFrontFill;
+    private float _bossBarBaseX = float.NaN;
+    private Tween _bossShakeTween;
 
     // ══════════════════════════════════════════════
     //  ACTIVE ITEM & PRIMED CHARGE PULSE
@@ -445,7 +426,7 @@ public partial class HUD : CanvasLayer
     {
         if (_itemBanner == null) return;
 
-        var bannerStyle = new StyleBoxFlat
+        var bannerStyle = new GothicStyleBox
         {
             BgColor = isHovered 
                 ? new Color(0.12f, 0.08f, 0.20f, 0.98f) 
@@ -453,16 +434,7 @@ public partial class HUD : CanvasLayer
             BorderColor = isHovered
                 ? new Color(1.0f, 0.92f, 0.45f, 1.0f)
                 : new Color(0.95f, 0.78f, 0.25f, 0.95f),
-            BorderWidthBottom = 2,
-            BorderWidthTop = 2,
-            BorderWidthLeft = 2,
-            BorderWidthRight = 2,
-            CornerRadiusTopLeft = 6,
-            CornerRadiusTopRight = 6,
-            CornerRadiusBottomLeft = 6,
-            CornerRadiusBottomRight = 6,
-            ShadowColor = new Color(0, 0, 0, 0.65f),
-            ShadowSize = isHovered ? 6 : 4
+            ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = 4, ContentMarginBottom = 4
         };
         _itemBanner.AddThemeStyleboxOverride("panel", bannerStyle);
     }
@@ -495,20 +467,11 @@ public partial class HUD : CanvasLayer
             ZIndex = 50
         };
 
-        var cardStyle = new StyleBoxFlat
+        var cardStyle = new GothicStyleBox
         {
             BgColor = new Color(0.08f, 0.06f, 0.12f, 0.96f),
             BorderColor = new Color(0.85f, 0.70f, 0.25f, 0.90f),
-            BorderWidthBottom = 1,
-            BorderWidthTop = 1,
-            BorderWidthLeft = 1,
-            BorderWidthRight = 1,
-            CornerRadiusTopLeft = 5,
-            CornerRadiusTopRight = 5,
-            CornerRadiusBottomLeft = 5,
-            CornerRadiusBottomRight = 5,
-            ShadowColor = new Color(0.0f, 0.0f, 0.0f, 0.60f),
-            ShadowSize = 6
+            ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = 4, ContentMarginBottom = 4
         };
         _relicTooltipCard.AddThemeStyleboxOverride("panel", cardStyle);
 
@@ -568,7 +531,7 @@ public partial class HUD : CanvasLayer
         _relicTooltipStats.Text = stats;
         _relicTooltipStats.Visible = !string.IsNullOrEmpty(stats);
 
-        var style = _relicTooltipCard.GetThemeStylebox("panel") as StyleBoxFlat;
+        var style = _relicTooltipCard.GetThemeStylebox("panel") as GothicStyleBox;
         if (style != null)
         {
             style.BorderColor = accentColor;
@@ -617,18 +580,12 @@ public partial class HUD : CanvasLayer
             PivotOffset = new Vector2(13, 13)
         };
 
-        var badgeStyle = new StyleBoxFlat
+        var badgeStyle = new GothicStyleBox
         {
             BgColor = new Color(0.12f, 0.09f, 0.16f, 0.92f),
             BorderColor = color,
-            BorderWidthBottom = 1,
-            BorderWidthTop = 1,
-            BorderWidthLeft = 1,
-            BorderWidthRight = 1,
-            CornerRadiusTopLeft = 4,
-            CornerRadiusTopRight = 4,
-            CornerRadiusBottomLeft = 4,
-            CornerRadiusBottomRight = 4
+            ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = 4, ContentMarginBottom = 4,
+            Ornate = false
         };
         badge.AddThemeStyleboxOverride("panel", badgeStyle);
 
@@ -863,6 +820,13 @@ public partial class HUD : CanvasLayer
             bool isDamage = _lastBossHealth > 0 && current < _lastBossHealth;
             _bossProgressBar.Value = current;
 
+            // Below 30% the blood runs hotter
+            if (_bossFrontFill != null)
+            {
+                var target = max > 0 && current / max < 0.3f ? BossEnragedColor : BossHealthyColor;
+                if (_bossFrontFill.FillColor != target) _bossFrontFill.FillColor = target;
+            }
+
             if (isDamage)
             {
                 // Instant red drop, delayed amber ghost bar catchup!
@@ -872,11 +836,14 @@ public partial class HUD : CanvasLayer
                 _ghostBarTween.TweenProperty(_bossGhostBar, "value", current, 0.35)
                     .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
 
-                // Micro horizontal jitter shake on boss bar
-                var shakeTween = _bossBarContainer.CreateTween();
-                shakeTween.TweenProperty(_bossBarContainer, "position:x", _bossBarContainer.Position.X - 3.0f, 0.04);
-                shakeTween.TweenProperty(_bossBarContainer, "position:x", _bossBarContainer.Position.X + 3.0f, 0.04);
-                shakeTween.TweenProperty(_bossBarContainer, "position:x", _bossBarContainer.Position.X, 0.04);
+                // Micro horizontal jitter shake on boss bar, always around its resting position
+                // (reading Position.X mid-shake made rapid hits creep the bar sideways)
+                if (float.IsNaN(_bossBarBaseX)) _bossBarBaseX = _bossBarContainer.Position.X;
+                _bossShakeTween?.Kill();
+                _bossShakeTween = _bossBarContainer.CreateTween();
+                _bossShakeTween.TweenProperty(_bossBarContainer, "position:x", _bossBarBaseX - 3.0f, 0.04);
+                _bossShakeTween.TweenProperty(_bossBarContainer, "position:x", _bossBarBaseX + 3.0f, 0.04);
+                _bossShakeTween.TweenProperty(_bossBarContainer, "position:x", _bossBarBaseX, 0.04);
             }
             else
             {
@@ -1040,12 +1007,11 @@ public partial class HUD : CanvasLayer
             ZIndex = 40
         };
 
-        var box = new StyleBoxFlat
+        var box = new GothicStyleBox
         {
             BgColor = new Color(0.06f, 0.04f, 0.08f, 0.94f),
             BorderColor = new Color(0.85f, 0.25f, 0.30f, 0.95f),
-            BorderWidthBottom = 3,
-            BorderWidthTop = 3
+            ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = 4, ContentMarginBottom = 4
         };
         _bossIntroModal.AddThemeStyleboxOverride("panel", box);
 
@@ -1121,18 +1087,11 @@ public partial class HUD : CanvasLayer
             ZIndex = 35
         };
 
-        var box = new StyleBoxFlat
+        var box = new GothicStyleBox
         {
             BgColor = new Color(0.08f, 0.12f, 0.10f, 0.90f),
             BorderColor = new Color(0.25f, 0.85f, 0.50f, 0.90f),
-            BorderWidthBottom = 1,
-            BorderWidthTop = 1,
-            BorderWidthLeft = 1,
-            BorderWidthRight = 1,
-            CornerRadiusTopLeft = 4,
-            CornerRadiusTopRight = 4,
-            CornerRadiusBottomLeft = 4,
-            CornerRadiusBottomRight = 4
+            ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = 4, ContentMarginBottom = 4
         };
         _roomClearedBanner.AddThemeStyleboxOverride("panel", box);
 
@@ -1183,18 +1142,11 @@ public partial class HUD : CanvasLayer
             ZIndex = 38
         };
 
-        var box = new StyleBoxFlat
+        var box = new GothicStyleBox
         {
             BgColor = new Color(0.08f, 0.05f, 0.11f, 0.94f),
             BorderColor = new Color(0.95f, 0.65f, 0.25f, 0.92f),
-            BorderWidthBottom = 2,
-            BorderWidthTop = 2,
-            BorderWidthLeft = 2,
-            BorderWidthRight = 2,
-            CornerRadiusTopLeft = 5,
-            CornerRadiusTopRight = 5,
-            CornerRadiusBottomLeft = 5,
-            CornerRadiusBottomRight = 5
+            ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = 4, ContentMarginBottom = 4
         };
         _escalationBanner.AddThemeStyleboxOverride("panel", box);
 
@@ -1231,7 +1183,7 @@ public partial class HUD : CanvasLayer
         _escalationTitle.AddThemeColorOverride("font_color", accentColor);
         _escalationSubtitle.Text = subtitle;
 
-        if (_escalationBanner.GetThemeStylebox("panel") is StyleBoxFlat style)
+        if (_escalationBanner.GetThemeStylebox("panel") is GothicStyleBox style)
         {
             style.BorderColor = accentColor;
         }
