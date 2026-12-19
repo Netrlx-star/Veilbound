@@ -103,6 +103,24 @@ public partial class GameManager : Node
     public Items.ItemPool ItemPool { get; } = new();
     /// <summary>Seed for the next new run; 0 = random. (Tests, the showcase demo and later daily runs set it.)</summary>
     public ulong NextRunSeed { get; set; } = 0;
+    /// <summary>The planned showcase run (demo profile): a floor 1 with a treasure room, a shop and a
+    /// secret room (found with the seed-search script; re-check it if floor generation changes).</summary>
+    public const ulong ShowcaseSeed = 11;
+
+    /// <summary>
+    /// Planned floor-1 pedestals for the showcase, by room type (3 treasure, 4 shop, 5 secret, 2 boss):
+    /// Splinterglass + Death Scythe = Glass Requiem (shards pierce); Hollow Comet + Gargoyle Pup =
+    /// Gargoyle's Gaze (the familiar's shots home and pierce). Hollow Comet also starts the Mothkin set.
+    /// </summary>
+    public static readonly System.Collections.Generic.Dictionary<int, string> ShowcaseItems = new()
+    {
+        [3] = "splinterglass",
+        [5] = "death_scythe",
+        [4] = "hollow_comet",
+        [2] = "gargoyle_pup"
+    };
+    /// <summary>True while the showcase demo profile is active (see ProgressionManager.DemoMode).</summary>
+    public bool DemoMode => ProgressionManager.Instance?.DemoMode == true;
     /// <summary>True from StartNewRun until the player hands out the hero's starting items.</summary>
     public bool FreshRunPending { get; set; } = false;
 
@@ -111,7 +129,7 @@ public partial class GameManager : Node
         SaveManager.ClearSavedRun();
         ShouldLoadSavedRun = false;
         CachedSavedRun = null;
-        RunRng.Begin(NextRunSeed);
+        RunRng.Begin(NextRunSeed != 0 ? NextRunSeed : DemoMode ? ShowcaseSeed : 0);
         NextRunSeed = 0;
         ItemPool.Reset();
         FreshRunPending = true;
@@ -194,6 +212,18 @@ public partial class GameManager : Node
     }
 
     // ── Debug / test helpers (callable from GDScript test scripts) ──
+
+    /// <summary>Writes docs/balance.md from the game's tables (run from the editor/project folder).</summary>
+    public string DebugWriteBalanceSheet()
+    {
+        string path = ProjectSettings.GlobalizePath("res://docs/balance.md");
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+        System.IO.File.WriteAllText(path, BalanceSheet.Build());
+        return path;
+    }
+
+    /// <summary>Turns the showcase demo profile on or off (debug/test helper; Ctrl+Shift+D on the menu).</summary>
+    public void DebugSetDemoMode(bool on) => ProgressionManager.Instance?.SetDemoMode(on);
 
     /// <summary>Unlocks every hero, item and difficulty for the current profile (demo/jury helper).</summary>
     public void DebugUnlockAll() => ProgressionManager.Instance?.UnlockEverything();

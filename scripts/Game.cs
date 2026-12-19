@@ -242,6 +242,12 @@ public partial class Game : Node2D
             new Systems.RunRecordOutcome(previewScore, false, false, 0, pendingMsg));
 
         if (db == null) return;
+        // Showcase demo runs (demo profile, unlock-all) never reach the leaderboards
+        if (gm?.DemoMode == true)
+        {
+            _hud?.UpdateRunRecordOutcome(new Systems.RunRecordOutcome(previewScore, false, false, 0, "Showcase demo run — not recorded."));
+            return;
+        }
 
         var outcome = await db.RecordCompletedRunAsync(floor, rooms, enemies, items, difficulty, heroClass, victory, duration);
         if (!GodotObject.IsInstanceValid(this) || !GodotObject.IsInstanceValid(_hud)) return;

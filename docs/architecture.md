@@ -1,0 +1,153 @@
+# Veilbound architecture
+
+How the game is put together: the systems, how they talk to each other, and where data lives.
+Diagrams use Mermaid (GitHub renders them). Engine: Godot 4.7 (.NET, C#), Compatibility renderer.
+
+## 1. Overview
+
+```mermaid
+flowchart TB
+    subgraph Autoloads["Autoloads (live for the whole game)"]
+        GM[GameManager<br/>run state, scene changes]
+        SM[SettingsManager]
+        DB[DatabaseManager<br/>SQLite + cloud API]
+        AM[AudioManager<br/>procedural SFX]
+        PM[ProgressionManager<br/>achievements, unlocks]
+        SF[ScreenFader]
+        GM --- PM
+        GM --- SF
+    end
+
+    subgraph Menu["Main menu scene"]
+        MM[MainMenu<br/>hero altar, difficulty ladder]
+        MOD[Settings / Leaderboard / Account /<br/>Achievements / Credits windows]
+    end
+
+    subgraph Run["Game scene (one run)"]
+        G[Game]
+        RM[RoomManager<br/>floor layout, rooms, pedestals]
+        P[PlayerController<br/>hero from CharacterDef]
+        HUD[HUD + GameOverScreen]
+        E[Enemies and bosses]
+    end
+
+    MM -->|StartNewRun / Continue| GM
+    GM -->|fade + change scene| G
+    G --> RM & P & HUD
+    RM --> E
+    DB <-->|HTTPS JSON| CW[(Cloudflare Worker + D1)]
+    DB <--> SQL[(veilbound.db)]
+    PM <--> SQL
+```
+
+## 2. Data-driven content
+
+Heroes, items, synergies and achievements are typed C# tables with permanent snake_case ids.
+Saves, synergies, pools and unlocks refer to ids, never display names. `ContentValidator` checks
+the tables at startup (debug builds) and in the tests.
+
+```mermaid
+flowchart LR
+    CD[CharacterCatalog<br/>5 heroes] --> PC[PlayerController]
+    ID[ItemData / ActiveItemData<br/>38 relics, 9 actives<br/>rarity · pools · tags] --> POOL[ItemPool<br/>seeded draws]
+    SY[SynergyData<br/>pairs + 3-of-a-set transformations] --> PC
+    AC[AchievementCatalog<br/>26 achievements] --> PM[ProgressionManager]
+    PM -->|ItemUnlocks.IsAvailable| POOL
+    POOL --> PED[Pedestals]
+    PED --> PC
+    CV{{ContentValidator}} -.checks.-> CD & ID & SY & AC
+```
+
+## 3. One event hub
+
+Gameplay code only announces what happened (`GameEvents.Raise…`). Item effects, achievements and
+run statistics listen. Each listener runs isolated, so one failure cannot break gameplay.
+
+```mermaid
+flowchart LR
+    subgraph Raised by gameplay
+        A1[PlayerAttacked / PlayerDashed]
+        A2[PreHit / EnemyHit]
+        A3[EnemyKilled / BossDefeated]
+        A4[RoomEntered / RoomCleared / FloorReached]
+        A5[RelicAcquired / SynergyActivated / ShopPurchase]
+        A6[RunStarted / RunEnded / PlayerDamaged / WardBroken]
+    end
+    GE((GameEvents))
+    A1 & A2 & A3 & A4 & A5 & A6 --> GE
+    GE --> IE[ItemEffects<br/>on-hit, on-kill, familiars, auras]
+    GE --> PM[ProgressionManager<br/>counters → achievements → unlocks]
+    GE --> T[Tests<br/>RaisedCount]
+```
+
+## 4. Combat: one hit pipeline for every hero
+
+Tears, the sword arc, the Blade Echo and item procs all go through `CombatPipeline.HitEnemy`, so an
+on-hit relic works for ranged and melee heroes alike. A proc guard (coefficient + chain depth ≤ 2)
+stops effects from triggering each other forever.
+
+```mermaid
+flowchart LR
+    T[Tear] --> HC
+    S[Sword arc] --> HC
+    BE[Blade Echo<br/>carries projectile behaviours] --> HC
+    PR[Item procs<br/>arcs, bursts, moths] --> HC
+    HC[HitContext<br/>damage, statuses,<br/>proc coefficient, depth] --> PRE[PreHit listeners<br/>e.g. Executioner's Brand]
+    PRE --> DMG[Damage + knockback + statuses]
+    DMG --> POST[EnemyHit listeners<br/>Stormglass, Rosary, Hymn]
+    POST -.chained hit, depth+1.-> HC
+```
+
+Projectiles carry a list of small behaviour objects (`IProjectileBehaviour`: pierce, bounce, split,
+homing, spectral, swell, fire burst). Player stats are a modifier stack (`StatBlock`):
+`(base + Σflat) × (1 + Σ%) × Π(1 + mult%)`, clamped, recomputed only when something changes.
+
+## 5. Runs are seeded
+
+```mermaid
+flowchart LR
+    SEED[Run seed] --> FNV[FNV-1a per stream name]
+    FNV --> F[floors stream → layout]
+    FNV --> I[items stream → pedestal items]
+    FNV --> M[mummer stream → random hero kit]
+    F & I & M --> SAVE[(Save file v3:<br/>seed + stream states +<br/>removed items + room items)]
+```
+
+The same seed gives the same floors and items. Unlocks are read when a run starts, so earning
+something mid-run never changes that run. The showcase demo (Ctrl+Shift+D) uses a fixed seed and
+planned floor-1 items.
+
+## 6. Persistence
+
+| Data | Where | Notes |
+|---|---|---|
+| Settings, key bindings | `user://settings.cfg` (SettingsManager) | per device |
+| Run in progress | `user://veilbound_run_*.json` | version 3: item ids, seed, pool state; v1/v2 still load |
+| Accounts, run scores | SQLite `veilbound.db` (Users, RunScores) | legacy schema = v0 |
+| Progression | SQLite (Profiles, Unlocks, Achievements, StatCounters, CodexSeen, CompletionMarks) | per profile: `guest`, `user:<id>`, `demo`; schema v1 via `PRAGMA user_version` migrations, file backed up first |
+| Leaderboard | Cloudflare Worker + D1 | hero whitelist in `backend/src/heroes.js` |
+
+Progress rows only grow (unlocks/achievements inserted once, counters keep the larger value), which
+keeps saving idempotent and makes a later cloud merge simple (set union, max per counter).
+
+## 7. Testing
+
+Headless Godot scripts drive the real game in an isolated user folder (`override.cfg` →
+`VeilboundTest`), never the player's save or the live server:
+
+- Phase tests (content, heroes, items, pools and seeds, hit pipeline, progression, demo profile)
+- Regression tests (enemies, secret rooms, synergies, bosses)
+- A smoke tour: every hero with every relic and active, three floors, save + continue, a win
+- `docs/balance.md` is generated from the same tables (`BalanceSheet`)
+
+## 8. Folder map
+
+| Folder | Contents |
+|---|---|
+| `scripts/systems` | GameManager, RoomManager, Database/Progression, GameEvents, RunRng, CharacterDef, validators |
+| `scripts/player` | PlayerController, PlayerStats + StatBlock, CombatPipeline, Projectile + behaviours |
+| `scripts/items` | Item tables, ItemPool, ItemEffects (+ familiars), pedestals, pickups |
+| `scripts/enemies`, `scripts/bosses` | Enemies, status effects, bosses |
+| `scripts/ui` | Menus, HUD, windows, theme, pixel glyphs |
+| `backend/` | Cloudflare Worker (accounts, scores, leaderboard) |
+| `assets/` | Art manifest, fonts, icons; licensed packs in `assets/licensed` (not in git) |

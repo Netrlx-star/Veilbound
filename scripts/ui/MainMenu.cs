@@ -19,6 +19,7 @@ public partial class MainMenu : Control
     private AchievementsModal _achievementsModal;
     private Button _achievementsButton;
     private RichTextLabel _marksLabel;
+    private Label _demoBadge;
     private Button _characterSelectBtn;
     private Button _settingsButton;
     private Button _exitButton;
@@ -201,6 +202,21 @@ public partial class MainMenu : Control
             markStage.AddChild(_marksLabel);
             _marksLabel.Position = new Vector2(Mathf.Round(markStage.Size.X / 2f - 110f), 6f);
         }
+
+        // Showcase demo badge (Ctrl+Shift+D): a separate profile with everything unlocked
+        _demoBadge = new Label
+        {
+            Name = "DemoBadge", Visible = false, HorizontalAlignment = HorizontalAlignment.Center,
+            Text = "✦ SHOWCASE DEMO ✦  everything unlocked · nothing recorded · Ctrl+Shift+D to leave"
+        };
+        _demoBadge.AddThemeFontSizeOverride("font_size", 13);
+        _demoBadge.AddThemeColorOverride("font_color", new Color(1.0f, 0.82f, 0.35f));
+        _demoBadge.AddThemeConstantOverride("outline_size", 4);
+        _demoBadge.AddThemeColorOverride("font_outline_color", new Color(0.03f, 0.02f, 0.05f, 0.95f));
+        AddChild(_demoBadge);
+        _demoBadge.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom);
+        _demoBadge.OffsetTop = -52; _demoBadge.OffsetBottom = -30;
+        _demoBadge.OffsetLeft = -360; _demoBadge.OffsetRight = 360;
 
         // Unlock states come from the profile (ready a moment after start), and change on sign-in
         Callable.From(RefreshProgression).CallDeferred();
@@ -557,6 +573,7 @@ public partial class MainMenu : Control
         if (gm != null && pm != null && !pm.IsModeUnlocked(gm.SelectedDifficulty)) gm.SelectedDifficulty = Systems.DifficultyMode.Normal;
         UpdateCharacterDisplay(animate: false);
         UpdateDifficultyDisplay(animate: false);
+        if (_demoBadge != null) _demoBadge.Visible = pm?.DemoMode == true;
     }
 
     /// <summary>Locked hero: dark silhouette, "???" stats and the unlock hint. Unlocked: completion marks.</summary>
@@ -600,6 +617,16 @@ public partial class MainMenu : Control
 
     public override void _UnhandledInput(InputEvent e)
     {
+        // Showcase demo profile on/off: Ctrl+Shift+D (separate profile, planned seed, not recorded)
+        if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.D, CtrlPressed: true, ShiftPressed: true })
+        {
+            var pmDemo = Systems.ProgressionManager.Instance;
+            pmDemo?.SetDemoMode(!pmDemo.DemoMode);
+            RefreshProgression();
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.ItemFanfare);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         // Demo / jury profile: Ctrl+Shift+U unlocks every hero, item and difficulty on this profile
         if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.U, CtrlPressed: true, ShiftPressed: true })
         {

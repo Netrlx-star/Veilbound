@@ -68,6 +68,7 @@ public class ItemPool
         if (removedIds != null) foreach (var id in removedIds) _removed.Add(id);
     }
     public void Remove(string id) { if (!string.IsNullOrEmpty(id)) _removed.Add(id); }
+    public bool IsRemoved(string id) => _removed.Contains(id);
 
     /// <summary>Rarity odds for a floor and luck, as (common, uncommon, rare) summing to 1.</summary>
     public static (float Common, float Uncommon, float Rare) OddsFor(int floor, float luck)

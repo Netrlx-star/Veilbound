@@ -599,6 +599,17 @@ public partial class RoomManager : Node2D
              : new Vector2(cx, cy + 75.0f); // boss reward
     }
 
+    /// <summary>This floor's pedestal items with their room type, "type:id;..." (3 treasure, 4 shop,
+    /// 5 secret) — debug/test helper used by the showcase seed search.</summary>
+    public string DebugRoomItemsTyped()
+    {
+        var parts = new List<string>();
+        for (int y = 0; y < GridSize; y++)
+            for (int x = 0; x < GridSize; x++)
+                if (_roomItems.TryGetValue(new Vector2I(x, y), out var id)) parts.Add($"{_grid[x, y]}:{id}");
+        return string.Join(";", parts);
+    }
+
     private static Items.ItemPools PoolForRoom(int roomType) =>
         roomType == 4 ? Items.ItemPools.Shop : roomType == SecretRoomType ? Items.ItemPools.Secret : Items.ItemPools.Treasure;
 
@@ -608,6 +619,16 @@ public partial class RoomManager : Node2D
         if (_roomItems.TryGetValue(gridPos, out var id)) return id;
         var gm = GameManager.Instance;
         var pool = gm?.ItemPool ?? new Items.ItemPool();
+
+        // Showcase demo: floor 1's pedestals hold the planned items (so the synergies happen on cue)
+        int roomType = _grid[gridPos.X, gridPos.Y];
+        if (gm?.DemoMode == true && DifficultyScaler.CurrentFloor == 1
+            && GameManager.ShowcaseItems.TryGetValue(roomType, out var planned) && !pool.IsRemoved(planned))
+        {
+            pool.Remove(planned);
+            _roomItems[gridPos] = planned;
+            return planned;
+        }
         float luck = (GetTree().GetFirstNodeInGroup("player") as Player.PlayerController)?.Stats.Luck ?? 0f;
         pool.Draw(PoolForRoom(_grid[gridPos.X, gridPos.Y]), DifficultyScaler.CurrentFloor, luck,
                   RunRng.Stream("items"), out var relic, out var active);

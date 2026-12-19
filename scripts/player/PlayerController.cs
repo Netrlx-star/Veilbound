@@ -393,6 +393,8 @@ public partial class PlayerController : CharacterBody2D
             Items.ChargeKind.Health => Stats.CurrentHealth > heldItem.Cost,
             _ => Stats.ActiveItemCharges >= heldItem.MaxCharges
         };
+        // The Bloodbound Dagger's blood price is never lethal (it used to kill at half a heart)
+        if (heldItem.Type == Items.ActiveItemType.BloodRitual && Stats.CurrentHealth <= 1) ready = false;
         if (!ready)
         {
             // Flash charge meter feedback
@@ -445,15 +447,19 @@ public partial class PlayerController : CharacterBody2D
                 break;
 
             case Items.ActiveItemType.BloodRitual:
-                // Pay 1 health for a 360° fan of 10 piercing spectral tears
-                TakeDamage(1);
+                // Pay half a heart (straight from health: not a hit, so Wards don't take it) for a
+                // 360° fan of 10 piercing tears
+                Stats.CurrentHealth -= 1;
+                EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
+                _visual?.Flash(0.6f);
                 int count = 10;
                 float step = Mathf.Tau / count;
                 for (int i = 0; i < count; i++)
                 {
                     float angle = i * step;
                     Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                    SpawnSingleProjectile(GlobalPosition + dir * 14.0f, dir);
+                    var blade = SpawnSingleProjectile(GlobalPosition + dir * 14.0f, dir);
+                    if (blade != null && !blade.Behaviours.Exists(b => b is PierceBehaviour)) blade.Behaviours.Add(new PierceBehaviour());
                 }
                 Systems.CameraShaker.Shake(0.35f);
                 break;
@@ -946,7 +952,7 @@ public partial class PlayerController : CharacterBody2D
         }
     }
 
-    private void SpawnSingleProjectile(Vector2 position, Vector2 direction)
+    private Projectile SpawnSingleProjectile(Vector2 position, Vector2 direction)
     {
         var projectile = _projectileScene.Instantiate<Projectile>();
         projectile.Direction = direction;
@@ -960,6 +966,7 @@ public partial class PlayerController : CharacterBody2D
         projectile.Behaviours = ProjectileBehaviours.Create(Stats);
         projectile.GlobalPosition = position;
         GetTree().CurrentScene.AddChild(projectile);
+        return projectile;
     }
 
     // ══════════════════════════════════════════════

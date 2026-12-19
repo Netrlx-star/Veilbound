@@ -92,8 +92,24 @@ public partial class ProgressionManager : Node
     //  PROFILE
     // ══════════════════════════════════════════════
 
+    /// <summary>
+    /// Showcase demo: a separate "demo" profile with everything unlocked, so presenting the game never
+    /// touches the player's real progress, and demo runs aren't recorded on the leaderboards.
+    /// </summary>
+    public bool DemoMode { get; private set; }
+
+    public void SetDemoMode(bool on)
+    {
+        if (on == DemoMode) return;
+        Flush();
+        DemoMode = on;
+        LoadProfile();
+        if (on) UnlockEverything();
+    }
+
     public static string CurrentProfileKey()
     {
+        if (Instance?.DemoMode == true) return "demo";
         var user = DatabaseManager.Instance?.CurrentUser;
         return user != null ? $"user:{user.Id}" : "guest";
     }
