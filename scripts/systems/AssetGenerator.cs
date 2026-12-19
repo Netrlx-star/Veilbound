@@ -890,79 +890,97 @@ public static class AssetGenerator
     }
 
     // ══════════════════════════════════════════════
-    //  6. GOLIATH BOSS (Monstro-Inspired Colossus)
+    //  6. GOLIATH BOSS (lava golem, hand-drawn pixel art)
     // ══════════════════════════════════════════════
+
+    /// <summary>
+    /// The Veil Goliath: a 32x32 pixel-art lava golem drawn at 2x (one art pixel = 2x2, the world's
+    /// texel grid) with 4 px of transparent padding so the boss outline shader has room.
+    /// The left half is drawn and mirrored; a few overrides break the symmetry.
+    /// </summary>
     private static Image BuildGoliathSprite(int w, int h)
     {
-        var img = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
+        // Left half, 16 columns per row (col 15 is next to the centre line)
+        string[] half =
+        {
+            "................",
+            "....oo..........",
+            "...okko.........",
+            "...okKo.........",
+            "...okKko........",
+            "....okKko.oooooo",
+            ".....okkKohhhhhh",
+            "......okkoshhhhh",
+            ".......oodssssss",
+            "..ooooo.odsseess",
+            ".ohhhhhhodsseess",
+            "ohsssssssodsssss",
+            "ohssssssssodlyly",
+            "osssssssssooddld",
+            "osssodssssssssss",
+            "oshsodshhhssssss",
+            "oshsodshssssssss",
+            "oshsodssssssssss",
+            "osssodssssssssss",
+            "odssodssssssssss",
+            "odssoddsssssssss",
+            "ohhhhoodddssssss",
+            "ohslsooddddsssss",
+            "ossslo.oddddssss",
+            "odsdso.oddddddss",
+            "oddddo..odsssooo",
+            ".oooo...odssso..",
+            "........odssso..",
+            "........odsdso..",
+            ".......oddsssso.",
+            ".......oddddddo.",
+            "........oooooo..",
+        };
+
+        // Asymmetry: right horn snapped short, an extra crack on the right shoulder and fist
+        var overrides = new (int x, int y, char c)[]
+        {
+            (27, 1, '.'), (26, 1, '.'), (27, 2, 'o'), (26, 2, 'o'), (28, 2, '.'),
+            (25, 11, 'l'), (26, 12, 'l'), (27, 13, 'y'), (28, 22, 'l'), (29, 23, 'l'),
+            // one jagged fracture down the chest, glowing hottest in the middle
+            (16, 14, 'l'), (15, 15, 'l'), (15, 16, 'l'), (16, 17, 'y'), (17, 17, 'l'), (16, 18, 'y'),
+            (18, 18, 'l'), (19, 19, 'l'), (15, 19, 'l'), (14, 20, 'l'), (16, 20, 'l'), (13, 21, 'l'),
+        };
+
+        var palette = new System.Collections.Generic.Dictionary<char, Color>
+        {
+            ['o'] = new(0.06f, 0.03f, 0.08f),   // outline
+            ['d'] = new(0.17f, 0.12f, 0.19f),   // stone in shadow
+            ['s'] = new(0.30f, 0.23f, 0.32f),   // stone
+            ['h'] = new(0.46f, 0.37f, 0.47f),   // stone highlight
+            ['k'] = new(0.12f, 0.08f, 0.13f),   // horn
+            ['K'] = new(0.32f, 0.25f, 0.30f),   // horn highlight
+            ['l'] = new(1.00f, 0.42f, 0.10f),   // lava crack
+            ['y'] = new(1.00f, 0.88f, 0.48f),   // lava core
+            ['e'] = new(1.00f, 0.72f, 0.24f),   // glowing eyes
+        };
+
+        const int art = 32, px = 2, pad = 4;
+        var grid = new char[art, art];
+        for (int y = 0; y < art; y++)
+        {
+            string row = y < half.Length ? half[y].PadRight(16, '.') : new string('.', 16);
+            for (int x = 0; x < 16; x++)
+            {
+                grid[x, y] = row[x];
+                grid[art - 1 - x, y] = row[x];
+            }
+        }
+        foreach (var (x, y, c) in overrides) grid[x, y] = c;
+
+        int size = Mathf.Max(Mathf.Max(w, h), art * px + pad * 2);
+        var img = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
         img.Fill(Colors.Transparent);
-
-        var dark = new Color(0.08f, 0.05f, 0.12f);
-        var stone = new Color(0.48f, 0.38f, 0.52f);
-        var stoneShadow = new Color(0.28f, 0.20f, 0.34f);
-        var stoneHighlight = new Color(0.68f, 0.58f, 0.72f);
-        var runeGlow = new Color(0.95f, 0.35f, 0.65f);
-        var eyeGlow = new Color(1.0f, 0.2f, 0.3f);
-        var hornColor = new Color(0.18f, 0.12f, 0.22f);
-
-        // Huge monolithic body (64x64)
-        for (int y = 14; y <= 56; y++)
-        {
-            for (int x = 10; x <= 53; x++)
-            {
-                float dx = (x - 31.5f) / 21.5f;
-                float dy = (y - 35.0f) / 21.0f;
-                if (dx * dx + dy * dy <= 1.0f)
-                {
-                    if (y < 24 && x < 28) img.SetPixel(x, y, stoneHighlight);
-                    else if (y > 42 || x > 42) img.SetPixel(x, y, stoneShadow);
-                    else img.SetPixel(x, y, stone);
-                }
-            }
-        }
-
-        // Curved Horns
-        for (int i = 0; i < 12; i++)
-        {
-            // Left horn
-            img.SetPixel(16 - i / 2, 16 - i, hornColor);
-            img.SetPixel(17 - i / 2, 16 - i, hornColor);
-            // Right horn
-            img.SetPixel(47 + i / 2, 16 - i, hornColor);
-            img.SetPixel(46 + i / 2, 16 - i, hornColor);
-        }
-
-        // Angry monolithic glowing eyes
-        for (int y = 24; y <= 27; y++)
-        {
-            for (int x = 20; x <= 26; x++) img.SetPixel(x, y, eyeGlow);
-            for (int x = 37; x <= 43; x++) img.SetPixel(x, y, eyeGlow);
-        }
-
-        // Cracks glowing with ethereal purple/pink Veil energy
-        int[] crackX = { 31, 32, 33, 32, 31, 30, 29, 28, 29, 30 };
-        for (int i = 0; i < crackX.Length; i++)
-        {
-            int y = 30 + i;
-            if (crackX[i] < w && y < h) img.SetPixel(crackX[i], y, runeGlow);
-        }
-
-        // Massive fanged maw
-        for (int y = 42; y <= 50; y++)
-        {
-            for (int x = 22; x <= 41; x++)
-            {
-                img.SetPixel(x, y, dark);
-            }
-        }
-        // Jagged teeth
-        for (int x = 24; x <= 39; x += 3)
-        {
-            img.SetPixel(x, 43, Colors.White);
-            img.SetPixel(x + 1, 49, Colors.White);
-        }
-
-        AddDarkOutline(img, dark);
+        int offset = (size - art * px) / 2;
+        for (int y = 0; y < art; y++)
+            for (int x = 0; x < art; x++)
+                if (palette.TryGetValue(grid[x, y], out var color))
+                    img.FillRect(new Rect2I(offset + x * px, offset + y * px, px, px), color);
         return img;
     }
 
