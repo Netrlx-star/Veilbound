@@ -2,18 +2,18 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://bhsck7g8e6sj"
-path="res://.godot/imported/PixelifySans.ttf-2c63f8cc256199dde6623a39a3c94ade.fontdata"
+uid="uid://dhcto5cxn0a83"
+path="res://.godot/imported/Tiny5.ttf-eea8f4ae3cdac9b90b6496c936ad7ac6.fontdata"
 
 [deps]
 
-source_file="res://assets/third_party/fonts/PixelifySans.ttf"
-dest_files=["res://.godot/imported/PixelifySans.ttf-2c63f8cc256199dde6623a39a3c94ade.fontdata"]
+source_file="res://assets/third_party/fonts/Tiny5.ttf"
+dest_files=["res://.godot/imported/Tiny5.ttf-eea8f4ae3cdac9b90b6496c936ad7ac6.fontdata"]
 
 [params]
 
 Rendering=null
-antialiasing=1
+antialiasing=0
 generate_mipmaps=false
 disable_embedded_bitmaps=true
 multichannel_signed_distance_field=false

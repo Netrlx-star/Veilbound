@@ -4,7 +4,8 @@ namespace Veilbound.UI;
 
 /// <summary>
 /// Veilbound's typefaces (OFL, in assets/third_party/fonts):
-///  - Pixelify Sans: default UI font, set project-wide (gui/theme/custom_font), has Cyrillic
+///  - Tiny5: default UI font, set project-wide (gui/theme/custom_font), has Cyrillic. Chosen over
+///    Pixelify Sans for readability: Pixelify's small "5"/"S" and "B"/"G"/"6" look alike.
 ///  - Jacquard 12: gothic blackletter pixel font for big titles, boss names and banners
 /// If a font file is missing, labels simply keep the default font.
 /// </summary>
@@ -28,7 +29,7 @@ public static class UiFonts
         }
     }
 
-    private const string BodyPath = "res://assets/third_party/fonts/PixelifySans.ttf";
+    private const string BodyPath = "res://assets/third_party/fonts/Tiny5.ttf";
 
     /// <summary>
     /// Called once at startup: packs the manifest's UI icons into a font and adds it as a fallback
@@ -39,11 +40,11 @@ public static class UiFonts
         Font body = ResourceLoader.Exists(BodyPath) ? GD.Load<Font>(BodyPath) : null;
         if (body == null) return; // without the pixel font, keep Godot's default font + system emoji
 
-        // The project theme normally holds this same cached Pixelify instance; cover it if not.
+        // The project theme normally holds this same cached body-font instance; cover it if not.
         var fonts = new System.Collections.Generic.List<Font> { body, Title };
         if (ThemeDB.FallbackFont is Font themeFont && !fonts.Contains(themeFont)) fonts.Add(themeFont);
 
-        // Icons first, then Pixelify Sans (covers Cyrillic and "½" that Jacquard 12 lacks)
+        // Icons first, then the body font (covers Cyrillic and "½" that Jacquard 12 lacks)
         UiIcons.Install(fonts.ToArray(), new[] { body });
     }
 

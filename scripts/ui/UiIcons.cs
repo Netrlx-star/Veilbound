@@ -6,7 +6,7 @@ namespace Veilbound.UI;
 /// <summary>
 /// Replaces emoji and symbols in every UI text with pixel glyphs, without touching any string:
 /// the hand-drawn glyphs in <see cref="UiGlyphs"/> are packed into a bitmap font that is added as
-/// the first fallback of the UI fonts. Anything Pixelify Sans / Jacquard 12 lack ("💀", "⚔", "✦",
+/// the first fallback of the UI fonts. Anything Tiny5 / Jacquard 12 lack ("💀", "⚔", "✦",
 /// "▸"...) is drawn from it in the text's own colour, at whole-pixel scales (1x up to 17 px text,
 /// 2x up to 29 px, 3x above), so the icons stay as crisp as the font.
 ///
@@ -32,7 +32,7 @@ public static class UiIcons
     /// <summary>
     /// Builds the icon font and puts it first in each UI font's fallbacks. System font fallback is
     /// switched off on those fonts: Godot otherwise sends emoji straight to the system emoji font,
-    /// skipping the icons. Extra fallbacks (e.g. Pixelify Sans behind Jacquard) follow the icons.
+    /// skipping the icons. Extra fallbacks (e.g. Tiny5 behind Jacquard) follow the icons.
     /// </summary>
     public static void Install(Font[] uiFonts, Font[] extraFallbacks = null)
     {
