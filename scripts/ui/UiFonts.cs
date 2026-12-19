@@ -28,6 +28,25 @@ public static class UiFonts
         }
     }
 
+    private const string BodyPath = "res://assets/third_party/fonts/PixelifySans.ttf";
+
+    /// <summary>
+    /// Called once at startup: packs the manifest's UI icons into a font and adds it as a fallback
+    /// of both UI fonts, so emoji in any label are drawn as pixel icons (see UiIcons).
+    /// </summary>
+    public static void InstallIcons()
+    {
+        Font body = ResourceLoader.Exists(BodyPath) ? GD.Load<Font>(BodyPath) : null;
+        if (body == null) return; // without the pixel font, keep Godot's default font + system emoji
+
+        // The project theme normally holds this same cached Pixelify instance; cover it if not.
+        var fonts = new System.Collections.Generic.List<Font> { body, Title };
+        if (ThemeDB.FallbackFont is Font themeFont && !fonts.Contains(themeFont)) fonts.Add(themeFont);
+
+        // Icons first, then Pixelify Sans (covers Cyrillic and "½" that Jacquard 12 lacks)
+        UiIcons.Install(fonts.ToArray(), new[] { body });
+    }
+
     /// <summary>Jacquard 12 is drawn on a 12-pixel grid: only multiples of 12 render crisp.</summary>
     private const int TitleGrid = 12;
 
