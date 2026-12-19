@@ -59,6 +59,24 @@ public class PlayerStats
         set => AddStatus(value);
     }
 
+    // ── Wards: each absorbs one hit instead of health. RegenWards refill on every room clear;
+    // extra Wards (heart pickups for the Vow-Keeper) can stack up to WardCap. ──
+    public int Wards { get; set; } = 0;
+    public int RegenWards { get; set; } = 0;
+    public const int WardCap = 4;
+
+    // ── Hero rules (from CharacterDef) ──
+    public bool MaxHealthLocked { get; set; } = false;   // Vow-Keeper: heart containers never change
+    public bool HeartsBecomeWards { get; set; } = false; // Vow-Keeper: heart pickups give Wards
+    public float BurnPotencyMult { get; set; } = 1.0f;   // Ashbound transformation
+
+    // ── Per-run counters used by item effects ──
+    public int KillCounter { get; set; } = 0;
+    public int AttackCounter { get; set; } = 0;
+
+    public bool HasRelic(string id) => CollectedItems.Exists(i => i.Id == id);
+    public bool HasSynergy(string id) => ActiveSynergies.Contains(id);
+
     // ── Relic Synergies (see Items.SynergyData) ──
     public System.Collections.Generic.HashSet<string> ActiveSynergies { get; } = new();
     public bool HasCausticFlame { get; set; } = false;    // Viper Fang + Solar Core
@@ -94,6 +112,13 @@ public class PlayerStats
         ItemsCollected = 0;
         KnockbackForce = 150.0f;
         Behaviours.Clear();
+        Wards = 0;
+        RegenWards = 0;
+        MaxHealthLocked = false;
+        HeartsBecomeWards = false;
+        BurnPotencyMult = 1.0f;
+        KillCounter = 0;
+        AttackCounter = 0;
         HasBladeDeflection = false;
         InflictedStatuses.Clear();
         Block.Clear();
@@ -122,7 +147,8 @@ public class PlayerStats
     /// </summary>
     public void Recalculate()
     {
-        MaxHealth = Block.GetInt(Stat.MaxHealth);
+        // A locked hero (Vow-Keeper) keeps its base heart containers whatever items say
+        MaxHealth = MaxHealthLocked ? (int)Block.GetBase(Stat.MaxHealth) : Block.GetInt(Stat.MaxHealth);
         Damage = Block.Get(Stat.Damage);
         FireRate = Block.Get(Stat.FireDelay);
         MoveSpeed = Block.Get(Stat.MoveSpeed);

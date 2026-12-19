@@ -464,7 +464,9 @@ public partial class PauseMenu : Control
         }
         if (_inspectionType != null) _inspectionType.Text = "✦ RELIC SYNERGY ✦";
         if (_inspectionDesc != null) _inspectionDesc.Text = syn.Description;
-        if (_inspectionStats != null) _inspectionStats.Text = $"Forged from: {syn.ItemAName} + {syn.ItemBName}";
+        if (_inspectionStats != null) _inspectionStats.Text = syn.IsTransformation
+            ? $"Set: any {syn.Required} of " + string.Join(", ", System.Array.ConvertAll(syn.Members, Items.SynergyData.NameOf))
+            : $"Forged from: {syn.ItemAName} + {syn.ItemBName}";
     }
 
     private void DisplayRelicInspection(Items.ItemData item)
@@ -494,8 +496,10 @@ public partial class PauseMenu : Control
             {
                 bool active = stats != null && stats.ActiveSynergies.Contains(syn.Id);
                 string line = active
-                    ? $"✦ {syn.Name} ACTIVE (with {syn.PartnerNameOf(item.Id)})"
-                    : $"✧ Pairs with {syn.PartnerNameOf(item.Id)} → {syn.Name}";
+                    ? (syn.IsTransformation ? $"✦ {syn.Name} transformation ACTIVE" : $"✦ {syn.Name} ACTIVE (with {syn.PartnerNameOf(item.Id)})")
+                    : syn.IsTransformation
+                        ? $"✧ Part of the {syn.Name} set ({syn.OwnedCount(Items.SynergyData.OwnedIds(stats ?? new Player.PlayerStats()))}/{syn.Required})"
+                        : $"✧ Pairs with {syn.PartnerNameOf(item.Id)} → {syn.Name}";
                 text = string.IsNullOrEmpty(text) ? line : $"{text}\n{line}";
             }
 

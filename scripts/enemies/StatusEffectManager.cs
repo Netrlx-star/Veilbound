@@ -9,7 +9,8 @@ public enum StatusEffectType
     Poison, // Toxic DoT: deals damage every 0.7s, sickly green glow
     Burn,   // Fiery DoT: rapid ticking damage, fiery orange glow
     Slow,   // Frost/Web: cuts movement speed & projectile speed by 45%, cyan glow
-    Bleed   // Blood rupture: stacks up to 3; on 3rd stack explodes for 12 burst damage
+    Bleed,  // Blood rupture: stacks up to 3; on 3rd stack explodes for 12 burst damage
+    Freeze  // Frozen solid / stunned: cannot move for the duration, pale ice glow (items, not relic tears)
 }
 
 public class ActiveStatus
@@ -103,8 +104,12 @@ public partial class StatusEffectManager : Node
 
         var expired = new List<StatusEffectType>();
 
-        // Handle Slow modifier
-        if (_activeEffects.ContainsKey(StatusEffectType.Slow))
+        // Handle Freeze / Slow movement modifiers
+        if (_activeEffects.ContainsKey(StatusEffectType.Freeze))
+        {
+            _enemy.MoveSpeed = 0f;
+        }
+        else if (_activeEffects.ContainsKey(StatusEffectType.Slow))
         {
             _enemy.MoveSpeed = _originalSpeed * 0.55f;
         }
@@ -158,7 +163,11 @@ public partial class StatusEffectManager : Node
     {
         if (_sprite == null) return;
 
-        if (_activeEffects.ContainsKey(StatusEffectType.Poison))
+        if (_activeEffects.ContainsKey(StatusEffectType.Freeze))
+        {
+            _sprite.Modulate = new Color(0.78f, 0.92f, 1.0f); // Frozen pale ice
+        }
+        else if (_activeEffects.ContainsKey(StatusEffectType.Poison))
         {
             _sprite.Modulate = new Color(0.4f, 1.0f, 0.4f); // Sickly Green
         }
@@ -222,6 +231,10 @@ public partial class StatusEffectManager : Node
                 case StatusEffectType.Bleed:
                     badge.Text = $"🩸x{effect.Stacks}";
                     badge.AddThemeColorOverride("font_color", new Color(0.95f, 0.25f, 0.35f));
+                    break;
+                case StatusEffectType.Freeze:
+                    badge.Text = "❄️Frozen";
+                    badge.AddThemeColorOverride("font_color", new Color(0.85f, 0.95f, 1.0f));
                     break;
             }
 

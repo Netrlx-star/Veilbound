@@ -69,9 +69,9 @@ public partial class HeartPickup : Area2D
         if (body is Player.PlayerController player)
         {
             // Only pick up if player is missing health
-            if (player.Stats.CurrentHealth < player.Stats.MaxHealth)
+            if (player.CanUseHeart())
             {
-                player.Heal(HealAmount);
+                player.UseHeart(HealAmount);
                 Systems.GameEvents.RaisePickupCollected(Items.ConsumableType.Heart, HealAmount);
                 Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Pickup);
 

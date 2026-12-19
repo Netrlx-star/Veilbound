@@ -5,6 +5,9 @@ using Veilbound.Enemies;
 namespace Veilbound.Player;
 
 /// <summary>What dealt a hit.</summary>
+/// <summary>How a player projectile is drawn.</summary>
+public enum ProjectileLook { Tear, Echo, Moth, Mote, Fireball, Ember }
+
 public enum HitSource
 {
     Tear,       // ranged projectile
@@ -82,7 +85,10 @@ public static class CombatPipeline
 
         foreach (var status in ctx.Statuses)
             if (status != StatusEffectType.None)
-                enemy.StatusManager?.ApplyEffect(status, ctx.StatusDuration, ctx.Damage * ctx.StatusPotency);
+            {
+                float potency = ctx.StatusPotency * (status == StatusEffectType.Burn ? (player?.Stats.BurnPotencyMult ?? 1f) : 1f);
+                enemy.StatusManager?.ApplyEffect(status, ctx.StatusDuration, ctx.Damage * potency);
+            }
 
         // Bloodbound Rally: the player's own attacks win back recently lost health
         if (ctx.Source != HitSource.Proc) player?.OnSuccessfulAttackHit();

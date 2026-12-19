@@ -103,7 +103,7 @@ public partial class PlayerController : CharacterBody2D
         AddChild(_dashMeter);
 
         // Apply the selected hero's base stats and placeholder sprite (Systems.CharacterCatalog)
-        Hero = Systems.CharacterCatalog.Selected;
+        Hero = Systems.CharacterCatalog.Resolve(Systems.CharacterCatalog.Selected);
         Hero.ApplyBaseStats(Stats);
         if (Hero.ReplacesSceneSprite && _sprite != null)
         {
@@ -118,6 +118,20 @@ public partial class PlayerController : CharacterBody2D
 
         // Animated pack art if installed (assets/art_manifest.json); otherwise the procedural sprite stays
         _visual = Systems.ActorVisual.TryAttach(_sprite, Hero.ActorId);
+        if (_visual != null && Hero.Tint != Colors.White) _visual.SelfModulate = Hero.Tint; // palette swap (Mummer)
+
+        _chargeOrb = new ChargeOrb { Name = "ChargeOrb", Position = new Vector2(0, -12) };
+        AddChild(_chargeOrb);
+
+        // A new run hands out the hero's starting items (a continued run has them in its save)
+        var gm = Systems.GameManager.Instance;
+        if (gm == null || gm.FreshRunPending)
+        {
+            if (gm != null) gm.FreshRunPending = false;
+            // After the scene has finished building, so the HUD exists to show the items
+            Callable.From(GrantStartingKit).CallDeferred();
+        }
+        Items.ItemEffects.SyncCompanions(this);
 
         EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
         EmitSignal(SignalName.StatsChanged);
@@ -174,9 +188,28 @@ public partial class PlayerController : CharacterBody2D
             ["multishot"] = Stats.Multishot,
             ["luck"] = Stats.Luck,
             ["behaviours"] = new Godot.Collections.Array<string>(Stats.Behaviours),
-            ["statuses"] = StatusNames()
+            ["statuses"] = StatusNames(),
+            ["wards"] = Stats.Wards,
+            ["regen_wards"] = Stats.RegenWards,
+            ["coins"] = Stats.Coins,
+            ["synergies"] = new Godot.Collections.Array<string>(Stats.ActiveSynergies),
+            ["companions"] = CompanionNames()
         };
     }
+
+    private Godot.Collections.Array<string> CompanionNames()
+    {
+        var a = new Godot.Collections.Array<string>();
+        foreach (var n in new[] { "GargoylePup", "OrbitingSkull", "LanternWisp", "MothkinAura", "AshboundAura", "EmberRing" })
+            if (GetNodeOrNull(n) is Node c && !c.IsQueuedForDeletion()) a.Add(n);
+        return a;
+    }
+
+    /// <summary>Sets coins (debug/test helper).</summary>
+    public void DebugSetCoins(int coins) { Stats.Coins = coins; EmitSignal(SignalName.ConsumablesChanged, Stats.Coins, Stats.Bombs, Stats.Keys); }
+
+    /// <summary>Sets current health (debug/test helper).</summary>
+    public void DebugSetHealth(int hp) { Stats.CurrentHealth = Mathf.Clamp(hp, 1, Stats.MaxHealth); EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth); }
 
     private Godot.Collections.Array<string> StatusNames()
     {
@@ -301,17 +334,35 @@ public partial class PlayerController : CharacterBody2D
         }
     }
 
+    private double _activeTimer;
+
     private void HandleActiveItem()
     {
+        // Timed actives refill one charge (second) at a time
+        var held = Stats.HeldActiveItem;
+        if (held != null && held.Charge == Items.ChargeKind.Timed && Stats.ActiveItemCharges < held.MaxCharges)
+        {
+            _activeTimer += GetPhysicsProcessDeltaTime();
+            if (_activeTimer >= 1.0)
+            {
+                _activeTimer -= 1.0;
+                Stats.ActiveItemCharges++;
+                NotifyActiveItemChanged();
+            }
+        }
+
         if (Input.IsActionJustPressed("use_item"))
         {
             UseActiveItem();
         }
     }
 
+    /// <summary>Uses the held active item now (debug/test helper; the use key calls the same).</summary>
+    public void DebugUseActive() => UseActiveItem();
+
     public void AddActiveItemCharge(int amount = 1)
     {
-        if (Stats.HeldActiveItem == null) return;
+        if (Stats.HeldActiveItem == null || Stats.HeldActiveItem.Charge != Items.ChargeKind.Rooms) return;
         Stats.ActiveItemCharges = Mathf.Min(Stats.HeldActiveItem.MaxCharges, Stats.ActiveItemCharges + amount);
         NotifyActiveItemChanged();
     }
@@ -321,16 +372,28 @@ public partial class PlayerController : CharacterBody2D
     {
         Stats.HeldActiveItem = item;
         Stats.ActiveItemCharges = item == null ? 0 : charges < 0 ? item.MaxCharges : Mathf.Clamp(charges, 0, item.MaxCharges);
+        _activeTimer = 0;
         NotifyActiveItemChanged();
-        if (item != null) Systems.GameEvents.RaiseActiveItemAcquired(item);
+        if (item != null)
+        {
+            Systems.GameEvents.RaiseActiveItemAcquired(item);
+            Items.SynergyData.ActivateNewSynergies(this);
+        }
     }
 
     private void UseActiveItem()
     {
-        if (Stats.HeldActiveItem == null) return;
+        var heldItem = Stats.HeldActiveItem;
+        if (heldItem == null) return;
 
-        // Check if fully charged
-        if (Stats.ActiveItemCharges < Stats.HeldActiveItem.MaxCharges)
+        // Ready? Charged items need full charge; costly ones need the price (health is never lethal)
+        bool ready = heldItem.Charge switch
+        {
+            Items.ChargeKind.Coins => Stats.Coins >= heldItem.Cost,
+            Items.ChargeKind.Health => Stats.CurrentHealth > heldItem.Cost,
+            _ => Stats.ActiveItemCharges >= heldItem.MaxCharges
+        };
+        if (!ready)
         {
             // Flash charge meter feedback
             Systems.CameraShaker.Shake(0.08f);
@@ -394,10 +457,59 @@ public partial class PlayerController : CharacterBody2D
                 }
                 Systems.CameraShaker.Shake(0.35f);
                 break;
+
+            case Items.ActiveItemType.Bellshatter:
+                Items.ItemEffects.Burst(GlobalPosition, 140f, 5f, Enemies.StatusEffectType.Freeze, new Color(0.95f, 0.88f, 0.55f), 1);
+                Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Parry, 0.0f, 2f);
+                break;
+
+            case Items.ActiveItemType.ShadowstepCharm:
+                Blink();
+                break;
+
+            case Items.ActiveItemType.EmberCenser:
+                GetNodeOrNull("EmberRing")?.QueueFree();
+                AddChild(new Items.EmberRing { Name = "EmberRing" });
+                Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BombExplosion, 0.05f, -10f);
+                break;
+
+            case Items.ActiveItemType.CrimsonChalice:
+                Stats.Block.RemoveFrom("buff:chalice");
+                Stats.Block.Add(new StatMod(Stat.Damage, ModKind.PercentAdd, 0.5f, "buff:chalice"));
+                Stats.Recalculate();
+                NotifyStatsChanged();
+                _visual?.Flash(0.6f);
+                GetTree().CreateTimer(8.0).Timeout += () =>
+                {
+                    if (!IsInstanceValid(this)) return;
+                    Stats.Block.RemoveFrom("buff:chalice");
+                    Stats.Recalculate();
+                    NotifyStatsChanged();
+                };
+                break;
+
+            case Items.ActiveItemType.CoinEaterIdol:
+                Heal(2);
+                break;
         }
 
-        // Consume charges
-        Stats.ActiveItemCharges = 0;
+        // Pay for it
+        switch (heldItem.Charge)
+        {
+            case Items.ChargeKind.Coins:
+                Stats.Coins -= heldItem.Cost;
+                EmitSignal(SignalName.ConsumablesChanged, Stats.Coins, Stats.Bombs, Stats.Keys);
+                break;
+            case Items.ChargeKind.Health:
+                Stats.CurrentHealth = Mathf.Max(1, Stats.CurrentHealth - heldItem.Cost);
+                EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
+                break;
+            default:
+                Stats.ActiveItemCharges = 0;
+                _activeTimer = 0;
+                break;
+        }
+        if (heldItem.Charge is Items.ChargeKind.Coins or Items.ChargeKind.Health) Stats.ActiveItemCharges = heldItem.MaxCharges;
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.ItemFanfare, 0.02f);
         NotifyActiveItemChanged();
         Systems.GameEvents.RaiseActiveItemUsed(Stats.HeldActiveItem);
@@ -457,6 +569,7 @@ public partial class PlayerController : CharacterBody2D
 
         _dashTimer = DashDuration;
         _dashIFrameTimer = DashIFrameDuration;
+        Systems.GameEvents.RaisePlayerDashed(GlobalPosition, _dashDirection);
         _dashCooldownMax = DashCooldown * Stats.DashCooldownMultiplier; // Wind Walker synergy shortens it
         _dashCooldownTimer = _dashCooldownMax;
         _afterimageTimer = 0.0;
@@ -607,11 +720,68 @@ public partial class PlayerController : CharacterBody2D
     //  SHOOTING
     // ══════════════════════════════════════════════
 
+    // ── Charge attack (Pyre Acolyte): tap = ember, hold 0.8 s and release = fireball ──
+    public const float ChargeTime = 0.8f;
+    public const float FireballDamage = 3.0f;
+    private float _charge;
+    private Vector2 _chargeDir = Vector2.Right;
+    private ChargeOrb _chargeOrb;
+
+    /// <summary>0..1 charge of the Pyre Acolyte's fireball (for the HUD orb and tests).</summary>
+    public float ChargeRatio => Mathf.Clamp(_charge / ChargeTime, 0f, 1f);
+
+    private void HandleChargeAttack(double delta, Vector2 shootDir)
+    {
+        if (shootDir != Vector2.Zero)
+        {
+            _charge += (float)delta;
+            _chargeDir = shootDir;
+        }
+        else if (_charge > 0f)
+        {
+            if (_charge >= ChargeTime) ReleaseFireball(_chargeDir);
+            else if (_shootCooldown <= 0) { Shoot(_chargeDir); _shootCooldown = Stats.FireRate; }
+            _charge = 0f;
+        }
+        _chargeOrb?.SetRatio(ChargeRatio);
+    }
+
+    /// <summary>The charged shot: a big piercing fireball (x3 damage) that bursts into fire.</summary>
+    public void ReleaseFireball(Vector2 direction)
+    {
+        if (_projectileScene == null) return;
+        direction = direction.Normalized();
+        var fb = _projectileScene.Instantiate<Projectile>();
+        fb.Look = ProjectileLook.Fireball;
+        fb.Direction = direction;
+        fb.Speed = Stats.ProjectileSpeed * 0.85f;
+        fb.Damage = Stats.Damage * FireballDamage;
+        fb.MaxRange = Stats.ProjectileRange * 1.2f;
+        fb.Knockback = 260f;
+        fb.Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses);
+        fb.Behaviours = ProjectileBehaviours.Create(Stats);
+        if (!fb.Behaviours.Exists(b => b is PierceBehaviour)) fb.Behaviours.Add(new PierceBehaviour());
+        fb.Behaviours.Add(new FireBurstBehaviour(80f, 0.6f, onlyAtFullRange: false));
+        fb.GlobalPosition = (_projectileSpawnPoint?.GlobalPosition ?? GlobalPosition) + direction * 10f;
+        GetTree().CurrentScene.AddChild(fb);
+        _shootCooldown = Stats.FireRate;
+        if (direction.X != 0 && _sprite != null) _sprite.FlipH = direction.X < 0;
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BombExplosion, 0.05f, -6f);
+        Systems.CameraShaker.Shake(0.15f);
+        _visual?.PlayOneShot("fireball", direction);
+        Systems.GameEvents.RaisePlayerAttacked(direction);
+    }
+
     private void HandleShooting(double delta)
     {
         _shootCooldown -= delta;
 
         var shootDir = GetShootDirection();
+        if (Hero?.Attack == Systems.AttackStyle.Charge)
+        {
+            HandleChargeAttack(delta, shootDir);
+            return;
+        }
         if (shootDir != Vector2.Zero && _shootCooldown <= 0)
         {
             switch (Hero?.Attack ?? Systems.AttackStyle.Tears)
@@ -622,6 +792,31 @@ public partial class PlayerController : CharacterBody2D
 
             _shootCooldown = Stats.FireRate;
         }
+    }
+
+    /// <summary>The tear scene (item effects spawn their projectiles from it).</summary>
+    public PackedScene ProjectileScene => _projectileScene;
+
+    /// <summary>Starting active item, and for a random-kit hero two relics + one active from the run's pools.</summary>
+    private void GrantStartingKit()
+    {
+        if (!string.IsNullOrEmpty(Hero.StartingActiveId) && Items.ActiveItemData.FindById(Hero.StartingActiveId) is { } start)
+        {
+            SetActiveItem(start);
+            Systems.GameManager.Instance?.ItemPool.Remove(start.Id);
+        }
+        if (!Hero.RandomKit) return;
+
+        var pool = Systems.GameManager.Instance?.ItemPool ?? new Items.ItemPool();
+        var rng = Systems.RunRng.Stream("mummer_kit");
+        int relics = 0; bool active = false;
+        for (int attempt = 0; attempt < 20 && (relics < 2 || !active); attempt++)
+        {
+            pool.Draw(Items.ItemPools.Treasure, 1, 0f, rng, out var relic, out var act);
+            if (relic != null && relics < 2) { relic.ApplyTo(this); Stats.ItemsCollected++; relics++; }
+            else if (act != null && !active) { SetActiveItem(act); active = true; }
+        }
+        NotifyStatsChanged();
     }
 
     /// <summary>Blade Echo damage as a share of the hero's damage.</summary>
@@ -675,6 +870,7 @@ public partial class PlayerController : CharacterBody2D
         Velocity += direction * 70.0f;
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Slash);
         _visual?.PlayOneShot("attack", direction);
+        Systems.GameEvents.RaisePlayerAttacked(direction);
     }
 
     private Vector2 GetShootDirection()
@@ -721,6 +917,7 @@ public partial class PlayerController : CharacterBody2D
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Shoot, 0.08f, -2.5f);
         _visual?.PlayOneShot("cast", direction); // only if the pack has a "cast" animation
         int count = Mathf.Max(1, Stats.Multishot);
+        Systems.GameEvents.RaisePlayerAttacked(direction);
 
         if (count == 1)
         {
@@ -772,6 +969,22 @@ public partial class PlayerController : CharacterBody2D
     public void TakeDamage(int amount = 1)
     {
         if (IsInvincible) return;
+
+        // A Ward takes the hit instead of health
+        if (Stats.Wards > 0 && amount > 0)
+        {
+            Stats.Wards--;
+            _invincibilityTimer = InvincibilityDuration;
+            Systems.CameraShaker.Shake(0.25f);
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Parry, 0.0f, -2f);
+            var ring = new Items.EffectRing { MaxRadius = 30f, RingColor = new Color(0.75f, 0.85f, 1f) };
+            GetTree().CurrentScene?.AddChild(ring);
+            ring.GlobalPosition = GlobalPosition;
+            _visual?.Flash(0.7f);
+            Systems.GameEvents.RaiseWardBroken();
+            NotifyStatsChanged();
+            return;
+        }
 
         int lostHp = Mathf.Min(amount, Stats.CurrentHealth);
         bool died = Stats.TakeDamage(amount);
@@ -833,6 +1046,38 @@ public partial class PlayerController : CharacterBody2D
                 EmitSignal(SignalName.RallyChanged, 0, 0.0f);
             }
         }
+    }
+
+    /// <summary>Shadowstep: blink up to 120 px toward the aim (stops at walls), briefly untouchable.</summary>
+    private void Blink()
+    {
+        var dir = GetShootDirection();
+        if (dir == Vector2.Zero) dir = _lastMoveDirection != Vector2.Zero ? _lastMoveDirection : Vector2.Right;
+        var from = GlobalPosition;
+        var ring = new Items.EffectRing { MaxRadius = 26f, RingColor = new Color(0.65f, 0.45f, 1f) };
+        GetTree().CurrentScene.AddChild(ring);
+        ring.GlobalPosition = from;
+        MoveAndCollide(dir.Normalized() * 120f);
+        _dashIFrameTimer = 0.35;
+        var ring2 = new Items.EffectRing { MaxRadius = 26f, RingColor = new Color(0.65f, 0.45f, 1f) };
+        GetTree().CurrentScene.AddChild(ring2);
+        ring2.GlobalPosition = GlobalPosition;
+        _visual?.Flash(0.5f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Dash, 0.05f);
+    }
+
+    /// <summary>Would a heart pickup do anything? (Full health — or for the Vow-Keeper, full Wards — means no.)</summary>
+    public bool CanUseHeart() => Stats.HeartsBecomeWards ? Stats.Wards < PlayerStats.WardCap : Stats.CurrentHealth < Stats.MaxHealth;
+
+    /// <summary>Applies a heart pickup: heals, or for the Vow-Keeper adds a Ward.</summary>
+    public void UseHeart(int halfHearts)
+    {
+        if (Stats.HeartsBecomeWards)
+        {
+            Stats.Wards = Mathf.Min(PlayerStats.WardCap, Stats.Wards + 1);
+            NotifyStatsChanged();
+        }
+        else Heal(halfHearts);
     }
 
     public void Heal(int amount = 1)

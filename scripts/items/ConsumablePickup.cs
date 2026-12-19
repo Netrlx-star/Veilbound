@@ -337,9 +337,9 @@ public partial class ConsumablePickup : Area2D
         switch (Type)
         {
             case ConsumableType.Heart:
-                if (player.Stats.CurrentHealth < player.Stats.MaxHealth || Price > 0)
+                if (player.CanUseHeart() || Price > 0)
                 {
-                    player.Heal(Value * 2); // 1 Heart value = 2 half-hearts
+                    player.UseHeart(Value * 2); // 1 Heart value = 2 half-hearts (or a Ward for the Vow-Keeper)
                     collectedSuccessfully = true;
                 }
                 break;

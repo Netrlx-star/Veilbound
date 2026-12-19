@@ -93,6 +93,17 @@ public class ItemPool
     /// <summary>
     /// Draws an item for a pedestal and removes it from the pools. Exactly one of the two outputs is set.
     /// </summary>
+    /// <summary>Draws a relic only from one pool, with no fallback (null when that pool is empty) —
+    /// used for the secret room's dark bargain (curses).</summary>
+    public ItemData DrawExact(ItemPools pool, RandomNumberGenerator rng)
+    {
+        var candidates = ItemData.ItemCatalog.FindAll(i => (i.Pools & pool) != 0 && !_removed.Contains(i.Id) && Systems.ItemUnlocks.IsAvailable(i.Id));
+        if (candidates.Count == 0) return null;
+        var pick = candidates[rng.RandiRange(0, candidates.Count - 1)];
+        Remove(pick.Id);
+        return pick;
+    }
+
     public void Draw(ItemPools pool, int floor, float luck, RandomNumberGenerator rng,
                      out ItemData relic, out ActiveItemData active)
     {
@@ -113,7 +124,7 @@ public class ItemPool
         }
 
         // Everything has been seen: repeat a common stat relic (better than an empty pedestal)
-        var filler = ItemData.ItemCatalog.FindAll(i => i.Quality == ItemQuality.Common && (i.Tags & ItemTags.Stat) != 0);
+        var filler = ItemData.ItemCatalog.FindAll(i => i.Filler);
         relic = filler.Count > 0 ? filler[rng.RandiRange(0, filler.Count - 1)] : ItemData.ItemCatalog[0];
     }
 
@@ -145,6 +156,9 @@ public class ItemPool
         ItemQuality.Uncommon => 15,
         _ => 22
     };
+
+    /// <summary>Frame colour for curses (blood red).</summary>
+    public static readonly Color CurseColor = new(0.85f, 0.10f, 0.18f);
 
     /// <summary>Frame colour for a rarity (bronze, silver, violet).</summary>
     public static Color FrameColor(ItemQuality q) => q switch

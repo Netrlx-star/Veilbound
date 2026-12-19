@@ -4,8 +4,11 @@ namespace Veilbound.Systems;
 
 public enum PlayerClass
 {
-    Wanderer,   // Ranged tears
-    Bladesmith  // Melee sword slash
+    Wanderer,    // Ranged tears
+    Bladesmith,  // Melee sword slash
+    PyreAcolyte, // Charged fire magic
+    VowKeeper,   // One heart, shielded by Wards
+    Mummer       // A random kit every run
 }
 
 public enum DifficultyMode
@@ -55,6 +58,7 @@ public partial class GameManager : Node
         var theme = UI.UiTheme.Build();
         GetTree().Root.Theme = theme;
         UI.UiFeedback.Install(GetTree());         // hover tick + click on every button
+        Items.ItemEffects.Install();              // relic effects listen to game events
         if (OS.IsDebugBuild()) ContentValidator.ValidateAndReport(); // catches broken item/hero tables early
         AddChild(new UI.ScreenFader { Name = "ScreenFader" }); // fades between menu and run
         GetTree().NodeAdded += node =>
@@ -97,6 +101,8 @@ public partial class GameManager : Node
     public Items.ItemPool ItemPool { get; } = new();
     /// <summary>Seed for the next new run; 0 = random. (Tests, the showcase demo and later daily runs set it.)</summary>
     public ulong NextRunSeed { get; set; } = 0;
+    /// <summary>True from StartNewRun until the player hands out the hero's starting items.</summary>
+    public bool FreshRunPending { get; set; } = false;
 
     public void StartNewRun()
     {
@@ -106,6 +112,7 @@ public partial class GameManager : Node
         RunRng.Begin(NextRunSeed);
         NextRunSeed = 0;
         ItemPool.Reset();
+        FreshRunPending = true;
 
         CurrentFloor = 1;
         RoomsCleared = 0;
@@ -127,6 +134,7 @@ public partial class GameManager : Node
 
         CachedSavedRun = data;
         ShouldLoadSavedRun = true;
+        FreshRunPending = false;
         RunRng.Restore(data.Seed, data.RngStates);   // older saves: a fresh seed
         ItemPool.Restore(data.PoolRemoved);
 

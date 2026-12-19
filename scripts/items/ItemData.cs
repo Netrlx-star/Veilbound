@@ -35,6 +35,8 @@ public class ItemData
     public ItemQuality Quality { get; init; } = ItemQuality.Common;
     public ItemPools Pools { get; init; } = ItemPools.Treasure;
     public ItemTags Tags { get; init; }
+    /// <summary>Plain stat relics the pools may repeat once every item has been seen.</summary>
+    public bool Filler => Id is "veil_tear" or "quickening_shard" or "astral_boots" or "soul_vessel";
 
     public string GetStatSummary()
     {
@@ -44,9 +46,13 @@ public class ItemData
         if (SpeedBonus > 0) stats.Add($"+{SpeedBonus:0} Speed");
         if (MaxHealthBonus > 0) stats.Add($"+{MaxHealthBonus / 2} Max Heart");
         if (RangeBonus > 0) stats.Add($"+{RangeBonus:0} Range");
+        if (MaxHealthBonus < 0) stats.Add($"{MaxHealthBonus / 2} Max Heart");
         if (MultishotBonus > 0) stats.Add($"+{MultishotBonus} Extra Tear");
         if (GrantsPiercing) stats.Add("Piercing Tears");
         if (GrantsBouncing) stats.Add("Bouncing Tears");
+        if (Behaviours != null)
+            foreach (var b in Behaviours)
+                stats.Add(b switch { "homing" => "Homing", "split" => "Splitting", "spectral" => "Spectral", "swell" => "Swelling", _ => b });
         if (InflictsStatus != Enemies.StatusEffectType.None)
         {
             string statusName = InflictsStatus switch
@@ -183,6 +189,225 @@ public class ItemData
             ItemColor = new Color(0.35f, 0.85f, 1.0f),
             RangeBonus = 80.0f,
             InflictsStatus = Enemies.StatusEffectType.Slow
+        },
+
+        // ── Wave 1 (content expansion) ──
+        new ItemData
+        {
+            Id = "hollow_comet",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Projectile,
+            Name = "Hollow Comet",
+            Description = "Homing attacks!",
+            ItemColor = new Color(0.90f, 0.88f, 0.75f),
+            Behaviours = new[] { "homing" }
+        },
+        new ItemData
+        {
+            Id = "splinterglass",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Projectile,
+            Name = "Splinterglass",
+            Description = "Shots split into 2 shards on hit!",
+            ItemColor = new Color(0.70f, 0.85f, 1.00f),
+            Behaviours = new[] { "split" }
+        },
+        new ItemData
+        {
+            Id = "wraithglass_lens",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Projectile,
+            Name = "Wraithglass Lens",
+            Description = "Spectral shots pass through rocks!",
+            ItemColor = new Color(0.75f, 0.70f, 1.00f),
+            DamageBonus = 0.3f, Behaviours = new[] { "spectral" }
+        },
+        new ItemData
+        {
+            Id = "swelling_ember",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Projectile,
+            Name = "Swelling Ember",
+            Description = "Shots grow stronger as they fly (+50%)!",
+            ItemColor = new Color(1.00f, 0.55f, 0.20f),
+            Behaviours = new[] { "swell" }
+        },
+        new ItemData
+        {
+            Id = "sermon_bell",
+            Quality = ItemQuality.Rare, Pools = ItemPools.Treasure, Tags = ItemTags.Projectile,
+            Name = "Sermon Bell",
+            Description = "Every 6th attack rings out 8 shots!",
+            ItemColor = new Color(0.95f, 0.85f, 0.45f)
+        },
+        new ItemData
+        {
+            Id = "heavy_reliquary",
+            Quality = ItemQuality.Common, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Stat,
+            Name = "Heavy Reliquary",
+            Description = "Damage Up! (heavier, slower shots)",
+            ItemColor = new Color(0.80f, 0.62f, 0.35f),
+            DamageBonus = 1.0f, ExtraMods = new[] { new Player.StatMod(Player.Stat.ProjectileSpeed, Player.ModKind.PercentAdd, -0.10f, "") }
+        },
+        new ItemData
+        {
+            Id = "thorned_rosary",
+            Quality = ItemQuality.Common, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
+            Name = "Thorned Rosary",
+            Description = "Hits may make foes bleed!",
+            ItemColor = new Color(0.85f, 0.20f, 0.30f)
+        },
+        new ItemData
+        {
+            Id = "stormglass_vial",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
+            Name = "Stormglass Vial",
+            Description = "Hits arc lightning to a nearby foe!",
+            ItemColor = new Color(0.55f, 0.80f, 1.00f)
+        },
+        new ItemData
+        {
+            Id = "winters_hymn",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
+            Name = "Winter's Hymn",
+            Description = "The 3rd hit on a slowed foe freezes it!",
+            ItemColor = new Color(0.80f, 0.95f, 1.00f)
+        },
+        new ItemData
+        {
+            Id = "witchfire_wick",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
+            Name = "Witchfire Wick",
+            Description = "Burning foes spread fire when they die!",
+            ItemColor = new Color(1.00f, 0.65f, 0.30f)
+        },
+        new ItemData
+        {
+            Id = "carrion_moths",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Familiar,
+            Name = "Carrion Moths",
+            Description = "Kills may release a hunting moth!",
+            ItemColor = new Color(0.92f, 0.88f, 0.75f)
+        },
+        new ItemData
+        {
+            Id = "ossuary_drum",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
+            Name = "Ossuary Drum",
+            Description = "Kills may make corpses explode!",
+            ItemColor = new Color(0.92f, 0.86f, 0.72f)
+        },
+        new ItemData
+        {
+            Id = "bloodlust_sigil",
+            Quality = ItemQuality.Common, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
+            Name = "Bloodlust Sigil",
+            Description = "Each kill in a room: +4% attack speed!",
+            ItemColor = new Color(0.90f, 0.15f, 0.20f)
+        },
+        new ItemData
+        {
+            Id = "executioners_brand",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
+            Name = "Executioner's Brand",
+            Description = "Foes below 20% health take double damage!",
+            ItemColor = new Color(0.75f, 0.20f, 0.15f)
+        },
+        new ItemData
+        {
+            Id = "vampiric_thorn",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Secret, Tags = ItemTags.Defense,
+            Name = "Vampiric Thorn",
+            Description = "Every 25th kill heals half a heart!",
+            ItemColor = new Color(0.70f, 0.10f, 0.25f)
+        },
+        new ItemData
+        {
+            Id = "candle_ward",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Defense,
+            Name = "Candle Ward",
+            Description = "A Ward blocks one hit · refills each room!",
+            ItemColor = new Color(1.00f, 0.90f, 0.60f)
+        },
+        new ItemData
+        {
+            Id = "shroud_of_ash",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Mobility,
+            Name = "Shroud of Ash",
+            Description = "Dashing leaves a burning trail!",
+            ItemColor = new Color(0.60f, 0.35f, 0.70f)
+        },
+        new ItemData
+        {
+            Id = "last_vigil",
+            Quality = ItemQuality.Common, Pools = ItemPools.Treasure, Tags = ItemTags.Defense,
+            Name = "Last Vigil",
+            Description = "At 1 heart or less: +30% damage, +15% speed!",
+            ItemColor = new Color(0.95f, 0.35f, 0.40f)
+        },
+        new ItemData
+        {
+            Id = "lucky_knucklebone",
+            Quality = ItemQuality.Common, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Economy,
+            Name = "Lucky Knucklebone",
+            Description = "Luck Up! (rarer items)",
+            ItemColor = new Color(0.95f, 0.92f, 0.85f),
+            ExtraMods = new[] { new Player.StatMod(Player.Stat.Luck, Player.ModKind.Flat, 2f, "") }
+        },
+        new ItemData
+        {
+            Id = "gilded_edge",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Shop, Tags = ItemTags.Economy,
+            Name = "Gilded Edge",
+            Description = "+0.1 damage per 5 coins held (max +2)!",
+            ItemColor = new Color(1.00f, 0.82f, 0.30f)
+        },
+        new ItemData
+        {
+            Id = "tithe_purse",
+            Quality = ItemQuality.Common, Pools = ItemPools.Shop, Tags = ItemTags.Economy,
+            Name = "Tithe Purse",
+            Description = "Each floor: +1 coin per 10 held!",
+            ItemColor = new Color(0.85f, 0.65f, 0.30f)
+        },
+        new ItemData
+        {
+            Id = "gargoyle_pup",
+            Quality = ItemQuality.Rare, Pools = ItemPools.Treasure, Tags = ItemTags.Familiar,
+            Name = "Gargoyle Pup",
+            Description = "A stone familiar copies your attacks!",
+            ItemColor = new Color(0.62f, 0.64f, 0.72f)
+        },
+        new ItemData
+        {
+            Id = "orbiting_skull",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Familiar | ItemTags.Defense,
+            Name = "Orbiting Skull",
+            Description = "A skull circles you, blocking shots!",
+            ItemColor = new Color(0.92f, 0.89f, 0.80f)
+        },
+        new ItemData
+        {
+            Id = "lantern_wisp",
+            Quality = ItemQuality.Common, Pools = ItemPools.Secret, Tags = ItemTags.Familiar,
+            Name = "Lantern Wisp",
+            Description = "A wisp lights your way · Range Up!",
+            ItemColor = new Color(1.00f, 0.95f, 0.70f),
+            RangeBonus = 30.0f
+        },
+        new ItemData
+        {
+            Id = "hollowed_heart",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Shrine, Tags = ItemTags.Curse,
+            Name = "Hollowed Heart",
+            Description = "CURSE: +2 Damage · -1 heart container",
+            ItemColor = new Color(0.55f, 0.05f, 0.12f),
+            DamageBonus = 2.0f, MaxHealthBonus = -2
+        },
+        new ItemData
+        {
+            Id = "blindfold_veil",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Shrine, Tags = ItemTags.Curse,
+            Name = "Blindfold Veil",
+            Description = "CURSE: piercing spectral shots · -30% range",
+            ItemColor = new Color(0.35f, 0.25f, 0.45f),
+            GrantsPiercing = true, Behaviours = new[] { "spectral" }, ExtraMods = new[] { new Player.StatMod(Player.Stat.Range, Player.ModKind.PercentAdd, -0.30f, "") }
         }
     };
 
@@ -199,7 +424,7 @@ public class ItemData
         stats.Recalculate();
         if (MaxHealthBonus > 0) player.Heal(MaxHealthBonus);
 
-        UI.HUD.Instance?.AddPassiveRelic(this);
+        if (UI.HUD.Instance != null && GodotObject.IsInstanceValid(UI.HUD.Instance)) UI.HUD.Instance.AddPassiveRelic(this);
         stats.CollectedItems.Add(this);
         Systems.GameEvents.RaiseRelicAcquired(this);
         SynergyData.ActivateNewSynergies(player);

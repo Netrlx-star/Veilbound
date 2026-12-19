@@ -58,6 +58,9 @@ public class SavedRunData
     public List<string> PoolRemoved { get; set; } = new();          // items that can't appear again this run
     public Dictionary<string, string> RoomItems { get; set; } = new(); // "x,y" → item id on that room's pedestal
     public List<int[]> TakenItemRooms { get; set; } = new();          // rooms whose pedestal item was taken
+    public int Wards { get; set; } = -1;                              // -1 = not saved (older save)
+    public int KillCounter { get; set; } = 0;
+    public int AttackCounter { get; set; } = 0;
 
     /// <summary>The relics to restore: ids when present (v3+), otherwise the old names.</summary>
     public List<string> RelicKeys() => RelicIds is { Count: > 0 } ? RelicIds : (RelicNames ?? new List<string>());
@@ -135,6 +138,9 @@ public static class SaveManager
         data.SynergyIds.AddRange(player.Stats.ActiveSynergies);
 
         // Seeded run state, item pools and this floor's pedestals
+        data.Wards = player.Stats.Wards;
+        data.KillCounter = player.Stats.KillCounter;
+        data.AttackCounter = player.Stats.AttackCounter;
         data.Seed = RunRng.Seed;
         data.RngStates = RunRng.CaptureStates();
         data.PoolRemoved.AddRange(gm.ItemPool.Removed);

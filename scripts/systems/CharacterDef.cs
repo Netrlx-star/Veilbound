@@ -8,7 +8,8 @@ namespace Veilbound.Systems;
 public enum AttackStyle
 {
     Tears,  // Ranged projectiles (multishot, range, pierce, bounce all apply)
-    Blade   // Melee sword arc that can parry
+    Blade,  // Melee sword arc that can parry
+    Charge  // Tap for embers, hold to charge a fireball (Pyre Acolyte)
 }
 
 /// <summary>
@@ -35,25 +36,42 @@ public sealed class CharacterDef
     public string WeaponIcon { get; init; }       // glyph shown before the weapon line
     public string SpecialText { get; init; }
     /// <summary>ActorVisual / art_manifest actor id.</summary>
-    public string ActorId { get; init; }
+    public string ActorId { get; set; }
     /// <summary>Which way the hero faces while idling on the main menu altar.</summary>
-    public Vector2 AltarFacing { get; init; } = Vector2.Right;
+    public Vector2 AltarFacing { get; set; } = Vector2.Right;
     /// <summary>Origin height above the hero stage bottom (sprite sheets put the feet at different heights).</summary>
-    public float AltarFeetOffset { get; init; } = 98f;
+    public float AltarFeetOffset { get; set; } = 98f;
     /// <summary>Procedural placeholder used when the pack art is missing.</summary>
     public Func<Texture2D> PlaceholderTexture { get; init; }
     /// <summary>True if the in-run sprite should be swapped to the placeholder (the Player scene's
     /// default sprite is the Wanderer's).</summary>
     public bool ReplacesSceneSprite { get; init; }
 
+    /// <summary>Tint over the hero art (the Mummer's palette swap).</summary>
+    public Color Tint { get; set; } = Colors.White;
+
     // ── Gameplay ──
-    public AttackStyle Attack { get; init; }
-    public int MaxHealth { get; init; } = 6;      // half-hearts
-    public float Damage { get; init; } = 3.5f;
-    public float FireRate { get; init; } = 0.4f;  // seconds between attacks
-    public float MoveSpeed { get; init; } = 200f;
-    public float KnockbackForce { get; init; } = 150f;
-    public float ProjectileRange { get; init; } = 300f;
+    public AttackStyle Attack { get; set; }
+    public int MaxHealth { get; set; } = 6;      // half-hearts
+    public float Damage { get; set; } = 3.5f;
+    public float FireRate { get; set; } = 0.4f;  // seconds between attacks
+    public float MoveSpeed { get; set; } = 200f;
+    public float KnockbackForce { get; set; } = 150f;
+    public float ProjectileRange { get; set; } = 300f;
+
+    // ── Hero rules ──
+    /// <summary>Statuses every hit applies (the Pyre Acolyte burns).</summary>
+    public Enemies.StatusEffectType[] InnateStatuses { get; init; }
+    /// <summary>Active item the hero starts a new run with.</summary>
+    public string StartingActiveId { get; init; }
+    /// <summary>Wards that refill on every room clear (Vow-Keeper).</summary>
+    public int RegenWards { get; init; }
+    /// <summary>Heart containers can never change (Vow-Keeper).</summary>
+    public bool MaxHealthLocked { get; init; }
+    /// <summary>Heart pickups give Wards instead of healing (Vow-Keeper).</summary>
+    public bool HeartsBecomeWards { get; init; }
+    /// <summary>Attack, stats, art and starting items are rolled from the run seed (the Mummer).</summary>
+    public bool RandomKit { get; init; }
 
     /// <summary>Applies this hero's base stats on top of a freshly reset stat block.</summary>
     public void ApplyBaseStats(Player.PlayerStats stats)
@@ -66,16 +84,30 @@ public sealed class CharacterDef
         b.SetBase(Player.Stat.MoveSpeed, MoveSpeed);
         b.SetBase(Player.Stat.Knockback, KnockbackForce);
         b.SetBase(Player.Stat.Range, ProjectileRange);
+        stats.MaxHealthLocked = MaxHealthLocked;
+        stats.HeartsBecomeWards = HeartsBecomeWards;
+        stats.RegenWards = RegenWards;
+        stats.Wards = RegenWards;
+        if (InnateStatuses != null) foreach (var s in InnateStatuses) stats.AddStatus(s);
         stats.Recalculate();
         stats.CurrentHealth = stats.MaxHealth;
     }
 
     /// <summary>Weapon line for the menu, generated from the real numbers so it can't drift.</summary>
-    public string WeaponSummary => Attack == AttackStyle.Tears
-        ? $"{WeaponText} (Range: {ProjectileRange:0})"
-        : $"{WeaponText} ({SwordSlashArcDegrees:0}° Slash Arc)";
+    public string WeaponSummary => RandomKit ? "Rolled anew each run"
+        : Attack == AttackStyle.Blade ? $"{WeaponText} ({SwordSlashArcDegrees:0}° Slash Arc)"
+        : Attack == AttackStyle.Charge ? $"{WeaponText} (hold to charge)"
+        : $"{WeaponText} (Range: {ProjectileRange:0})";
 
-    public string AttackSummary => Attack == AttackStyle.Tears ? "Ranged Tears" : "Slash Arc";
+    public string AttackSummary => Attack switch
+    {
+        AttackStyle.Blade => "Slash Arc",
+        AttackStyle.Charge => "Embers, x3 charged",
+        _ => "Ranged Tears"
+    };
+
+    /// <summary>A copy with the same identity (stats/art can then be changed on the copy).</summary>
+    public CharacterDef Clone() => (CharacterDef)MemberwiseClone();
 
     /// <summary>Kept in sync with Player.SwordSlashArc's sweep.</summary>
     public const float SwordSlashArcDegrees = 120f;
@@ -125,8 +157,96 @@ public static class CharacterCatalog
             Attack = AttackStyle.Blade,
             MaxHealth = 8, Damage = 7.0f, FireRate = 0.30f, MoveSpeed = 215f,
             KnockbackForce = 280f, ProjectileRange = 300f
+        },
+        new CharacterDef
+        {
+            Class = PlayerClass.PyreAcolyte,
+            Id = "pyre_acolyte",
+            Title = "THE PYRE ACOLYTE",
+            MenuSubtitle = "Fire Zealot · Embers & Charged Fireballs",
+            PauseSubtitle = "Keeper of the Last Flame",
+            TitleColor = new Color(1.0f, 0.55f, 0.20f),
+            WeaponText = "Ember Staff",
+            WeaponIcon = "🔥",
+            SpecialText = "Every hit burns · starts with Ember Censer",
+            ActorId = "hero_pyre_acolyte",
+            AltarFacing = Vector2.Right,
+            AltarFeetOffset = 98f,
+            PlaceholderTexture = () => AssetGenerator.PlayerTexture,
+            Attack = AttackStyle.Charge,
+            MaxHealth = 6, Damage = 3.0f, FireRate = 0.45f, MoveSpeed = 190f,
+            KnockbackForce = 150f, ProjectileRange = 320f,
+            InnateStatuses = new[] { Enemies.StatusEffectType.Burn },
+            StartingActiveId = "ember_censer"
+        },
+        new CharacterDef
+        {
+            Class = PlayerClass.VowKeeper,
+            Id = "vow_keeper",
+            Title = "THE VOW-KEEPER",
+            MenuSubtitle = "Oathbound Knight · One Heart, Two Wards",
+            PauseSubtitle = "Sworn to Never Bleed",
+            TitleColor = new Color(0.75f, 0.85f, 1.0f),
+            WeaponText = "Oath Blade",
+            WeaponIcon = "⚔️",
+            SpecialText = "2 Wards refill each room · hearts become Wards",
+            ActorId = "hero_vow_keeper",
+            AltarFacing = Vector2.Down,
+            AltarFeetOffset = 108f,
+            PlaceholderTexture = () => AssetGenerator.KnightTexture,
+            ReplacesSceneSprite = true,
+            Attack = AttackStyle.Blade,
+            MaxHealth = 2, Damage = 8.0f, FireRate = 0.32f, MoveSpeed = 220f,
+            KnockbackForce = 260f, ProjectileRange = 300f,
+            RegenWards = 2, MaxHealthLocked = true, HeartsBecomeWards = true
+        },
+        new CharacterDef
+        {
+            Class = PlayerClass.Mummer,
+            Id = "mummer",
+            Title = "THE MUMMER",
+            MenuSubtitle = "Masked Wanderer · A New Face Every Run",
+            PauseSubtitle = "Wearer of Borrowed Faces",
+            TitleColor = new Color(0.80f, 0.55f, 1.0f),
+            WeaponText = "Borrowed Arms",
+            WeaponIcon = "🎭",
+            SpecialText = "Random attack, stats and 3 starting items",
+            ActorId = "hero_wanderer",
+            AltarFacing = Vector2.Right,
+            AltarFeetOffset = 98f,
+            PlaceholderTexture = () => AssetGenerator.PlayerTexture,
+            Tint = new Color(0.78f, 0.62f, 1.0f),
+            Attack = AttackStyle.Tears,
+            RandomKit = true
         }
     };
+
+    /// <summary>
+    /// The hero as played this run. For a random-kit hero (the Mummer) the attack, stats and art
+    /// are rolled from the run seed, so a continued run gets the same roll back.
+    /// </summary>
+    public static CharacterDef Resolve(CharacterDef def)
+    {
+        if (def == null || !def.RandomKit) return def;
+        using var rng = new RandomNumberGenerator { Seed = RunRng.Fnv1a(RunRng.Seed == 0 ? 1 : RunRng.Seed, "mummer") };
+        var bladeBase = Get(PlayerClass.Bladesmith);
+        var tearBase = Get(PlayerClass.Wanderer);
+        bool blade = rng.Randf() < 0.5f;
+        var src = blade ? bladeBase : tearBase;
+        var r = def.Clone();
+        float Roll() => 0.8f + rng.Randf() * 0.4f; // ±20%
+        r.Attack = src.Attack;
+        r.ActorId = src.ActorId;
+        r.AltarFacing = src.AltarFacing;
+        r.AltarFeetOffset = src.AltarFeetOffset;
+        r.MaxHealth = Mathf.Max(2, (int)Mathf.Round(src.MaxHealth * Roll() / 2f) * 2);
+        r.Damage = src.Damage * Roll();
+        r.FireRate = src.FireRate * Roll();
+        r.MoveSpeed = src.MoveSpeed * Roll();
+        r.KnockbackForce = src.KnockbackForce;
+        r.ProjectileRange = src.ProjectileRange * Roll();
+        return r;
+    }
 
     public static CharacterDef Get(PlayerClass cls)
     {

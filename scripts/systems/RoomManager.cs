@@ -202,6 +202,8 @@ public partial class RoomManager : Node2D
                     Items.SynergyData.RestoreFlags(synergyId, pc.Stats);
                 pc.Stats.Recalculate();
                 pc.Stats.CurrentHealth = Mathf.Clamp(data.CurrentHealth, 1, pc.Stats.MaxHealth);
+                pc.Stats.KillCounter = data.KillCounter;
+                pc.Stats.AttackCounter = data.AttackCounter;
             }
             else
             {
@@ -217,6 +219,10 @@ public partial class RoomManager : Node2D
                 pc.Stats.Recalculate();
                 pc.Stats.CurrentHealth = Mathf.Clamp(data.CurrentHealth, 1, pc.Stats.MaxHealth);
             }
+
+            // Familiars, auras and Wards follow the restored loadout
+            Items.ItemEffects.SyncCompanions(pc);
+            if (data.Wards >= 0) pc.Stats.Wards = data.Wards;
 
             var active = Items.ActiveItemData.Find(data.ActiveItemKey());
             if (active != null)
@@ -698,6 +704,17 @@ public partial class RoomManager : Node2D
         float centerY = Room.RoomHeight / 2.0f;
 
         SpawnTreasurePedestal(room, gridPos, new Vector2(centerX, centerY - 20.0f));
+
+        // Dark bargain: a cursed relic on a blood-red pedestal beside it — power with a price, opt-in
+        var curse = GameManager.Instance?.ItemPool.DrawExact(Items.ItemPools.Shrine, RunRng.Stream("items"));
+        var bargainScene = GD.Load<PackedScene>("res://scenes/items/ItemPedestal.tscn");
+        if (curse != null && bargainScene != null)
+        {
+            var bargain = bargainScene.Instantiate<Items.ItemPedestal>();
+            bargain.Item = curse;
+            bargain.Position = new Vector2(centerX + 150.0f, centerY - 20.0f);
+            room.CallDeferred(Node.MethodName.AddChild, bargain);
+        }
 
         // Ring of coins around the pedestal, plus a bomb to refund the one used to get in
         for (int i = 0; i < 5; i++)

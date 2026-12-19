@@ -42,13 +42,10 @@ public partial class ItemPedestal : Node2D
     /// </summary>
     public SynergyData GetCompletingSynergy(Player.PlayerController player)
     {
-        if (Item == null || player == null) return null;
-        foreach (var syn in SynergyData.ForRelic(Item.Id))
-        {
-            if (player.Stats.ActiveSynergies.Contains(syn.Id)) continue;
-            string partner = syn.PartnerOf(Item.Id);
-            if (player.Stats.CollectedItems.Exists(i => i.Id == partner)) return syn;
-        }
+        string id = ItemId;
+        if (string.IsNullOrEmpty(id) || player == null) return null;
+        foreach (var syn in SynergyData.ForRelic(id))
+            if (syn.WouldComplete(id, player.Stats)) return syn;
         return null;
     }
 
@@ -108,7 +105,8 @@ public partial class ItemPedestal : Node2D
         {
             _itemSprite.Texture = Systems.PlaceholderSprite.CreateCircleTexture(12, itemColor);
         }
-        _nameLabel.Text = $"{itemName}  ·  {ItemPool.QualityName(Quality)}\n{itemDesc}";
+        bool isCurse = Item != null && (Item.Tags & ItemTags.Curse) != 0;
+        _nameLabel.Text = $"{itemName}  ·  {(isCurse ? "DARK BARGAIN" : ItemPool.QualityName(Quality))}\n{itemDesc}";
         _nameLabel.Visible = false;
 
         if (Price > 0)
@@ -265,7 +263,8 @@ public partial class ItemPedestal : Node2D
     {
         if (_collected || _itemSprite == null || !_itemSprite.Visible) return;
         Vector2 c = _itemSprite.Position;
-        Color col = ItemPool.FrameColor(Quality);
+        bool cursed = Item != null && (Item.Tags & ItemTags.Curse) != 0;
+        Color col = cursed ? ItemPool.CurseColor : ItemPool.FrameColor(Quality);
         const float r = 21f;
         var diamond = new[] { c + new Vector2(0, -r), c + new Vector2(r, 0), c + new Vector2(0, r), c + new Vector2(-r, 0), c + new Vector2(0, -r) };
         DrawCircle(c, r * 0.9f, new Color(col.R, col.G, col.B, 0.14f));

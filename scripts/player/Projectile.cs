@@ -21,6 +21,15 @@ public partial class Projectile : Area2D
     public List<IProjectileBehaviour> Behaviours { get; set; } = new();
     /// <summary>True for the shards a split creates (they never split again).</summary>
     public bool IsSplitShard { get; set; }
+    /// <summary>How it looks (and, for Fireball, how big it is).</summary>
+    public ProjectileLook Look { get; set; } = ProjectileLook.Tear;
+    /// <summary>Proc guard values handed to every hit (see HitContext).</summary>
+    public float ProcCoefficient { get; set; } = 1f;
+    public int ProcDepth { get; set; }
+    /// <summary>Damage when fired (growth effects scale from it).</summary>
+    public float BaseDamage { get; private set; }
+    /// <summary>0 at launch → 1 at full range.</summary>
+    public float RangeProgress => MaxRange > 0 ? Mathf.Clamp(_distanceTraveled / MaxRange, 0f, 1f) : 1f;
 
     /// <summary>The first status, for the tear colour.</summary>
     public Enemies.StatusEffectType InflictedStatus => Statuses.Count > 0 ? Statuses[0] : Enemies.StatusEffectType.None;
@@ -34,18 +43,22 @@ public partial class Projectile : Area2D
 
     public override void _Ready()
     {
+        BaseDamage = Damage;
         Modulate = Systems.RoomLighting.EmissiveBoost(); // tears glow: unaffected by the room's darkness
         AddToGroup("player_projectiles");
         if (Source == HitSource.BladeEcho) AddToGroup("blade_echo");
         if (IsSplitShard) AddToGroup("split_shards");
 
         var sprite = GetNodeOrNull<Sprite2D>("Sprite2D");
-        if (Source == HitSource.BladeEcho)
+        if (Source == HitSource.BladeEcho) Look = ProjectileLook.Echo;
+        if (Look != ProjectileLook.Tear)
         {
-            // The echo is drawn as a crescent (see _Draw) and hits a little wider
+            // Drawn in _Draw (crescent, moth, mote) or animated (fireball) instead of the tear dot
             if (sprite != null) sprite.Visible = false;
-            Scale = new Vector2(1.6f, 1.6f);
             Rotation = Direction.Angle();
+            if (Look == ProjectileLook.Echo) Scale = new Vector2(1.6f, 1.6f);
+            if (Look == ProjectileLook.Fireball) { Scale = new Vector2(2.2f, 2.2f); ProjectileArt.AttachFireball(this); }
+            if (Look == ProjectileLook.Ember) ProjectileArt.AttachEmber(this);
         }
         else if (sprite != null && sprite.Texture == null)
         {
@@ -69,20 +82,39 @@ public partial class Projectile : Area2D
         if (_dead) return;
         float dt = (float)delta;
         foreach (var b in Behaviours) b.OnTick(this, dt);
-        if (Source == HitSource.BladeEcho) Rotation = Direction.Angle();
+        if (Look != ProjectileLook.Tear) Rotation = Direction.Angle();
 
         var movement = Direction * Speed * dt;
         GlobalPosition += movement;
         _distanceTraveled += movement.Length();
-        if (_distanceTraveled >= MaxRange) DestroyProjectile();
+        if (_distanceTraveled >= MaxRange)
+        {
+            foreach (var b in Behaviours) b.OnExpire(this); // e.g. fireball / Comet Pyre bursts
+            DestroyProjectile();
+        }
     }
 
     public override void _Draw()
     {
-        if (Source != HitSource.BladeEcho) return;
-        // Crescent facing the travel direction (local +X), fading at the tips
-        DrawArc(Vector2.Zero, 9f, -1.25f, 1.25f, 14, EchoColor, 2.5f);
-        DrawArc(new Vector2(-2f, 0), 9f, -0.9f, 0.9f, 10, new Color(1, 1, 1, 0.8f), 1.2f);
+        switch (Look)
+        {
+            case ProjectileLook.Echo:
+                // Crescent facing the travel direction (local +X), fading at the tips
+                DrawArc(Vector2.Zero, 9f, -1.25f, 1.25f, 14, EchoColor, 2.5f);
+                DrawArc(new Vector2(-2f, 0), 9f, -0.9f, 0.9f, 10, new Color(1, 1, 1, 0.8f), 1.2f);
+                break;
+            case ProjectileLook.Moth:
+                // Pale moth: two wing triangles and a dark body
+                var wing = new Color(0.93f, 0.90f, 0.78f, 0.95f);
+                DrawColoredPolygon(new[] { new Vector2(0, 0), new Vector2(-5, -6), new Vector2(-1, -1) }, wing);
+                DrawColoredPolygon(new[] { new Vector2(0, 0), new Vector2(-5, 6), new Vector2(-1, 1) }, wing);
+                DrawLine(new Vector2(-3, 0), new Vector2(2, 0), new Color(0.25f, 0.2f, 0.2f), 1.5f);
+                break;
+            case ProjectileLook.Mote:
+                DrawCircle(Vector2.Zero, 4f, new Color(1f, 0.97f, 0.80f, 0.35f));
+                DrawCircle(Vector2.Zero, 2f, new Color(1f, 1f, 0.92f, 1f));
+                break;
+        }
     }
 
     private void OnBodyEntered(Node2D body)
@@ -93,7 +125,8 @@ public partial class Projectile : Area2D
         if (body is StaticBody2D)
         {
             foreach (var b in Behaviours)
-                if (b.OnHitWall(this)) return;
+                if (b.OnHitWall(this, body)) return;
+            foreach (var b in Behaviours) b.OnExpire(this);
             DestroyProjectile();
             return;
         }
@@ -109,13 +142,19 @@ public partial class Projectile : Area2D
                 Source = Source,
                 Direction = Direction,
                 Knockback = Knockback,
-                Statuses = new List<Enemies.StatusEffectType>(Statuses)
+                Statuses = new List<Enemies.StatusEffectType>(Statuses),
+                ProcCoefficient = ProcCoefficient,
+                ProcDepth = ProcDepth
             });
 
             bool survive = false;
             foreach (var b in Behaviours)
                 survive |= b.OnHitEnemy(this, enemy); // every behaviour reacts (a split also fires on a piercing tear)
-            if (!survive) DestroyProjectile();
+            if (!survive)
+            {
+                foreach (var b in Behaviours) b.OnExpire(this);
+                DestroyProjectile();
+            }
         }
         else if (body.HasMethod("TakeDamage"))
         {
@@ -146,6 +185,8 @@ public partial class Projectile : Area2D
         shard.Statuses = new List<Enemies.StatusEffectType>(Statuses);
         shard.IsSplitShard = true;
         shard.Behaviours = ProjectileBehaviours.Create(PlayerController.Instance?.Stats, isShard: true);
+        shard.ProcCoefficient = ProcCoefficient;
+        shard.ProcDepth = ProcDepth;
         if (ignore != null) shard._hitEnemies.Add(ignore);
         shard.GlobalPosition = GlobalPosition;
         GetTree().CurrentScene?.CallDeferred(Node.MethodName.AddChild, shard);

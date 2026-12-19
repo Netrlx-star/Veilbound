@@ -271,7 +271,7 @@ public partial class MainMenu : Control
     /// </summary>
     private bool ShowPackHero(Systems.CharacterDef hero)
     {
-        string id = hero.ActorId;
+        string id = hero.ActorId + (hero.Tint != Colors.White ? "#tint" : ""); // a tinted hero (Mummer) is its own altar figure
         _heroFeetOffset = hero.AltarFeetOffset;
         if (_heroHost != null && _heroActorId == id) return true;
 
@@ -282,7 +282,7 @@ public partial class MainMenu : Control
 
         var host = new Sprite2D { Name = "AltarHero", Scale = Vector2.One * HeroScale, TextureFilter = TextureFilterEnum.Nearest };
         stage.AddChild(host);
-        var visual = Systems.ActorVisual.TryAttach(host, id);
+        var visual = Systems.ActorVisual.TryAttach(host, hero.ActorId);
         if (visual == null)
         {
             host.QueueFree();
@@ -290,6 +290,7 @@ public partial class MainMenu : Control
             return false;
         }
         visual.SetMotion(Vector2.Zero, hero.AltarFacing);
+        if (hero.Tint != Colors.White) visual.SelfModulate = hero.Tint;
         host.Position = new Vector2(Mathf.Round(stage.Size.X / 2f), stage.Size.Y - HeroFeetAboveStageBottom);
         _heroHost = host;
         _heroActorId = id;
@@ -372,9 +373,13 @@ public partial class MainMenu : Control
         }
         if (_heroSubtitleLabel != null) _heroSubtitleLabel.Text = hero.MenuSubtitle;
         int hearts = hero.MaxHealth / 2;
-        if (_statHpLabel != null) _statHpLabel.Text = $"❤️ Vitality:   {hearts} Heart{(hearts == 1 ? "" : "s")} ({hero.MaxHealth} HP)";
-        if (_statDmgLabel != null) _statDmgLabel.Text = $"🗡️ Damage:     {hero.Damage:0.0} Base ({hero.AttackSummary})";
-        if (_statSpeedLabel != null) _statSpeedLabel.Text = $"⚡ Agility:    {hero.MoveSpeed:0} Movement Speed";
+        string wards = hero.RegenWards > 0 ? $" + {hero.RegenWards} Wards" : "";
+        if (_statHpLabel != null) _statHpLabel.Text = hero.RandomKit ? "❤️ Vitality:   ??? (rolled each run)"
+            : $"❤️ Vitality:   {hearts} Heart{(hearts == 1 ? "" : "s")} ({hero.MaxHealth} HP){wards}";
+        if (_statDmgLabel != null) _statDmgLabel.Text = hero.RandomKit ? "🗡️ Damage:     ???"
+            : $"🗡️ Damage:     {hero.Damage:0.0} Base ({hero.AttackSummary})";
+        if (_statSpeedLabel != null) _statSpeedLabel.Text = hero.RandomKit ? "⚡ Agility:    ???"
+            : $"⚡ Agility:    {hero.MoveSpeed:0} Movement Speed";
         if (_statWeaponLabel != null) _statWeaponLabel.Text = $"{hero.WeaponIcon} Weapon:     {hero.WeaponSummary}";
         if (_statSpecialLabel != null) _statSpecialLabel.Text = $"⭐ Special:    {hero.SpecialText}";
 

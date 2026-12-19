@@ -24,6 +24,14 @@ public static class HudSkin
                 Outline(l, 4);
             }
 
+        // Wards (shields that absorb a hit) sit right after the hearts
+        if (hud.FindChild("HeartsContainer", true, false) is Control hearts && hearts.GetParent() is Control heartRow)
+        {
+            var wards = new WardDisplay { Name = "WardDisplay" };
+            heartRow.AddChild(wards);
+            heartRow.MoveChild(wards, hearts.GetIndex() + 1);
+        }
+
         // Stats drawer: its lines wrap, so the panel keeps its 205 px design width and slides fully
         // off-screen when closed (a long controls line used to widen it and leave a strip showing)
         if (hud.FindChild("DrawerPanel", true, false) is Control drawer)

@@ -43,6 +43,14 @@ public static class GameEvents
     /// Effects that deal damage must use hit.Chain(...) so the proc guard can stop loops.</summary>
     public static event Action<Enemies.BaseEnemy, Player.HitContext> EnemyHit;
 
+    // ── Player actions ──
+    /// <summary>(direction) each time the player attacks (a volley of tears, a slash, a fireball).</summary>
+    public static event Action<Godot.Vector2> PlayerAttacked;
+    /// <summary>(from, to) when the player dashes.</summary>
+    public static event Action<Godot.Vector2, Godot.Vector2> PlayerDashed;
+    /// <summary>A Ward absorbed a hit instead of health.</summary>
+    public static event Action WardBroken;
+
     // ── Items and economy ──
     public static event Action<Items.ItemData> RelicAcquired;
     public static event Action<Items.ActiveItemData> ActiveItemAcquired;
@@ -65,6 +73,9 @@ public static class GameEvents
     public static void RaisePlayerDamaged(int lost, bool died) => Each(PlayerDamaged, h => h(lost, died));
     public static void RaisePreHit(Enemies.BaseEnemy enemy, Player.HitContext hit) => Each(PreHit, h => h(enemy, hit));
     public static void RaiseEnemyHit(Enemies.BaseEnemy enemy, Player.HitContext hit) => Each(EnemyHit, h => h(enemy, hit));
+    public static void RaisePlayerAttacked(Godot.Vector2 dir) => Each(PlayerAttacked, h => h(dir));
+    public static void RaisePlayerDashed(Godot.Vector2 from, Godot.Vector2 to) => Each(PlayerDashed, h => h(from, to));
+    public static void RaiseWardBroken() => Each(WardBroken, h => h());
     public static void RaiseRelicAcquired(Items.ItemData item) => Each(RelicAcquired, h => h(item));
     public static void RaiseActiveItemAcquired(Items.ActiveItemData item) => Each(ActiveItemAcquired, h => h(item));
     public static void RaiseActiveItemUsed(Items.ActiveItemData item) => Each(ActiveItemUsed, h => h(item));

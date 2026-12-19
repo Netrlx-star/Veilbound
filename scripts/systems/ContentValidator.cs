@@ -74,8 +74,8 @@ public static class ContentValidator
             if (item.Pools == Items.ItemPools.None) problems.Add($"active item '{item.Id}' is in no pool (it can never appear)");
 
         // The pools' last resort repeats Common stat relics, so at least one must exist
-        if (!Items.ItemData.ItemCatalog.Exists(i => i.Quality == Items.ItemQuality.Common && (i.Tags & Items.ItemTags.Stat) != 0))
-            problems.Add("no Common relic tagged Stat: the item pool has no filler when it runs dry");
+        if (!Items.ItemData.ItemCatalog.Exists(i => i.Filler))
+            problems.Add("no filler relic: the item pool has nothing to repeat when it runs dry");
 
         foreach (var item in Items.ItemData.ItemCatalog)
             if (Items.ItemIcons.Get(item.Name) == null) problems.Add($"warning: relic '{item.Id}' has no icon (orb fallback)");
@@ -90,9 +90,15 @@ public static class ContentValidator
         {
             if (string.IsNullOrEmpty(syn.Id) || !IdPattern.IsMatch(syn.Id)) problems.Add($"synergy '{syn.Name}' needs a snake_case Id");
             else if (!ids.Add(syn.Id)) problems.Add($"duplicate synergy id '{syn.Id}'");
-            if (Items.ItemData.FindById(syn.ItemA) == null) problems.Add($"synergy '{syn.Id}' refers to unknown relic id '{syn.ItemA}'");
-            if (Items.ItemData.FindById(syn.ItemB) == null) problems.Add($"synergy '{syn.Id}' refers to unknown relic id '{syn.ItemB}'");
-            if (syn.ItemA == syn.ItemB) problems.Add($"synergy '{syn.Id}' pairs a relic with itself");
+            if (syn.Members == null || syn.Members.Length < 2) { problems.Add($"synergy '{syn.Id}' needs at least 2 members"); continue; }
+            var seen = new HashSet<string>();
+            foreach (var m in syn.Members)
+            {
+                if (Items.ItemData.FindById(m) == null && Items.ActiveItemData.FindById(m) == null)
+                    problems.Add($"synergy '{syn.Id}' refers to unknown item id '{m}'");
+                if (!seen.Add(m)) problems.Add($"synergy '{syn.Id}' lists '{m}' twice");
+            }
+            if (syn.Threshold < 0 || syn.Threshold > syn.Members.Length) problems.Add($"synergy '{syn.Id}' has an impossible threshold");
         }
     }
 
@@ -110,6 +116,8 @@ public static class ContentValidator
             if (string.IsNullOrEmpty(c.Id) || !IdPattern.IsMatch(c.Id)) problems.Add($"hero {c.Class} needs a snake_case Id");
             else if (!ids.Add(c.Id)) problems.Add($"duplicate hero id '{c.Id}'");
             if (string.IsNullOrEmpty(c.ActorId)) problems.Add($"hero '{c.Id}' has no ActorId");
+            if (!string.IsNullOrEmpty(c.StartingActiveId) && Items.ActiveItemData.FindById(c.StartingActiveId) == null)
+                problems.Add($"hero '{c.Id}' starts with unknown active '{c.StartingActiveId}'");
             if (string.IsNullOrEmpty(c.Title)) problems.Add($"hero '{c.Id}' has no Title");
             if (c.MaxHealth <= 0 || c.Damage <= 0 || c.FireRate <= 0 || c.MoveSpeed <= 0)
                 problems.Add($"hero '{c.Id}' has a non-positive base stat");

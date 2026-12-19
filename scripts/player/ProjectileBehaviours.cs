@@ -14,8 +14,50 @@ public interface IProjectileBehaviour
     void OnTick(Projectile p, float delta) { }
     /// <summary>After the projectile hit an enemy. Return true to keep the projectile alive.</summary>
     bool OnHitEnemy(Projectile p, Enemies.BaseEnemy enemy) => false;
-    /// <summary>When it touches a wall. Return true to keep it alive (it has handled the wall).</summary>
-    bool OnHitWall(Projectile p) => false;
+    /// <summary>When it touches a wall or obstacle. Return true to keep it alive (it has handled it).</summary>
+    bool OnHitWall(Projectile p, Node2D body) => false;
+    /// <summary>Right before the projectile disappears (range end, a wall, or a hit that ends it).</summary>
+    void OnExpire(Projectile p) { }
+}
+
+/// <summary>Passes through rocks, pots and other obstacles (not walls).</summary>
+public sealed class SpectralBehaviour : IProjectileBehaviour
+{
+    public bool OnHitWall(Projectile p, Node2D body) => body is Environments.RoomObstacle;
+}
+
+/// <summary>Grows up to +50% size and damage over its range.</summary>
+public sealed class SwellBehaviour : IProjectileBehaviour
+{
+    public const float MaxGrowth = 0.5f;
+    private Vector2 _baseScale = Vector2.Zero;
+
+    public void OnTick(Projectile p, float delta)
+    {
+        if (_baseScale == Vector2.Zero) _baseScale = p.Scale;
+        float g = 1f + MaxGrowth * p.RangeProgress;
+        p.Scale = _baseScale * g;
+        p.Damage = p.BaseDamage * g;
+    }
+}
+
+/// <summary>Explodes in fire when it ends: always (the Pyre Acolyte's fireball) or only when it
+/// reached full range (Comet Pyre).</summary>
+public sealed class FireBurstBehaviour : IProjectileBehaviour
+{
+    private readonly float _radius, _damageShare;
+    private readonly bool _onlyAtFullRange;
+    private bool _done;
+    public FireBurstBehaviour(float radius, float damageShare, bool onlyAtFullRange)
+    { _radius = radius; _damageShare = damageShare; _onlyAtFullRange = onlyAtFullRange; }
+
+    public void OnExpire(Projectile p)
+    {
+        if (_done || (_onlyAtFullRange && p.RangeProgress < 0.98f)) return;
+        _done = true;
+        Items.ItemEffects.Burst(p.GlobalPosition, _radius, p.Damage * _damageShare, Enemies.StatusEffectType.Burn,
+                                new Color(1.0f, 0.55f, 0.15f), p.ProcDepth + 1);
+    }
 }
 
 /// <summary>Passes through enemies.</summary>
@@ -32,12 +74,15 @@ public sealed class BounceBehaviour : IProjectileBehaviour
     public BounceBehaviour(int bounces, float damageGrowth) { _remaining = bounces; _growth = damageGrowth; }
     public int Remaining => _remaining;
 
-    public bool OnHitWall(Projectile p)
+    public bool OnHitWall(Projectile p, Node2D body)
     {
         if (_remaining <= 0) return false;
         _remaining--;
         p.Damage *= _growth;
         p.Direction = (-p.Direction + new Vector2((float)GD.RandRange(-0.2, 0.2), (float)GD.RandRange(-0.2, 0.2))).Normalized();
+        // Arcing Ricochet synergy: each bounce throws a lightning arc at the nearest foe
+        if (PlayerController.Instance?.Stats.HasSynergy("arcing_ricochet") == true)
+            Items.ItemEffects.LightningArc(p.GlobalPosition, p.Damage * 0.5f, null, p.ProcDepth + 1);
         return true;
     }
 }
@@ -46,7 +91,7 @@ public sealed class BounceBehaviour : IProjectileBehaviour
 /// Shards never split again.</summary>
 public sealed class SplitBehaviour : IProjectileBehaviour
 {
-    public const float ShardDamage = 0.5f;
+    public const float ShardDamage = 0.4f;
     public const float ShardAngleDeg = 35f;
     private bool _done;
 
@@ -87,7 +132,7 @@ public sealed class HomingBehaviour : IProjectileBehaviour
 public static class ProjectileBehaviours
 {
     /// <summary>Every behaviour id an item may grant.</summary>
-    public static readonly string[] Known = { "pierce", "bounce", "split", "homing" };
+    public static readonly string[] Known = { "pierce", "bounce", "split", "homing", "spectral", "swell" };
 
     /// <summary>Fresh behaviour instances for one projectile, from the player's behaviour ids.</summary>
     public static List<IProjectileBehaviour> Create(PlayerStats stats, bool isShard = false)
@@ -102,8 +147,13 @@ public static class ProjectileBehaviours
                 case "bounce": list.Add(new BounceBehaviour(stats.HasReaperRicochet ? 4 : 2, stats.HasReaperRicochet ? 1.15f : 1f)); break;
                 case "split": if (!isShard) list.Add(new SplitBehaviour()); break;
                 case "homing": list.Add(new HomingBehaviour()); break;
+                case "spectral": list.Add(new SpectralBehaviour()); break;
+                case "swell": list.Add(new SwellBehaviour()); break;
             }
         }
+        // Synergies that change projectiles
+        if (isShard && stats.HasSynergy("glass_requiem") && !stats.Behaviours.Contains("pierce")) list.Add(new PierceBehaviour());
+        if (stats.HasSynergy("comet_pyre")) list.Add(new FireBurstBehaviour(60f, 0.8f, onlyAtFullRange: true));
         return list;
     }
 }
