@@ -49,6 +49,16 @@ public partial class ItemPedestal : Node2D
         return true;
     }
 
+    /// <summary>Chooses the active item by name before the pedestal enters the tree (debug/test helper).</summary>
+    public bool SetActive(string activeName)
+    {
+        var active = ActiveItemData.FindByName(activeName);
+        if (active == null) return false;
+        ActiveItem = active;
+        Item = null;
+        return true;
+    }
+
     /// <summary>Text currently shown on the synergy badge, or "" when hidden (for tests).</summary>
     public string SynergyBadgeText => _synergyBadge != null && _synergyBadge.Visible ? _synergyBadge.Text : "";
 
@@ -75,7 +85,17 @@ public partial class ItemPedestal : Node2D
         string itemName = ActiveItem != null ? ActiveItem.Name : (Item != null ? Item.Name : "Item");
         string itemDesc = ActiveItem != null ? ActiveItem.Description : (Item != null ? Item.Description : "");
 
-        _itemSprite.Texture = Systems.PlaceholderSprite.CreateCircleTexture(12, itemColor);
+        var icon = ItemIcons.Get(itemName, out float iconScale);
+        if (icon != null)
+        {
+            _itemSprite.Texture = icon;
+            _itemSprite.Scale = new Vector2(iconScale, iconScale);
+            _itemSprite.TextureFilter = TextureFilterEnum.Nearest;
+        }
+        else
+        {
+            _itemSprite.Texture = Systems.PlaceholderSprite.CreateCircleTexture(12, itemColor);
+        }
         _nameLabel.Text = $"{itemName}\n{itemDesc}";
         _nameLabel.Visible = false;
 
@@ -294,13 +314,13 @@ public partial class ItemPedestal : Node2D
             player.SetActiveItem(ActiveItem);
             string useKey = Systems.SettingsManager.Instance?.GetActionKeyName("use_item") ?? "SPACE";
             string activeSubtitle = $"{ActiveItem.Description}\n[{useKey} to Activate · {ActiveItem.MaxCharges} Charges]";
-            UI.HUD.Instance?.ShowItemBanner(ActiveItem.Name, activeSubtitle, ActiveItem.ItemColor);
+            UI.HUD.Instance?.ShowItemBanner(ActiveItem.Name, activeSubtitle, ActiveItem.ItemColor, ItemIcons.Get(ActiveItem.Name));
         }
         else if (Item != null)
         {
             string statSummary = Item.GetStatSummary();
             string bannerDesc = !string.IsNullOrEmpty(statSummary) ? $"{Item.Description}\n{statSummary}" : Item.Description;
-            UI.HUD.Instance?.ShowItemBanner(Item.Name, bannerDesc, Item.ItemColor);
+            UI.HUD.Instance?.ShowItemBanner(Item.Name, bannerDesc, Item.ItemColor, ItemIcons.Get(Item.Name));
 
             // Stats, relic tray, collection and synergies
             Item.ApplyTo(player);

@@ -152,6 +152,10 @@ public partial class PauseMenu : Control
 
     public void Open()
     {
+        // The HUD adds banners/toasts as later children with raised z-index (up to 50);
+        // draw the pause menu above all of them.
+        GetParent()?.MoveChild(this, -1);
+        ZIndex = 100;
         Visible = true;
         _isOpen = true;
         GetTree().Paused = true;
@@ -379,11 +383,24 @@ public partial class PauseMenu : Control
             btn.AddThemeStyleboxOverride("pressed", hoverBox);
             btn.AddThemeStyleboxOverride("focus", hoverBox);
 
-            // Icon representation
-            string initial = item.Name.Length > 0 ? item.Name.Substring(0, 1) : "✦";
-            btn.Text = initial;
-            btn.AddThemeColorOverride("font_color", GoldAccentColor);
-            btn.AddThemeFontSizeOverride("font_size", 16);
+            // Icon representation: the relic's pixel icon at 2x, or its initial if it has none
+            var relicIcon = Items.ItemIcons.Get(item.Name);
+            if (relicIcon != null)
+            {
+                var iconRect = new TextureRect { MouseFilter = Control.MouseFilterEnum.Ignore };
+                Items.ItemIcons.Show(iconRect, relicIcon, 32);
+                iconRect.SetAnchorsPreset(Control.LayoutPreset.Center);
+                iconRect.OffsetLeft = -16; iconRect.OffsetTop = -16;
+                iconRect.OffsetRight = 16; iconRect.OffsetBottom = 16;
+                btn.AddChild(iconRect);
+            }
+            else
+            {
+                string initial = item.Name.Length > 0 ? item.Name.Substring(0, 1) : "✦";
+                btn.Text = initial;
+                btn.AddThemeColorOverride("font_color", GoldAccentColor);
+                btn.AddThemeFontSizeOverride("font_size", 16);
+            }
 
             btn.MouseEntered += () => DisplayRelicInspection(item);
             btn.Pressed += () => DisplayRelicInspection(item);

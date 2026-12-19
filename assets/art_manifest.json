@@ -573,7 +573,26 @@
                                                           32,
                                                           32
                                                       ]
-                                       }
+                                       },
+                     "item_veil_tear":            { "path": "res://assets/third_party/icons/kyrise/crystal_01c.png", "scale": 2 },
+                     "item_quickening_shard":     { "path": "res://assets/third_party/icons/kyrise/shard_01a.png", "scale": 2 },
+                     "item_astral_boots":         { "path": "res://assets/third_party/icons/kyrise/boots_01d.png", "scale": 2 },
+                     "item_soul_vessel":          { "path": "res://assets/third_party/icons/kyrise/potion_03a.png", "scale": 2 },
+                     "item_ghost_needle":         { "path": "res://assets/third_party/icons/kyrise/arrow_01e.png", "scale": 2 },
+                     "item_twin_prism":           { "path": "res://assets/third_party/icons/kyrise/gem_01c.png", "scale": 2 },
+                     "item_trinity_core":         { "path": "res://assets/third_party/icons/kyrise/shard_01g.png", "scale": 2 },
+                     "item_death_scythe":         { "path": "res://assets/third_party/icons/kyrise/skull_01a.png", "scale": 2 },
+                     "item_rubber_core":          { "path": "res://assets/third_party/icons/kyrise/pearl_01d.png", "scale": 2 },
+                     "item_viper_fang":           { "path": "res://assets/third_party/icons/kyrise/potion_02c.png", "scale": 2 },
+                     "item_solar_core":           { "path": "res://assets/third_party/icons/kyrise/shard_01b.png", "scale": 2 },
+                     "item_frost_needle":         { "path": "res://assets/third_party/icons/kyrise/arrow_01c.png", "scale": 2 },
+                     "item_astral_burst":         { "path": "res://assets/third_party/icons/kyrise/spellbook_01c.png", "scale": 2 },
+                     "item_hourglass_of_time":    { "path": "res://assets/third_party/icons/shikashi/shikashi_icons.png", "scale": 1, "region": [480, 320, 32, 32] },
+                     "item_alchemist_s_crucible": { "path": "res://assets/third_party/icons/shikashi/shikashi_icons.png", "scale": 1, "region": [288, 608, 32, 32] },
+                     "item_bloodbound_dagger":    { "path": "res://assets/third_party/icons/kyrise/sword_01e.png", "scale": 2 },
+                     "ui_coin":                   { "path": "res://assets/third_party/icons/kyrise/coin_03d.png", "scale": 1 },
+                     "ui_key":                    { "path": "res://assets/third_party/icons/kyrise/key_01d.png", "scale": 1 },
+                     "ui_bomb":                   { "path": "res://assets/third_party/icons/shikashi/shikashi_icons.png", "scale": 0.5, "region": [384, 320, 32, 32] }
                  },
     "walls":  {
                   "dungeon":  {

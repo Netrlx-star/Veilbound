@@ -157,9 +157,9 @@ public partial class HUD : CanvasLayer
         _bombIcon = GetNodeOrNull<TextureRect>("%BombIcon");
         _keyIcon = GetNodeOrNull<TextureRect>("%KeyIcon");
 
-        if (_coinIcon != null) _coinIcon.Texture = Systems.PlaceholderSprite.CreateCoinTexture();
-        if (_bombIcon != null) _bombIcon.Texture = Systems.PlaceholderSprite.CreateBombTexture();
-        if (_keyIcon != null) _keyIcon.Texture = Systems.PlaceholderSprite.CreateKeyTexture();
+        SetCurrencyIcon(_coinIcon, "ui_coin", Systems.PlaceholderSprite.CreateCoinTexture);
+        SetCurrencyIcon(_bombIcon, "ui_bomb", Systems.PlaceholderSprite.CreateBombTexture);
+        SetCurrencyIcon(_keyIcon, "ui_key", Systems.PlaceholderSprite.CreateKeyTexture);
 
         // 3. Active Item Slot
         _activeItemContainer = GetNodeOrNull<PanelContainer>("%ActiveItemContainer");
@@ -334,6 +334,15 @@ public partial class HUD : CanvasLayer
     //  ACTIVE ITEM & PRIMED CHARGE PULSE
     // ══════════════════════════════════════════════
 
+    /// <summary>Pack icon (art manifest) for a HUD currency, or the procedural one if not installed.</summary>
+    private static void SetCurrencyIcon(TextureRect rect, string textureId, System.Func<Texture2D> fallback)
+    {
+        if (rect == null) return;
+        var tex = Systems.ArtLibrary.GetTexture(textureId, out _);
+        if (tex != null) Items.ItemIcons.Show(rect, tex, 16);
+        else rect.Texture = fallback();
+    }
+
     public void UpdateActiveItem(string name, int currentCharges, int maxCharges)
     {
         if (_activeItemNameLabel == null || _chargePipsContainer == null) return;
@@ -350,6 +359,7 @@ public partial class HUD : CanvasLayer
         bool isPrimed = maxCharges > 0 && currentCharges >= maxCharges;
         string useKey = Systems.SettingsManager.Instance?.GetActionKeyName("use_item") ?? "SPACE";
         _activeItemNameLabel.Text = isPrimed ? $"[{useKey}] {name} (PRIMED!)" : $"[{useKey}] {name}";
+        if (_activeItemIcon != null) Items.ItemIcons.Show(_activeItemIcon, Items.ItemIcons.Get(name), 16);
 
         StyleActiveItemSlot(isPrimed);
 
@@ -399,7 +409,8 @@ public partial class HUD : CanvasLayer
 
         if (_bannerIcon != null)
         {
-            _bannerIcon.Texture = icon ?? Systems.PlaceholderSprite.CreateCircleTexture(16, color);
+            if (icon != null) Items.ItemIcons.Show(_bannerIcon, icon, 32);
+            else _bannerIcon.Texture = Systems.PlaceholderSprite.CreateCircleTexture(16, color);
         }
 
         _bannerTween?.Kill();
@@ -629,6 +640,8 @@ public partial class HUD : CanvasLayer
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
+        var relicIcon = Items.ItemIcons.Get(name);
+        if (relicIcon != null) Items.ItemIcons.Show(iconRect, relicIcon, 16);
         badge.AddChild(iconRect);
 
         // Custom rich hover card on mouse hover (no native TooltipText — that caused double-popup overlap)
