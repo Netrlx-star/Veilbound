@@ -661,7 +661,8 @@ public partial class Room : Node2D
                         RoomManager.Instance?.UnlockDoorConnection(this, direction);
 
                         _transitionCooldown = 0.5;
-                        EmitSignal(SignalName.DoorEntered, direction);
+                        // Deferred: this runs inside a physics callback, and entering a room builds new collision shapes
+                        Callable.From(() => EmitSignal(SignalName.DoorEntered, direction)).CallDeferred();
                     }
                     else
                     {
@@ -678,7 +679,8 @@ public partial class Room : Node2D
                 }
 
                 _transitionCooldown = 0.5;
-                EmitSignal(SignalName.DoorEntered, direction);
+                // Deferred: this runs inside a physics callback, and entering a room builds new collision shapes
+                Callable.From(() => EmitSignal(SignalName.DoorEntered, direction)).CallDeferred();
             }
         };
 
