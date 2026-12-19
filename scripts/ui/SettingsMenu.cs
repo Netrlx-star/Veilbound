@@ -67,6 +67,18 @@ public partial class SettingsMenu : Control
         _musicSlider.ValueChanged += v => sm?.SetBusVolume("Music", (float)v);
         _fullscreenCheck.Toggled += toggled => sm?.SetFullscreen(toggled);
         _vsyncCheck.Toggled += toggled => sm?.SetVSync(toggled);
+
+        // Low graphics (for slow laptops), right under VSync
+        var lowGfx = new CheckBox
+        {
+            Name = "LowGraphicsCheck",
+            Text = "Low Graphics (for slow PCs)",
+            TooltipText = "Turns off torch lights, shadows, ambient particles and the colour grade.",
+            ButtonPressed = sm?.LowGraphics ?? false
+        };
+        _vsyncCheck.GetParent().AddChild(lowGfx);
+        _vsyncCheck.GetParent().MoveChild(lowGfx, _vsyncCheck.GetIndex() + 1);
+        lowGfx.Toggled += toggled => sm?.SetLowGraphics(toggled);
         _backButton.Pressed += OnBackPressed;
 
         BuildKeybindUI();

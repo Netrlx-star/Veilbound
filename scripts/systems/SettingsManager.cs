@@ -67,6 +67,7 @@ public partial class SettingsManager : Node
         bool vsync = (bool)_config.GetValue("Video", "VSync", true);
         SetFullscreen(fullscreen);
         SetVSync(vsync);
+        LowGraphics = (bool)_config.GetValue("Video", "LowGraphics", false);
 
         // Keybindings
         foreach (var action in ConfigurableActions)
@@ -207,6 +208,16 @@ public partial class SettingsManager : Node
         var mode = enable ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled;
         DisplayServer.WindowSetVsyncMode(mode);
         _config.SetValue("Video", "VSync", enable);
+    }
+
+    /// <summary>Low graphics for slow PCs: decorative lights/particles and the colour grade off.</summary>
+    public bool LowGraphics { get; private set; }
+
+    public void SetLowGraphics(bool enable)
+    {
+        LowGraphics = enable;
+        _config.SetValue("Video", "LowGraphics", enable);
+        GraphicsQuality.ApplyAll(GetTree());
     }
 
     // ── Keybindings ──

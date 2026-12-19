@@ -13,6 +13,12 @@ public partial class BossEnemy : BossBase
 
     public override string DisplayName => BossName;
 
+    protected override Color AuraColor => new(1.0f, 0.38f, 0.22f);
+
+    /// <summary>Embers rising off the Goliath.</summary>
+    protected override CpuParticles2D CreateAmbientFx() =>
+        MakeMotes(new Color(1.0f, 0.55f, 0.2f), new Vector2(0, -28), 30f, 20);
+
     public override string GetIntroSubtitle(int attackTier) => attackTier >= 2
         ? "Awakened Titan · The Veil Consumes"
         : attackTier == 1

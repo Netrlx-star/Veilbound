@@ -17,6 +17,15 @@ public partial class ShadowWeaverBoss : BossBase
     public override string DisplayName => BossName;
     protected override Color DeathColor => new(0.70f, 0.40f, 1.0f);
 
+    /// <summary>Astral motes drifting around the Weaver.</summary>
+    protected override CpuParticles2D CreateAmbientFx()
+    {
+        var fx = MakeMotes(new Color(0.78f, 0.55f, 1.0f), new Vector2(0, -10), 38f, 16);
+        fx.TangentialAccelMin = 18f;
+        fx.TangentialAccelMax = 30f;
+        return fx;
+    }
+
     public override string GetIntroSubtitle(int attackTier) => attackTier >= 2
         ? "Matriarch of the Starless Loom"
         : attackTier == 1

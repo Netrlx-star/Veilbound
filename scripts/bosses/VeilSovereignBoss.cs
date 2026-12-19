@@ -17,6 +17,16 @@ public partial class VeilSovereignBoss : BossBase
     public override string DisplayName => BossName;
     protected override Color DeathColor => new(1.0f, 0.85f, 0.35f);
 
+    /// <summary>Golden motes drifting down like feathers from the Sovereign's wings.</summary>
+    protected override CpuParticles2D CreateAmbientFx()
+    {
+        var fx = MakeMotes(new Color(1.0f, 0.88f, 0.5f), new Vector2(0, 22), 46f, 18);
+        fx.Direction = new Vector2(0, 1);
+        fx.Spread = 60f;
+        fx.Lifetime = 2.6;
+        return fx;
+    }
+
     public override string GetIntroSubtitle(int attackTier) => attackTier >= 2
         ? "Ascended Monarch · The Veil Unmade"
         : "Sovereign of the Veil Core";

@@ -454,6 +454,18 @@ public partial class BaseEnemy : CharacterBody2D
             return;
         }
 
+        // Code-drawn sprite with the actor shader (bosses): texel-by-texel dissolve with a glowing rim
+        if (Sprite?.Material is ShaderMaterial spriteMat && spriteMat.Shader != null &&
+            spriteMat.Shader.ResourcePath.EndsWith("actor_sprite.gdshader"))
+        {
+            CollisionShape?.SetDeferred(CollisionShape2D.PropertyName.Disabled, true);
+            RemoveFromGroup("enemies");
+            var dissolve = CreateTween();
+            dissolve.TweenMethod(Callable.From<float>(v => spriteMat.SetShaderParameter("dissolve", v)), 0.0f, 1.0f, 0.9);
+            dissolve.TweenCallback(Callable.From(QueueFree));
+            return;
+        }
+
         // Simple death animation: shrink and fade
         var tween = CreateTween();
         tween.SetParallel(true);

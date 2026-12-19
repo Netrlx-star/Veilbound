@@ -99,6 +99,7 @@ public static class RoomLighting
         {
             light.ShadowFilter = Light2D.ShadowFilterEnum.Pcf5;
             light.ShadowColor = new Color(0, 0, 0, 0.85f);
+            GraphicsQuality.ShadowCaster(light); // no shadows in Low graphics
         }
         return light;
     }

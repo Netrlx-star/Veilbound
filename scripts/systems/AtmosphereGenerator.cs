@@ -169,7 +169,7 @@ public static class AtmosphereGenerator
             ZIndex = 6
         };
 
-        return particles;
+        return GraphicsQuality.Optional(particles); // decorative: hidden in Low graphics
     }
 
     /// <summary>
@@ -194,7 +194,7 @@ public static class AtmosphereGenerator
             ZIndex = 8
         };
 
-        return particles;
+        return GraphicsQuality.Optional(particles); // decorative: hidden in Low graphics
     }
 
     /// <summary>
@@ -370,7 +370,7 @@ public static class AtmosphereGenerator
         //    No shadows (the torch sits inside the wall's occluder, and shadows cost the most).
         var glow = RoomLighting.CreateLight(flameColor.Lerp(Colors.White, 0.25f), 175.0f, 1.0f);
         glow.Name = "TorchLight";
-        torch.AddChild(glow);
+        torch.AddChild(GraphicsQuality.Optional(glow)); // Low graphics: off (ambient is raised instead)
 
         // 2. Iron Sconce Bracket
         var sconce = new TextureRect

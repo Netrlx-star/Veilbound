@@ -19,6 +19,98 @@ public partial class BossBase : Enemies.BaseEnemy
     /// <summary>Colour of the boss's death burst.</summary>
     protected virtual Color DeathColor => new(1.0f, 0.45f, 0.35f);
 
+    /// <summary>Colour of the glow light around the boss (and its default ambient particles).</summary>
+    protected virtual Color AuraColor => DeathColor;
+
+    /// <summary>Pixel outline drawn around the boss sprite (actor shader); a rim in the boss's colour.</summary>
+    protected virtual Color OutlineColor => AuraColor.Darkened(0.15f);
+
+    /// <summary>
+    /// The boss's signature ambient effect, emitted continuously around it. Return null for none.
+    /// Kept small (a couple of dozen particles) for low-end laptops.
+    /// </summary>
+    protected virtual CpuParticles2D CreateAmbientFx() => null;
+
+    private PointLight2D _aura;
+    private CpuParticles2D _ambientFx;
+
+    public override void _Ready()
+    {
+        base._Ready();
+        DressBoss();
+    }
+
+    /// <summary>
+    /// Week 8 boss upgrade for the code-drawn bosses: actor shader (coloured pixel outline, death
+    /// dissolve), a coloured glow light, a ground shadow and the boss's ambient particles.
+    /// </summary>
+    private void DressBoss()
+    {
+        if (Sprite != null && !HasAnimatedArt)
+        {
+            const string shaderPath = "res://shaders/actor_sprite.gdshader";
+            if (ResourceLoader.Exists(shaderPath))
+            {
+                var mat = new ShaderMaterial { Shader = GD.Load<Shader>(shaderPath) };
+                mat.SetShaderParameter("outline_color", OutlineColor);
+                mat.SetShaderParameter("dissolve_edge_color", AuraColor.Lightened(0.3f));
+                Sprite.Material = mat;
+            }
+            Sprite.TextureFilter = TextureFilterEnum.Nearest;
+        }
+
+        float radius = (CollisionShape?.Shape as CircleShape2D)?.Radius ?? 24f;
+
+        // Ground shadow, flattened, under everything the boss owns
+        var shadow = new Sprite2D
+        {
+            Name = "BossShadow",
+            Texture = Systems.PlaceholderSprite.CreateCircleTexture(16, new Color(0, 0, 0, 1)),
+            Modulate = new Color(1, 1, 1, 0.42f),
+            Position = new Vector2(0, radius * 0.75f),
+            Scale = new Vector2(radius * 1.5f / 16f, radius * 0.55f / 16f),
+            ZIndex = -1,
+            ShowBehindParent = true
+        };
+        AddChild(shadow);
+
+        _aura = Systems.RoomLighting.CreateLight(AuraColor, 210f, 0.85f);
+        _aura.Name = "BossAura";
+        AddChild(_aura);
+
+        _ambientFx = CreateAmbientFx();
+        if (_ambientFx != null)
+        {
+            _ambientFx.Name = "BossAmbientFx";
+            _ambientFx.Modulate = Systems.RoomLighting.EmissiveBoost(1.0f); // true colour through the room's darkness
+            AddChild(Systems.GraphicsQuality.Optional(_ambientFx)); // decorative: hidden in Low graphics
+            _ambientFx.Emitting = true;
+        }
+    }
+
+    /// <summary>Default ambient effect: slow motes rising in the aura colour.</summary>
+    protected CpuParticles2D MakeMotes(Color color, Vector2 gravity, float spreadRadius, int amount = 18)
+    {
+        return new CpuParticles2D
+        {
+            Amount = amount,
+            Lifetime = 2.2,
+            Preprocess = 2.2,
+            EmissionShape = CpuParticles2D.EmissionShapeEnum.Sphere,
+            EmissionSphereRadius = spreadRadius,
+            Direction = new Vector2(0, -1),
+            Spread = 25f,
+            Gravity = gravity,
+            InitialVelocityMin = 6f,
+            InitialVelocityMax = 18f,
+            ScaleAmountMin = 1.5f,
+            ScaleAmountMax = 3f,
+            Color = color,
+            LocalCoords = false,
+            ZIndex = 5
+        };
+    }
+
     protected void EmitBossHealth()
     {
         EmitSignal(SignalName.BossHealthUpdated, CurrentHealth, MaxHealth);
@@ -55,6 +147,10 @@ public partial class BossBase : Enemies.BaseEnemy
             burst.Emitting = true;
             tree.CreateTimer(1.6, true, false, true).Timeout += () => { if (IsInstanceValid(burst)) burst.QueueFree(); };
         }
+
+        // The aura dims and the ambient effect stops as the boss dissolves
+        if (_ambientFx != null) _ambientFx.Emitting = false;
+        if (_aura != null) CreateTween().TweenProperty(_aura, "energy", 0.0f, 0.9);
 
         Systems.CameraShaker.Shake(0.75f);
 

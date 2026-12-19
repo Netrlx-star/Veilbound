@@ -169,7 +169,9 @@ public partial class Game : Node2D
         };
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(rect);
-        AddChild(layer);
+        AddChild(Systems.GraphicsQuality.Optional(layer)); // Low graphics: no full-screen pass
+
+        Systems.GraphicsQuality.Changed += UpdateAmbientLight;
     }
 
     /// <summary>Fades the world's ambient darkness to the current room's mood (HUD unaffected).</summary>
@@ -178,7 +180,8 @@ public partial class Game : Node2D
         var room = _roomManager?.CurrentRoom;
         if (_ambient == null || room == null || !IsInstanceValid(room)) return;
 
-        var target = Systems.RoomLighting.GetAmbient(room.Theme, room.RoomType, room.IsCursed);
+        var target = Systems.GraphicsQuality.AdjustAmbient(
+            Systems.RoomLighting.GetAmbient(room.Theme, room.RoomType, room.IsCursed));
         Systems.RoomLighting.SetCurrentAmbient(target);
         _ambientTween?.Kill();
         _ambientTween = CreateTween();
@@ -314,6 +317,7 @@ public partial class Game : Node2D
 
     public override void _ExitTree()
     {
+        Systems.GraphicsQuality.Changed -= UpdateAmbientLight;
         if (Systems.GameManager.Instance != null)
         {
             Systems.GameManager.Instance.RoomCleared -= OnRoomCleared;
