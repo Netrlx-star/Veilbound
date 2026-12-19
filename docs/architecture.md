@@ -124,11 +124,18 @@ planned floor-1 items.
 | Settings, key bindings | `user://settings.cfg` (SettingsManager) | per device |
 | Run in progress | `user://veilbound_run_*.json` | version 3: item ids, seed, pool state; v1/v2 still load |
 | Accounts, run scores | SQLite `veilbound.db` (Users, RunScores) | legacy schema = v0 |
-| Progression | SQLite (Profiles, Unlocks, Achievements, StatCounters, CodexSeen, CompletionMarks) | per profile: `guest`, `user:<id>`, `demo`; schema v1 via `PRAGMA user_version` migrations, file backed up first |
-| Leaderboard | Cloudflare Worker + D1 | hero whitelist in `backend/src/heroes.js` |
+| Progression | SQLite (Profiles, Unlocks, Achievements, StatCounters, CodexSeen, CompletionMarks) | per profile: `guest`, `user:<id>`, `demo`; schema v2 via `PRAGMA user_version` migrations, file backed up first |
+| Cloud progress | D1 (ProgressUnlocks, ProgressAchievements, ProgressCounters, ProgressCodex, ProgressMarks) | `POST /api/progress/sync` after sign-in and every run end; guest progress can be merged into an account once |
+| Leaderboards | Cloudflare Worker + D1 (RunScores with `Mode`, `Seed`, `DailyDate`) | standard board and one Daily Rite board per day (best run per player); hero whitelist in `backend/src/heroes.js`; light plausibility checks |
 
-Progress rows only grow (unlocks/achievements inserted once, counters keep the larger value), which
-keeps saving idempotent and makes a later cloud merge simple (set union, max per counter).
+Progress rows only grow (unlocks/achievements inserted once, counters keep the larger value), so saving
+is idempotent and the cloud merge is conflict-free: the server keeps the union of every set and the
+maximum of every counter, and returns the merged state, whatever order devices sync in.
+
+**Daily Rite:** one seeded run per UTC day for everyone: seed = FNV-1a of the date, hero of the day
+rotating through the roster, Normal, every item in the pool. Game (`DailyRite.cs`) and server
+(`backend/src/daily.js`) compute the same values; the server rejects daily runs whose seed, hero,
+date or difficulty don't match.
 
 ## 7. Testing
 

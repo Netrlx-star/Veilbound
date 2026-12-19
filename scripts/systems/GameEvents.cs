@@ -55,6 +55,8 @@ public static class GameEvents
 
     // ── Meta-progression ──
     public static event Action<AchievementDef> AchievementEarned;
+    /// <summary>Progress was merged with the cloud.</summary>
+    public static event Action ProgressSynced;
 
     // ── Items and economy ──
     public static event Action<Items.ItemData> RelicAcquired;
@@ -83,6 +85,7 @@ public static class GameEvents
     public static void RaiseWardBroken() => Each(WardBroken, h => h());
     public static void RaiseProjectileDeflected() => Each(ProjectileDeflected, h => h());
     public static void RaiseAchievementEarned(AchievementDef a) => Each(AchievementEarned, h => h(a));
+    public static void RaiseProgressSynced() => Each(ProgressSynced, h => h());
     public static void RaiseRelicAcquired(Items.ItemData item) => Each(RelicAcquired, h => h(item));
     public static void RaiseActiveItemAcquired(Items.ActiveItemData item) => Each(ActiveItemAcquired, h => h(item));
     public static void RaiseActiveItemUsed(Items.ActiveItemData item) => Each(ActiveItemUsed, h => h(item));

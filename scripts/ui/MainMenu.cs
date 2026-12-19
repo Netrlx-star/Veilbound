@@ -20,6 +20,9 @@ public partial class MainMenu : Control
     private Button _achievementsButton;
     private RichTextLabel _marksLabel;
     private Label _demoBadge;
+    private Button _dailyButton;
+    private ConfirmationDialog _guestMergeDialog;
+    private bool _progressionHooked;
     private Button _characterSelectBtn;
     private Button _settingsButton;
     private Button _exitButton;
@@ -189,6 +192,24 @@ public partial class MainMenu : Control
         }
         _achievementsButton.Pressed += () => _achievementsModal.Open();
         StyleGothicButton(_achievementsButton);
+
+        // Daily Rite: today's seed and hero for everyone, on its own leaderboard
+        _dailyButton = new Button { Name = "DailyButton", CustomMinimumSize = new Vector2(340, 40) };
+        _dailyButton.AddThemeFontSizeOverride("font_size", 15);
+        if (_achievementsButton.GetParent() is Container dailyBox)
+        {
+            dailyBox.AddChild(_dailyButton);
+            dailyBox.MoveChild(_dailyButton, _achievementsButton.GetIndex());
+        }
+        _dailyButton.Pressed += () => Systems.GameManager.Instance?.StartDailyRun();
+        StyleGothicButton(_dailyButton, isGoldAccent: true);
+
+        // Asked once per account: merge the guest progress made on this device into it?
+        _guestMergeDialog = new ConfirmationDialog { Title = "Guest progress", OkButtonText = "Merge into account", Exclusive = true };
+        _guestMergeDialog.GetCancelButton().Text = "Keep separate";
+        AddChild(_guestMergeDialog);
+        _guestMergeDialog.Confirmed += () => { Systems.ProgressionManager.Instance?.ResolveGuestMerge(true); RefreshProgression(); };
+        _guestMergeDialog.Canceled += () => Systems.ProgressionManager.Instance?.ResolveGuestMerge(false);
 
         // Completion marks above the altar: Normal / Hard / Nightmare wins with this hero
         _marksLabel = new RichTextLabel
@@ -570,6 +591,18 @@ public partial class MainMenu : Control
     {
         var gm = Systems.GameManager.Instance;
         var pm = Systems.ProgressionManager.Instance;
+        if (pm != null && !_progressionHooked)
+        {
+            _progressionHooked = true;
+            pm.GuestMergeOffered += OnGuestMergeOffered;
+            Systems.GameEvents.ProgressSynced += OnProgressSynced;
+        }
+        if (_dailyButton != null)
+        {
+            var dailyHero = Systems.DailyRite.Hero(Systems.DailyRite.Today);
+            _dailyButton.Text = $"▸ DAILY RITE · {dailyHero.Title.Replace("THE ", "")}";
+            _dailyButton.TooltipText = $"Today's run ({Systems.DailyRite.Today}, UTC): the same seed and hero for everyone, Normal, every item. Its own leaderboard.";
+        }
         if (gm != null && pm != null && !pm.IsModeUnlocked(gm.SelectedDifficulty)) gm.SelectedDifficulty = Systems.DifficultyMode.Normal;
         UpdateCharacterDisplay(animate: false);
         UpdateDifficultyDisplay(animate: false);
@@ -614,6 +647,15 @@ public partial class MainMenu : Control
         for (int i = 0; i < 4; i++) tw.TweenProperty(c, "position:x", start.X + (i % 2 == 0 ? 6 : -6), 0.04);
         tw.TweenProperty(c, "position:x", start.X, 0.04);
     }
+
+    private void OnGuestMergeOffered(int achievements, long runs)
+    {
+        if (_guestMergeDialog == null || !IsInsideTree()) return;
+        _guestMergeDialog.DialogText = $"This device has guest progress ({achievements} achievements, {runs} runs).\nMerge it into your account? Unlocks are combined; nothing is lost.";
+        _guestMergeDialog.PopupCentered(new Vector2I(460, 160));
+    }
+
+    private void OnProgressSynced() => Callable.From(RefreshProgression).CallDeferred();
 
     public override void _UnhandledInput(InputEvent e)
     {
@@ -699,6 +741,11 @@ public partial class MainMenu : Control
         if (Systems.DatabaseManager.Instance != null)
         {
             Systems.DatabaseManager.Instance.AuthStateChanged -= OnAuthStateChanged;
+        }
+        if (_progressionHooked)
+        {
+            if (Systems.ProgressionManager.Instance != null) Systems.ProgressionManager.Instance.GuestMergeOffered -= OnGuestMergeOffered;
+            Systems.GameEvents.ProgressSynced -= OnProgressSynced;
         }
     }
 

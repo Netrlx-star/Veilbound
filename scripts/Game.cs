@@ -249,7 +249,9 @@ public partial class Game : Node2D
             return;
         }
 
-        var outcome = await db.RecordCompletedRunAsync(floor, rooms, enemies, items, difficulty, heroClass, victory, duration);
+        bool daily = gm?.IsDailyRun == true;
+        var outcome = await db.RecordCompletedRunAsync(floor, rooms, enemies, items, difficulty, heroClass, victory, duration,
+            daily ? "daily" : "standard", daily ? Systems.RunRng.Seed.ToString() : null, daily ? gm.DailyDate : null);
         if (!GodotObject.IsInstanceValid(this) || !GodotObject.IsInstanceValid(_hud)) return;
 
         _hud.UpdateRunRecordOutcome(outcome);

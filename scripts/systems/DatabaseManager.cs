@@ -34,6 +34,8 @@ public partial class DatabaseManager : Node
     [Signal] public delegate void LeaderboardUpdatedEventHandler();
 
     private string _connectionString;
+    /// <summary>Mode/seed/date of the run being recorded (set by RecordCompletedRunAsync).</summary>
+    private (string Mode, string Seed, string DailyDate) _pendingRunMode = ("standard", null, null);
 
     public override void _Ready()
     {
@@ -790,9 +792,13 @@ public partial class DatabaseManager : Node
         DifficultyMode difficulty,
         PlayerClass heroClass,
         bool victory,
-        double durationSeconds)
+        double durationSeconds,
+        string mode = "standard",
+        string seed = null,
+        string dailyDate = null)
     {
         int score = CalculateRunScore(floorReached, roomsCleared, enemiesKilled, itemsCollected, difficulty, victory);
+        _pendingRunMode = (mode, seed, dailyDate);
 
         if (CurrentUser == null)
         {
@@ -820,7 +826,11 @@ public partial class DatabaseManager : Node
                 difficulty.ToString(),
                 heroClass.ToString(),
                 victory,
-                durationSeconds
+                durationSeconds,
+                null,
+                mode == "daily" ? "daily" : null,
+                seed,
+                dailyDate
             );
 
             if (cloudRes.Success && cloudRes.Payload != null)
@@ -842,7 +852,9 @@ public partial class DatabaseManager : Node
                 EmitSignal(SignalName.AuthStateChanged);
                 EmitSignal(SignalName.LeaderboardUpdated);
 
-                string msg = isBest
+                string msg = mode == "daily"
+                    ? $"☁ Daily Rite {dailyDate} · Rank #{rank}"
+                    : isBest
                     ? $"☁ NEW PERSONAL BEST FOR {CurrentUser.Username.ToUpper()}! (Global Rank #{rank})"
                     : $"☁ Saved to Cloud Hall of Souls · Global Rank #{rank}";
 
@@ -865,14 +877,14 @@ public partial class DatabaseManager : Node
     {
         if (!IsCloudConfigured || string.IsNullOrEmpty(CloudSessionToken)) return;
 
-        var pending = new List<(int LocalId, int Floor, int Rooms, int Kills, int Items, string Class, string Diff, bool Victory, double Duration, string PlayedAt)>();
+        var pending = new List<(int LocalId, int Floor, int Rooms, int Kills, int Items, string Class, string Diff, bool Victory, double Duration, string PlayedAt, string Mode, string Seed, string DailyDate)>();
         try
         {
             using var conn = OpenConnection();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = """
                 SELECT Id, FloorReached, RoomsCleared, EnemiesKilled, ItemsCollected,
-                       HeroClass, Difficulty, Victory, DurationSeconds, PlayedAt
+                       HeroClass, Difficulty, Victory, DurationSeconds, PlayedAt, Mode, Seed, DailyDate
                 FROM RunScores
                 WHERE UserId = @UserId AND Synced = 0
                 ORDER BY Id ASC
@@ -893,7 +905,10 @@ public partial class DatabaseManager : Node
                     reader.GetString(6),
                     reader.GetInt32(7) == 1,
                     reader.GetDouble(8),
-                    reader.GetString(9)
+                    reader.GetString(9),
+                    reader.IsDBNull(10) ? "standard" : reader.GetString(10),
+                    reader.IsDBNull(11) ? null : reader.GetString(11),
+                    reader.IsDBNull(12) ? null : reader.GetString(12)
                 ));
             }
         }
@@ -908,9 +923,23 @@ public partial class DatabaseManager : Node
             var res = await CloudApiClient.RecordRunAsync(
                 CloudBaseUrl, CloudSessionToken,
                 run.Floor, run.Rooms, run.Kills, run.Items,
-                run.Diff, run.Class, run.Victory, run.Duration, run.PlayedAt);
+                run.Diff, run.Class, run.Victory, run.Duration, run.PlayedAt,
+                run.Mode == "daily" ? "daily" : null, run.Seed, run.DailyDate);
 
-            if (!res.Success) break;
+            if (!res.Success)
+            {
+                // A closed Daily Rite (or a run the server rejects) would block the queue forever: drop it from the queue
+                if (res.IsClientError)
+                {
+                    using var c2 = OpenConnection();
+                    using var giveUp = c2.CreateCommand();
+                    giveUp.CommandText = "UPDATE RunScores SET Synced = 1 WHERE Id = @Id;";
+                    giveUp.Parameters.AddWithValue("@Id", run.LocalId);
+                    giveUp.ExecuteNonQuery();
+                    continue;
+                }
+                break;
+            }
 
             using var conn = OpenConnection();
             using var markSynced = conn.CreateCommand();
@@ -934,7 +963,10 @@ public partial class DatabaseManager : Node
         PlayerClass heroClass,
         bool victory,
         double durationSeconds)
-        => RecordRunLocal(floorReached, roomsCleared, enemiesKilled, itemsCollected, difficulty, heroClass, victory, durationSeconds, synced: true);
+    {
+        _pendingRunMode = ("standard", null, null);
+        return RecordRunLocal(floorReached, roomsCleared, enemiesKilled, itemsCollected, difficulty, heroClass, victory, durationSeconds, synced: true);
+    }
 
     private RunRecordOutcome RecordRunLocal(
         int floorReached,
@@ -1002,9 +1034,9 @@ public partial class DatabaseManager : Node
         insertCmd.Transaction = tx;
         insertCmd.CommandText = """
             INSERT INTO RunScores
-                (UserId, Score, FloorReached, RoomsCleared, EnemiesKilled, ItemsCollected, HeroClass, Difficulty, Victory, DurationSeconds, PlayedAt, Synced)
+                (UserId, Score, FloorReached, RoomsCleared, EnemiesKilled, ItemsCollected, HeroClass, Difficulty, Victory, DurationSeconds, PlayedAt, Synced, Mode, Seed, DailyDate)
             VALUES
-                (@UserId, @Score, @Floor, @Rooms, @Kills, @Items, @Class, @Difficulty, @Victory, @Duration, @PlayedAt, @Synced);
+                (@UserId, @Score, @Floor, @Rooms, @Kills, @Items, @Class, @Difficulty, @Victory, @Duration, @PlayedAt, @Synced, @Mode, @Seed, @DailyDate);
         """;
         insertCmd.Parameters.AddWithValue("@UserId", localUserId);
         insertCmd.Parameters.AddWithValue("@Score", score);
@@ -1018,6 +1050,10 @@ public partial class DatabaseManager : Node
         insertCmd.Parameters.AddWithValue("@Duration", durationSeconds);
         insertCmd.Parameters.AddWithValue("@PlayedAt", playedAt);
         insertCmd.Parameters.AddWithValue("@Synced", synced ? 1 : 0);
+        var (runMode, runSeed, runDate) = _pendingRunMode;
+        insertCmd.Parameters.AddWithValue("@Mode", runMode ?? "standard");
+        insertCmd.Parameters.AddWithValue("@Seed", (object)runSeed ?? DBNull.Value);
+        insertCmd.Parameters.AddWithValue("@DailyDate", (object)runDate ?? DBNull.Value);
         insertCmd.ExecuteNonQuery();
 
         using var updateUserCmd = conn.CreateCommand();
@@ -1038,8 +1074,11 @@ public partial class DatabaseManager : Node
 
         using var rankCmd = conn.CreateCommand();
         rankCmd.Transaction = tx;
-        rankCmd.CommandText = "SELECT COUNT(1) + 1 FROM RunScores WHERE Score > @Score;";
+        rankCmd.CommandText = runMode == "daily"
+            ? "SELECT COUNT(1) + 1 FROM RunScores WHERE Mode = 'daily' AND DailyDate = @Date AND Score > @Score;"
+            : "SELECT COUNT(1) + 1 FROM RunScores WHERE COALESCE(Mode, 'standard') = 'standard' AND Score > @Score;";
         rankCmd.Parameters.AddWithValue("@Score", score);
+        rankCmd.Parameters.AddWithValue("@Date", (object)runDate ?? DBNull.Value);
         int localRank = (int)(long)(rankCmd.ExecuteScalar() ?? 1L);
 
         tx.Commit();
@@ -1052,7 +1091,9 @@ public partial class DatabaseManager : Node
         string heroClassFilter = "All",
         string sortBy = "Score",
         bool onlyCurrentUser = false,
-        int limit = 60)
+        int limit = 60,
+        string mode = "standard",
+        string dailyDate = null)
     {
         if (IsCloudConfigured)
         {
@@ -1066,7 +1107,7 @@ public partial class DatabaseManager : Node
                 : searchUsername;
 
             var cloudRes = await CloudApiClient.GetLeaderboardAsync(
-                CloudBaseUrl, effectiveSearch, difficultyFilter, heroClassFilter, sortBy, filterCloudUserId, limit);
+                CloudBaseUrl, effectiveSearch, difficultyFilter, heroClassFilter, sortBy, filterCloudUserId, limit, mode, dailyDate);
 
             if (cloudRes.Success && cloudRes.Payload != null)
             {
@@ -1100,7 +1141,7 @@ public partial class DatabaseManager : Node
             }
         }
 
-        var localList = GetLeaderboard(searchUsername, difficultyFilter, heroClassFilter, sortBy, onlyCurrentUser, limit);
+        var localList = GetLeaderboard(searchUsername, difficultyFilter, heroClassFilter, sortBy, onlyCurrentUser, limit, mode, dailyDate);
         var (users, runs) = GetDatabaseCounts();
         return new LeaderboardFetchResult(localList, users, runs, FromCloud: false);
     }
@@ -1111,7 +1152,9 @@ public partial class DatabaseManager : Node
         string heroClassFilter = "All",
         string sortBy = "Score",
         bool onlyCurrentUser = false,
-        int limit = 50)
+        int limit = 50,
+        string mode = "standard",
+        string dailyDate = null)
     {
         var results = new List<RunScoreEntry>();
 
@@ -1128,6 +1171,14 @@ public partial class DatabaseManager : Node
                 INNER JOIN Users u ON u.Id = r.UserId
                 WHERE 1 = 1
             """);
+
+            // Separate boards: standard runs, or one day's Daily Rite
+            if (mode == "daily")
+            {
+                sql.Append(" AND r.Mode = 'daily' AND r.DailyDate = @DailyDate");
+                cmd.Parameters.AddWithValue("@DailyDate", dailyDate ?? DailyRite.Today);
+            }
+            else sql.Append(" AND COALESCE(r.Mode, 'standard') = 'standard'");
 
             if (!string.IsNullOrWhiteSpace(searchUsername))
             {

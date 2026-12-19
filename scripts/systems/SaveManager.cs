@@ -59,6 +59,8 @@ public class SavedRunData
     public Dictionary<string, string> RoomItems { get; set; } = new(); // "x,y" → item id on that room's pedestal
     public List<int[]> TakenItemRooms { get; set; } = new();          // rooms whose pedestal item was taken
     public int Wards { get; set; } = -1;                              // -1 = not saved (older save)
+    public string Mode { get; set; } = "standard";                    // "daily" for the Daily Rite
+    public string DailyDate { get; set; } = "";
     public int KillCounter { get; set; } = 0;
     public int AttackCounter { get; set; } = 0;
 
@@ -139,6 +141,8 @@ public static class SaveManager
 
         // Seeded run state, item pools and this floor's pedestals
         data.Wards = player.Stats.Wards;
+        data.Mode = gm.IsDailyRun ? "daily" : "standard";
+        data.DailyDate = gm.DailyDate;
         data.KillCounter = player.Stats.KillCounter;
         data.AttackCounter = player.Stats.AttackCounter;
         data.Seed = RunRng.Seed;

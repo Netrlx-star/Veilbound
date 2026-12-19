@@ -116,9 +116,103 @@ public partial class ProgressionManager : Node
 
     private void OnAuthChanged()
     {
-        if (CurrentProfileKey() == Profile.ProfileKey) return;
+        if (CurrentProfileKey() == Profile.ProfileKey)
+        {
+            // Same profile, but the cloud may have just come online: sync once per session
+            if (!_syncedThisSession) SyncWithCloud();
+            return;
+        }
         Flush();
         LoadProfile();
+        _syncedThisSession = false;
+        OfferGuestMerge();
+        SyncWithCloud();
+    }
+
+    // ══════════════════════════════════════════════
+    //  CLOUD SYNC AND GUEST MERGE
+    // ══════════════════════════════════════════════
+
+    private bool _syncing, _syncedThisSession, _merging;
+
+    /// <summary>Result of the last sync attempt (null = none yet). For the account window and tests.</summary>
+    public bool? LastSyncOk { get; private set; }
+
+    /// <summary>Offered once per account on this device when guest progress exists: (achievements, runs).</summary>
+    public event System.Action<int, long> GuestMergeOffered;
+
+    /// <summary>
+    /// Two-way merge with the cloud: sends everything this profile has, receives the union from all
+    /// devices. Signed-in accounts only (not guests or the demo profile). Values only grow, so a failed
+    /// or repeated sync is harmless; the next run end or sign-in tries again.
+    /// </summary>
+    public async void SyncWithCloud()
+    {
+        var db = DatabaseManager.Instance;
+        if (_syncing || DemoMode || db?.CurrentUser == null || !db.IsCloudConfigured || string.IsNullOrEmpty(db.CloudSessionToken)) return;
+        _syncing = true;
+        Flush();
+        string key = Profile.ProfileKey;
+        var res = await CloudApiClient.SyncProgressAsync(db.CloudBaseUrl, db.CloudSessionToken, ToDto(Profile));
+        _syncing = false;
+        LastSyncOk = res.Success;
+        if (!res.Success || res.Payload?.Progress == null || Profile.ProfileKey != key) return;
+        _syncedThisSession = true;
+        MergeIn(res.Payload.Progress);
+        GameEvents.RaiseProgressSynced();
+    }
+
+    private static CloudProgressDto ToDto(ProfileProgress p)
+    {
+        var dto = new CloudProgressDto
+        {
+            Unlocks = new List<string>(p.Unlocks),
+            Codex = new List<string>(p.Codex),
+            Marks = new List<string>(p.Marks),
+            Achievements = new Dictionary<string, string>(p.Achievements),
+        };
+        foreach (var kv in p.Counters)
+            if (kv.Key != "grandfathered" && !kv.Key.StartsWith("guest_merge")) dto.Counters[kv.Key] = kv.Value;
+        return dto;
+    }
+
+    /// <summary>Adds another copy of progress into this profile: union of sets, larger counter values.
+    /// Merged achievements grant their rewards but don't pop up or count as earned this run.</summary>
+    public void MergeIn(CloudProgressDto other)
+    {
+        if (other == null) return;
+        _merging = true;
+        foreach (var kv in other.Achievements ?? new())
+            if (AchievementCatalog.Find(kv.Key) is { } a && !HasAchievement(a.Id))
+            {
+                Profile.Achievements[a.Id] = kv.Value;
+                _dirtyAchievements.Add(a.Id);
+                foreach (var r in a.Rewards) Unlock(r);
+            }
+        foreach (var u in other.Unlocks ?? new()) Unlock(u);
+        foreach (var m in other.Marks ?? new()) Mark(m);
+        foreach (var c in other.Codex ?? new()) SeeCodex(c);
+        foreach (var kv in other.Counters ?? new()) SetMax(kv.Key, kv.Value);
+        _merging = false;
+        Flush();
+    }
+
+    private void OfferGuestMerge()
+    {
+        if (DemoMode || !Profile.ProfileKey.StartsWith("user:") || Profile.Counter("guest_merge_done") > 0) return;
+        var guest = ProgressionStore.Load("guest");
+        long runs = guest.Counter("runs");
+        if (guest.Achievements.Count == 0 && runs == 0) return;
+        GuestMergeOffered?.Invoke(guest.Achievements.Count, runs);
+    }
+
+    /// <summary>Answer to the guest-merge offer: merge (or not) and never ask again for this account.</summary>
+    public void ResolveGuestMerge(bool merge)
+    {
+        if (merge) MergeIn(ToDto(ProgressionStore.Load("guest")));
+        SetMax("guest_merge_done", 1);
+        Flush();
+        if (merge) SyncWithCloud();
     }
 
     /// <summary>Reloads the profile from the database (after a sign-in, or in tests).</summary>
@@ -212,6 +306,8 @@ public partial class ProgressionManager : Node
     private void OnRunStarted(CharacterDef hero, DifficultyMode mode, bool continued)
     {
         _runUnlocks = new HashSet<string>(Profile.Unlocks);
+        // The Daily Rite is the same run for everyone: every item is in its pool
+        if (GameManager.Instance?.IsDailyRun == true) _runUnlocks.UnionWith(LockedByDefault);
         _hitThisFloor = continued; // a continued floor might already have been hit
         _secretsThisFloor.Clear();
         if (!continued) RunEarned.Clear();
@@ -278,7 +374,9 @@ public partial class ProgressionManager : Node
             for (var m = DifficultyMode.Normal; m <= mode; m++) Mark($"{hero.Id}:{m}");
         }
         else Add("deaths");
+        if (GameManager.Instance?.IsDailyRun == true) Add("daily_runs");
         Flush();
+        SyncWithCloud();
     }
 
     // ══════════════════════════════════════════════
@@ -332,6 +430,7 @@ public partial class ProgressionManager : Node
         Profile.Achievements[a.Id] = System.DateTime.UtcNow.ToString("o");
         _dirtyAchievements.Add(a.Id);
         foreach (var r in a.Rewards) Unlock(r);
+        if (_merging) { Flush(); return; }   // came from another device: no pop-up, not "this run"
         RunEarned.Add(a);
         GameEvents.RaiseAchievementEarned(a);
 

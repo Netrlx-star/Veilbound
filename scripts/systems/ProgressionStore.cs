@@ -62,6 +62,13 @@ public static class ProgressionStore
                 PRIMARY KEY (ProfileId, MarkId),
                 FOREIGN KEY (ProfileId) REFERENCES Profiles(Id) ON DELETE CASCADE
             );
+            """),
+        // v2 (2026-12): run modes for the Daily Rite (legacy RunScores table gains three columns)
+        (2, """
+            ALTER TABLE RunScores ADD COLUMN Mode TEXT NOT NULL DEFAULT 'standard';
+            ALTER TABLE RunScores ADD COLUMN Seed TEXT;
+            ALTER TABLE RunScores ADD COLUMN DailyDate TEXT;
+            CREATE INDEX IF NOT EXISTS idx_runscores_mode_daily ON RunScores (Mode, DailyDate, Score DESC);
             """)
     };
 

@@ -162,5 +162,15 @@ public static class ContentValidator
         foreach (var c in CharacterCatalog.All)
             if (!listed.Contains(c.SaveKey))
                 problems.Add($"hero '{c.SaveKey}' is missing from backend/src/heroes.js (redeploy the Worker after adding it)");
+        // The Daily Rite's hero of the day rotates through this list on the server and the catalog in
+        // the game: the order must match
+        var order = new List<string>();
+        foreach (Match m in Regex.Matches(js, "\"([A-Za-z]+)\"")) order.Add(m.Groups[1].Value);
+        for (int i = 0; i < CharacterCatalog.All.Count && i < order.Count; i++)
+            if (order[i] != CharacterCatalog.All[i].SaveKey)
+            {
+                problems.Add("backend/src/heroes.js must list the heroes in CharacterCatalog order (Daily Rite rotation)");
+                break;
+            }
     }
 }

@@ -17,6 +17,7 @@ public partial class LeaderboardModal : Control
 
     private LineEdit _searchInput;
     private OptionButton _difficultyFilter;
+    private OptionButton _modeFilter;
     private OptionButton _classFilter;
     private OptionButton _sortOption;
     private CheckBox _myRunsCheck;
@@ -50,6 +51,17 @@ public partial class LeaderboardModal : Control
 
         _searchInput.TextChanged += _ => RefreshTableAsync();
         _difficultyFilter.ItemSelected += _ => RefreshTableAsync();
+
+        // Board selector: standard runs, or today's Daily Rite (same seed and hero for everyone)
+        _modeFilter = new OptionButton { Name = "ModeFilter", CustomMinimumSize = new Vector2(170, 0) };
+        _modeFilter.AddItem("Standard Runs", 0);
+        _modeFilter.AddItem($"Daily Rite · {DailyRite.Today}", 1);
+        if (_difficultyFilter.GetParent() is Container filterRow)
+        {
+            filterRow.AddChild(_modeFilter);
+            filterRow.MoveChild(_modeFilter, 0);
+        }
+        _modeFilter.ItemSelected += _ => RefreshTableAsync();
         _classFilter.ItemSelected += _ => RefreshTableAsync();
         _sortOption.ItemSelected += _ => RefreshTableAsync();
         _myRunsCheck.Toggled += _ => RefreshTableAsync();
@@ -197,7 +209,10 @@ public partial class LeaderboardModal : Control
             _ => "Score"
         };
 
+        bool dailyBoard = _modeFilter != null && _modeFilter.Selected == 1;
         var result = await db.GetLeaderboardAsync(
+            mode: dailyBoard ? "daily" : "standard",
+            dailyDate: dailyBoard ? DailyRite.Today : null,
             searchUsername: _searchInput.Text,
             difficultyFilter: diffFilter,
             heroClassFilter: classFilter,

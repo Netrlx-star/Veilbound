@@ -6,6 +6,7 @@
  */
 
 import { HEROES } from "./heroes.js";
+import { dailySeed, dailyHero, utcDate, isAcceptedDailyDate, isValidDate } from "./daily.js";
 
 const VALID_CLASSES = new Set(HEROES);
 const VALID_DIFFICULTIES = new Set(["Normal", "Hard", "Nightmare"]);
@@ -59,6 +60,13 @@ export default {
 
       if (request.method === "GET" && path === "/api/leaderboard") {
         return await handleLeaderboard(url, env);
+      }
+      if (request.method === "POST" && path === "/api/progress/sync") {
+        return await handleProgressSync(request, env);
+      }
+      if (request.method === "GET" && path === "/api/daily") {
+        const date = utcDate();
+        return json({ ok: true, date, seed: dailySeed(date), heroClass: dailyHero(date) });
       }
 
       return json({ ok: false, error: "Endpoint not found." }, 404);
@@ -256,8 +264,24 @@ async function handleRecordRun(request, env) {
   const heroClass = body.heroClass;
   const difficulty = VALID_DIFFICULTIES.has(body.difficulty) ? body.difficulty : "Normal";
 
+  // Mode: "standard" (the main boards) or "daily" (the Daily Rite: today's seed and hero, Normal)
+  const mode = body.mode === "daily" ? "daily" : "standard";
+  let seed = null, dailyDate = null;
+  if (mode === "daily") {
+    dailyDate = String(body.dailyDate || "");
+    if (!isAcceptedDailyDate(dailyDate)) return json({ ok: false, error: "That Daily Rite has closed." }, 400);
+    seed = dailySeed(dailyDate);
+    if (String(body.seed || "") !== seed) return json({ ok: false, error: "Daily Rite seed does not match." }, 400);
+    if (heroClass !== dailyHero(dailyDate)) return json({ ok: false, error: "Daily Rite hero does not match." }, 400);
+    if (difficulty !== "Normal") return json({ ok: false, error: "The Daily Rite is played on Normal." }, 400);
+  }
+
+  // Plausibility (light anti-cheat): floors take time, kills are limited by time
+  const implausible = (floor > 1 && duration < (floor - 1) * 12) || kills > Math.max(20, duration * 4);
+  if (implausible) return json({ ok: false, error: "Run failed plausibility checks." }, 400);
+
   const score = calculateRunScore(floor, rooms, kills, items, difficulty, victory);
-  const isNewPersonalBest = score > Number(authUser.BestScore || 0);
+  const isNewPersonalBest = mode === "standard" && score > Number(authUser.BestScore || 0);
   const playedAt = typeof body.playedAt === "string" && body.playedAt.length > 10
     ? body.playedAt
     : new Date().toISOString();
@@ -265,9 +289,9 @@ async function handleRecordRun(request, env) {
   await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO RunScores
-        (UserId, Score, FloorReached, RoomsCleared, EnemiesKilled, ItemsCollected, HeroClass, Difficulty, Victory, DurationSeconds, PlayedAt)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`
-    ).bind(authUser.Id, score, floor, rooms, kills, items, heroClass, difficulty, victory ? 1 : 0, duration, playedAt),
+        (UserId, Score, FloorReached, RoomsCleared, EnemiesKilled, ItemsCollected, HeroClass, Difficulty, Victory, DurationSeconds, PlayedAt, Mode, Seed, DailyDate)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)`
+    ).bind(authUser.Id, score, floor, rooms, kills, items, heroClass, difficulty, victory ? 1 : 0, duration, playedAt, mode, seed, dailyDate),
     env.DB.prepare(
       `UPDATE Users
        SET TotalRuns = TotalRuns + 1,
@@ -275,12 +299,13 @@ async function handleRecordRun(request, env) {
            BestScore = CASE WHEN ?2 > BestScore THEN ?2 ELSE BestScore END,
            BestFloor = CASE WHEN ?3 > BestFloor THEN ?3 ELSE BestFloor END
        WHERE Id = ?4`
-    ).bind(kills, score, floor, authUser.Id),
+    ).bind(kills, mode === "standard" ? score : 0, floor, authUser.Id),
   ]);
 
-  const rankRow = await env.DB.prepare("SELECT COUNT(1) + 1 AS Rank FROM RunScores WHERE Score > ?1")
-    .bind(score)
-    .first();
+  // Rank within the run's own board (standard runs, or that day's Daily Rite)
+  const rankRow = mode === "daily"
+    ? await env.DB.prepare("SELECT COUNT(1) + 1 AS Rank FROM RunScores WHERE Mode = 'daily' AND DailyDate = ?1 AND Score > ?2").bind(dailyDate, score).first()
+    : await env.DB.prepare("SELECT COUNT(1) + 1 AS Rank FROM RunScores WHERE COALESCE(Mode, 'standard') = 'standard' AND Score > ?1").bind(score).first();
 
   const freshUser = await env.DB.prepare(
     `SELECT Id, Username, BestScore, BestFloor, TotalRuns, TotalKills, CreatedAt, LastLoginAt
@@ -311,6 +336,19 @@ async function handleLeaderboard(url, env) {
 
   const conditions = ["1 = 1"];
   const params = [];
+
+  // Separate boards: standard runs, or one day's Daily Rite (best run per player)
+  const mode = url.searchParams.get("mode") === "daily" ? "daily" : "standard";
+  if (mode === "daily") {
+    const date = url.searchParams.get("dailyDate") || utcDate();
+    if (!isValidDate(date)) return json({ ok: false, error: "Invalid date." }, 400);
+    params.push(date);
+    const p = params.length;
+    conditions.push(`r.Mode = 'daily' AND r.DailyDate = ?${p}`);
+    conditions.push(`r.Id = (SELECT r2.Id FROM RunScores r2 WHERE r2.UserId = r.UserId AND r2.Mode = 'daily' AND r2.DailyDate = ?${p} ORDER BY r2.Score DESC, r2.Id ASC LIMIT 1)`);
+  } else {
+    conditions.push("COALESCE(r.Mode, 'standard') = 'standard'");
+  }
 
   if (search) {
     params.push(`%${search}%`);
@@ -375,6 +413,62 @@ async function handleLeaderboard(url, env) {
     },
     200
   );
+}
+
+// ══════════════════════════════════════════════
+//  PROGRESS SYNC
+// ══════════════════════════════════════════════
+
+const PROGRESS_LIMIT = 500;           // entries per list in one sync
+const COUNTER_MAX = 10_000_000;
+const RE_UNLOCK = /^(item|char|mode|title):[a-z0-9_]{1,40}$/;
+const RE_ID = /^[a-z0-9_]{1,40}$/;
+const RE_CODEX = /^(relic|active|syn):[a-z0-9_]{1,40}$/;
+const RE_MARK = /^[a-z0-9_]{1,40}:(Normal|Hard|Nightmare)$/;
+
+/**
+ * Two-way merge of a player's progression. The client sends everything it has; the server keeps the
+ * union of unlocks/achievements/codex/marks and the larger value of each counter, then returns the
+ * merged result. Every value only grows, so the order of syncs from several devices doesn't matter.
+ */
+async function handleProgressSync(request, env) {
+  const authUser = await authenticateRequest(request, env.DB);
+  if (!authUser) return json({ ok: false, error: "Session expired. Please sign in again." }, 401);
+  const body = await readJson(request);
+  if (!body) return json({ ok: false, error: "Invalid JSON payload." }, 400);
+
+  const list = (v, re) => (Array.isArray(v) ? v : []).filter((x) => typeof x === "string" && re.test(x)).slice(0, PROGRESS_LIMIT);
+  const unlocks = list(body.unlocks, RE_UNLOCK);
+  const codex = list(body.codex, RE_CODEX);
+  const marks = list(body.marks, RE_MARK);
+  const achievements = Object.entries(body.achievements && typeof body.achievements === "object" ? body.achievements : {})
+    .filter(([id, at]) => RE_ID.test(id) && typeof at === "string" && at.length <= 40).slice(0, PROGRESS_LIMIT);
+  const counters = Object.entries(body.counters && typeof body.counters === "object" ? body.counters : {})
+    .filter(([k, v]) => RE_ID.test(k) && Number.isFinite(Number(v))).slice(0, PROGRESS_LIMIT)
+    .map(([k, v]) => [k, Math.max(0, Math.min(COUNTER_MAX, Math.trunc(Number(v))))]);
+
+  const now = new Date().toISOString();
+  const uid = authUser.Id;
+  const stmts = [];
+  for (const u of unlocks) stmts.push(env.DB.prepare("INSERT OR IGNORE INTO ProgressUnlocks (UserId, UnlockId, UnlockedAt) VALUES (?1, ?2, ?3)").bind(uid, u, now));
+  for (const c of codex) stmts.push(env.DB.prepare("INSERT OR IGNORE INTO ProgressCodex (UserId, EntryId, FirstSeenAt) VALUES (?1, ?2, ?3)").bind(uid, c, now));
+  for (const m of marks) stmts.push(env.DB.prepare("INSERT OR IGNORE INTO ProgressMarks (UserId, MarkId, EarnedAt) VALUES (?1, ?2, ?3)").bind(uid, m, now));
+  for (const [id, at] of achievements) stmts.push(env.DB.prepare("INSERT OR IGNORE INTO ProgressAchievements (UserId, AchievementId, EarnedAt) VALUES (?1, ?2, ?3)").bind(uid, id, at));
+  for (const [k, v] of counters) stmts.push(env.DB.prepare(
+    "INSERT INTO ProgressCounters (UserId, CounterKey, Value) VALUES (?1, ?2, ?3) ON CONFLICT(UserId, CounterKey) DO UPDATE SET Value = MAX(Value, excluded.Value)"
+  ).bind(uid, k, v));
+  // D1 runs each batch as one transaction; keep batches modest
+  for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
+
+  const all = async (sql) => (await env.DB.prepare(sql).bind(uid).all()).results || [];
+  const merged = {
+    unlocks: (await all("SELECT UnlockId FROM ProgressUnlocks WHERE UserId = ?1")).map((r) => r.UnlockId),
+    codex: (await all("SELECT EntryId FROM ProgressCodex WHERE UserId = ?1")).map((r) => r.EntryId),
+    marks: (await all("SELECT MarkId FROM ProgressMarks WHERE UserId = ?1")).map((r) => r.MarkId),
+    achievements: Object.fromEntries((await all("SELECT AchievementId, EarnedAt FROM ProgressAchievements WHERE UserId = ?1")).map((r) => [r.AchievementId, r.EarnedAt])),
+    counters: Object.fromEntries((await all("SELECT CounterKey, Value FROM ProgressCounters WHERE UserId = ?1")).map((r) => [r.CounterKey, Number(r.Value)])),
+  };
+  return json({ ok: true, progress: merged }, 200);
 }
 
 // ══════════════════════════════════════════════

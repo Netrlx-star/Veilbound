@@ -121,6 +121,24 @@ public partial class GameManager : Node
     };
     /// <summary>True while the showcase demo profile is active (see ProgressionManager.DemoMode).</summary>
     public bool DemoMode => ProgressionManager.Instance?.DemoMode == true;
+    /// <summary>The current run is today's Daily Rite (fixed seed + hero, Normal, full item pool).</summary>
+    public bool IsDailyRun { get; private set; }
+    /// <summary>The Daily Rite's date ("YYYY-MM-DD", UTC) when IsDailyRun.</summary>
+    public string DailyDate { get; private set; } = "";
+    private bool _startingDaily;
+
+    /// <summary>Starts today's Daily Rite: the day's hero and seed on Normal, with every item in the pool.</summary>
+    public void StartDailyRun()
+    {
+        string date = DailyRite.Today;
+        SelectedClass = DailyRite.Hero(date).Class;
+        SelectedDifficulty = DifficultyMode.Normal;
+        NextRunSeed = DailyRite.Seed(date);
+        DailyDate = date;
+        _startingDaily = true;
+        StartNewRun();
+    }
+
     /// <summary>True from StartNewRun until the player hands out the hero's starting items.</summary>
     public bool FreshRunPending { get; set; } = false;
 
@@ -129,6 +147,9 @@ public partial class GameManager : Node
         SaveManager.ClearSavedRun();
         ShouldLoadSavedRun = false;
         CachedSavedRun = null;
+        IsDailyRun = _startingDaily;
+        if (!IsDailyRun) DailyDate = "";
+        _startingDaily = false;
         RunRng.Begin(NextRunSeed != 0 ? NextRunSeed : DemoMode ? ShowcaseSeed : 0);
         NextRunSeed = 0;
         ItemPool.Reset();
@@ -155,6 +176,8 @@ public partial class GameManager : Node
         CachedSavedRun = data;
         ShouldLoadSavedRun = true;
         FreshRunPending = false;
+        IsDailyRun = data.Mode == "daily";
+        DailyDate = IsDailyRun ? data.DailyDate ?? "" : "";
         RunRng.Restore(data.Seed, data.RngStates);   // older saves: a fresh seed
         ItemPool.Restore(data.PoolRemoved);
 
@@ -221,6 +244,28 @@ public partial class GameManager : Node
         System.IO.File.WriteAllText(path, BalanceSheet.Build());
         return path;
     }
+
+    /// <summary>The cloud API address in use (tests check it is the local test server).</summary>
+    public string DebugCloudUrl() => DatabaseManager.Instance?.CloudBaseUrl ?? "";
+
+    /// <summary>Registers + signs in (debug/test helper; only used against a local test server).</summary>
+    public async void DebugRegister(string user, string pass)
+    {
+        var db = DatabaseManager.Instance;
+        if (db == null || !db.CloudBaseUrl.StartsWith("http://127.0.0.1")) return; // never the live server
+        await db.RegisterUserAsync(user, pass, pass);
+    }
+
+    public bool DebugIsSignedIn() => DatabaseManager.Instance?.IsAuthenticated == true;
+
+    /// <summary>"seed|heroSaveKey" of today's Daily Rite as the game computes it (debug/test helper).</summary>
+    public string DebugDailyToday() => $"{DailyRite.Today}|{DailyRite.Seed(DailyRite.Today)}|{DailyRite.Hero(DailyRite.Today).SaveKey}";
+
+    /// <summary>Last cloud progress sync: 1 ok, 0 failed, -1 none yet (debug/test helper).</summary>
+    public int DebugLastSync() => ProgressionManager.Instance?.LastSyncOk switch { true => 1, false => 0, _ => -1 };
+
+    /// <summary>Answers the guest-merge offer (debug/test helper; the menu shows a dialog).</summary>
+    public void DebugResolveGuestMerge(bool merge) => ProgressionManager.Instance?.ResolveGuestMerge(merge);
 
     /// <summary>Turns the showcase demo profile on or off (debug/test helper; Ctrl+Shift+D on the menu).</summary>
     public void DebugSetDemoMode(bool on) => ProgressionManager.Instance?.SetDemoMode(on);

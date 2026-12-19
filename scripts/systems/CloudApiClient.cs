@@ -78,6 +78,24 @@ public sealed class CloudLeaderboardPayload
     public int TotalRuns { get; set; }
 }
 
+/// <summary>A player's progression as sent to / returned by /api/progress/sync.</summary>
+public sealed class CloudProgressDto
+{
+    // Lower-case names: the Worker reads body.unlocks etc. (JavaScript is case-sensitive)
+    [JsonPropertyName("unlocks")] public List<string> Unlocks { get; set; } = new();
+    [JsonPropertyName("achievements")] public Dictionary<string, string> Achievements { get; set; } = new();
+    [JsonPropertyName("counters")] public Dictionary<string, long> Counters { get; set; } = new();
+    [JsonPropertyName("codex")] public List<string> Codex { get; set; } = new();
+    [JsonPropertyName("marks")] public List<string> Marks { get; set; } = new();
+}
+
+public sealed class CloudProgressPayload
+{
+    public bool Ok { get; set; }
+    public string Error { get; set; } = string.Empty;
+    public CloudProgressDto Progress { get; set; }
+}
+
 public sealed class CloudBasicPayload
 {
     public bool Ok { get; set; }
@@ -144,7 +162,10 @@ public static class CloudApiClient
         string heroClass,
         bool victory,
         double durationSeconds,
-        string playedAt = null)
+        string playedAt = null,
+        string mode = null,
+        string seed = null,
+        string dailyDate = null)
         => SendAsync<CloudRunPayload>(baseUrl, HttpMethod.Post, "/api/runs",
             new
             {
@@ -156,8 +177,15 @@ public static class CloudApiClient
                 heroClass,
                 victory,
                 durationSeconds,
-                playedAt
+                playedAt,
+                mode,
+                seed,
+                dailyDate
             }, bearerToken);
+
+    /// <summary>Two-way progress merge (see backend handleProgressSync).</summary>
+    public static Task<CloudHttpResult<CloudProgressPayload>> SyncProgressAsync(string baseUrl, string bearerToken, CloudProgressDto progress)
+        => SendAsync<CloudProgressPayload>(baseUrl, HttpMethod.Post, "/api/progress/sync", progress, bearerToken);
 
     public static Task<CloudHttpResult<CloudLeaderboardPayload>> GetLeaderboardAsync(
         string baseUrl,
@@ -166,7 +194,9 @@ public static class CloudApiClient
         string heroClassFilter,
         string sortBy,
         int? cloudUserId,
-        int limit = 60)
+        int limit = 60,
+        string mode = "standard",
+        string dailyDate = null)
     {
         var query = new List<string>
         {
@@ -180,6 +210,11 @@ public static class CloudApiClient
         if (cloudUserId.HasValue && cloudUserId.Value > 0)
         {
             query.Add($"userId={cloudUserId.Value}");
+        }
+        if (mode == "daily")
+        {
+            query.Add("mode=daily");
+            if (!string.IsNullOrEmpty(dailyDate)) query.Add($"dailyDate={Uri.EscapeDataString(dailyDate)}");
         }
 
         string relative = $"/api/leaderboard?{string.Join("&", query)}";
