@@ -40,6 +40,9 @@ public static class ItemEffects
         GameEvents.PlayerDashed += OnPlayerDashed;
         GameEvents.RelicAcquired += OnRelicAcquired;
         GameEvents.ActiveItemAcquired += _ => { if (P != null) SyncCompanions(P); };
+        GameEvents.ActiveItemUsed += OnActiveUsed;
+        GameEvents.PlayerDamaged += OnPlayerDamaged;
+        GameEvents.TrinketAcquired += _ => { if (P != null) SyncCompanions(P); };
     }
 
     // ══════════════════════════════════════════════
@@ -53,6 +56,9 @@ public static class ItemEffects
         // Executioner's Brand: foes below 20% health take double damage
         if (s.HasRelic("executioners_brand") && enemy.MaxHealth > 0 && enemy.Health / enemy.MaxHealth < 0.2f)
             hit.Damage *= 2f;
+        // Corroded Spur (trinket): +25% against champions
+        if (s.HasTrinket("corroded_spur") && enemy.Champion != ChampionType.None)
+            hit.Damage *= 1.25f;
     }
 
     private static void OnEnemyHit(BaseEnemy enemy, HitContext hit)
@@ -60,9 +66,27 @@ public static class ItemEffects
         var s = P?.Stats;
         if (s == null || !GodotObject.IsInstanceValid(enemy)) return;
 
+        // Cracked Bell (trinket): a chance to stun for a moment
+        if (s.HasTrinket("cracked_bell") && GD.Randf() < 0.08f * hit.ProcCoefficient)
+            enemy.StatusManager?.ApplyEffect(StatusEffectType.Freeze, 0.5f, 0f);
+
         // Thorned Rosary: a chance to make the foe bleed
         if (s.HasRelic("thorned_rosary") && GD.Randf() < ThornedRosaryChance * hit.ProcCoefficient)
+        {
             enemy.StatusManager?.ApplyEffect(StatusEffectType.Bleed, 4f, hit.Damage * 0.35f);
+            // Bloodletter synergy: each bleed feeds Bloodlust and wins back Rally health
+            if (s.HasSynergy("bloodletter"))
+            {
+                int stacks = 0;
+                foreach (var m in s.Block.Mods) if (m.Source == "buff:bloodlust") stacks++;
+                if (stacks < BloodlustMaxStacks) { s.Block.Add(new StatMod(Stat.FireDelay, ModKind.PercentAdd, -0.04f, "buff:bloodlust")); s.Recalculate(); }
+                if (s.RallyHealth > 0) { s.RallyHealth--; s.CurrentHealth = Mathf.Min(s.MaxHealth, s.CurrentHealth + 1); }
+            }
+        }
+
+        // Stormcantor: every shot arcs to a nearby foe (the arc never procs)
+        if (P?.Hero?.ChainShots == true && hit.Source == HitSource.Tear)
+            LightningArc(enemy.GlobalPosition, hit.Damage * 0.5f, enemy, hit.ProcDepth + 1);
 
         // Stormglass Vial: an arc of lightning jumps to one nearby foe (arcs never proc)
         if (s.HasRelic("stormglass_vial"))
@@ -94,6 +118,18 @@ public static class ItemEffects
 
         // Vampiric Thorn: every 25th kill heals half a heart
         if (s.HasRelic("vampiric_thorn") && s.KillCounter % VampiricThornEvery == 0) p.Heal(1);
+        // Pact of Hunger (curse): every 15th kill heals half a heart
+        if (s.HasRelic("pact_of_hunger") && s.KillCounter % 15 == 0) p.Heal(1);
+
+        // Lingering Shade: the fallen rise as allied ghosts for a moment
+        if (s.HasRelic("lingering_shade")) SpawnAllyGhost(pos, 3f);
+
+        // Veilwalker synergy: a kill right after a blink refills the Shadowstep Charm
+        if (s.HasSynergy("veilwalker") && Time.GetTicksMsec() - _lastBlinkMs < 1000 && s.HeldActiveItem?.Id == "shadowstep_charm")
+        {
+            s.ActiveItemCharges = s.HeldActiveItem.MaxCharges;
+            p.NotifyActiveItemChanged();
+        }
 
         // Bloodlust Sigil: +4% attack speed per kill in this room (stacks to 10, resets on room clear)
         if (s.HasRelic("bloodlust_sigil"))
@@ -133,13 +169,24 @@ public static class ItemEffects
         if (s == null) return;
         if (s.Block.RemoveFrom("buff:bloodlust") > 0) { s.Recalculate(); p.NotifyStatsChanged(); }
         if (s.Wards < s.RegenWards) { s.Wards = s.RegenWards; p.NotifyStatsChanged(); }
+        // Bloodsworn: clearing a room after being hit in it heals half a heart
+        if (s.HasSynergy("bloodsworn") && _hitThisRoom) p.Heal(1);
+        _hitThisRoom = false;
     }
 
     private static void OnFloorReached()
     {
         var p = P;
         var s = p?.Stats;
-        if (s == null || !s.HasRelic("tithe_purse")) return;
+        if (s == null) return;
+        s.GallowsUsedThisFloor = false;
+        // Wax Seal (trinket): the active item gains a charge each floor
+        if (s.HasTrinket("wax_seal") && s.HeldActiveItem != null && s.ActiveItemCharges < s.HeldActiveItem.MaxCharges)
+        {
+            s.ActiveItemCharges++;
+            p.NotifyActiveItemChanged();
+        }
+        if (!s.HasRelic("tithe_purse")) return;
         int cap = s.HasSynergy("usurers_blade") ? 10 : 5;
         int interest = Mathf.Min(cap, s.Coins / 10);
         if (interest > 0) p.AddCoins(interest);
@@ -160,9 +207,11 @@ public static class ItemEffects
             for (int i = 0; i < 8; i++)
             {
                 var d = Vector2.FromAngle(i * Mathf.Tau / 8f);
-                SpawnProjectile(p.GlobalPosition + d * 14f, d, s.Damage * 0.75f, blade ? ProjectileLook.Echo : ProjectileLook.Tear,
+                var shot = SpawnProjectile(p.GlobalPosition + d * 14f, d, s.Damage * 0.75f, blade ? ProjectileLook.Echo : ProjectileLook.Tear,
                                 speed: s.ProjectileSpeed, range: s.ProjectileRange * 0.8f, withPlayerEffects: true,
                                 source: blade ? HitSource.BladeEcho : HitSource.Tear);
+                // Tolling Dusk synergy: the ring always stuns
+                if (shot != null && s.HasSynergy("tolling_dusk")) shot.Statuses.Add(StatusEffectType.Freeze);
             }
             AudioManager.Instance?.PlaySfx(SfxType.Parry, 0.05f, -8f);
         }
@@ -180,9 +229,11 @@ public static class ItemEffects
     private static void OnPlayerDashed(Vector2 from, Vector2 dir)
     {
         var p = P;
-        if (p == null || !p.Stats.HasRelic("shroud_of_ash")) return;
+        if (p == null) return;
         // Shroud of Ash: the dash leaves a trail of fire
-        p.AddChild(new FireTrailEmitter { Name = "FireTrail" });
+        if (p.Stats.HasRelic("shroud_of_ash")) p.AddChild(new FireTrailEmitter { Name = "FireTrail" });
+        // Stormcantor: the static dash stuns foes it passes through
+        if (p.Hero?.StaticDash == true) p.AddChild(new StaticDashField { Name = "StaticDash" });
     }
 
     private static void OnRelicAcquired(ItemData item)
@@ -191,6 +242,9 @@ public static class ItemEffects
         if (p == null) return;
         SyncCompanions(p);
         if (item.Id == "candle_ward" && p.Stats.Wards < p.Stats.RegenWards) p.Stats.Wards = p.Stats.RegenWards;
+        if (item.Id == "bone_cage") p.Stats.Wards += 2;               // shatter armour: never refills
+        if (item.Id == "gravediggers_spade") { p.AddBombs(2); RoomManager.Instance?.RefreshMaps(); }
+        if (item.Id == "wardens_keyring") p.AddKeys(2);
         p.NotifyStatsChanged();
     }
 
@@ -214,10 +268,18 @@ public static class ItemEffects
         var s = p.Stats;
         Ensure<GargoylePup>(p, "GargoylePup", s.HasRelic("gargoyle_pup"));
         Ensure<OrbitingSkull>(p, "OrbitingSkull", s.HasRelic("orbiting_skull"));
+        // Ossuary transformation: a second skull on the opposite side
+        if (s.HasSynergy("ossuary") && p.GetNodeOrNull("OrbitingSkull2") == null) p.AddChild(new OrbitingSkull { Name = "OrbitingSkull2", PhaseOffset = Mathf.Pi });
+        Ensure<GraveMoth>(p, "GraveMoth", s.HasRelic("grave_moth"));
+        Ensure<SpectralBlade>(p, "SpectralBlade", s.HasRelic("spectral_blade"));
         Ensure<LanternWisp>(p, "LanternWisp", s.HasRelic("lantern_wisp"));
         Ensure<LoadoutTicker>(p, "LoadoutTicker", true);
+        Ensure<PickupMagnet>(p, "PickupMagnet", s.HasTrinket("moth_eaten_glove"));
         EnsureAura(p, "MothkinAura", s.HasSynergy("mothkin"), new Color(0.95f, 0.93f, 0.80f, 0.8f));
         EnsureAura(p, "AshboundAura", s.HasSynergy("ashbound"), new Color(1f, 0.5f, 0.15f, 0.9f));
+        EnsureAura(p, "BloodswornAura", s.HasSynergy("bloodsworn"), new Color(0.85f, 0.1f, 0.15f, 0.85f));
+        EnsureAura(p, "OssuaryAura", s.HasSynergy("ossuary"), new Color(0.92f, 0.88f, 0.75f, 0.8f));
+        s.RallyWindow = s.HasSynergy("bloodsworn") ? 4.0f : 2.5f;
     }
 
     private static void Ensure<T>(Node parent, string name, bool wanted) where T : Node, new()
@@ -242,6 +304,91 @@ public static class ItemEffects
         };
         parent.AddChild(aura);
         GraphicsQuality.Optional(aura);
+    }
+
+    // ══════════════════════════════════════════════
+    //  HOOKS CALLED FROM GAMEPLAY CODE
+    // ══════════════════════════════════════════════
+
+    private static ulong _lastBlinkMs;
+    private static bool _hitThisRoom;
+    /// <summary>Hourglass of Time was used in the last 4 seconds (Frozen Hour synergy).</summary>
+    public static bool HourglassActive => Time.GetTicksMsec() < _hourglassUntilMs;
+    private static ulong _hourglassUntilMs;
+
+    private static void OnActiveUsed(ActiveItemData item)
+    {
+        if (item.Type == ActiveItemType.ShadowstepCharm) _lastBlinkMs = Time.GetTicksMsec();
+        if (item.Type == ActiveItemType.HourglassOfTime) _hourglassUntilMs = Time.GetTicksMsec() + 4000;
+    }
+
+    private static void OnPlayerDamaged(int lost, bool died)
+    {
+        _hitThisRoom = true;
+        var p = P;
+        // Ossuary: taking a hit releases six bone shards
+        if (p != null && !died && p.Stats.HasSynergy("ossuary"))
+            for (int i = 0; i < 6; i++)
+                SpawnProjectile(p.GlobalPosition, Vector2.FromAngle(i * Mathf.Tau / 6f), p.Stats.Damage * 0.6f, ProjectileLook.Tear,
+                                speed: 320f, range: 220f, source: HitSource.Proc, procCoefficient: 0.25f, procDepth: 1);
+    }
+
+    /// <summary>Contact damage multiplier for an enemy touching the player (Ember Covenant: burning foes ×2).</summary>
+    public static float ContactDamageMultiplier(BaseEnemy enemy)
+    {
+        var s = P?.Stats;
+        if (s != null && s.HasRelic("ember_covenant") && enemy?.StatusManager != null && enemy.StatusManager.HasEffect(StatusEffectType.Burn))
+            return 2f;
+        return 1f;
+    }
+
+    /// <summary>An enemy touched the player (Bramble Mail strikes back, at most twice a second per foe).</summary>
+    public static void OnEnemyContact(BaseEnemy enemy)
+    {
+        var s = P?.Stats;
+        if (s == null || enemy == null || !s.HasRelic("bramble_mail")) return;
+        ulong now = Time.GetTicksMsec();
+        if (now < (ulong)(long)enemy.GetMeta("thorns_until", 0L)) return;
+        enemy.SetMeta("thorns_until", (long)(now + 500));
+        CombatPipeline.HitEnemy(enemy, new HitContext
+        {
+            Damage = s.Damage * 3f, Source = HitSource.Proc, Direction = (enemy.GlobalPosition - P.GlobalPosition).Normalized(),
+            Knockback = 180f, ProcCoefficient = 0f, ProcDepth = 1
+        });
+    }
+
+    /// <summary>Heart drop chance multiplier (Pact of Hunger: hearts never drop).</summary>
+    public static float HeartDropMultiplier() => P?.Stats.HasRelic("pact_of_hunger") == true ? 0f : 1f;
+
+    /// <summary>Coins per coin drop (Gambler's Eye doubles; the Tithe Warden finds 50% more).</summary>
+    public static int CoinDropValue(int baseValue)
+    {
+        var p = P;
+        if (p == null) return baseValue;
+        float v = baseValue * (p.Stats.HasRelic("gamblers_eye") ? 2f : 1f) * (p.Hero?.CoinsAsHealth == true ? 1.5f : 1f);
+        int whole = (int)v;
+        return whole + (GD.Randf() < v - whole ? 1 : 0);
+    }
+
+    /// <summary>Shop price multiplier (Gambler's Eye +50%; the Tithe Warden pays 25% less).</summary>
+    public static float ShopPriceMultiplier()
+    {
+        var p = P;
+        if (p == null) return 1f;
+        return (p.Stats.HasRelic("gamblers_eye") ? 1.5f : 1f) * (p.Hero?.CoinsAsHealth == true ? 0.75f : 1f);
+    }
+
+    /// <summary>Active charge gained per room (Bargain of Bones doubles it).</summary>
+    public static int ActiveChargeMultiplier() => P?.Stats.HasRelic("bargain_of_bones") == true ? 2 : 1;
+
+    /// <summary>Summons an allied ghost that hunts foes for a few seconds (at most 6 at once).</summary>
+    public static void SpawnAllyGhost(Vector2 pos, float lifetime)
+    {
+        var tree = Engine.GetMainLoop() as SceneTree;
+        if (tree?.CurrentScene == null || tree.GetNodesInGroup("ally_ghosts").Count >= 6) return;
+        var ghost = new AllyGhost { Lifetime = lifetime };
+        tree.CurrentScene.CallDeferred(Node.MethodName.AddChild, ghost);
+        ghost.GlobalPosition = pos;
     }
 
     // ══════════════════════════════════════════════
@@ -559,14 +706,16 @@ public partial class GargoylePup : Node2D
 public partial class OrbitingSkull : Node2D
 {
     public const float OrbitRadius = 42f;
+    public float PhaseOffset;
     private float _angle;
     private readonly Dictionary<ulong, float> _cooldowns = new();
 
     public override void _Process(double delta)
     {
         float dt = (float)delta;
-        _angle += dt * 2.6f;
-        Position = Vector2.FromAngle(_angle) * OrbitRadius;
+        bool frozenHour = PlayerController.Instance?.Stats.HasSynergy("frozen_hour") == true && ItemEffects.HourglassActive;
+        _angle += dt * 2.6f * (frozenHour ? 2f : 1f);   // Frozen Hour: spins twice as fast during the Hourglass
+        Position = Vector2.FromAngle(_angle + PhaseOffset) * OrbitRadius;
         ZIndex = Position.Y > 0 ? 3 : -1;
 
         // Contact: block enemy projectiles, bite enemies (each at most every 0.4 s)
@@ -580,6 +729,7 @@ public partial class OrbitingSkull : Node2D
             if (n is not BaseEnemy e || e.Dead || _cooldowns.ContainsKey(e.GetInstanceId())) continue;
             if (e.GlobalPosition.DistanceTo(GlobalPosition) > 20f) continue;
             _cooldowns[e.GetInstanceId()] = 0.4f;
+            if (frozenHour) e.StatusManager?.ApplyEffect(StatusEffectType.Freeze, 1.2f, 0f);
             CombatPipeline.HitEnemy(e, new HitContext
             {
                 Damage = s?.Damage ?? 3.5f, Source = HitSource.Proc, Direction = (e.GlobalPosition - GlobalPosition).Normalized(),
@@ -631,6 +781,28 @@ public partial class LanternWisp : Node2D
     }
 }
 
+/// <summary>Moth-Eaten Glove (trinket): free pickups nearby drift toward the player.</summary>
+public partial class PickupMagnet : Node
+{
+    public const float Radius = 170f, Pull = 160f;
+    public override void _Process(double delta)
+    {
+        if (GetParent() is not Node2D p) return;
+        foreach (Node n in GetTree().GetNodesInGroup("pickups"))
+        {
+            // Hearts and coins/bombs/keys only (never pedestals or shop wares)
+            if (n is ConsumablePickup c && c.Price > 0) continue;
+            if (n is not (ConsumablePickup or HeartPickup) || n is not Node2D item) continue;
+            Vector2 to = p.GlobalPosition - item.GlobalPosition;
+            float d = to.Length();
+            if (d >= Radius || d <= 6f) continue;
+            var step = to / d * Pull * (float)delta;
+            if (item is ConsumablePickup cp) cp.Nudge(step);
+            else if (item is HeartPickup hp) hp.Nudge(step);
+        }
+    }
+}
+
 /// <summary>
 /// Refreshes stat bonuses that depend on the moment (low health, coins held) a few times a second.
 /// Always present on the player.
@@ -670,5 +842,181 @@ public partial class LoadoutTicker : Node
         if (gildedSteps > 0) s.Block.Add(new StatMod(Stat.Damage, ModKind.Flat, gildedSteps * 0.1f, "cond:gilded_edge"));
         s.Recalculate();
         p.NotifyStatsChanged();
+    }
+}
+
+/// <summary>An allied ghost that drifts to the nearest foe and chills it with touches (Lingering Shade,
+/// Gravecall Horn). Fades after its lifetime.</summary>
+public partial class AllyGhost : Node2D
+{
+    public float Lifetime = 3f;
+    private float _t, _bite;
+
+    public override void _Ready() { AddToGroup("ally_ghosts"); ZIndex = 4; Modulate = RoomLighting.EmissiveBoost(); }
+
+    public override void _Process(double delta)
+    {
+        float dt = (float)delta;
+        _t += dt; _bite -= dt;
+        if (_t >= Lifetime) { QueueFree(); return; }
+        var target = ItemEffects.Nearest(GlobalPosition, 420f);
+        if (target != null)
+        {
+            Vector2 to = target.GlobalPosition - GlobalPosition;
+            GlobalPosition += to.Normalized() * Mathf.Min(150f * dt, to.Length());
+            if (to.Length() < 18f && _bite <= 0f)
+            {
+                _bite = 0.4f;
+                var s = PlayerController.Instance?.Stats;
+                CombatPipeline.HitEnemy(target, new HitContext
+                {
+                    Damage = (s?.Damage ?? 3.5f) * 0.5f, Source = HitSource.Proc, Direction = to.Normalized(),
+                    Knockback = 60f, ProcCoefficient = 0.25f, ProcDepth = 1
+                });
+            }
+        }
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        float fade = Mathf.Min(1f, (Lifetime - _t) / 0.5f) * 0.85f;
+        float wob = Mathf.Sin(_t * 9f) * 1.5f;
+        var c = new Color(0.72f, 0.80f, 1f, fade);
+        DrawCircle(new Vector2(0, -3), 6f, c);
+        DrawColoredPolygon(new[] { new Vector2(-6, -3), new Vector2(6, -3), new Vector2(4 + wob, 8), new Vector2(0, 5), new Vector2(-4 - wob, 8) }, c);
+        DrawRect(new Rect2(-3, -5, 2, 2), new Color(0.1f, 0.1f, 0.2f, fade));
+        DrawRect(new Rect2(1, -5, 2, 2), new Color(0.1f, 0.1f, 0.2f, fade));
+    }
+}
+
+/// <summary>Grave Moth: flies to the nearest free pickup and carries it to the player.</summary>
+public partial class GraveMoth : Node2D
+{
+    private float _t;
+    private Node2D _target;
+
+    public override void _Ready()
+    {
+        TopLevel = true;
+        ZIndex = 5;
+        if (GetParent() is Node2D p) GlobalPosition = p.GlobalPosition + new Vector2(-20, -30);
+    }
+
+    public override void _Process(double delta)
+    {
+        float dt = (float)delta;
+        _t += dt;
+        if (GetParent() is not Node2D player) return;
+        if (_target == null || !IsInstanceValid(_target) || _target.IsQueuedForDeletion()) _target = FindPickup(player);
+
+        if (_target == null)
+            GlobalPosition = GlobalPosition.Lerp(player.GlobalPosition + new Vector2(-20, -30 + Mathf.Sin(_t * 3f) * 4f), dt * 4f);
+        else
+        {
+            Vector2 to = _target.GlobalPosition - GlobalPosition;
+            if (to.Length() > 10f) GlobalPosition += to.Normalized() * 230f * dt;
+            else
+            {
+                // Carry it home
+                Vector2 home = player.GlobalPosition - _target.GlobalPosition;
+                var step = home.Normalized() * Mathf.Min(170f * dt, home.Length());
+                if (_target is ConsumablePickup cp) cp.Nudge(step);
+                else if (_target is HeartPickup hp) hp.Nudge(step);
+                GlobalPosition = _target.GlobalPosition + new Vector2(0, -8);
+            }
+        }
+        QueueRedraw();
+    }
+
+    private Node2D FindPickup(Node2D player)
+    {
+        Node2D best = null;
+        float bestD = 420f * 420f;
+        foreach (Node n in GetTree().GetNodesInGroup("pickups"))
+        {
+            if (n is ConsumablePickup c && c.Price > 0) continue;
+            if (n is not (ConsumablePickup or HeartPickup) || n is not Node2D item) continue;
+            float d = item.GlobalPosition.DistanceSquaredTo(player.GlobalPosition);
+            if (d < bestD && d > 30f * 30f) { bestD = d; best = item; }
+        }
+        return best;
+    }
+
+    public override void _Draw()
+    {
+        float flap = 3f + Mathf.Sin(_t * 18f) * 2f;
+        var wing = new Color(0.93f, 0.90f, 0.78f, 0.95f);
+        DrawColoredPolygon(new[] { new Vector2(0, 0), new Vector2(-flap - 3, -5), new Vector2(-2, 3) }, wing);
+        DrawColoredPolygon(new[] { new Vector2(0, 0), new Vector2(flap + 3, -5), new Vector2(2, 3) }, wing);
+        DrawLine(new Vector2(0, -3), new Vector2(0, 4), new Color(0.3f, 0.25f, 0.2f), 2f);
+    }
+}
+
+/// <summary>Spectral Blade: a ghost sword circling wide that slashes foes near it.</summary>
+public partial class SpectralBlade : Node2D
+{
+    public const float OrbitRadius = 60f;
+    private float _angle, _cooldown;
+
+    public override void _Ready() { Modulate = RoomLighting.EmissiveBoost(); }
+
+    public override void _Process(double delta)
+    {
+        float dt = (float)delta;
+        _angle -= dt * 1.8f;
+        _cooldown -= dt;
+        Position = Vector2.FromAngle(_angle) * OrbitRadius;
+        Rotation = _angle + Mathf.Pi / 2f;
+        ZIndex = Position.Y > 0 ? 3 : -1;
+        if (_cooldown <= 0f)
+        {
+            var s = PlayerController.Instance?.Stats;
+            bool hitAny = false;
+            foreach (Node n in GetTree().GetNodesInGroup("enemies"))
+            {
+                if (n is not BaseEnemy e || e.Dead || e.GlobalPosition.DistanceTo(GlobalPosition) > 32f) continue;
+                hitAny = true;
+                CombatPipeline.HitEnemy(e, new HitContext
+                {
+                    Damage = (s?.Damage ?? 3.5f) * 0.8f, Source = HitSource.Proc, Direction = (e.GlobalPosition - GlobalPosition).Normalized(),
+                    Knockback = 120f, ProcCoefficient = 0.5f, ProcDepth = 1
+                });
+            }
+            if (hitAny) _cooldown = 0.6f;
+        }
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        var blade = new Color(0.60f, 0.92f, 1f, 0.85f);
+        DrawColoredPolygon(new[] { new Vector2(0, -14), new Vector2(3, -3), new Vector2(0, 6), new Vector2(-3, -3) }, blade);
+        DrawLine(new Vector2(-5, 6), new Vector2(5, 6), new Color(0.85f, 0.95f, 1f, 0.9f), 2f);
+        DrawLine(new Vector2(0, 6), new Vector2(0, 11), new Color(0.45f, 0.55f, 0.75f, 0.9f), 2f);
+    }
+}
+
+/// <summary>Stormcantor's static dash: foes the dash passes through are stunned.</summary>
+public partial class StaticDashField : Node2D
+{
+    private float _t;
+    private readonly HashSet<ulong> _hit = new();
+
+    public override void _Process(double delta)
+    {
+        _t += (float)delta;
+        if (GetParent() is Node2D p)
+        {
+            foreach (Node n in GetTree().GetNodesInGroup("enemies"))
+            {
+                if (n is not BaseEnemy e || e.Dead || _hit.Contains(e.GetInstanceId())) continue;
+                if (e.GlobalPosition.DistanceTo(p.GlobalPosition) > 30f) continue;
+                _hit.Add(e.GetInstanceId());
+                e.StatusManager?.ApplyEffect(StatusEffectType.Freeze, 0.8f, 0f);
+                GetTree().CurrentScene?.AddChild(new LightningBolt(p.GlobalPosition, e.GlobalPosition));
+            }
+        }
+        if (_t >= (float)PlayerController.DashDuration + 0.05f) QueueFree();
     }
 }

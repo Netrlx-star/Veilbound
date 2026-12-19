@@ -193,14 +193,20 @@ public partial class PlayerController : CharacterBody2D
             ["regen_wards"] = Stats.RegenWards,
             ["coins"] = Stats.Coins,
             ["synergies"] = new Godot.Collections.Array<string>(Stats.ActiveSynergies),
-            ["companions"] = CompanionNames()
+            ["companions"] = CompanionNames(),
+            ["trinket"] = Stats.HeldTrinket?.Id ?? "",
+            ["omen"] = Stats.HeldOmen?.Id ?? "",
+            ["bombs"] = Stats.Bombs,
+            ["keys"] = Stats.Keys,
+            ["form_body"] = InBodyForm
         };
     }
 
     private Godot.Collections.Array<string> CompanionNames()
     {
         var a = new Godot.Collections.Array<string>();
-        foreach (var n in new[] { "GargoylePup", "OrbitingSkull", "LanternWisp", "MothkinAura", "AshboundAura", "EmberRing" })
+        foreach (var n in new[] { "GargoylePup", "OrbitingSkull", "OrbitingSkull2", "LanternWisp", "GraveMoth", "SpectralBlade", "PickupMagnet",
+                                  "MothkinAura", "AshboundAura", "BloodswornAura", "OssuaryAura", "EmberRing" })
             if (GetNodeOrNull(n) is Node c && !c.IsQueuedForDeletion()) a.Add(n);
         return a;
     }
@@ -342,7 +348,7 @@ public partial class PlayerController : CharacterBody2D
         var held = Stats.HeldActiveItem;
         if (held != null && held.Charge == Items.ChargeKind.Timed && Stats.ActiveItemCharges < held.MaxCharges)
         {
-            _activeTimer += GetPhysicsProcessDeltaTime();
+            _activeTimer += GetPhysicsProcessDeltaTime() * Items.ItemEffects.ActiveChargeMultiplier();
             if (_activeTimer >= 1.0)
             {
                 _activeTimer -= 1.0;
@@ -355,7 +361,62 @@ public partial class PlayerController : CharacterBody2D
         {
             UseActiveItem();
         }
+        if (InputMap.HasAction("use_omen") && Input.IsActionJustPressed("use_omen"))
+        {
+            UseOmen();
+        }
     }
+
+    // ── Trinket and Omen slots ──
+
+    public void SetTrinket(Items.TrinketData trinket)
+    {
+        Stats.HeldTrinket = trinket;
+        NotifyStatsChanged();
+        if (trinket != null)
+        {
+            Systems.GameEvents.RaiseTrinketAcquired(trinket);
+            Items.SynergyData.ActivateNewSynergies(this);
+        }
+    }
+
+    public void SetOmen(Items.OmenData omen)
+    {
+        Stats.HeldOmen = omen;
+        NotifyStatsChanged();
+    }
+
+    /// <summary>Uses the held Omen (once).</summary>
+    public void UseOmen()
+    {
+        var omen = Stats.HeldOmen;
+        if (omen == null) { Systems.CameraShaker.Shake(0.06f); return; }
+        Stats.HeldOmen = null;
+        var rm = Systems.RoomManager.Instance;
+        switch (omen.Type)
+        {
+            case Items.OmenType.Lantern: rm?.RevealWholeMap(); break;
+            case Items.OmenType.Hearth: Heal(Stats.MaxHealth); break;
+            case Items.OmenType.Gate:
+                if (rm == null || !rm.TeleportToRoomType(3)) Heal(2); // no treasure room left: a small mercy
+                break;
+            case Items.OmenType.Plenty: rm?.SpawnBonusPedestal(GlobalPosition + new Vector2(0, -70)); break;
+            case Items.OmenType.Veil:
+                _invincibilityTimer = 6.0;
+                _visual?.Flash(0.8f);
+                break;
+        }
+        var ring = new Items.EffectRing { MaxRadius = 40f, RingColor = omen.ItemColor };
+        GetTree().CurrentScene?.AddChild(ring);
+        ring.GlobalPosition = GlobalPosition;
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.ItemFanfare, 0.05f, -4f);
+        Systems.GameEvents.RaiseOmenUsed(omen);
+        NotifyStatsChanged();
+    }
+
+    /// <summary>Gives a trinket / Omen by id (debug/test helper).</summary>
+    public bool DebugSetTrinket(string id) { var t = Items.TrinketData.FindById(id); if (t == null) return false; SetTrinket(t); return true; }
+    public bool DebugSetOmen(string id) { var o = Items.OmenData.FindById(id); if (o == null) return false; SetOmen(o); return true; }
 
     /// <summary>Uses the held active item now (debug/test helper; the use key calls the same).</summary>
     public void DebugUseActive() => UseActiveItem();
@@ -363,6 +424,7 @@ public partial class PlayerController : CharacterBody2D
     public void AddActiveItemCharge(int amount = 1)
     {
         if (Stats.HeldActiveItem == null || Stats.HeldActiveItem.Charge != Items.ChargeKind.Rooms) return;
+        amount *= Items.ItemEffects.ActiveChargeMultiplier(); // Bargain of Bones
         Stats.ActiveItemCharges = Mathf.Min(Stats.HeldActiveItem.MaxCharges, Stats.ActiveItemCharges + amount);
         NotifyActiveItemChanged();
     }
@@ -494,6 +556,29 @@ public partial class PlayerController : CharacterBody2D
                 };
                 break;
 
+            case Items.ActiveItemType.MirrorOfRebuke:
+                // Every enemy shot turns around, now dangerous to its owners
+                foreach (Node n in GetTree().GetNodesInGroup("enemy_projectiles"))
+                    if (n is Enemies.EnemyProjectile ep && !ep.IsDeflected)
+                    {
+                        ep.IsDeflected = true;
+                        ep.Direction = -ep.Direction;
+                        ep.Speed *= 1.4f;
+                        ep.Modulate = new Color(0.6f, 0.9f, 1.0f);
+                        Systems.GameEvents.RaiseProjectileDeflected();
+                    }
+                GetTree().CurrentScene?.AddChild(new Items.EffectRing { GlobalPosition = GlobalPosition, MaxRadius = 220f, RingColor = new Color(0.7f, 0.85f, 1f) });
+                break;
+
+            case Items.ActiveItemType.RiteCandle:
+                Systems.RoomManager.Instance?.RerollPedestals();
+                break;
+
+            case Items.ActiveItemType.GravecallHorn:
+                for (int g = 0; g < 3; g++) Items.ItemEffects.SpawnAllyGhost(GlobalPosition + Vector2.FromAngle(g * Mathf.Tau / 3f) * 30f, 8f);
+                Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossIntro, 0.05f, -10f);
+                break;
+
             case Items.ActiveItemType.CoinEaterIdol:
                 Heal(2);
                 break;
@@ -516,9 +601,17 @@ public partial class PlayerController : CharacterBody2D
                 break;
         }
         if (heldItem.Charge is Items.ChargeKind.Coins or Items.ChargeKind.Health) Stats.ActiveItemCharges = heldItem.MaxCharges;
+        // Bargain of Bones (curse): every use costs half a heart, never the last one
+        if (Stats.HasRelic("bargain_of_bones") && Stats.CurrentHealth > 1)
+        {
+            Stats.CurrentHealth -= 1;
+            EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
+        }
+        // Single-use actives burn out
+        if (heldItem.SingleUse) Stats.HeldActiveItem = null;
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.ItemFanfare, 0.02f);
         NotifyActiveItemChanged();
-        Systems.GameEvents.RaiseActiveItemUsed(Stats.HeldActiveItem);
+        Systems.GameEvents.RaiseActiveItemUsed(heldItem); // (a single-use item has already left the slot)
     }
 
     // ══════════════════════════════════════════════
@@ -576,6 +669,7 @@ public partial class PlayerController : CharacterBody2D
         _dashTimer = DashDuration;
         _dashIFrameTimer = DashIFrameDuration;
         Systems.GameEvents.RaisePlayerDashed(GlobalPosition, _dashDirection);
+        if (Hero?.DualForm == true) SwapForm();
         _dashCooldownMax = DashCooldown * Stats.DashCooldownMultiplier; // Wind Walker synergy shortens it
         _dashCooldownTimer = _dashCooldownMax;
         _afterimageTimer = 0.0;
@@ -977,6 +1071,21 @@ public partial class PlayerController : CharacterBody2D
     {
         if (IsInvincible) return;
 
+        // Tithe Warden: coins take the hit (3 per hit) while any are left
+        if (Hero?.CoinsAsHealth == true && Stats.Coins > 0 && amount > 0)
+        {
+            int pay = Mathf.Min(3, Stats.Coins);
+            Stats.Coins -= pay;
+            EmitSignal(SignalName.ConsumablesChanged, Stats.Coins, Stats.Bombs, Stats.Keys);
+            _invincibilityTimer = InvincibilityDuration;
+            Systems.CameraShaker.Shake(0.3f);
+            Systems.AudioManager.Instance?.PlayCoin();
+            UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -26), 0f, new Color(1f, 0.85f, 0.3f), false, $"-{pay}¢");
+            _visual?.Flash(0.6f);
+            Systems.GameEvents.RaiseWardBroken();
+            return;
+        }
+
         // A Ward takes the hit instead of health
         if (Stats.Wards > 0 && amount > 0)
         {
@@ -993,6 +1102,22 @@ public partial class PlayerController : CharacterBody2D
             return;
         }
 
+        // Gallows Reprieve: once per floor, a killing blow leaves half a heart instead
+        if (amount >= Stats.CurrentHealth && Stats.HasTrinket("gallows_reprieve") && !Stats.GallowsUsedThisFloor && Stats.CurrentHealth > 1)
+        {
+            Stats.GallowsUsedThisFloor = true;
+            amount = Stats.CurrentHealth - 1;
+            UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -30), 0f, new Color(0.9f, 0.8f, 0.6f), true, "REPRIEVE");
+        }
+        else if (amount >= Stats.CurrentHealth && Stats.HasTrinket("gallows_reprieve") && !Stats.GallowsUsedThisFloor)
+        {
+            // At half a heart already: the noose holds once (no damage)
+            Stats.GallowsUsedThisFloor = true;
+            _invincibilityTimer = InvincibilityDuration;
+            UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -30), 0f, new Color(0.9f, 0.8f, 0.6f), true, "REPRIEVE");
+            return;
+        }
+
         int lostHp = Mathf.Min(amount, Stats.CurrentHealth);
         bool died = Stats.TakeDamage(amount);
         _invincibilityTimer = InvincibilityDuration;
@@ -1005,7 +1130,7 @@ public partial class PlayerController : CharacterBody2D
         if (!died && lostHp > 0)
         {
             Stats.RallyHealth = Mathf.Min(Stats.MaxHealth - Stats.CurrentHealth, Stats.RallyHealth + lostHp);
-            Stats.RallyTimer = 2.5f;
+            Stats.RallyTimer = Stats.RallyWindow;
             EmitSignal(SignalName.RallyChanged, Stats.RallyHealth, Stats.RallyTimer);
         }
 
@@ -1033,7 +1158,7 @@ public partial class PlayerController : CharacterBody2D
         {
             Stats.RallyHealth = Mathf.Max(0, Stats.RallyHealth - 1);
             Stats.CurrentHealth = Mathf.Min(Stats.MaxHealth, Stats.CurrentHealth + 1);
-            Stats.RallyTimer = 2.5f; // Refresh window
+            Stats.RallyTimer = Stats.RallyWindow; // Refresh window
             EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
             EmitSignal(SignalName.RallyChanged, Stats.RallyHealth, Stats.RallyTimer);
             UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition, 0.5f, new Color(1.0f, 0.75f, 0.20f), false, "+RALLY");
@@ -1074,11 +1199,43 @@ public partial class PlayerController : CharacterBody2D
     }
 
     /// <summary>Would a heart pickup do anything? (Full health — or for the Vow-Keeper, full Wards — means no.)</summary>
-    public bool CanUseHeart() => Stats.HeartsBecomeWards ? Stats.Wards < PlayerStats.WardCap : Stats.CurrentHealth < Stats.MaxHealth;
+    public bool CanUseHeart() => Hero?.CoinsAsHealth == true || (Stats.HeartsBecomeWards ? Stats.Wards < PlayerStats.WardCap : Stats.CurrentHealth < Stats.MaxHealth);
+
+    // ── The Sundered: two forms, swapped by dashing ──
+    /// <summary>True while the Sundered is in its melee body form.</summary>
+    public bool InBodyForm => Hero?.DualForm == true && Hero.Attack == Systems.AttackStyle.Blade;
+
+    private void SwapForm()
+    {
+        bool toBody = Hero.Attack != Systems.AttackStyle.Blade;
+        var src = Systems.CharacterCatalog.Get(toBody ? Systems.PlayerClass.Bladesmith : Systems.PlayerClass.Wanderer);
+        var h = Hero.Clone();
+        h.Attack = src.Attack;
+        h.ActorId = src.ActorId;
+        Hero = h;
+        ApplyFormStats(src);
+        _visual?.QueueFree();
+        _visual = Systems.ActorVisual.TryAttach(_sprite, Hero.ActorId);
+        if (_visual != null && Hero.Tint != Colors.White) _visual.SelfModulate = Hero.Tint;
+        _charge = 0f;
+        NotifyStatsChanged();
+    }
+
+    /// <summary>The Sundered's forms use 85% of the matching hero's numbers.</summary>
+    private void ApplyFormStats(Systems.CharacterDef src)
+    {
+        var b = Stats.Block;
+        b.SetBase(Stat.Damage, src.Damage * 0.85f);
+        b.SetBase(Stat.FireDelay, src.FireRate);
+        b.SetBase(Stat.Knockback, src.KnockbackForce);
+        b.SetBase(Stat.Range, src.ProjectileRange);
+        Stats.Recalculate();
+    }
 
     /// <summary>Applies a heart pickup: heals, or for the Vow-Keeper adds a Ward.</summary>
     public void UseHeart(int halfHearts)
     {
+        if (Hero?.CoinsAsHealth == true) { AddCoins(3); return; } // the Tithe Warden banks hearts as coins
         if (Stats.HeartsBecomeWards)
         {
             Stats.Wards = Mathf.Min(PlayerStats.WardCap, Stats.Wards + 1);

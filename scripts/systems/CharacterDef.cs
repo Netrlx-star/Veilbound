@@ -29,6 +29,8 @@ public sealed class CharacterDef
 
     // ── Presentation ──
     public string Title { get; init; }            // "THE WANDERER"
+    /// <summary>"WANDERER", "TITHE WARDEN" (the title without its leading "THE ").</summary>
+    public string ShortTitle => Title.StartsWith("THE ") ? Title[4..] : Title;
     public string MenuSubtitle { get; init; }     // main menu altar
     public string PauseSubtitle { get; init; }    // pause menu telemetry
     public Color TitleColor { get; init; }
@@ -72,6 +74,18 @@ public sealed class CharacterDef
     public bool HeartsBecomeWards { get; init; }
     /// <summary>Attack, stats, art and starting items are rolled from the run seed (the Mummer).</summary>
     public bool RandomKit { get; init; }
+    /// <summary>Every tear arcs to a nearby foe for 50% (Stormcantor).</summary>
+    public bool ChainShots { get; init; }
+    /// <summary>Dashing stuns foes passed through (Stormcantor).</summary>
+    public bool StaticDash { get; init; }
+    /// <summary>Coins are health: a hit costs 3 coins; with none, the next hit kills (Tithe Warden).</summary>
+    public bool CoinsAsHealth { get; init; }
+    /// <summary>Starting coins.</summary>
+    public int StartingCoins { get; init; }
+    /// <summary>Dashing swaps between a ranged soul form and a melee body form (The Sundered).</summary>
+    public bool DualForm { get; init; }
+    /// <summary>Dash cooldown multiplier (Stormcantor's is short).</summary>
+    public float DashCooldownMult { get; init; } = 1f;
 
     /// <summary>Applies this hero's base stats on top of a freshly reset stat block.</summary>
     public void ApplyBaseStats(Player.PlayerStats stats)
@@ -85,6 +99,8 @@ public sealed class CharacterDef
         b.SetBase(Player.Stat.Knockback, KnockbackForce);
         b.SetBase(Player.Stat.Range, ProjectileRange);
         stats.MaxHealthLocked = MaxHealthLocked;
+        stats.Coins = StartingCoins;
+        stats.DashCooldownMultiplier = DashCooldownMult;
         stats.HeartsBecomeWards = HeartsBecomeWards;
         stats.RegenWards = RegenWards;
         stats.Wards = RegenWards;
@@ -95,6 +111,7 @@ public sealed class CharacterDef
 
     /// <summary>Weapon line for the menu, generated from the real numbers so it can't drift.</summary>
     public string WeaponSummary => RandomKit ? "Rolled anew each run"
+        : DualForm ? "Tears ⇄ blade on every dash"
         : Attack == AttackStyle.Blade ? $"{WeaponText} ({SwordSlashArcDegrees:0}° Slash Arc)"
         : Attack == AttackStyle.Charge ? $"{WeaponText} (hold to charge)"
         : $"{WeaponText} (Range: {ProjectileRange:0})";
@@ -218,8 +235,83 @@ public static class CharacterCatalog
             Tint = new Color(0.78f, 0.62f, 1.0f),
             Attack = AttackStyle.Tears,
             RandomKit = true
+        },
+        new CharacterDef
+        {
+            Class = PlayerClass.Stormcantor,
+            Id = "stormcantor",
+            Title = "THE STORMCANTOR",
+            MenuSubtitle = "Tempest Caller · Chain Lightning & Static Dash",
+            PauseSubtitle = "Voice of the Breaking Sky",
+            TitleColor = new Color(0.55f, 0.80f, 1.0f),
+            WeaponText = "Storm Bolts",
+            WeaponIcon = "⚡",
+            SpecialText = "Shots arc to a 2nd foe · dashing stuns",
+            ActorId = "hero_stormcantor",
+            AltarFacing = Vector2.Right,
+            AltarFeetOffset = 98f,
+            PlaceholderTexture = () => AssetGenerator.PlayerTexture,
+            Attack = AttackStyle.Tears,
+            MaxHealth = 5, Damage = 2.4f, FireRate = 0.28f, MoveSpeed = 225f,
+            KnockbackForce = 130f, ProjectileRange = 260f,
+            ChainShots = true, StaticDash = true, DashCooldownMult = 0.7f
+        },
+        new CharacterDef
+        {
+            Class = PlayerClass.TitheWarden,
+            Id = "tithe_warden",
+            Title = "THE TITHE WARDEN",
+            MenuSubtitle = "Gilded Collector · Coins Are Life",
+            PauseSubtitle = "Keeper of the Last Coin",
+            TitleColor = new Color(1.0f, 0.82f, 0.35f),
+            WeaponText = "Tithe Blade",
+            WeaponIcon = "🪙",
+            SpecialText = "A hit costs 3 coins · more coins, cheaper shops",
+            ActorId = "hero_tithe_warden",
+            AltarFacing = Vector2.Down,
+            AltarFeetOffset = 108f,
+            PlaceholderTexture = () => AssetGenerator.KnightTexture,
+            ReplacesSceneSprite = true,
+            Tint = new Color(1.0f, 0.90f, 0.62f),
+            Attack = AttackStyle.Blade,
+            MaxHealth = 1, Damage = 5.5f, FireRate = 0.34f, MoveSpeed = 205f,
+            KnockbackForce = 240f, ProjectileRange = 300f,
+            MaxHealthLocked = true, CoinsAsHealth = true, StartingCoins = 15
+        },
+        new CharacterDef
+        {
+            Class = PlayerClass.Sundered,
+            Id = "sundered",
+            Title = "THE SUNDERED",
+            MenuSubtitle = "Split Soul · Ranged Spirit & Melee Body",
+            PauseSubtitle = "Two Halves of One Oath",
+            TitleColor = new Color(0.85f, 0.70f, 1.0f),
+            WeaponText = "Soul & Steel",
+            WeaponIcon = "🔮",
+            SpecialText = "Each dash swaps between tears and blade",
+            ActorId = "hero_wanderer",
+            AltarFacing = Vector2.Right,
+            AltarFeetOffset = 98f,
+            PlaceholderTexture = () => AssetGenerator.PlayerTexture,
+            Tint = new Color(0.85f, 0.78f, 1.0f),
+            Attack = AttackStyle.Tears,
+            MaxHealth = 6, Damage = 2.98f, FireRate = 0.40f, MoveSpeed = 205f,
+            KnockbackForce = 150f, ProjectileRange = 300f,
+            DualForm = true
         }
     };
+
+    /// <summary>The Sundered's starting (soul) form uses 85% of the Wanderer's numbers.</summary>
+    private static CharacterDef SunderedSoul(CharacterDef def)
+    {
+        var w = Get(PlayerClass.Wanderer);
+        var r = def.Clone();
+        r.Damage = w.Damage * 0.85f;
+        r.FireRate = w.FireRate;
+        r.ProjectileRange = w.ProjectileRange;
+        r.KnockbackForce = w.KnockbackForce;
+        return r;
+    }
 
     /// <summary>
     /// The hero as played this run. For a random-kit hero (the Mummer) the attack, stats and art
@@ -227,6 +319,7 @@ public static class CharacterCatalog
     /// </summary>
     public static CharacterDef Resolve(CharacterDef def)
     {
+        if (def != null && def.DualForm) return SunderedSoul(def);
         if (def == null || !def.RandomKit) return def;
         using var rng = new RandomNumberGenerator { Seed = RunRng.Fnv1a(RunRng.Seed == 0 ? 1 : RunRng.Seed, "mummer") };
         var bladeBase = Get(PlayerClass.Bladesmith);

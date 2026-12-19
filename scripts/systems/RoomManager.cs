@@ -45,7 +45,9 @@ public partial class RoomManager : Node2D
         {
             if (_grid == null) return null;
             var copy = (int[,])_grid.Clone();
-            if (_secretRoomPos is Vector2I s && !_secretRevealed) copy[s.X, s.Y] = 0;
+            // Gravedigger's Spade marks the secret room on the map before it is found
+            bool marked = Player.PlayerController.Instance?.Stats.HasRelic("gravediggers_spade") == true;
+            if (_secretRoomPos is Vector2I s && !_secretRevealed && !marked) copy[s.X, s.Y] = 0;
             return copy;
         }
     }
@@ -223,6 +225,8 @@ public partial class RoomManager : Node2D
             // Familiars, auras and Wards follow the restored loadout
             Items.ItemEffects.SyncCompanions(pc);
             if (data.Wards >= 0) pc.Stats.Wards = data.Wards;
+            pc.Stats.HeldTrinket = Items.TrinketData.FindById(data.HeldTrinketId);
+            pc.Stats.HeldOmen = Items.OmenData.FindById(data.HeldOmenId);
 
             var active = Items.ActiveItemData.Find(data.ActiveItemKey());
             if (active != null)
@@ -536,6 +540,7 @@ public partial class RoomManager : Node2D
                 {
                     pc.AddActiveItemCharge(1);
                 }
+                RollRoomDrop(room, gridPos);
             };
             int roomType = _grid[gridPos.X, gridPos.Y];
             SpawnRoomContent(room, roomType);
@@ -560,6 +565,12 @@ public partial class RoomManager : Node2D
             foreach (var d in dropped.ToArray()) SpawnDroppedActive(room, gridPos, d.Id, d.Charges, d.Pos);
         }
 
+        // Rooms cleared earlier may still hold a trinket/Omen drop that wasn't picked up
+        if (_roomDrops.TryGetValue(gridPos, out var drop) && !_takenDrops.Contains(gridPos))
+        {
+            SpawnRoomDrop(room, gridPos, drop);
+        }
+
         // If shop room, spawn shop wares
         if (_grid[gridPos.X, gridPos.Y] == 4 && !_clearedRooms.Contains(gridPos))
         {
@@ -575,7 +586,15 @@ public partial class RoomManager : Node2D
     private readonly Dictionary<Vector2I, string> _roomItems = new();      // room → item id on its pedestal
     private readonly Dictionary<Vector2I, Vector2> _roomItemPos = new();   // where that pedestal stands
     private readonly HashSet<Vector2I> _pedestalShownThisVisit = new();
-    private readonly Dictionary<Vector2I, List<(string Id, int Charges, Vector2 Pos)>> _droppedActives = new();
+    private readonly Dictionary<Vector2I, List<(string Id, int Charges, Vector2 Pos)>> _droppedActives = new(); // id prefixed "kind|"
+
+    /// <summary>"visited/total rooms | current room type" (debug/test helper).</summary>
+    public string DebugMapState()
+    {
+        int total = 0;
+        for (int y = 0; y < GridSize; y++) for (int x = 0; x < GridSize; x++) if (_grid[x, y] != 0) total++;
+        return $"{_visitedRooms.Count}/{total}|{_grid[_currentRoomPos.X, _currentRoomPos.Y]}";
+    }
 
     /// <summary>The item id waiting in a room ("" if none) — debug/test helper.</summary>
     public string RoomItemAt(int x, int y) => _roomItems.TryGetValue(new Vector2I(x, y), out var id) ? id : "";
@@ -608,6 +627,114 @@ public partial class RoomManager : Node2D
             for (int x = 0; x < GridSize; x++)
                 if (_roomItems.TryGetValue(new Vector2I(x, y), out var id)) parts.Add($"{_grid[x, y]}:{id}");
         return string.Join(";", parts);
+    }
+
+    // ── Trinket and Omen drops from cleared rooms (seeded "drops" stream) ──
+    public const float TrinketDropChance = 0.07f, OmenDropChance = 0.10f;
+    private readonly Dictionary<Vector2I, string> _roomDrops = new();   // "trinket|id" / "omen|id"
+    private readonly HashSet<Vector2I> _takenDrops = new();
+
+    private void RollRoomDrop(Room room, Vector2I gridPos)
+    {
+        int type = _grid[gridPos.X, gridPos.Y];
+        if (type != 1 || _roomDrops.ContainsKey(gridPos)) return; // ordinary combat rooms only
+        var rng = RunRng.Stream("drops");
+        float r = rng.Randf();
+        string drop = null;
+        if (r < TrinketDropChance) { var t = DrawTrinket(rng); if (t != null) drop = "trinket|" + t.Id; }
+        else if (r < TrinketDropChance + OmenDropChance) { var o = DrawOmen(rng); if (o != null) drop = "omen|" + o.Id; }
+        if (drop == null) return;
+        _roomDrops[gridPos] = drop;
+        SpawnRoomDrop(room, gridPos, drop);
+    }
+
+    /// <summary>A trinket that isn't held, unlocked and not yet seen this run (null if none left).</summary>
+    public static Items.TrinketData DrawTrinket(RandomNumberGenerator rng)
+    {
+        var pool = GameManager.Instance?.ItemPool;
+        var held = Player.PlayerController.Instance?.Stats.HeldTrinket?.Id;
+        var list = Items.TrinketData.Catalog.FindAll(t => t.Id != held && ItemUnlocks.IsAvailable(t.Id) && (pool == null || !pool.IsRemoved(t.Id)));
+        if (list.Count == 0) return null;
+        var pick = list[rng.RandiRange(0, list.Count - 1)];
+        pool?.Remove(pick.Id);
+        return pick;
+    }
+
+    /// <summary>Any unlocked Omen (they may repeat).</summary>
+    public static Items.OmenData DrawOmen(RandomNumberGenerator rng)
+    {
+        var list = Items.OmenData.Catalog.FindAll(o => ItemUnlocks.IsAvailable(o.Id));
+        return list.Count == 0 ? null : list[rng.RandiRange(0, list.Count - 1)];
+    }
+
+    private void SpawnRoomDrop(Room room, Vector2I gridPos, string drop)
+    {
+        var scene = GD.Load<PackedScene>("res://scenes/items/ItemPedestal.tscn");
+        if (scene == null) return;
+        var parts = drop.Split('|');
+        var ped = scene.Instantiate<Items.ItemPedestal>();
+        if (parts[0] == "trinket") ped.Trinket = Items.TrinketData.FindById(parts[1]);
+        else ped.Omen = Items.OmenData.FindById(parts[1]);
+        if (ped.ItemId == "") { ped.QueueFree(); return; }
+        ped.Position = new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f);
+        ped.Collected += () => _takenDrops.Add(gridPos);
+        room.CallDeferred(Node.MethodName.AddChild, ped);
+    }
+
+    /// <summary>Asks the minimap and Tab map to redraw (e.g. after the secret room got marked).</summary>
+    public void RefreshMaps() => EmitSignal(SignalName.RoomEntered, _currentRoomPos);
+
+    /// <summary>Rite Candle: every free item pedestal in this room gets a new item from the room's pool.</summary>
+    public int RerollPedestals()
+    {
+        if (_currentRoom == null) return 0;
+        var pool = GameManager.Instance?.ItemPool ?? new Items.ItemPool();
+        var rng = RunRng.Stream("items");
+        float luck = (GetTree().GetFirstNodeInGroup("player") as Player.PlayerController)?.Stats.Luck ?? 0f;
+        int n = 0;
+        foreach (Node child in _currentRoom.GetChildren())
+        {
+            if (child is not Items.ItemPedestal ped || !ped.CanReroll) continue;
+            pool.Draw(PoolForRoom(_grid[_currentRoomPos.X, _currentRoomPos.Y]), DifficultyScaler.CurrentFloor, luck, rng, out var relic, out var active);
+            ped.ReplaceItem(relic, active);
+            if (_roomItemPos.TryGetValue(_currentRoomPos, out var at) && at == ped.Position) _roomItems[_currentRoomPos] = ped.ItemId;
+            n++;
+        }
+        return n;
+    }
+
+    /// <summary>Omen of the Lantern: every room of this floor (secret included) appears on the maps.</summary>
+    public void RevealWholeMap()
+    {
+        for (int y = 0; y < GridSize; y++)
+            for (int x = 0; x < GridSize; x++)
+                if (_grid[x, y] != 0) _visitedRooms.Add(new Vector2I(x, y));
+        _secretRevealed = _secretRoomPos.HasValue;
+        EmitSignal(SignalName.RoomEntered, _currentRoomPos);
+    }
+
+    /// <summary>Omen of the Gate: walk into the first room of a type (3 treasure); false if none.</summary>
+    public bool TeleportToRoomType(int roomType)
+    {
+        for (int y = 0; y < GridSize; y++)
+            for (int x = 0; x < GridSize; x++)
+                if (_grid[x, y] == roomType && new Vector2I(x, y) != _currentRoomPos)
+                {
+                    CallDeferred(MethodName.EnterRoom, new Vector2I(x, y), "center");
+                    return true;
+                }
+        return false;
+    }
+
+    /// <summary>Spawns a pedestal (Treasure pool) in the current room — Omen of Plenty.</summary>
+    public void SpawnBonusPedestal(Vector2 globalPos)
+    {
+        var scene = GD.Load<PackedScene>("res://scenes/items/ItemPedestal.tscn");
+        if (scene == null || _currentRoom == null) return;
+        var ped = scene.Instantiate<Items.ItemPedestal>();
+        ped.RequiresPlayerExit = true;
+        _currentRoom.CallDeferred(Node.MethodName.AddChild, ped);
+        ped.Position = globalPos - _currentRoom.GlobalPosition;
     }
 
     private static Items.ItemPools PoolForRoom(int roomType) =>
@@ -673,20 +800,32 @@ public partial class RoomManager : Node2D
     }
 
     /// <summary>Called by a pedestal when the player swaps an active item: the old one stays here.</summary>
-    public void RegisterDroppedActive(string id, int charges, Vector2 localPos)
+    public void RegisterDroppedActive(string id, int charges, Vector2 localPos) => RegisterDropped("active", id, charges, localPos);
+
+    /// <summary>Called when the player swaps an active item, trinket or Omen: the old one stays here.</summary>
+    public void RegisterDropped(string kind, string id, int charges, Vector2 localPos)
     {
+        string key = kind + "|" + id;
         if (!_droppedActives.TryGetValue(_currentRoomPos, out var list)) _droppedActives[_currentRoomPos] = list = new();
-        list.Add((id, charges, localPos));
-        if (_currentRoom != null) SpawnDroppedActive(_currentRoom, _currentRoomPos, id, charges, localPos, playerStandingOnIt: true);
+        list.Add((key, charges, localPos));
+        if (_currentRoom != null) SpawnDroppedActive(_currentRoom, _currentRoomPos, key, charges, localPos, playerStandingOnIt: true);
     }
 
-    private void SpawnDroppedActive(Room room, Vector2I gridPos, string id, int charges, Vector2 pos, bool playerStandingOnIt = false)
+    private void SpawnDroppedActive(Room room, Vector2I gridPos, string key, int charges, Vector2 pos, bool playerStandingOnIt = false)
     {
-        var item = Items.ActiveItemData.FindById(id);
+        var parts = key.Split('|');
+        string kind = parts.Length == 2 ? parts[0] : "active", itemId = parts.Length == 2 ? parts[1] : key;
+        string id = key;
         var pedestalScene = GD.Load<PackedScene>("res://scenes/items/ItemPedestal.tscn");
-        if (item == null || pedestalScene == null) return;
+        if (pedestalScene == null) return;
         var pedestal = pedestalScene.Instantiate<Items.ItemPedestal>();
-        pedestal.ActiveItem = item;
+        switch (kind)
+        {
+            case "trinket": pedestal.Trinket = Items.TrinketData.FindById(itemId); break;
+            case "omen": pedestal.Omen = Items.OmenData.FindById(itemId); break;
+            default: pedestal.ActiveItem = Items.ActiveItemData.FindById(itemId); break;
+        }
+        if (pedestal.ItemId == "") { pedestal.QueueFree(); return; }
         pedestal.DroppedCharges = charges;
         pedestal.RequiresPlayerExit = playerStandingOnIt; // don't snap it straight back up
         pedestal.Position = pos;
@@ -794,7 +933,7 @@ public partial class RoomManager : Node2D
         foreach (var slot in consumableSlots)
         {
             var pickup = new Items.ConsumablePickup();
-            int price = DifficultyScaler.GetShopPrice(slot.BasePrice, mode);
+            int price = Mathf.Max(1, Mathf.RoundToInt(DifficultyScaler.GetShopPrice(slot.BasePrice, mode) * Items.ItemEffects.ShopPriceMultiplier()));
             pickup.Initialize(new Vector2(slot.PosX, centerY), slot.Type, price: price, value: 1);
             room.AddChild(pickup);
         }
@@ -807,10 +946,35 @@ public partial class RoomManager : Node2D
             AssignItem(pedestal, ItemForRoom(gridPos));
             // Price by rarity (10 / 15 / 22), then the difficulty's shop multiplier
             var quality = pedestal.ActiveItem?.Quality ?? pedestal.Item?.Quality ?? Items.ItemQuality.Uncommon;
-            pedestal.Price = DifficultyScaler.GetShopPrice(Items.ItemPool.BasePrice(quality), mode);
+            pedestal.Price = Mathf.Max(1, Mathf.RoundToInt(DifficultyScaler.GetShopPrice(Items.ItemPool.BasePrice(quality), mode) * Items.ItemEffects.ShopPriceMultiplier()));
             pedestal.Position = new Vector2(centerX + 180, centerY);
             pedestal.Collected += () => _takenItemRooms.Add(gridPos);
             if (!_takenItemRooms.Contains(gridPos)) room.AddChild(pedestal); else pedestal.QueueFree();
+
+            // An Omen for sale below the counter, and with Pilgrim's Token a trinket too
+            var shopRng = RunRng.Stream("drops");
+            var omen = DrawOmen(shopRng);
+            if (omen != null)
+            {
+                var omenPed = pedestalScene.Instantiate<Items.ItemPedestal>();
+                omenPed.Omen = omen;
+                omenPed.Price = DifficultyScaler.GetShopPrice(omen.Quality == Items.ItemQuality.Common ? 5 : 7, mode);
+                omenPed.Position = new Vector2(centerX + 60, centerY + 120);
+                room.AddChild(omenPed);
+            }
+            if ((_player as Player.PlayerController)?.Stats.HasTrinket("pilgrims_token") == true
+                || (GetTree().GetFirstNodeInGroup("player") as Player.PlayerController)?.Stats.HasTrinket("pilgrims_token") == true)
+            {
+                var trinket = DrawTrinket(shopRng);
+                if (trinket != null)
+                {
+                    var tPed = pedestalScene.Instantiate<Items.ItemPedestal>();
+                    tPed.Trinket = trinket;
+                    tPed.Price = DifficultyScaler.GetShopPrice(12, mode);
+                    tPed.Position = new Vector2(centerX - 60, centerY + 120);
+                    room.AddChild(tPed);
+                }
+            }
         }
 
         // ── The Veil Bazaar Staging ──
@@ -894,7 +1058,8 @@ public partial class RoomManager : Node2D
         if (HasRoomAt(neighborPos))
         {
             // If the neighbor room is a Shop (type 4) and has not been unlocked yet, lock the door
-            if (_grid[neighborPos.X, neighborPos.Y] == 4 && !_unlockedRooms.Contains(neighborPos))
+            bool keyring = Player.PlayerController.Instance?.Stats.HasRelic("wardens_keyring") == true;
+            if (_grid[neighborPos.X, neighborPos.Y] == 4 && !_unlockedRooms.Contains(neighborPos) && !keyring)
             {
                 room.DoorLocked[direction] = true;
             }

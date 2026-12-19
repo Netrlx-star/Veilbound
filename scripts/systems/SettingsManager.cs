@@ -38,6 +38,7 @@ public partial class SettingsManager : Node
         "shoot_facing",
         "shoot_up", "shoot_down", "shoot_left", "shoot_right",
         "use_item",
+        "use_omen",
         "dash",
         "place_bomb",
         "toggle_stats"
@@ -107,6 +108,8 @@ public partial class SettingsManager : Node
         {
             ApplyKeybind("shoot_facing", Key.F, persist: false);
         }
+        if (!InputMap.HasAction("use_omen") || GetActionKeycode("use_omen") == Key.None)
+            ApplyKeybind("use_omen", Key.Q, persist: false);
         if (!InputMap.HasAction("use_item") || GetActionKeycode("use_item") == Key.None)
         {
             ApplyKeybind("use_item", Key.Space, persist: false);

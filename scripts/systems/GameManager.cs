@@ -8,7 +8,10 @@ public enum PlayerClass
     Bladesmith,  // Melee sword slash
     PyreAcolyte, // Charged fire magic
     VowKeeper,   // One heart, shielded by Wards
-    Mummer       // A random kit every run
+    Mummer,      // A random kit every run
+    Stormcantor, // Chain lightning, stunning dash
+    TitheWarden, // Coins are health
+    Sundered     // Swaps ranged/melee form on dash
 }
 
 public enum DifficultyMode

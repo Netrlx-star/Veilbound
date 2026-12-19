@@ -13,7 +13,10 @@ public enum ActiveItemType
     ShadowstepCharm, // Blink toward your aim with i-frames (recharges over 4 s)
     EmberCenser,     // A ring of fire around you for 4 s (2 rooms)
     CrimsonChalice,  // Pay half a heart: +50% damage for 8 s (never lethal)
-    CoinEaterIdol    // Pay 5 coins: heal one heart
+    CoinEaterIdol,   // Pay 5 coins: heal one heart
+    MirrorOfRebuke,  // Reflects every enemy shot on screen (3 rooms)
+    RiteCandle,      // Rerolls the pedestals in the room (single use)
+    GravecallHorn    // Summons 3 allied ghosts for 8 s (6 rooms)
 }
 
 /// <summary>How an active item becomes usable again.</summary>
@@ -39,6 +42,8 @@ public class ActiveItemData
     public ChargeKind Charge { get; init; } = ChargeKind.Rooms;
     /// <summary>Coins or half-hearts per use, for Coins/Health charge kinds.</summary>
     public int Cost { get; init; }
+    /// <summary>Burns out after one use (the slot empties).</summary>
+    public bool SingleUse { get; init; }
 
     /// <summary>"2 rooms", "4s", "5 coins", "½ heart" — for banners and the HUD.</summary>
     public string ChargeText => Charge switch
@@ -144,6 +149,36 @@ public class ActiveItemData
             Description = "Feed it coins, it mends your heart!",
             MaxCharges = 1, Charge = ChargeKind.Coins, Cost = 5,
             ItemColor = new Color(1.0f, 0.82f, 0.30f)
+        },
+        new ActiveItemData
+        {
+            Type = ActiveItemType.MirrorOfRebuke,
+            Id = "mirror_of_rebuke",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Defense,
+            Name = "Mirror of Rebuke",
+            Description = "Throw every enemy shot back!",
+            MaxCharges = 3,
+            ItemColor = new Color(0.70f, 0.85f, 1.0f)
+        },
+        new ActiveItemData
+        {
+            Type = ActiveItemType.RiteCandle,
+            Id = "rite_candle",
+            Quality = ItemQuality.Rare, Pools = ItemPools.Secret, Tags = ItemTags.Economy,
+            Name = "Rite Candle",
+            Description = "Reroll the items in this room (burns out)!",
+            MaxCharges = 1, SingleUse = true,
+            ItemColor = new Color(1.0f, 0.92f, 0.70f)
+        },
+        new ActiveItemData
+        {
+            Type = ActiveItemType.GravecallHorn,
+            Id = "gravecall_horn",
+            Quality = ItemQuality.Rare, Pools = ItemPools.Treasure, Tags = ItemTags.Familiar,
+            Name = "Gravecall Horn",
+            Description = "Summon three ghostly allies!",
+            MaxCharges = 6,
+            ItemColor = new Color(0.65f, 0.70f, 0.95f)
         }
     };
 

@@ -12,11 +12,19 @@ public partial class HeartPickup : Area2D
 
     private float _bobTimer = 0.0f;
     private Vector2 _basePosition;
+
+    /// <summary>Moves the pickup (and the point it bobs around) — used by pickup magnets.</summary>
+    public void Nudge(Vector2 offset)
+    {
+        _basePosition += offset;
+        GlobalPosition += offset;
+    }
     private bool _initialized = false;
     private Sprite2D _sprite;
 
     public override void _Ready()
     {
+        AddToGroup("pickups");
         _sprite = GetNodeOrNull<Sprite2D>("Sprite2D");
         if (_sprite != null)
         {

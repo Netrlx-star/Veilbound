@@ -60,6 +60,42 @@ public sealed class FireBurstBehaviour : IProjectileBehaviour
     }
 }
 
+/// <summary>At full range (or on a wall) the shot bursts into six bone shards (40% damage each).</summary>
+public sealed class GravebloomBehaviour : IProjectileBehaviour
+{
+    private bool _done;
+    public void OnExpire(Projectile p)
+    {
+        if (_done || p.IsSplitShard || (p.RangeProgress < 0.98f && !p.EndedOnWall)) return;
+        _done = true;
+        for (int i = 0; i < 6; i++) p.SpawnShard(Vector2.FromAngle(i * Mathf.Tau / 6f), null);
+    }
+}
+
+/// <summary>Flies out to half range, then returns to the player and can hit again on the way back.</summary>
+public sealed class BoomerangBehaviour : IProjectileBehaviour
+{
+    private bool _returning;
+    public void OnTick(Projectile p, float delta)
+    {
+        var player = PlayerController.Instance;
+        if (player == null) return;
+        if (!_returning && p.RangeProgress >= 0.5f)
+        {
+            _returning = true;
+            p.ClearHits();          // may hit the same foes again
+            p.MaxRange *= 3f;       // range no longer ends it: reaching the player does
+        }
+        if (_returning)
+        {
+            Vector2 to = player.GlobalPosition - p.GlobalPosition;
+            if (to.Length() < 18f) { p.Expire(); return; }
+            p.Direction = to.Normalized();
+        }
+    }
+    public bool OnHitEnemy(Projectile p, Enemies.BaseEnemy enemy) => true; // keeps flying
+}
+
 /// <summary>Passes through enemies.</summary>
 public sealed class PierceBehaviour : IProjectileBehaviour
 {
@@ -132,7 +168,7 @@ public sealed class HomingBehaviour : IProjectileBehaviour
 public static class ProjectileBehaviours
 {
     /// <summary>Every behaviour id an item may grant.</summary>
-    public static readonly string[] Known = { "pierce", "bounce", "split", "homing", "spectral", "swell" };
+    public static readonly string[] Known = { "pierce", "bounce", "split", "homing", "spectral", "swell", "gravebloom", "boomerang" };
 
     /// <summary>Fresh behaviour instances for one projectile, from the player's behaviour ids.</summary>
     public static List<IProjectileBehaviour> Create(PlayerStats stats, bool isShard = false)
@@ -149,6 +185,8 @@ public static class ProjectileBehaviours
                 case "homing": list.Add(new HomingBehaviour()); break;
                 case "spectral": list.Add(new SpectralBehaviour()); break;
                 case "swell": list.Add(new SwellBehaviour()); break;
+                case "gravebloom": if (!isShard) list.Add(new GravebloomBehaviour()); break;
+                case "boomerang": if (!isShard) list.Add(new BoomerangBehaviour()); break;
             }
         }
         // Synergies that change projectiles

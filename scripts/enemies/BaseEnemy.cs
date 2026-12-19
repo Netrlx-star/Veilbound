@@ -304,7 +304,9 @@ public partial class BaseEnemy : CharacterBody2D
             var collision = GetSlideCollision(i);
             if (collision.GetCollider() is Player.PlayerController player)
             {
-                player.TakeDamage((int)ContactDamage);
+                // Items can change contact damage (Ember Covenant) and strike back (Bramble Mail)
+                player.TakeDamage(Mathf.Max(1, (int)(ContactDamage * Items.ItemEffects.ContactDamageMultiplier(this))));
+                Items.ItemEffects.OnEnemyContact(this);
 
                 // Melee lunge animation on contact (don't restart it every physics frame)
                 if (_visual != null && !_visual.IsPlayingOneShot)
@@ -573,7 +575,8 @@ public partial class BaseEnemy : CharacterBody2D
 
         // 1. Heart drop scaled by Difficulty (Hard -25%, Nightmare -50%)
         float baseHeartChance = (player != null && player.Stats.CurrentHealth < player.Stats.MaxHealth) ? 0.45f : 0.30f;
-        float heartChance = baseHeartChance * Systems.DifficultyScaler.GetHeartDropMultiplier(EffectiveDifficulty);
+        float heartChance = baseHeartChance * Systems.DifficultyScaler.GetHeartDropMultiplier(EffectiveDifficulty)
+                            * Items.ItemEffects.HeartDropMultiplier();
         if (roll < heartChance)
         {
             SpawnConsumableDrop(targetParent, Items.ConsumableType.Heart, 1, Vector2.Zero);
@@ -583,7 +586,7 @@ public partial class BaseEnemy : CharacterBody2D
         // 2. Coin drop: 25% chance
         if (roll < heartChance + 0.25f)
         {
-            SpawnConsumableDrop(targetParent, Items.ConsumableType.Coin, 1, Vector2.Zero);
+            SpawnConsumableDrop(targetParent, Items.ConsumableType.Coin, Items.ItemEffects.CoinDropValue(1), Vector2.Zero);
             return;
         }
 

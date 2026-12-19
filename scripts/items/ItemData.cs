@@ -408,6 +408,115 @@ public class ItemData
             Description = "CURSE: piercing spectral shots · -30% range",
             ItemColor = new Color(0.35f, 0.25f, 0.45f),
             GrantsPiercing = true, Behaviours = new[] { "spectral" }, ExtraMods = new[] { new Player.StatMod(Player.Stat.Range, Player.ModKind.PercentAdd, -0.30f, "") }
+        },
+
+        // ── Wave 2 ──
+        new ItemData
+        {
+            Id = "gravebloom_seed",
+            Quality = ItemQuality.Rare, Pools = ItemPools.Treasure, Tags = ItemTags.Projectile,
+            Name = "Gravebloom Seed",
+            Description = "Shots burst into bone shards when they land!",
+            ItemColor = new Color(0.88f, 0.84f, 0.70f),
+            Behaviours = new[] { "gravebloom" }
+        },
+        new ItemData
+        {
+            Id = "returning_sickle",
+            Quality = ItemQuality.Rare, Pools = ItemPools.Treasure, Tags = ItemTags.Projectile,
+            Name = "Returning Sickle",
+            Description = "Shots fly back to you, hitting again!",
+            ItemColor = new Color(0.75f, 0.78f, 0.85f),
+            Behaviours = new[] { "boomerang" }
+        },
+        new ItemData
+        {
+            Id = "lingering_shade",
+            Quality = ItemQuality.Common, Pools = ItemPools.Treasure, Tags = ItemTags.Familiar,
+            Name = "Lingering Shade",
+            Description = "Slain foes rise as allied ghosts for a moment!",
+            ItemColor = new Color(0.70f, 0.75f, 0.95f)
+        },
+        new ItemData
+        {
+            Id = "bramble_mail",
+            Quality = ItemQuality.Common, Pools = ItemPools.Treasure, Tags = ItemTags.Defense,
+            Name = "Bramble Mail",
+            Description = "Foes that touch you take 3x your damage!",
+            ItemColor = new Color(0.45f, 0.60f, 0.30f)
+        },
+        new ItemData
+        {
+            Id = "bone_cage",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Defense,
+            Name = "Bone Cage",
+            Description = "+2 Wards that never refill!",
+            ItemColor = new Color(0.92f, 0.88f, 0.78f)
+        },
+        new ItemData
+        {
+            Id = "gravediggers_spade",
+            Quality = ItemQuality.Common, Pools = ItemPools.Shop, Tags = ItemTags.Economy,
+            Name = "Gravedigger's Spade",
+            Description = "+2 Bombs · secret rooms show on the map!",
+            ItemColor = new Color(0.60f, 0.50f, 0.40f)
+        },
+        new ItemData
+        {
+            Id = "wardens_keyring",
+            Quality = ItemQuality.Common, Pools = ItemPools.Shop, Tags = ItemTags.Economy,
+            Name = "Warden's Keyring",
+            Description = "+2 Keys · shop doors open for you!",
+            ItemColor = new Color(0.85f, 0.80f, 0.55f)
+        },
+        new ItemData
+        {
+            Id = "grave_moth",
+            Quality = ItemQuality.Common, Pools = ItemPools.Treasure, Tags = ItemTags.Familiar,
+            Name = "Grave Moth",
+            Description = "A moth fetches pickups for you!",
+            ItemColor = new Color(0.90f, 0.86f, 0.72f)
+        },
+        new ItemData
+        {
+            Id = "spectral_blade",
+            Quality = ItemQuality.Rare, Pools = ItemPools.Treasure, Tags = ItemTags.Familiar,
+            Name = "Spectral Blade",
+            Description = "A ghost sword circles you, slashing foes!",
+            ItemColor = new Color(0.55f, 0.90f, 1.00f)
+        },
+        new ItemData
+        {
+            Id = "pact_of_hunger",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Shrine, Tags = ItemTags.Curse,
+            Name = "Pact of Hunger",
+            Description = "CURSE: every 15th kill heals · hearts never drop",
+            ItemColor = new Color(0.55f, 0.10f, 0.15f)
+        },
+        new ItemData
+        {
+            Id = "gamblers_eye",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Shrine, Tags = ItemTags.Curse,
+            Name = "Gambler's Eye",
+            Description = "CURSE: double coin drops · shop prices +50%",
+            ItemColor = new Color(0.80f, 0.65f, 0.20f)
+        },
+        new ItemData
+        {
+            Id = "bargain_of_bones",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Shrine, Tags = ItemTags.Curse,
+            Name = "Bargain of Bones",
+            Description = "CURSE: actives charge twice as fast · each use costs half a heart",
+            ItemColor = new Color(0.70f, 0.65f, 0.55f)
+        },
+        new ItemData
+        {
+            Id = "ember_covenant",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Shrine, Tags = ItemTags.Curse,
+            Name = "Ember Covenant",
+            Description = "CURSE: every hit burns · burning foes hit you twice as hard",
+            ItemColor = new Color(0.95f, 0.35f, 0.10f),
+            InflictsStatus = Enemies.StatusEffectType.Burn
         }
     };
 

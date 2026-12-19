@@ -28,6 +28,9 @@ public partial class Projectile : Area2D
     public int ProcDepth { get; set; }
     /// <summary>Damage when fired (growth effects scale from it).</summary>
     public float BaseDamage { get; private set; }
+    /// <summary>True when the projectile ended by hitting a wall or obstacle.</summary>
+    public bool EndedOnWall { get; private set; }
+
     /// <summary>0 at launch → 1 at full range.</summary>
     public float RangeProgress => MaxRange > 0 ? Mathf.Clamp(_distanceTraveled / MaxRange, 0f, 1f) : 1f;
 
@@ -126,6 +129,7 @@ public partial class Projectile : Area2D
         {
             foreach (var b in Behaviours)
                 if (b.OnHitWall(this, body)) return;
+            EndedOnWall = true;
             foreach (var b in Behaviours) b.OnExpire(this);
             DestroyProjectile();
             return;
@@ -168,6 +172,17 @@ public partial class Projectile : Area2D
         if (_dead || !area.IsInGroup("enemy_hurtbox")) return;
         var enemy = area.GetParent();
         if (enemy != null && enemy.HasMethod("TakeDamage")) enemy.Call("TakeDamage", Damage);
+        DestroyProjectile();
+    }
+
+    /// <summary>Forgets which enemies were hit, so they can be hit again (returning shots).</summary>
+    public void ClearHits() => _hitEnemies.Clear();
+
+    /// <summary>Ends the projectile now (behaviours' OnExpire run first).</summary>
+    public void Expire()
+    {
+        if (_dead) return;
+        foreach (var b in Behaviours) b.OnExpire(this);
         DestroyProjectile();
     }
 

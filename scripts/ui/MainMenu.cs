@@ -431,7 +431,7 @@ public partial class MainMenu : Control
         var next = Systems.CharacterCatalog.Next(hero.Class);
 
         if (_characterSelectBtn != null)
-            _characterSelectBtn.Text = $"⟲ SWITCH TO {next.Title.Replace("THE ", "")}";
+            _characterSelectBtn.Text = $"⟲ SWITCH TO {next.ShortTitle}";
 
         // Everything below comes from the hero's definition, so the numbers always match the game
         if (_heroSprite != null) _heroSprite.Texture = hero.PlaceholderTexture?.Invoke();
@@ -444,7 +444,8 @@ public partial class MainMenu : Control
         int hearts = hero.MaxHealth / 2;
         string wards = hero.RegenWards > 0 ? $" + {hero.RegenWards} Wards" : "";
         if (_statHpLabel != null) _statHpLabel.Text = hero.RandomKit ? "❤️ Vitality:   ??? (rolled each run)"
-            : $"❤️ Vitality:   {hearts} Heart{(hearts == 1 ? "" : "s")} ({hero.MaxHealth} HP){wards}";
+            : hero.CoinsAsHealth ? $"❤️ Vitality:   ½ Heart + {hero.StartingCoins} coins (3 per hit)"
+            : $"❤️ Vitality:   {hero.MaxHealth / 2f:0.#} Heart{(hero.MaxHealth == 2 ? "" : "s")} ({hero.MaxHealth} HP){wards}";
         if (_statDmgLabel != null) _statDmgLabel.Text = hero.RandomKit ? "🗡️ Damage:     ???"
             : $"🗡️ Damage:     {hero.Damage:0.0} Base ({hero.AttackSummary})";
         if (_statSpeedLabel != null) _statSpeedLabel.Text = hero.RandomKit ? "⚡ Agility:    ???"
@@ -600,7 +601,7 @@ public partial class MainMenu : Control
         if (_dailyButton != null)
         {
             var dailyHero = Systems.DailyRite.Hero(Systems.DailyRite.Today);
-            _dailyButton.Text = $"▸ DAILY RITE · {dailyHero.Title.Replace("THE ", "")}";
+            _dailyButton.Text = $"▸ DAILY RITE · {dailyHero.ShortTitle}";
             _dailyButton.TooltipText = $"Today's run ({Systems.DailyRite.Today}, UTC): the same seed and hero for everyone, Normal, every item. Its own leaderboard.";
         }
         if (gm != null && pm != null && !pm.IsModeUnlocked(gm.SelectedDifficulty)) gm.SelectedDifficulty = Systems.DifficultyMode.Normal;

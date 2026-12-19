@@ -55,6 +55,8 @@ public static class ContentValidator
         }
 
         foreach (var item in Items.ItemData.ItemCatalog) Check("relic", item.Id, item.Name);
+        foreach (var t in Items.TrinketData.Catalog) Check("trinket", t.Id, t.Name);
+        foreach (var o in Items.OmenData.Catalog) Check("omen", o.Id, o.Name);
         foreach (var item in Items.ActiveItemData.ActiveItemCatalog)
         {
             Check("active item", item.Id, item.Name);
@@ -95,7 +97,7 @@ public static class ContentValidator
             var seen = new HashSet<string>();
             foreach (var m in syn.Members)
             {
-                if (Items.ItemData.FindById(m) == null && Items.ActiveItemData.FindById(m) == null)
+                if (Items.ItemData.FindById(m) == null && Items.ActiveItemData.FindById(m) == null && Items.TrinketData.FindById(m) == null)
                     problems.Add($"synergy '{syn.Id}' refers to unknown item id '{m}'");
                 if (!seen.Add(m)) problems.Add($"synergy '{syn.Id}' lists '{m}' twice");
             }
@@ -117,7 +119,8 @@ public static class ContentValidator
                 string kind = c > 0 ? r[..c] : "", id = c > 0 ? r[(c + 1)..] : "";
                 bool ok = kind switch
                 {
-                    "item" => Items.ItemData.FindById(id) != null || Items.ActiveItemData.FindById(id) != null,
+                    "item" => Items.ItemData.FindById(id) != null || Items.ActiveItemData.FindById(id) != null
+                              || Items.TrinketData.FindById(id) != null || Items.OmenData.FindById(id) != null,
                     "char" => CharacterCatalog.All is var heroes && System.Linq.Enumerable.Any(heroes, h => h.Id == id),
                     "mode" => id is "hard" or "nightmare",
                     "title" => !string.IsNullOrEmpty(id),

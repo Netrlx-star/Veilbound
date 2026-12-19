@@ -30,7 +30,9 @@ public partial class ProgressionManager : Node
                                      _dirtyCodex = new(), _dirtyMarks = new();
 
     // Per-floor/run tracking
-    private bool _hitThisFloor;
+    private bool _hitThisFloor, _heartThisRun;
+    private readonly Queue<ulong> _recentKills = new();
+    private double _coinPoll;
     private readonly HashSet<Vector2I> _secretsThisFloor = new();
 
     // In-run toast queue
@@ -66,6 +68,11 @@ public partial class ProgressionManager : Node
         GameEvents.SynergyActivated += OnSynergyActivated;
         GameEvents.ShopPurchase += (_, _) => Add("purchases");
         GameEvents.ProjectileDeflected += () => Add("deflects");
+        GameEvents.ObstacleDestroyed += () => Add("obstacles");
+        GameEvents.ActiveItemUsed += a => { if (a.Type == Items.ActiveItemType.BloodRitual) Add("dagger_uses"); };
+        GameEvents.TrinketAcquired += t => SeeCodex("trinket:" + t.Id);
+        GameEvents.PickupCollected += (type, _) => { if (type == Items.ConsumableType.Heart) _heartThisRun = true; };
+        GameEvents.RoomCleared += _ => { if (Player.PlayerController.Instance?.Stats.CurrentHealth == 1) Add("last_breath"); };
     }
 
     public override void _ExitTree() => Flush();
@@ -77,6 +84,13 @@ public partial class ProgressionManager : Node
 
     public override void _Process(double delta)
     {
+        // Hoarder: the most coins held at once
+        _coinPoll -= delta;
+        if (_coinPoll <= 0)
+        {
+            _coinPoll = 0.25;
+            if (GameManager.Instance?.IsRunActive == true && Player.PlayerController.Instance?.Stats is { } ps) SetMax("max_coins", ps.Coins);
+        }
         if (_toastCooldown > 0) _toastCooldown -= delta;
         if (_toastCooldown > 0 || _toasts.Count == 0) return;
         if (GameManager.Instance?.IsRunActive != true) { _toasts.Clear(); return; } // outside a run: the cards/window show it
@@ -222,6 +236,10 @@ public partial class ProgressionManager : Node
     {
         Profile = ProgressionStore.Load(CurrentProfileKey());
         Grandfather();
+        // Rewards can change between versions: earned achievements always grant their current rewards
+        foreach (var id in new List<string>(Profile.Achievements.Keys))
+            if (AchievementCatalog.Find(id) is { } a) foreach (var r in a.Rewards) Unlock(r);
+        Flush();
     }
 
     /// <summary>Players who already won before the ladder existed keep Hard / Nightmare.</summary>
@@ -310,7 +328,9 @@ public partial class ProgressionManager : Node
         if (GameManager.Instance?.IsDailyRun == true) _runUnlocks.UnionWith(LockedByDefault);
         _hitThisFloor = continued; // a continued floor might already have been hit
         _secretsThisFloor.Clear();
-        if (!continued) RunEarned.Clear();
+        _recentKills.Clear();
+        if (!continued) { RunEarned.Clear(); _heartThisRun = false; }
+        else _heartThisRun = true; // unknown for a continued run: don't award Abstinent
     }
 
     private void OnFloorReached(int floor)
@@ -318,6 +338,7 @@ public partial class ProgressionManager : Node
         _hitThisFloor = false;
         _secretsThisFloor.Clear();
         SetMax("max_floor", floor);
+        if (floor == 3 && !_heartThisRun) Add("abstinent_runs");
         Flush();
     }
 
@@ -331,6 +352,12 @@ public partial class ProgressionManager : Node
     {
         Add("kills");
         if (enemy?.StatusManager != null && enemy.StatusManager.HasEffect(Enemies.StatusEffectType.Burn)) Add("burning_kills");
+        if (enemy != null && enemy.Champion != Enemies.ChampionType.None) Add("champion_kills");
+        // Chain Reaction: 4 kills inside 2 seconds
+        ulong now = Time.GetTicksMsec();
+        _recentKills.Enqueue(now);
+        while (_recentKills.Count > 0 && now - _recentKills.Peek() > 2000) _recentKills.Dequeue();
+        if (_recentKills.Count >= 4) Add("chain4");
     }
 
     private void OnBossDefeated(string bossName, int floor)
@@ -372,6 +399,8 @@ public partial class ProgressionManager : Node
             if (mode >= DifficultyMode.Nightmare) Add("wins_nightmare");
             // Completion marks: a higher mark also awards the lower ones
             for (var m = DifficultyMode.Normal; m <= mode; m++) Mark($"{hero.Id}:{m}");
+            if (Profile.Counter("wins_wanderer") > 0 && Profile.Counter("wins_bladesmith") > 0) SetMax("both_starters", 1);
+            if ((Player.PlayerController.Instance?.Stats.MaxHealth ?? 99) <= 4) Add("glass_wins");
         }
         else Add("deaths");
         if (GameManager.Instance?.IsDailyRun == true) Add("daily_runs");
@@ -402,14 +431,16 @@ public partial class ProgressionManager : Node
         if (!Profile.Codex.Add(entry)) return;
         _dirtyCodex.Add(entry);
         // Distinct-discovery counters follow the codex
-        int relics = 0, syns = 0;
+        int relics = 0, syns = 0, items = 0;
         foreach (var e in Profile.Codex)
         {
-            if (e.StartsWith("relic:")) relics++;
+            if (e.StartsWith("relic:")) { relics++; items++; }
+            else if (e.StartsWith("active:") || e.StartsWith("trinket:")) items++;
             else if (e.StartsWith("syn:")) syns++;
         }
         SetMax("relics_distinct", relics);
         SetMax("synergies_distinct", syns);
+        SetMax("codex_items", items);
     }
 
     private void Mark(string markId)

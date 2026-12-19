@@ -32,6 +32,14 @@ public static class HudSkin
             heartRow.MoveChild(wards, hearts.GetIndex() + 1);
         }
 
+        // Trinket and Omen slots right under the active item
+        if (hud.FindChild("ActiveItemContainer", true, false) is Control active && active.GetParent() is Control activeParent)
+        {
+            var slots = new SlotDisplay { Name = "SlotDisplay" };
+            activeParent.AddChild(slots);
+            activeParent.MoveChild(slots, active.GetIndex() + 1);
+        }
+
         // Stats drawer: its lines wrap, so the panel keeps its 205 px design width and slides fully
         // off-screen when closed (a long controls line used to widen it and leave a strip showing)
         if (hud.FindChild("DrawerPanel", true, false) is Control drawer)

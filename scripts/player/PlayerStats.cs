@@ -69,12 +69,20 @@ public class PlayerStats
     public bool MaxHealthLocked { get; set; } = false;   // Vow-Keeper: heart containers never change
     public bool HeartsBecomeWards { get; set; } = false; // Vow-Keeper: heart pickups give Wards
     public float BurnPotencyMult { get; set; } = 1.0f;   // Ashbound transformation
+    public float RallyWindow { get; set; } = 2.5f;       // seconds to win back lost health (Bloodsworn: 4)
 
     // ── Per-run counters used by item effects ──
     public int KillCounter { get; set; } = 0;
     public int AttackCounter { get; set; } = 0;
 
+    // ── Trinket and Omen slots (one each) ──
+    public Items.TrinketData HeldTrinket { get; set; }
+    public Items.OmenData HeldOmen { get; set; }
+    /// <summary>Gallows Reprieve: already saved the player on this floor.</summary>
+    public bool GallowsUsedThisFloor { get; set; }
+
     public bool HasRelic(string id) => CollectedItems.Exists(i => i.Id == id);
+    public bool HasTrinket(string id) => HeldTrinket?.Id == id;
     public bool HasSynergy(string id) => ActiveSynergies.Contains(id);
 
     // ── Relic Synergies (see Items.SynergyData) ──
@@ -117,8 +125,12 @@ public class PlayerStats
         MaxHealthLocked = false;
         HeartsBecomeWards = false;
         BurnPotencyMult = 1.0f;
+        RallyWindow = 2.5f;
         KillCounter = 0;
         AttackCounter = 0;
+        HeldTrinket = null;
+        HeldOmen = null;
+        GallowsUsedThisFloor = false;
         HasBladeDeflection = false;
         InflictedStatuses.Clear();
         Block.Clear();

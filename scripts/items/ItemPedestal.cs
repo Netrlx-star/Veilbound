@@ -10,6 +10,8 @@ public partial class ItemPedestal : Node2D
 {
     public ItemData Item { get; set; }
     public ActiveItemData ActiveItem { get; set; }
+    public TrinketData Trinket { get; set; }
+    public OmenData Omen { get; set; }
     [Export] public int Price { get; set; } = 0; // 0 = free, > 0 = shop item
 
     /// <summary>Raised once when the player takes the item (rooms use it to not respawn it).</summary>
@@ -20,10 +22,15 @@ public partial class ItemPedestal : Node2D
     public bool RequiresPlayerExit { get; set; }
 
     /// <summary>Id of the item on display (readable from GDScript tests).</summary>
-    public string ItemId => ActiveItem?.Id ?? Item?.Id ?? "";
+    public string ItemId => ActiveItem?.Id ?? Item?.Id ?? Trinket?.Id ?? Omen?.Id ?? "";
 
     /// <summary>Rarity of the item on display.</summary>
-    public ItemQuality Quality => ActiveItem?.Quality ?? Item?.Quality ?? ItemQuality.Common;
+    public ItemQuality Quality => ActiveItem?.Quality ?? Item?.Quality ?? Trinket?.Quality ?? Omen?.Quality ?? ItemQuality.Common;
+
+    private string DisplayName => ActiveItem?.Name ?? Item?.Name ?? Trinket?.Name ?? Omen?.Name ?? "Item";
+    private string DisplayDesc => ActiveItem?.Description ?? Item?.Description ?? Trinket?.Description ?? Omen?.Description ?? "";
+    private Color DisplayColor => ActiveItem?.ItemColor ?? Item?.ItemColor ?? Trinket?.ItemColor ?? Omen?.ItemColor ?? Colors.White;
+    private string KindLabel => Trinket != null ? "TRINKET" : Omen != null ? "OMEN" : ItemPool.QualityName(Quality);
 
     private Area2D _pickupArea;
     private Sprite2D _itemSprite;
@@ -77,7 +84,7 @@ public partial class ItemPedestal : Node2D
         AddToGroup("pickups"); // e.g. the HUD fades its corners when a pedestal stands under them
 
         // A pedestal placed without an item draws one from the run's Treasure pool
-        if (Item == null && ActiveItem == null)
+        if (Item == null && ActiveItem == null && Trinket == null && Omen == null)
         {
             var pool = Systems.GameManager.Instance?.ItemPool ?? new ItemPool();
             pool.Draw(ItemPools.Treasure, Systems.DifficultyScaler.CurrentFloor,
@@ -90,9 +97,9 @@ public partial class ItemPedestal : Node2D
         _itemSprite = GetNode<Sprite2D>("ItemSprite");
         _nameLabel = GetNode<Label>("NameLabel");
 
-        Color itemColor = ActiveItem != null ? ActiveItem.ItemColor : (Item != null ? Item.ItemColor : Colors.White);
-        string itemName = ActiveItem != null ? ActiveItem.Name : (Item != null ? Item.Name : "Item");
-        string itemDesc = ActiveItem != null ? ActiveItem.Description : (Item != null ? Item.Description : "");
+        Color itemColor = DisplayColor;
+        string itemName = DisplayName;
+        string itemDesc = DisplayDesc;
 
         var icon = ItemIcons.Get(itemName, out float iconScale);
         if (icon != null)
@@ -106,7 +113,7 @@ public partial class ItemPedestal : Node2D
             _itemSprite.Texture = Systems.PlaceholderSprite.CreateCircleTexture(12, itemColor);
         }
         bool isCurse = Item != null && (Item.Tags & ItemTags.Curse) != 0;
-        _nameLabel.Text = $"{itemName}  ·  {(isCurse ? "DARK BARGAIN" : ItemPool.QualityName(Quality))}\n{itemDesc}";
+        _nameLabel.Text = $"{itemName}  ·  {(isCurse ? "DARK BARGAIN" : KindLabel)}\n{itemDesc}";
         _nameLabel.Visible = false;
 
         if (Price > 0)
@@ -212,8 +219,8 @@ public partial class ItemPedestal : Node2D
             return;
         }
 
-        string itemName = ActiveItem != null ? ActiveItem.Name : (Item != null ? Item.Name : "Relic");
-        string itemDesc = ActiveItem != null ? ActiveItem.Description : (Item != null ? Item.Description : "");
+        string itemName = DisplayName;
+        string itemDesc = DisplayDesc;
         string prompt = canAfford ? $"[Walk In: {Price}¢]" : $"[Need More: {Price}¢]";
         var syn = GetCompletingSynergy(Player.PlayerController.Instance);
         string synergyLine = syn != null ? $"\n✦ Completes {syn.Name}!" : "";
@@ -259,6 +266,33 @@ public partial class ItemPedestal : Node2D
     /// Rarity frame behind the floating item: a pixel diamond in bronze (Common), silver (Uncommon)
     /// or violet (Rare), with a soft glow. Rare items get a second, pulsing ring.
     /// </summary>
+    /// <summary>True for a free, untaken relic/active pedestal (Rite Candle may reroll it).</summary>
+    public bool CanReroll => !_collected && Price == 0 && DroppedCharges < 0 && (Item != null || ActiveItem != null)
+                             && (Item == null || (Item.Tags & ItemTags.Curse) == 0);
+
+    /// <summary>Puts a different item on this pedestal (Rite Candle) and refreshes its look.</summary>
+    public void ReplaceItem(ItemData relic, ActiveItemData active)
+    {
+        Item = relic; ActiveItem = active;
+        var icon = ItemIcons.Get(DisplayName, out float iconScale);
+        if (icon != null)
+        {
+            _itemSprite.Texture = icon;
+            _itemSprite.Scale = new Vector2(iconScale, iconScale);
+            _itemSprite.TextureFilter = TextureFilterEnum.Nearest;
+        }
+        else
+        {
+            _itemSprite.Texture = Systems.PlaceholderSprite.CreateCircleTexture(12, DisplayColor);
+            _itemSprite.Scale = Vector2.One;
+        }
+        _nameLabel.Text = $"{DisplayName}  ·  {KindLabel}\n{DisplayDesc}";
+        var puff = new EffectRing { MaxRadius = 26f, RingColor = new Color(1f, 0.92f, 0.7f) };
+        AddChild(puff);
+        puff.Position = _itemSprite.Position;
+        QueueRedraw();
+    }
+
     public override void _Draw()
     {
         if (_collected || _itemSprite == null || !_itemSprite.Visible) return;
@@ -362,6 +396,24 @@ public partial class ItemPedestal : Node2D
             string activeSubtitle = $"{ActiveItem.Description}\n[{useKey} to Activate · {ActiveItem.MaxCharges} Charges]";
             UI.HUD.Instance?.ShowItemBanner(ActiveItem.Name, activeSubtitle, ActiveItem.ItemColor, ItemIcons.Get(ActiveItem.Name));
         }
+        else if (Trinket != null)
+        {
+            // One trinket slot: the held one stays here
+            var previous = player.Stats.HeldTrinket;
+            player.SetTrinket(Trinket);
+            if (previous != null && previous != Trinket)
+                Systems.RoomManager.Instance?.RegisterDropped("trinket", previous.Id, 0, Position);
+            UI.HUD.Instance?.ShowItemBanner(Trinket.Name, $"{Trinket.Description}\n[Trinket]", Trinket.ItemColor, ItemIcons.Get(Trinket.Name));
+        }
+        else if (Omen != null)
+        {
+            var previous = player.Stats.HeldOmen;
+            player.SetOmen(Omen);
+            if (previous != null && previous != Omen)
+                Systems.RoomManager.Instance?.RegisterDropped("omen", previous.Id, 0, Position);
+            string key = Systems.SettingsManager.Instance?.GetActionKeyName("use_omen") ?? "Q";
+            UI.HUD.Instance?.ShowItemBanner(Omen.Name, $"{Omen.Description}\n[{key} to use · once]", Omen.ItemColor, ItemIcons.Get(Omen.Name));
+        }
         else if (Item != null)
         {
             string statSummary = Item.GetStatSummary();
@@ -372,7 +424,7 @@ public partial class ItemPedestal : Node2D
             Item.ApplyTo(player);
         }
 
-            if (DroppedCharges < 0) player.Stats.ItemsCollected++; // picking a swapped item back up isn't a new item
+            if (DroppedCharges < 0 && Trinket == null && Omen == null) player.Stats.ItemsCollected++; // swaps and consumables aren't new items
             Collected?.Invoke();
             player.NotifyStatsChanged();
             Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.ItemFanfare, 0.0f);

@@ -48,10 +48,11 @@ the tables at startup (debug builds) and in the tests.
 
 ```mermaid
 flowchart LR
-    CD[CharacterCatalog<br/>5 heroes] --> PC[PlayerController]
-    ID[ItemData / ActiveItemData<br/>38 relics, 9 actives<br/>rarity · pools · tags] --> POOL[ItemPool<br/>seeded draws]
+    CD[CharacterCatalog<br/>8 heroes] --> PC[PlayerController]
+    ID[ItemData / ActiveItemData<br/>51 relics, 12 actives<br/>rarity · pools · tags] --> POOL[ItemPool<br/>seeded draws]
+    TO[TrinketData / OmenData<br/>6 trinkets, 5 Omens] --> PC
     SY[SynergyData<br/>pairs + 3-of-a-set transformations] --> PC
-    AC[AchievementCatalog<br/>26 achievements] --> PM[ProgressionManager]
+    AC[AchievementCatalog<br/>41 achievements] --> PM[ProgressionManager]
     PM -->|ItemUnlocks.IsAvailable| POOL
     POOL --> PED[Pedestals]
     PED --> PC

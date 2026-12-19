@@ -42,6 +42,10 @@ public static class BalanceSheet
             if (h.MaxHealthLocked) rules.Add("hearts locked");
             if (h.HeartsBecomeWards) rules.Add("hearts → Wards");
             if (h.Attack == AttackStyle.Blade) rules.Add("parry, Blade Echo");
+            if (h.ChainShots) rules.Add("shots chain 50%");
+            if (h.StaticDash) rules.Add("dash stuns");
+            if (h.CoinsAsHealth) rules.Add($"coins are health (starts {h.StartingCoins}), +50% coins, -25% prices");
+            if (h.DualForm) rules.Add("dash swaps tears/blade (85% stats)");
             sb.AppendLine($"| {h.Title} | {h.Attack} | {h.MaxHealth / 2f:0.#} | {h.Damage:0.0} | {h.FireRate:0.00} | {aps:0.0} | {dps} | {h.MoveSpeed:0} | {h.ProjectileRange:0} | {string.Join(", ", rules)} | {Unlock("char:" + h.Id)} |");
         }
         sb.AppendLine();
@@ -82,6 +86,24 @@ public static class BalanceSheet
         sb.AppendLine("|---|---|---|---|---|---|");
         foreach (var a in Items.ActiveItemData.ActiveItemCatalog)
             sb.AppendLine($"| {a.Name} | {a.Quality} | {a.Pools} | {a.ChargeText} | {a.Description} | {Unlock("item:" + a.Id)} |");
+        sb.AppendLine();
+
+        // ── Trinkets and Omens ──
+        sb.AppendLine("## Trinkets (one slot, swap to change)");
+        sb.AppendLine();
+        sb.AppendLine("| Trinket | Rarity | Effect | Unlock |");
+        sb.AppendLine("|---|---|---|---|");
+        foreach (var t in Items.TrinketData.Catalog)
+            sb.AppendLine($"| {t.Name} | {t.Quality} | {t.Description} | {Unlock("item:" + t.Id)} |");
+        sb.AppendLine();
+        sb.AppendLine("## Omens (one slot, single use, Q)");
+        sb.AppendLine();
+        sb.AppendLine("| Omen | Rarity | Effect | Unlock |");
+        sb.AppendLine("|---|---|---|---|");
+        foreach (var o in Items.OmenData.Catalog)
+            sb.AppendLine($"| {o.Name} | {o.Quality} | {o.Description} | {Unlock("item:" + o.Id)} |");
+        sb.AppendLine();
+        sb.AppendLine($"Room-clear drops (ordinary rooms): trinket {RoomManager.TrinketDropChance:P0}, Omen {RoomManager.OmenDropChance:P0}. Every shop sells one Omen; with Pilgrim's Token also a trinket.");
         sb.AppendLine();
 
         // ── Item effect constants ──

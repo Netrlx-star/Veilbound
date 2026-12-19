@@ -210,6 +210,7 @@ public partial class SettingsMenu : Control
         "shoot_left" => "Shoot Left (4-Way)",
         "shoot_right" => "Shoot Right (4-Way)",
         "use_item" => "Use Active Item",
+        "use_omen" => "Use Omen",
         "dash" => "Dodge Dash",
         "place_bomb" => "Place Bomb",
         "toggle_stats" => "Toggle Stats & Guide",

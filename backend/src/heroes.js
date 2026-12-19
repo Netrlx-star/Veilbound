@@ -5,4 +5,4 @@
  * startup in debug builds (ContentValidator) and reports any hero missing here.
  * After adding a hero: redeploy the Worker BEFORE releasing a game build that has the new hero.
  */
-export const HEROES = ["Wanderer", "Bladesmith", "PyreAcolyte", "VowKeeper", "Mummer"];
+export const HEROES = ["Wanderer", "Bladesmith", "PyreAcolyte", "VowKeeper", "Mummer", "Stormcantor", "TitheWarden", "Sundered"];

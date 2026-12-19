@@ -53,8 +53,13 @@ public partial class RoomObstacle : StaticBody2D
         DestroyObstacle();
     }
 
+    private bool _destroyed;
+
     private void DestroyObstacle()
     {
+        if (_destroyed) return;
+        _destroyed = true;
+        Systems.GameEvents.RaiseObstacleDestroyed();
         // 35% chance to drop a consumable (Hearts, Coins, Bombs, Keys)
         float dropRoll = GD.Randf();
         var targetParent = GetParent() ?? (Node)GetTree().CurrentScene;

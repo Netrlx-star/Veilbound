@@ -34,7 +34,8 @@ public class SynergyData
     public string ItemBName => NameOf(ItemB);
 
     /// <summary>Display name of any item id (relic or active).</summary>
-    public static string NameOf(string id) => ItemData.FindById(id)?.Name ?? ActiveItemData.FindById(id)?.Name ?? id;
+    public static string NameOf(string id) => ItemData.FindById(id)?.Name ?? ActiveItemData.FindById(id)?.Name
+                                              ?? TrinketData.FindById(id)?.Name ?? OmenData.FindById(id)?.Name ?? id;
 
     public static readonly List<SynergyData> Catalog = new()
     {
@@ -117,22 +118,67 @@ public class SynergyData
             Color = new Color(1.0f, 0.85f, 0.30f)
         },
 
+        new SynergyData
+        {
+            Id = "frozen_hour", Name = "Frozen Hour",
+            Description = "During the Hourglass, skulls spin twice as fast and freeze what they touch",
+            Members = new[] { "orbiting_skull", "hourglass_of_time" },
+            Color = new Color(0.75f, 0.90f, 1.0f)
+        },
+        new SynergyData
+        {
+            Id = "bloodletter", Name = "Bloodletter",
+            Description = "Each bleed feeds Bloodlust and wins back Rally health",
+            Members = new[] { "thorned_rosary", "bloodlust_sigil" },
+            Color = new Color(0.90f, 0.15f, 0.25f)
+        },
+        new SynergyData
+        {
+            Id = "tolling_dusk", Name = "Tolling Dusk",
+            Description = "The Sermon Bell's ring always stuns",
+            Members = new[] { "sermon_bell", "cracked_bell" },
+            Color = new Color(0.95f, 0.85f, 0.50f)
+        },
+        new SynergyData
+        {
+            Id = "veilwalker", Name = "Veilwalker",
+            Description = "A kill right after a blink refills the Shadowstep Charm",
+            Members = new[] { "shadowstep_charm", "astral_boots" },
+            Color = new Color(0.70f, 0.55f, 1.0f)
+        },
+
         // ── Transformations (any 3 of the set) ──
         new SynergyData
         {
             Id = "mothkin", Name = "Mothkin",
             Description = "Pale wings · Attacks shed light motes · +60 range",
-            Members = new[] { "hollow_comet", "carrion_moths", "candle_ward", "lantern_wisp" },
+            Members = new[] { "hollow_comet", "carrion_moths", "candle_ward", "lantern_wisp", "grave_moth" },
             Threshold = 3,
             Color = new Color(0.92f, 0.90f, 0.78f)
         },
         new SynergyData
         {
             Id = "ashbound", Name = "Ashbound",
-            Description = "Wreathed in embers · Burn ticks 30% faster and harder",
+            Description = "Wreathed in embers · Burn deals 30% more damage",
             Members = new[] { "solar_core", "swelling_ember", "witchfire_wick", "shroud_of_ash", "ember_censer" },
             Threshold = 3,
             Color = new Color(1.0f, 0.45f, 0.18f)
+        },
+        new SynergyData
+        {
+            Id = "bloodsworn", Name = "Bloodsworn",
+            Description = "Crimson trail · Rally lasts 4s · clearing a room after a hit heals half a heart",
+            Members = new[] { "thorned_rosary", "bloodlust_sigil", "vampiric_thorn", "last_vigil", "crimson_chalice", "bloodbound_dagger" },
+            Threshold = 3,
+            Color = new Color(0.85f, 0.10f, 0.18f)
+        },
+        new SynergyData
+        {
+            Id = "ossuary", Name = "Ossuary",
+            Description = "Bone-plated · a second orbiting skull · hits you take release bone shards",
+            Members = new[] { "death_scythe", "gravebloom_seed", "ossuary_drum", "executioners_brand", "bone_cage", "orbiting_skull" },
+            Threshold = 3,
+            Color = new Color(0.92f, 0.88f, 0.75f)
         }
     };
 
@@ -154,6 +200,7 @@ public class SynergyData
         var owned = new HashSet<string>();
         foreach (var item in stats.CollectedItems) owned.Add(item.Id);
         if (stats.HeldActiveItem != null) owned.Add(stats.HeldActiveItem.Id);
+        if (stats.HeldTrinket != null) owned.Add(stats.HeldTrinket.Id);
         return owned;
     }
 

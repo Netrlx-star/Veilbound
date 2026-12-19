@@ -52,6 +52,8 @@ public static class GameEvents
     public static event Action WardBroken;
     /// <summary>A sword slash knocked an enemy shot back.</summary>
     public static event Action ProjectileDeflected;
+    /// <summary>A rock, pot or other obstacle was destroyed.</summary>
+    public static event Action ObstacleDestroyed;
 
     // ── Meta-progression ──
     public static event Action<AchievementDef> AchievementEarned;
@@ -62,6 +64,8 @@ public static class GameEvents
     public static event Action<Items.ItemData> RelicAcquired;
     public static event Action<Items.ActiveItemData> ActiveItemAcquired;
     public static event Action<Items.ActiveItemData> ActiveItemUsed;
+    public static event Action<Items.TrinketData> TrinketAcquired;
+    public static event Action<Items.OmenData> OmenUsed;
     public static event Action<Items.SynergyData> SynergyActivated;
     /// <summary>(what, price) — what is an item id or a pickup type ("heart", "bomb", …).</summary>
     public static event Action<string, int> ShopPurchase;
@@ -84,11 +88,14 @@ public static class GameEvents
     public static void RaisePlayerDashed(Godot.Vector2 from, Godot.Vector2 to) => Each(PlayerDashed, h => h(from, to));
     public static void RaiseWardBroken() => Each(WardBroken, h => h());
     public static void RaiseProjectileDeflected() => Each(ProjectileDeflected, h => h());
+    public static void RaiseObstacleDestroyed() => Each(ObstacleDestroyed, h => h());
     public static void RaiseAchievementEarned(AchievementDef a) => Each(AchievementEarned, h => h(a));
     public static void RaiseProgressSynced() => Each(ProgressSynced, h => h());
     public static void RaiseRelicAcquired(Items.ItemData item) => Each(RelicAcquired, h => h(item));
     public static void RaiseActiveItemAcquired(Items.ActiveItemData item) => Each(ActiveItemAcquired, h => h(item));
     public static void RaiseActiveItemUsed(Items.ActiveItemData item) => Each(ActiveItemUsed, h => h(item));
+    public static void RaiseTrinketAcquired(Items.TrinketData t) => Each(TrinketAcquired, h => h(t));
+    public static void RaiseOmenUsed(Items.OmenData o) => Each(OmenUsed, h => h(o));
     public static void RaiseSynergyActivated(Items.SynergyData syn) => Each(SynergyActivated, h => h(syn));
     public static void RaiseShopPurchase(string what, int price) => Each(ShopPurchase, h => h(what, price));
     public static void RaisePickupCollected(Items.ConsumableType type, int value) => Each(PickupCollected, h => h(type, value));

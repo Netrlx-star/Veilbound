@@ -29,6 +29,13 @@ public partial class ConsumablePickup : Area2D
     private float _bobTimer = 0.0f;
     private float _flashCooldown = 0.0f;
     private Vector2 _basePosition;
+
+    /// <summary>Moves the pickup (and the point it bobs around) — used by pickup magnets.</summary>
+    public void Nudge(Vector2 offset)
+    {
+        _basePosition += offset;
+        GlobalPosition += offset;
+    }
     private bool _initialized = false;
     private bool _collected = false;
 

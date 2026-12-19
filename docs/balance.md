@@ -12,6 +12,9 @@ All values are first drafts for play-testing.
 | THE PYRE ACOLYTE | Charge | 3 | 3.0 | 0.45 | 2.2 | 6.7 tap / 11.3 charged (+burst) | 190 | 320 | hits apply Burn, starts with Ember Censer | Kindling |
 | THE VOW-KEEPER | Blade | 1 | 8.0 | 0.32 | 3.1 | 25.0 | 220 | 300 | 2 Wards/room, hearts locked, hearts → Wards, parry, Blade Echo | Unscarred |
 | THE MUMMER | random | rolled | Wanderer or Bladesmith ±20% | | | | | | 2 relics + 1 active from the pools | Gatherer |
+| THE STORMCANTOR | Tears | 2.5 | 2.4 | 0.28 | 3.6 | 8.6 | 225 | 260 | shots chain 50%, dash stuns | Chain Reaction |
+| THE TITHE WARDEN | Blade | 0.5 | 5.5 | 0.34 | 2.9 | 16.2 | 205 | 300 | hearts locked, parry, Blade Echo, coins are health (starts 15), +50% coins, -25% prices | Hoarder |
+| THE SUNDERED | Tears | 3 | 3.0 | 0.40 | 2.5 | 7.5 | 205 | 300 | dash swaps tears/blade (85% stats) | Two Souls, One Road |
 
 Blade Echo: 40% damage; sword arc 120° +30° per extra shot (max 240°), reach 54 px × range/300 (0.8–1.6×). Fireball: ×3 damage after 0.8 s, pierces, bursts for 60% in 80 px.
 
@@ -52,21 +55,34 @@ Luck: +2% Rare per point. Actives: 25% of pedestals. Shop prices: 10 / 15 / 22 c
 | Winter's Hymn | Uncommon | Treasure | Status | The 3rd hit on a slowed foe freezes it! | start |
 | Witchfire Wick | Uncommon | Treasure | Status | Burning foes spread fire when they die! | Pyre Acolyte's Mark |
 | Carrion Moths | Uncommon | Treasure | Familiar | Kills may release a hunting moth! | start |
-| Ossuary Drum | Uncommon | Treasure | Status | Kills may make corpses explode! | Vow-Keeper's Mark |
+| Ossuary Drum | Uncommon | Treasure | Status | Kills may make corpses explode! | Reaper's Tally |
 | Bloodlust Sigil | Common | Treasure | Status | Each kill in a room: +4% attack speed! | Slayer |
 | Executioner's Brand | Uncommon | Treasure | Status | Foes below 20% health take double damage! | Bladesmith's Mark |
-| Vampiric Thorn | Uncommon | Secret | Defense | Every 25th kill heals half a heart! | Secret Keeper |
+| Vampiric Thorn | Uncommon | Secret | Defense | Every 25th kill heals half a heart! | start |
 | Candle Ward | Uncommon | Treasure | Defense | A Ward blocks one hit · refills each room! | First Descent |
 | Shroud of Ash | Uncommon | Treasure | Mobility | Dashing leaves a burning trail! | start |
-| Last Vigil | Common | Treasure | Defense | At 1 heart or less: +30% damage, +15% speed! | Death Is a Door |
+| Last Vigil | Common | Treasure | Defense | At 1 heart or less: +30% damage, +15% speed! | start |
 | Lucky Knucklebone | Common | Treasure, Shop | Economy | Luck Up! (rarer items) | start |
-| Gilded Edge | Uncommon | Shop | Economy | +0.1 damage per 5 coins held (max +2)! | Mummer's Mark |
+| Gilded Edge | Uncommon | Shop | Economy | +0.1 damage per 5 coins held (max +2)! | Tithe Warden's Mark |
 | Tithe Purse | Common | Shop | Economy | Each floor: +1 coin per 10 held! | Patron of the Broker |
 | Gargoyle Pup | Rare | Treasure | Familiar | A stone familiar copies your attacks! | Synergist |
 | Orbiting Skull | Uncommon | Treasure | Defense, Familiar | A skull circles you, blocking shots! | Crypt Breaker |
 | Lantern Wisp | Common | Secret | Familiar | A wisp lights your way · Range Up! (+30 Range) | Hidden Door |
 | Hollowed Heart | Uncommon | Shrine | Curse | CURSE: +2 Damage · -1 heart container (+2 Damage · -1 Max Heart) | start |
-| Blindfold Veil | Uncommon | Shrine | Curse | CURSE: piercing spectral shots · -30% range (Piercing Tears · Spectral) | Shrine-Touched |
+| Blindfold Veil | Uncommon | Shrine | Curse | CURSE: piercing spectral shots · -30% range (Piercing Tears · Spectral) | start |
+| Gravebloom Seed | Rare | Treasure | Projectile | Shots burst into bone shards when they land! (gravebloom) | Reaper's Tally |
+| Returning Sickle | Rare | Treasure | Projectile | Shots fly back to you, hitting again! (boomerang) | start |
+| Lingering Shade | Common | Treasure | Familiar | Slain foes rise as allied ghosts for a moment! | Death Is a Door |
+| Bramble Mail | Common | Treasure | Defense | Foes that touch you take 3x your damage! | start |
+| Bone Cage | Uncommon | Treasure | Defense | +2 Wards that never refill! | Vow-Keeper's Mark |
+| Gravedigger's Spade | Common | Shop | Economy | +2 Bombs · secret rooms show on the map! | Secret Keeper |
+| Warden's Keyring | Common | Shop | Economy | +2 Keys · shop doors open for you! | start |
+| Grave Moth | Common | Treasure | Familiar | A moth fetches pickups for you! | start |
+| Spectral Blade | Rare | Treasure | Familiar | A ghost sword circles you, slashing foes! | Sundered's Mark |
+| Pact of Hunger | Uncommon | Shrine | Curse | CURSE: every 15th kill heals · hearts never drop | Abstinent |
+| Gambler's Eye | Uncommon | Shrine | Curse | CURSE: double coin drops · shop prices +50% | Shrine-Touched |
+| Bargain of Bones | Uncommon | Shrine | Curse | CURSE: actives charge twice as fast · each use costs half a heart | Shrine-Touched |
+| Ember Covenant | Uncommon | Shrine | Curse | CURSE: every hit burns · burning foes hit you twice as hard (Inflicts Burn (Rapid Fire Damage)) | Glass Vow |
 
 ## Active items
 
@@ -76,11 +92,37 @@ Luck: +2% Rare per point. Actives: 25% of pedestals. Shop prices: 10 / 15 / 22 c
 | Hourglass of Time | Uncommon | Treasure, Shop | 3 rooms | Freeze all enemies for 4s! (3 Charges) | start |
 | Alchemist's Crucible | Common | Treasure, Shop | 4 rooms | Turn rocks & pots into riches! (4 Charges) | start |
 | Bloodbound Dagger | Rare | Treasure, Secret | 1 room | Pay blood for a 360° blade storm! (1 Charge) | start |
-| Bellshatter | Common | Treasure | 1 room | Stun nearby foes and shake them apart! | Deflector |
+| Bellshatter | Common | Treasure | 1 room | Stun nearby foes and shake them apart! | start |
 | Shadowstep Charm | Uncommon | Treasure | recharges in 4s | Blink through the dark, untouchable! | Swift Rite |
 | Ember Censer | Common | Treasure | 2 rooms | Swing a ring of fire around you! | start |
-| Crimson Chalice | Uncommon | Secret | costs ½ heart | Drink deep: +50% damage for 8s! | Transfigured |
-| Coin-Eater Idol | Common | Shop | costs 5 coins | Feed it coins, it mends your heart! | start |
+| Crimson Chalice | Uncommon | Secret | costs ½ heart | Drink deep: +50% damage for 8s! | Blood Price |
+| Coin-Eater Idol | Common | Shop | costs 5 coins | Feed it coins, it mends your heart! | Wrecker |
+| Mirror of Rebuke | Uncommon | Treasure | 3 rooms | Throw every enemy shot back! | Deflector |
+| Rite Candle | Rare | Secret | 1 room | Reroll the items in this room (burns out)! | Mummer's Mark |
+| Gravecall Horn | Rare | Treasure | 6 rooms | Summon three ghostly allies! | Transfigured |
+
+## Trinkets (one slot, swap to change)
+
+| Trinket | Rarity | Effect | Unlock |
+|---|---|---|---|
+| Cracked Bell | Common | Hits may stun foes for a moment | Stormcantor's Mark |
+| Moth-Eaten Glove | Common | Pickups drift toward you | start |
+| Wax Seal | Uncommon | Your active item gains a charge each floor | Persistent |
+| Corroded Spur | Common | +25% damage against champions | Champion's Bane |
+| Pilgrim's Token | Uncommon | Shops stock an extra ware | Archivist |
+| Gallows Reprieve | Rare | Once per floor, a killing blow leaves you at half a heart | Last Breath |
+
+## Omens (one slot, single use, Q)
+
+| Omen | Rarity | Effect | Unlock |
+|---|---|---|---|
+| Omen of the Lantern | Common | Reveals the whole floor map | Persistent |
+| Omen of the Hearth | Uncommon | Heals you fully | Persistent |
+| Omen of the Gate | Uncommon | Carries you to the treasure room | Persistent |
+| Omen of Plenty | Rare | Spawns a second item choice here | Persistent |
+| Omen of the Veil | Uncommon | 6 seconds of invulnerability | Persistent |
+
+Room-clear drops (ordinary rooms): trinket 7%, Omen 10%. Every shop sells one Omen; with Pilgrim's Token also a trinket.
 
 ## Item effect numbers
 
@@ -109,15 +151,21 @@ Luck: +2% Rare per point. Actives: 25% of pedestals. Shop prices: 10 / 15 / 22 c
 | Gargoyle's Gaze | Gargoyle Pup + Hollow Comet | The gargoyle's shots home and pierce |
 | Pyre Harvest | Witchfire Wick + Ossuary Drum | Corpse explosions set everything they hit on fire |
 | Usurer's Blade | Tithe Purse + Gilded Edge | Purse interest up to 10 · Gilded Edge up to +3 damage |
-| Mothkin | any 3 of Hollow Comet, Carrion Moths, Candle Ward, Lantern Wisp | Pale wings · Attacks shed light motes · +60 range |
-| Ashbound | any 3 of Solar Core, Swelling Ember, Witchfire Wick, Shroud of Ash, Ember Censer | Wreathed in embers · Burn ticks 30% faster and harder |
+| Frozen Hour | Orbiting Skull + Hourglass of Time | During the Hourglass, skulls spin twice as fast and freeze what they touch |
+| Bloodletter | Thorned Rosary + Bloodlust Sigil | Each bleed feeds Bloodlust and wins back Rally health |
+| Tolling Dusk | Sermon Bell + Cracked Bell | The Sermon Bell's ring always stuns |
+| Veilwalker | Shadowstep Charm + Astral Boots | A kill right after a blink refills the Shadowstep Charm |
+| Mothkin | any 3 of Hollow Comet, Carrion Moths, Candle Ward, Lantern Wisp, Grave Moth | Pale wings · Attacks shed light motes · +60 range |
+| Ashbound | any 3 of Solar Core, Swelling Ember, Witchfire Wick, Shroud of Ash, Ember Censer | Wreathed in embers · Burn deals 30% more damage |
+| Bloodsworn | any 3 of Thorned Rosary, Bloodlust Sigil, Vampiric Thorn, Last Vigil, Crimson Chalice, Bloodbound Dagger | Crimson trail · Rally lasts 4s · clearing a room after a hit heals half a heart |
+| Ossuary | any 3 of Death Scythe, Gravebloom Seed, Ossuary Drum, Executioner's Brand, Bone Cage, Orbiting Skull | Bone-plated · a second orbiting skull · hits you take release bone shards |
 
 ## Achievements
 
 | Achievement | Condition | Kind | Unlocks |
 |---|---|---|---|
 | First Descent | Reach floor 2 | Progress | Candle Ward |
-| Death Is a Door | Fall for the first time | Quirky | Last Vigil |
+| Death Is a Door | Fall for the first time | Quirky | Lingering Shade |
 | Hidden Door | Find a secret room | Discovery | Lantern Wisp |
 | First Rite of Union | Activate any synergy | Discovery | Stormglass Vial |
 | Crypt Breaker | Defeat the floor 1 boss | Progress | Orbiting Skull |
@@ -130,15 +178,30 @@ Luck: +2% Rare per point. Actives: 25% of pedestals. Shop prices: 10 / 15 / 22 c
 | Wanderer's Mark | Win as the Wanderer | Mastery | Hollow Comet |
 | Bladesmith's Mark | Win as the Bladesmith | Mastery | Executioner's Brand |
 | Pyre Acolyte's Mark | Win as the Pyre Acolyte | Mastery | Witchfire Wick |
-| Vow-Keeper's Mark | Win as the Vow-Keeper | Mastery | Ossuary Drum |
-| Mummer's Mark | Win as the Mummer | Mastery | Gilded Edge |
+| Vow-Keeper's Mark | Win as the Vow-Keeper | Mastery | Bone Cage |
+| Mummer's Mark | Win as the Mummer | Mastery | Rite Candle |
 | Hard Road | Win on Hard | Mastery | Nightmare difficulty |
 | Nightmare's End | Win on Nightmare | Mastery | the "Veilbound" title |
 | Swift Rite | Defeat the floor 1 boss within 4 minutes | Challenge | Shadowstep Charm |
-| Deflector | Deflect 50 enemy shots with sword slashes | Cumulative | Bellshatter |
-| Secret Keeper | Find 10 secret rooms | Cumulative | Vampiric Thorn |
+| Deflector | Deflect 50 enemy shots with sword slashes | Cumulative | Mirror of Rebuke |
+| Secret Keeper | Find 10 secret rooms | Cumulative | Gravedigger's Spade |
 | Synergist | Discover 8 different synergies | Discovery | Gargoyle Pup |
-| Transfigured | Complete a set transformation | Discovery | Crimson Chalice |
+| Transfigured | Complete a set transformation | Discovery | Gravecall Horn |
 | Patron of the Broker | Buy 10 things in shops | Cumulative | Tithe Purse |
-| Shrine-Touched | Accept a dark bargain | Discovery | Blindfold Veil |
+| Shrine-Touched | Accept a dark bargain | Discovery | Gambler's Eye, Bargain of Bones |
 | Slayer | Kill 500 enemies | Cumulative | Bloodlust Sigil |
+| Chain Reaction | Kill 4 enemies within 2 seconds | Challenge | The Stormcantor |
+| Hoarder | Hold 30 coins at once | Challenge | The Tithe Warden |
+| Two Souls, One Road | Win with both the Wanderer and the Bladesmith | Mastery | The Sundered |
+| Stormcantor's Mark | Win as the Stormcantor | Mastery | Cracked Bell |
+| Tithe Warden's Mark | Win as the Tithe Warden | Mastery | Gilded Edge |
+| Sundered's Mark | Win as the Sundered | Mastery | Spectral Blade |
+| Abstinent | Reach floor 3 without picking up a heart | Challenge | Pact of Hunger |
+| Glass Vow | Win with 2 hearts or fewer | Challenge | Ember Covenant |
+| Last Breath | Clear a room at half a heart | Challenge | Gallows Reprieve |
+| Reaper's Tally | Kill 2,500 enemies | Cumulative | Ossuary Drum, Gravebloom Seed |
+| Champion's Bane | Kill 25 champions | Cumulative | Corroded Spur |
+| Wrecker | Destroy 100 rocks and pots | Cumulative | Coin-Eater Idol |
+| Persistent | Finish 10 runs | Cumulative | Omen of the Lantern, Omen of the Hearth, Omen of the Gate, Omen of Plenty, Omen of the Veil, Wax Seal |
+| Blood Price | Use the Bloodbound Dagger 10 times | Quirky | Crimson Chalice |
+| Archivist | Discover 40 different items | Discovery | Pilgrim's Token |
