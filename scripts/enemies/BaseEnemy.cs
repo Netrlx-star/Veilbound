@@ -35,6 +35,10 @@ public partial class BaseEnemy : CharacterBody2D
 
     protected float CurrentHealth;
     protected bool IsDead = false;
+    /// <summary>True once the enemy has died (the corpse may still be fading out).</summary>
+    public bool Dead => IsDead;
+    /// <summary>Current health (read-only; for UI, items and tests).</summary>
+    public float Health => CurrentHealth;
     private bool _championRolled = false;
 
     // ── Knockback ──

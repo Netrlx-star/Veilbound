@@ -59,13 +59,15 @@ public sealed class CharacterDef
     public void ApplyBaseStats(Player.PlayerStats stats)
     {
         if (stats == null) return;
-        stats.MaxHealth = MaxHealth;
-        stats.CurrentHealth = MaxHealth;
-        stats.Damage = Damage;
-        stats.FireRate = FireRate;
-        stats.MoveSpeed = MoveSpeed;
-        stats.KnockbackForce = KnockbackForce;
-        stats.ProjectileRange = ProjectileRange;
+        var b = stats.Block;
+        b.SetBase(Player.Stat.MaxHealth, MaxHealth);
+        b.SetBase(Player.Stat.Damage, Damage);
+        b.SetBase(Player.Stat.FireDelay, FireRate);
+        b.SetBase(Player.Stat.MoveSpeed, MoveSpeed);
+        b.SetBase(Player.Stat.Knockback, KnockbackForce);
+        b.SetBase(Player.Stat.Range, ProjectileRange);
+        stats.Recalculate();
+        stats.CurrentHealth = stats.MaxHealth;
     }
 
     /// <summary>Weapon line for the menu, generated from the real numbers so it can't drift.</summary>

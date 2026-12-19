@@ -14,12 +14,15 @@ public partial class SwordSlashArc : Area2D
     public float KnockbackForce { get; set; } = 280.0f;
     public Vector2 SlashDirection { get; set; } = Vector2.Right;
     public float SlashRadius { get; set; } = 54.0f;
-    public Enemies.StatusEffectType InflictedStatus { get; set; } = Enemies.StatusEffectType.None;
+    /// <summary>Statuses from relics. With none, the blade makes foes bleed.</summary>
+    public List<Enemies.StatusEffectType> Statuses { get; set; } = new();
+    /// <summary>Arc width in degrees (wider with extra-shot relics).</summary>
+    public float SweepDegrees { get; set; } = 120.0f;
 
     private readonly HashSet<Node2D> _hitTargets = new();
     private float _slashProgress = 0.0f; // 0.0 to 1.0
     private float _startAngle;
-    private float _sweepAngle = Mathf.DegToRad(120.0f);
+    private float _sweepAngle;
     private const float SlashDuration = 0.20f;
 
     // Visual colors
@@ -32,6 +35,7 @@ public partial class SwordSlashArc : Area2D
         CollisionLayer = 0;
         CollisionMask = 4 | 1 | 8; // 4 = enemies, 1 = obstacles, 8 = projectiles (or check areas)
 
+        _sweepAngle = Mathf.DegToRad(SweepDegrees);
         _startAngle = SlashDirection.Angle() - _sweepAngle / 2.0f;
 
         // Build precise arc collision shape
@@ -81,18 +85,23 @@ public partial class SwordSlashArc : Area2D
         if (body is Enemies.BaseEnemy enemy)
         {
             enemy.OnMeleeHit(SlashDirection);
-            enemy.TakeDamage(Damage);
             Vector2 hitDir = (enemy.GlobalPosition - GlobalPosition).Normalized();
             if (hitDir == Vector2.Zero) hitDir = SlashDirection;
-            enemy.ApplyKnockback(hitDir, KnockbackForce);
 
-            // Melee sword naturally inflicts Bleed or inherited elemental status
-            var status = InflictedStatus != Enemies.StatusEffectType.None ? InflictedStatus : Enemies.StatusEffectType.Bleed;
-            enemy.StatusManager?.ApplyEffect(status, 4.0f, Damage * 0.35f);
-
-            // Bloodbound rally recovery
-            var player = GetTree().GetFirstNodeInGroup("player") as PlayerController;
-            player?.OnSuccessfulAttackHit();
+            // Same hit pipeline as tears: on-hit relics and synergies work for the blade too.
+            // The blade's own Bleed applies when no status relic is held.
+            var statuses = Statuses.Count > 0 ? new List<Enemies.StatusEffectType>(Statuses)
+                                              : new List<Enemies.StatusEffectType> { Enemies.StatusEffectType.Bleed };
+            CombatPipeline.HitEnemy(enemy, new HitContext
+            {
+                Damage = Damage,
+                Source = HitSource.Blade,
+                Direction = hitDir,
+                Knockback = KnockbackForce,
+                Statuses = statuses,
+                StatusDuration = 4.0f,
+                StatusPotency = 0.35f
+            });
         }
         else if (body is Environments.RoomObstacle obstacle)
         {

@@ -61,6 +61,22 @@ public static class ContentValidator
             if (item.Type == Items.ActiveItemType.None) problems.Add($"active item '{item.Id}' has Type None");
         }
 
+        // Projectile behaviours must be ones the game knows; every item needs a pool
+        foreach (var item in Items.ItemData.ItemCatalog)
+        {
+            if (item.Behaviours != null)
+                foreach (var b in item.Behaviours)
+                    if (Array.IndexOf(Player.ProjectileBehaviours.Known, b) < 0)
+                        problems.Add($"relic '{item.Id}' grants unknown behaviour '{b}'");
+            if (item.Pools == Items.ItemPools.None) problems.Add($"relic '{item.Id}' is in no pool (it can never appear)");
+        }
+        foreach (var item in Items.ActiveItemData.ActiveItemCatalog)
+            if (item.Pools == Items.ItemPools.None) problems.Add($"active item '{item.Id}' is in no pool (it can never appear)");
+
+        // The pools' last resort repeats Common stat relics, so at least one must exist
+        if (!Items.ItemData.ItemCatalog.Exists(i => i.Quality == Items.ItemQuality.Common && (i.Tags & Items.ItemTags.Stat) != 0))
+            problems.Add("no Common relic tagged Stat: the item pool has no filler when it runs dry");
+
         foreach (var item in Items.ItemData.ItemCatalog)
             if (Items.ItemIcons.Get(item.Name) == null) problems.Add($"warning: relic '{item.Id}' has no icon (orb fallback)");
         foreach (var item in Items.ActiveItemData.ActiveItemCatalog)

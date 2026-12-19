@@ -90,7 +90,6 @@ public class SynergyData
             if (stats.ActiveSynergies.Contains(syn.Id)) continue;
             if (!owned.Contains(syn.ItemA) || !owned.Contains(syn.ItemB)) continue;
 
-            stats.ActiveSynergies.Add(syn.Id);
             Apply(syn, stats);
             activated.Add(syn);
             Systems.GameEvents.RaiseSynergyActivated(syn);
@@ -119,23 +118,18 @@ public class SynergyData
     private static void Apply(SynergyData syn, Player.PlayerStats stats)
     {
         RestoreFlags(syn.Id, stats);
-
-        // One-time stat bonuses (these are part of the saved stats, so a loaded run must not re-apply them)
-        if (syn.Id == "prism_storm")
-        {
-            stats.Multishot += 1;
-            stats.FireRate = Mathf.Max(0.12f, stats.FireRate - 0.03f);
-        }
+        stats.Recalculate();
     }
 
     /// <summary>
-    /// Marks a synergy active and sets its behaviour flags without touching numeric stats.
-    /// Used when continuing a saved run.
+    /// Marks a synergy active and applies its effect: behaviour flags plus any stat modifiers
+    /// (added once per synergy, to the stat block). Used on activation and when a saved run's
+    /// stats are rebuilt. Call stats.Recalculate() afterwards.
     /// </summary>
     public static void RestoreFlags(string id, Player.PlayerStats stats)
     {
         if (string.IsNullOrEmpty(id) || stats == null) return;
-        stats.ActiveSynergies.Add(id);
+        bool isNew = stats.ActiveSynergies.Add(id);
 
         switch (id)
         {
@@ -143,6 +137,10 @@ public class SynergyData
             case "reaper_ricochet": stats.HasReaperRicochet = true; break;
             case "glacial_lance":   stats.HasGlacialLance = true; break;
             case "wind_walker":     stats.DashCooldownMultiplier = 0.6f; break;
+            case "prism_storm" when isNew:
+                stats.Block.Add(new Player.StatMod(Player.Stat.Multishot, Player.ModKind.Flat, 1, "syn:prism_storm"));
+                stats.Block.Add(new Player.StatMod(Player.Stat.FireDelay, Player.ModKind.Flat, -0.03f, "syn:prism_storm"));
+                break;
         }
     }
 }

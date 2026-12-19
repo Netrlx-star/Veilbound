@@ -36,6 +36,12 @@ public static class GameEvents
     public static event Action<string, int> BossDefeated;
     /// <summary>(halfHeartsLost, died)</summary>
     public static event Action<int, bool> PlayerDamaged;
+    /// <summary>(enemy, hit) before a player hit lands: listeners may change hit.Damage, add
+    /// statuses or cancel it. Only raised for hits that may proc (see HitContext.CanProc).</summary>
+    public static event Action<Enemies.BaseEnemy, Player.HitContext> PreHit;
+    /// <summary>(enemy, hit) after a player hit landed — the hook for on-hit item effects.
+    /// Effects that deal damage must use hit.Chain(...) so the proc guard can stop loops.</summary>
+    public static event Action<Enemies.BaseEnemy, Player.HitContext> EnemyHit;
 
     // ── Items and economy ──
     public static event Action<Items.ItemData> RelicAcquired;
@@ -57,6 +63,8 @@ public static class GameEvents
     public static void RaiseEnemyKilled(Enemies.BaseEnemy enemy) => Each(EnemyKilled, h => h(enemy));
     public static void RaiseBossDefeated(string name, int floor) => Each(BossDefeated, h => h(name, floor));
     public static void RaisePlayerDamaged(int lost, bool died) => Each(PlayerDamaged, h => h(lost, died));
+    public static void RaisePreHit(Enemies.BaseEnemy enemy, Player.HitContext hit) => Each(PreHit, h => h(enemy, hit));
+    public static void RaiseEnemyHit(Enemies.BaseEnemy enemy, Player.HitContext hit) => Each(EnemyHit, h => h(enemy, hit));
     public static void RaiseRelicAcquired(Items.ItemData item) => Each(RelicAcquired, h => h(item));
     public static void RaiseActiveItemAcquired(Items.ActiveItemData item) => Each(ActiveItemAcquired, h => h(item));
     public static void RaiseActiveItemUsed(Items.ActiveItemData item) => Each(ActiveItemUsed, h => h(item));

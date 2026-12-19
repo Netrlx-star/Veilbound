@@ -169,9 +169,54 @@ public partial class PlayerController : CharacterBody2D
             ["speed"] = Stats.MoveSpeed,
             ["range"] = Stats.ProjectileRange,
             ["relics"] = relics,
-            ["active"] = Stats.HeldActiveItem?.Id ?? ""
+            ["active"] = Stats.HeldActiveItem?.Id ?? "",
+            ["active_charges"] = Stats.ActiveItemCharges,
+            ["multishot"] = Stats.Multishot,
+            ["luck"] = Stats.Luck,
+            ["behaviours"] = new Godot.Collections.Array<string>(Stats.Behaviours),
+            ["statuses"] = StatusNames()
         };
     }
+
+    private Godot.Collections.Array<string> StatusNames()
+    {
+        var a = new Godot.Collections.Array<string>();
+        foreach (var s in Stats.InflictedStatuses) a.Add(s.ToString());
+        return a;
+    }
+
+    /// <summary>Adds a projectile behaviour directly (debug/test helper until items grant them).</summary>
+    public void DebugGrantBehaviour(string id)
+    {
+        Stats.Behaviours.Add(id);
+        NotifyStatsChanged();
+    }
+
+    /// <summary>Adds a stat modifier from GDScript (debug/test helper): stat and kind are enum ints.</summary>
+    public void DebugAddMod(int stat, int kind, float value, string source)
+    {
+        Stats.Block.Add(new StatMod((Stat)stat, (ModKind)kind, value, source));
+        Stats.Recalculate();
+        NotifyStatsChanged();
+    }
+
+    /// <summary>Removes every modifier from one source (debug/test helper).</summary>
+    public void DebugRemoveMods(string source)
+    {
+        Stats.Block.RemoveFrom(source);
+        Stats.Recalculate();
+        NotifyStatsChanged();
+    }
+
+    /// <summary>Attacks once in a direction, as the fire button would (debug/test helper).</summary>
+    public void DebugAttack(Vector2 direction)
+    {
+        if (Hero?.Attack == Systems.AttackStyle.Blade) SlashSword(direction.Normalized());
+        else Shoot(direction.Normalized());
+    }
+
+    /// <summary>Sword arc width and reach for the current stats (debug/test helper).</summary>
+    public Vector2 DebugBladeShape() => new(BladeSweepDegrees(Stats.Multishot), BladeRadius(Stats.ProjectileRange));
 
     /// <summary>One-line description of the current loadout (debug/test helper).</summary>
     public string DebugLoadoutSummary()
@@ -271,10 +316,11 @@ public partial class PlayerController : CharacterBody2D
         NotifyActiveItemChanged();
     }
 
-    public void SetActiveItem(Items.ActiveItemData item)
+    /// <summary>Equips an active item, fully charged unless <paramref name="charges"/> is given (a dropped item keeps its charge).</summary>
+    public void SetActiveItem(Items.ActiveItemData item, int charges = -1)
     {
         Stats.HeldActiveItem = item;
-        Stats.ActiveItemCharges = item != null ? item.MaxCharges : 0;
+        Stats.ActiveItemCharges = item == null ? 0 : charges < 0 ? item.MaxCharges : Mathf.Clamp(charges, 0, item.MaxCharges);
         NotifyActiveItemChanged();
         if (item != null) Systems.GameEvents.RaiseActiveItemAcquired(item);
     }
@@ -578,6 +624,16 @@ public partial class PlayerController : CharacterBody2D
         }
     }
 
+    /// <summary>Blade Echo damage as a share of the hero's damage.</summary>
+    public const float BladeEchoDamage = 0.4f;
+
+    /// <summary>Sword arc width: 120°, +30° per extra shot, up to 240°.</summary>
+    public static float BladeSweepDegrees(int multishot) =>
+        Mathf.Clamp(Systems.CharacterDef.SwordSlashArcDegrees + 30f * (multishot - 1), 120f, 240f);
+
+    /// <summary>Sword reach: 54 px at base range (300), scaled with range, 0.8×–1.6×.</summary>
+    public static float BladeRadius(float range) => 54f * Mathf.Clamp(range / 300f, 0.8f, 1.6f);
+
     private void SlashSword(Vector2 direction)
     {
         if (direction.X != 0 && _sprite != null)
@@ -585,15 +641,35 @@ public partial class PlayerController : CharacterBody2D
             _sprite.FlipH = direction.X < 0;
         }
 
+        // Projectile relics shape the blade too: extra shots widen the arc, range lengthens it
         var slash = new SwordSlashArc
         {
             SlashDirection = direction,
             Damage = Stats.Damage,
             KnockbackForce = Stats.KnockbackForce,
-            InflictedStatus = Stats.InflictedStatus,
+            Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses),
+            SweepDegrees = BladeSweepDegrees(Stats.Multishot),
+            SlashRadius = BladeRadius(Stats.ProjectileRange),
             GlobalPosition = GlobalPosition + direction * 16.0f
         };
         GetTree().CurrentScene.AddChild(slash);
+
+        // Blade Echo: with any projectile behaviour (pierce, bounce, split, homing) each slash also
+        // sends out a crescent wave that carries those behaviours
+        if (Stats.Behaviours.Count > 0 && _projectileScene != null)
+        {
+            var echo = _projectileScene.Instantiate<Projectile>();
+            echo.Source = HitSource.BladeEcho;
+            echo.Direction = direction;
+            echo.Speed = Stats.ProjectileSpeed * 1.1f;
+            echo.Damage = Stats.Damage * BladeEchoDamage;
+            echo.MaxRange = Stats.ProjectileRange * 0.75f;
+            echo.Knockback = Stats.KnockbackForce * 0.4f;
+            echo.Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses);
+            echo.Behaviours = ProjectileBehaviours.Create(Stats);
+            echo.GlobalPosition = GlobalPosition + direction * 22.0f;
+            GetTree().CurrentScene.AddChild(echo);
+        }
 
         // Subtle thrust impulse forward with the swing
         Velocity += direction * 70.0f;
@@ -680,22 +756,11 @@ public partial class PlayerController : CharacterBody2D
         projectile.Speed = Stats.ProjectileSpeed;
         projectile.Damage = Stats.Damage;
         projectile.MaxRange = Stats.ProjectileRange;
-        projectile.IsPiercing = Stats.HasPiercing;
-        projectile.BouncesRemaining = Stats.HasBouncing ? (Stats.HasReaperRicochet ? 4 : 2) : 0;
-        projectile.DamageGrowthOnBounce = Stats.HasReaperRicochet ? 1.15f : 1.0f;
-        projectile.InflictedStatus = Stats.InflictedStatus;
-
-        // Synergies: Caustic Flame always poisons + burns; Glacial Lance always chills and shatters chilled foes
-        if (Stats.HasCausticFlame)
-        {
-            projectile.InflictedStatus = Enemies.StatusEffectType.Poison;
-            projectile.SecondaryStatus = Enemies.StatusEffectType.Burn;
-        }
-        else if (Stats.HasGlacialLance && Stats.InflictedStatus != Enemies.StatusEffectType.Slow)
-        {
-            projectile.SecondaryStatus = Enemies.StatusEffectType.Slow;
-        }
-        projectile.ShatterSlowed = Stats.HasGlacialLance;
+        projectile.Source = HitSource.Tear;
+        // Every status relic stacks (Caustic Flame's poison + burn come from its two relics);
+        // Glacial Lance's shatter is applied by the hit pipeline
+        projectile.Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses);
+        projectile.Behaviours = ProjectileBehaviours.Create(Stats);
         projectile.GlobalPosition = position;
         GetTree().CurrentScene.AddChild(projectile);
     }

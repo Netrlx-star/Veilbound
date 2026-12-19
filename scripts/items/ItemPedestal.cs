@@ -12,6 +12,19 @@ public partial class ItemPedestal : Node2D
     public ActiveItemData ActiveItem { get; set; }
     [Export] public int Price { get; set; } = 0; // 0 = free, > 0 = shop item
 
+    /// <summary>Raised once when the player takes the item (rooms use it to not respawn it).</summary>
+    public event System.Action Collected;
+    /// <summary>For an active item the player dropped: its remaining charges (-1 = full).</summary>
+    public int DroppedCharges { get; set; } = -1;
+    /// <summary>True while the player still stands on a just-dropped item, so it isn't picked straight back up.</summary>
+    public bool RequiresPlayerExit { get; set; }
+
+    /// <summary>Id of the item on display (readable from GDScript tests).</summary>
+    public string ItemId => ActiveItem?.Id ?? Item?.Id ?? "";
+
+    /// <summary>Rarity of the item on display.</summary>
+    public ItemQuality Quality => ActiveItem?.Quality ?? Item?.Quality ?? ItemQuality.Common;
+
     private Area2D _pickupArea;
     private Sprite2D _itemSprite;
     private Label _nameLabel;
@@ -66,17 +79,14 @@ public partial class ItemPedestal : Node2D
     {
         AddToGroup("pickups"); // e.g. the HUD fades its corners when a pedestal stands under them
 
-        // 25% chance to roll an Active Spacebar Item instead of a passive item
+        // A pedestal placed without an item draws one from the run's Treasure pool
         if (Item == null && ActiveItem == null)
         {
-            if (GD.Randf() < 0.25f)
-            {
-                ActiveItem = ActiveItemData.GetRandomActiveItem();
-            }
-            else
-            {
-                Item = ItemData.GetRandomItem();
-            }
+            var pool = Systems.GameManager.Instance?.ItemPool ?? new ItemPool();
+            pool.Draw(ItemPools.Treasure, Systems.DifficultyScaler.CurrentFloor,
+                      Player.PlayerController.Instance?.Stats.Luck ?? 0f, Systems.RunRng.Stream("items"),
+                      out var relic, out var active);
+            Item = relic; ActiveItem = active;
         }
 
         _pickupArea = GetNode<Area2D>("PickupArea");
@@ -98,7 +108,7 @@ public partial class ItemPedestal : Node2D
         {
             _itemSprite.Texture = Systems.PlaceholderSprite.CreateCircleTexture(12, itemColor);
         }
-        _nameLabel.Text = $"{itemName}\n{itemDesc}";
+        _nameLabel.Text = $"{itemName}  ·  {ItemPool.QualityName(Quality)}\n{itemDesc}";
         _nameLabel.Visible = false;
 
         if (Price > 0)
@@ -221,6 +231,7 @@ public partial class ItemPedestal : Node2D
         // Floating animation for the item
         _floatTimer += (float)delta * 3.0f;
         _itemSprite.Position = new Vector2(0, -28.0f + Mathf.Sin(_floatTimer) * 4.0f);
+        QueueRedraw(); // the rarity frame follows the bob
 
         UpdateSynergyBadge(Player.PlayerController.Instance);
 
@@ -246,6 +257,27 @@ public partial class ItemPedestal : Node2D
         }
     }
 
+    /// <summary>
+    /// Rarity frame behind the floating item: a pixel diamond in bronze (Common), silver (Uncommon)
+    /// or violet (Rare), with a soft glow. Rare items get a second, pulsing ring.
+    /// </summary>
+    public override void _Draw()
+    {
+        if (_collected || _itemSprite == null || !_itemSprite.Visible) return;
+        Vector2 c = _itemSprite.Position;
+        Color col = ItemPool.FrameColor(Quality);
+        const float r = 21f;
+        var diamond = new[] { c + new Vector2(0, -r), c + new Vector2(r, 0), c + new Vector2(0, r), c + new Vector2(-r, 0), c + new Vector2(0, -r) };
+        DrawCircle(c, r * 0.9f, new Color(col.R, col.G, col.B, 0.14f));
+        DrawPolyline(diamond, new Color(col.R * 0.45f, col.G * 0.45f, col.B * 0.45f, 0.95f), 4f);
+        DrawPolyline(diamond, col, 2f);
+        if (Quality == ItemQuality.Rare)
+        {
+            float pulse = 0.35f + 0.25f * Mathf.Sin(_floatTimer * 1.3f);
+            DrawArc(c, r + 5f, 0, Mathf.Tau, 24, new Color(col.R, col.G, col.B, pulse), 1.5f);
+        }
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         if (_flashCooldown > 0.0f)
@@ -256,6 +288,13 @@ public partial class ItemPedestal : Node2D
         if (_collected || _pickupArea == null) return;
 
         var bodies = _pickupArea.GetOverlappingBodies();
+        if (RequiresPlayerExit)
+        {
+            bool playerOn = false;
+            foreach (var b in bodies) if (b is Player.PlayerController) playerOn = true;
+            if (!playerOn) RequiresPlayerExit = false;
+            return;
+        }
         foreach (var body in bodies)
         {
             if (body is Player.PlayerController player)
@@ -270,7 +309,7 @@ public partial class ItemPedestal : Node2D
 
     private void OnBodyEntered(Node2D body)
     {
-        if (body is Player.PlayerController player)
+        if (body is Player.PlayerController player && !RequiresPlayerExit)
         {
             TryCollect(player);
         }
@@ -309,12 +348,17 @@ public partial class ItemPedestal : Node2D
         }
 
         _collected = true;
+        QueueRedraw();
         if (_synergyBadge != null) _synergyBadge.Visible = false;
 
         if (ActiveItem != null)
         {
-            // Equip active item
-            player.SetActiveItem(ActiveItem);
+            // Equip active item; the one the player held stays here on a pedestal (swap)
+            var previous = player.Stats.HeldActiveItem;
+            int previousCharges = player.Stats.ActiveItemCharges;
+            player.SetActiveItem(ActiveItem, DroppedCharges);
+            if (previous != null && previous != ActiveItem)
+                Systems.RoomManager.Instance?.RegisterDroppedActive(previous.Id, previousCharges, Position);
             string useKey = Systems.SettingsManager.Instance?.GetActionKeyName("use_item") ?? "SPACE";
             string activeSubtitle = $"{ActiveItem.Description}\n[{useKey} to Activate · {ActiveItem.MaxCharges} Charges]";
             UI.HUD.Instance?.ShowItemBanner(ActiveItem.Name, activeSubtitle, ActiveItem.ItemColor, ItemIcons.Get(ActiveItem.Name));
@@ -329,7 +373,8 @@ public partial class ItemPedestal : Node2D
             Item.ApplyTo(player);
         }
 
-            player.Stats.ItemsCollected++;
+            if (DroppedCharges < 0) player.Stats.ItemsCollected++; // picking a swapped item back up isn't a new item
+            Collected?.Invoke();
             player.NotifyStatsChanged();
             Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.ItemFanfare, 0.0f);
 

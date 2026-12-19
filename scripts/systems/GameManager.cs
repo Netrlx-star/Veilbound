@@ -74,6 +74,7 @@ public partial class GameManager : Node
     public override void _ExitTree()
     {
         UI.HudArt.ReleaseCache(); // free cached HUD textures before Godot's leak check at exit
+        RunRng.Release();
     }
 
     public override void _Notification(int what)
@@ -91,11 +92,20 @@ public partial class GameManager : Node
     /// <summary>
     /// Start a new roguelite run. Resets all per-run state and loads the game scene.
     /// </summary>
+    // ── Run randomness and item pools ──
+    /// <summary>Items that can still appear this run (rarity, pools, no repeats). Saved with the run.</summary>
+    public Items.ItemPool ItemPool { get; } = new();
+    /// <summary>Seed for the next new run; 0 = random. (Tests, the showcase demo and later daily runs set it.)</summary>
+    public ulong NextRunSeed { get; set; } = 0;
+
     public void StartNewRun()
     {
         SaveManager.ClearSavedRun();
         ShouldLoadSavedRun = false;
         CachedSavedRun = null;
+        RunRng.Begin(NextRunSeed);
+        NextRunSeed = 0;
+        ItemPool.Reset();
 
         CurrentFloor = 1;
         RoomsCleared = 0;
@@ -117,6 +127,8 @@ public partial class GameManager : Node
 
         CachedSavedRun = data;
         ShouldLoadSavedRun = true;
+        RunRng.Restore(data.Seed, data.RngStates);   // older saves: a fresh seed
+        ItemPool.Restore(data.PoolRemoved);
 
         if (System.Enum.TryParse<PlayerClass>(data.PlayerClass, out var pClass))
         {
@@ -178,6 +190,39 @@ public partial class GameManager : Node
 
     /// <summary>How many times a GameEvents event was raised ("EnemyKilled", "RunStarted", …).</summary>
     public int DebugEventCount(string eventName) => GameEvents.RaisedCount(eventName);
+
+    /// <summary>The run's seed as a decimal string (GDScript can't hold a full ulong).</summary>
+    public string DebugRunSeed() => RunRng.Seed.ToString();
+
+    /// <summary>Sets the next run's seed from a decimal string (debug/test helper).</summary>
+    public void DebugSetNextSeed(string seed) => NextRunSeed = ulong.TryParse(seed, out var s) ? s : 0;
+
+    /// <summary>Ids that can no longer appear this run, comma-separated (debug/test helper).</summary>
+    public string DebugPoolRemoved() => string.Join(",", ItemPool.Removed);
+
+    /// <summary>Draws n items from a fresh pool with a given seed, floor and luck, without touching
+    /// the run; returns "id:quality,..." (debug/test helper for pool odds and determinism).</summary>
+    public string DebugDrawSequence(string seed, int n, int floor, float luck)
+    {
+        var pool = new Items.ItemPool();
+        using var rng = new RandomNumberGenerator { Seed = RunRng.Fnv1a(ulong.TryParse(seed, out var s) ? s : 1, "items") };
+        var parts = new System.Collections.Generic.List<string>();
+        for (int i = 0; i < n; i++)
+        {
+            pool.Draw(Items.ItemPools.Treasure, floor, luck, rng, out var relic, out var active);
+            parts.Add(active != null ? $"{active.Id}:{active.Quality}" : $"{relic.Id}:{relic.Quality}");
+        }
+        return string.Join(",", parts);
+    }
+
+    /// <summary>Share of Rare rolls in n quality rolls at a floor and luck (debug/test helper).</summary>
+    public float DebugRareShare(int n, int floor, float luck)
+    {
+        using var rng = new RandomNumberGenerator { Seed = 12345 };
+        int rare = 0;
+        for (int i = 0; i < n; i++) if (Items.ItemPool.RollQuality(rng, floor, luck) == Items.ItemQuality.Rare) rare++;
+        return rare / (float)n;
+    }
 
     /// <summary>
     /// Track a room being cleared.

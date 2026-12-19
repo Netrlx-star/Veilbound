@@ -1,0 +1,94 @@
+using Godot;
+using System.Collections.Generic;
+using Veilbound.Enemies;
+
+namespace Veilbound.Player;
+
+/// <summary>What dealt a hit.</summary>
+public enum HitSource
+{
+    Tear,       // ranged projectile
+    Blade,      // melee sword arc
+    BladeEcho,  // the crescent wave a melee slash sends out when the hero holds projectile relics
+    Proc        // damage caused by another hit's effect (explosions, chains…)
+}
+
+/// <summary>
+/// One hit on one enemy, passed through <see cref="CombatPipeline"/>. Listeners of
+/// GameEvents.PreHit may change Damage or add statuses before it lands.
+/// </summary>
+public class HitContext
+{
+    public float Damage;
+    public HitSource Source;
+    public Vector2 Direction = Vector2.Right;
+    public float Knockback;
+    public List<StatusEffectType> Statuses = new();
+    public float StatusDuration = 3.5f;
+    /// <summary>Status damage per tick as a share of the hit's damage.</summary>
+    public float StatusPotency = 0.4f;
+
+    // ── Proc guard: stops effects from triggering each other forever ──
+    /// <summary>How strongly this hit may trigger on-hit effects (1 = fully, 0 = never).</summary>
+    public float ProcCoefficient = 1f;
+    /// <summary>0 for a hit the player made; +1 for each effect in the chain that caused it.</summary>
+    public int ProcDepth;
+
+    /// <summary>Set by a PreHit listener to stop the hit entirely.</summary>
+    public bool Cancelled;
+
+    /// <summary>True when on-hit effects may react to this hit.</summary>
+    public bool CanProc => ProcCoefficient > 0f && ProcDepth < CombatPipeline.MaxProcDepth;
+
+    /// <summary>A follow-up hit caused by this one (one step deeper in the chain).</summary>
+    public HitContext Chain(float damage, float procCoefficient = 0.5f) => new()
+    {
+        Damage = damage, Source = HitSource.Proc, Direction = Direction, Knockback = 0f,
+        ProcCoefficient = procCoefficient, ProcDepth = ProcDepth + 1
+    };
+}
+
+/// <summary>
+/// The single path every player hit takes: tears, the sword arc, the Blade Echo and item procs.
+/// Because melee and ranged share it, on-hit items and synergies work for every hero.
+/// </summary>
+public static class CombatPipeline
+{
+    /// <summary>Effects may chain at most this deep (a hit → its proc → that proc's proc stops here).</summary>
+    public const int MaxProcDepth = 2;
+
+    /// <summary>Applies a hit to an enemy. Returns the damage dealt (0 if cancelled).</summary>
+    public static float HitEnemy(BaseEnemy enemy, HitContext ctx)
+    {
+        if (enemy == null || ctx == null || enemy.Dead) return 0f;
+
+        if (ctx.CanProc) Systems.GameEvents.RaisePreHit(enemy, ctx);
+        if (ctx.Cancelled) return 0f;
+
+        var player = PlayerController.Instance;
+        float damage = ctx.Damage;
+
+        // Glacial Lance synergy: hits on slowed foes shatter for +75%
+        if (player != null && player.Stats.HasGlacialLance && ctx.Source != HitSource.Proc &&
+            enemy.StatusManager != null && enemy.StatusManager.HasEffect(StatusEffectType.Slow))
+        {
+            damage *= 1.75f;
+            UI.FloatingCombatText.Spawn(enemy.GetTree().CurrentScene, enemy.GlobalPosition + new Vector2(0, -18), 0.0f,
+                new Color(0.6f, 0.9f, 1.0f), true, "SHATTER");
+        }
+
+        enemy.TakeDamage(damage);
+        if (ctx.Knockback > 0f) enemy.ApplyKnockback(ctx.Direction, ctx.Knockback);
+
+        foreach (var status in ctx.Statuses)
+            if (status != StatusEffectType.None)
+                enemy.StatusManager?.ApplyEffect(status, ctx.StatusDuration, ctx.Damage * ctx.StatusPotency);
+
+        // Bloodbound Rally: the player's own attacks win back recently lost health
+        if (ctx.Source != HitSource.Proc) player?.OnSuccessfulAttackHit();
+
+        ctx.Damage = damage;
+        if (ctx.CanProc) Systems.GameEvents.RaiseEnemyHit(enemy, ctx);
+        return damage;
+    }
+}

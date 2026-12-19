@@ -37,11 +37,27 @@ public class PlayerStats
     // ── Knockback ──
     public float KnockbackForce { get; set; } = 150.0f;
 
-    // ── Weapon Modification Flags ──
-    public bool HasPiercing { get; set; } = false;      // Death Scythe / Spectral tears
-    public bool HasBouncing { get; set; } = false;      // Rubber cement bounce off walls
-    public bool HasBladeDeflection { get; set; } = false; // Blasphemy / Casey bullet reflection
-    public Enemies.StatusEffectType InflictedStatus { get; set; } = Enemies.StatusEffectType.None;
+    // ── Stat modifier stack ──
+    /// <summary>Hero base stats + item/synergy modifiers. Call <see cref="Recalculate"/> after changing
+    /// it; the plain properties above (Damage, FireRate, …) are then updated from it.</summary>
+    public StatBlock Block { get; } = new();
+
+    // ── Projectile behaviours ("pierce", "bounce", "split", "homing"): see Player.ProjectileBehaviours.
+    // They shape tears, and ride on the Blade Echo wave for melee heroes.
+    public System.Collections.Generic.HashSet<string> Behaviours { get; } = new();
+    public bool HasPiercing { get => Behaviours.Contains("pierce"); set { if (value) Behaviours.Add("pierce"); else Behaviours.Remove("pierce"); } }
+    public bool HasBouncing { get => Behaviours.Contains("bounce"); set { if (value) Behaviours.Add("bounce"); else Behaviours.Remove("bounce"); } }
+    public bool HasBladeDeflection { get; set; } = false; // reserved (the Bladesmith's parry is built in)
+
+    // ── On-hit statuses: every status relic adds one; they stack instead of replacing each other ──
+    public System.Collections.Generic.List<Enemies.StatusEffectType> InflictedStatuses { get; } = new();
+    public void AddStatus(Enemies.StatusEffectType s) { if (s != Enemies.StatusEffectType.None && !InflictedStatuses.Contains(s)) InflictedStatuses.Add(s); }
+    /// <summary>The first status (tear colour, old saves, UI). Setting it adds a status.</summary>
+    public Enemies.StatusEffectType InflictedStatus
+    {
+        get => InflictedStatuses.Count > 0 ? InflictedStatuses[0] : Enemies.StatusEffectType.None;
+        set => AddStatus(value);
+    }
 
     // ── Relic Synergies (see Items.SynergyData) ──
     public System.Collections.Generic.HashSet<string> ActiveSynergies { get; } = new();
@@ -77,10 +93,19 @@ public class PlayerStats
         EnemiesKilled = 0;
         ItemsCollected = 0;
         KnockbackForce = 150.0f;
-        HasPiercing = false;
-        HasBouncing = false;
+        Behaviours.Clear();
         HasBladeDeflection = false;
-        InflictedStatus = Enemies.StatusEffectType.None;
+        InflictedStatuses.Clear();
+        Block.Clear();
+        Block.SetBase(Stat.MaxHealth, 6);
+        Block.SetBase(Stat.Damage, 3.5f);
+        Block.SetBase(Stat.FireDelay, 0.4f);
+        Block.SetBase(Stat.MoveSpeed, 200f);
+        Block.SetBase(Stat.ProjectileSpeed, 350f);
+        Block.SetBase(Stat.Range, 300f);
+        Block.SetBase(Stat.Multishot, 1);
+        Block.SetBase(Stat.Luck, 0);
+        Block.SetBase(Stat.Knockback, 150f);
         ActiveSynergies.Clear();
         HasCausticFlame = false;
         HasReaperRicochet = false;
@@ -89,6 +114,24 @@ public class PlayerStats
         HeldActiveItem = null;
         ActiveItemCharges = 0;
         CollectedItems.Clear();
+    }
+
+    /// <summary>
+    /// Copies the modifier stack's results into the plain stat properties. Current health is
+    /// clamped to the (possibly lower) maximum but never raised — healing is the caller's choice.
+    /// </summary>
+    public void Recalculate()
+    {
+        MaxHealth = Block.GetInt(Stat.MaxHealth);
+        Damage = Block.Get(Stat.Damage);
+        FireRate = Block.Get(Stat.FireDelay);
+        MoveSpeed = Block.Get(Stat.MoveSpeed);
+        ProjectileSpeed = Block.Get(Stat.ProjectileSpeed);
+        ProjectileRange = Block.Get(Stat.Range);
+        Multishot = Block.GetInt(Stat.Multishot);
+        Luck = Block.Get(Stat.Luck);
+        KnockbackForce = Block.Get(Stat.Knockback);
+        if (CurrentHealth > MaxHealth) CurrentHealth = MaxHealth;
     }
 
     /// <summary>

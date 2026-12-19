@@ -26,6 +26,16 @@ public class ItemData
     public bool GrantsBouncing { get; set; } = false;
     public Enemies.StatusEffectType InflictsStatus { get; set; } = Enemies.StatusEffectType.None;
 
+    /// <summary>Extra projectile behaviours ("split", "homing", …; see Player.ProjectileBehaviours).</summary>
+    public string[] Behaviours { get; init; }
+    /// <summary>Percent or other modifiers the simple bonus fields above can't express.</summary>
+    public Player.StatMod[] ExtraMods { get; init; }
+
+    // ── Pools and rarity (see ItemPool) ──
+    public ItemQuality Quality { get; init; } = ItemQuality.Common;
+    public ItemPools Pools { get; init; } = ItemPools.Treasure;
+    public ItemTags Tags { get; init; }
+
     public string GetStatSummary()
     {
         var stats = new List<string>();
@@ -61,6 +71,7 @@ public class ItemData
         new ItemData
         {
             Id = "veil_tear",
+            Quality = ItemQuality.Common, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Stat,
             Name = "Veil Tear",
             Description = "Damage Up!",
             ItemColor = new Color(0.3f, 0.7f, 1.0f),
@@ -69,6 +80,7 @@ public class ItemData
         new ItemData
         {
             Id = "quickening_shard",
+            Quality = ItemQuality.Common, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Stat,
             Name = "Quickening Shard",
             Description = "Tears Up!",
             ItemColor = new Color(0.4f, 1.0f, 0.5f),
@@ -77,6 +89,7 @@ public class ItemData
         new ItemData
         {
             Id = "astral_boots",
+            Quality = ItemQuality.Common, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Stat | ItemTags.Mobility,
             Name = "Astral Boots",
             Description = "Speed Up!",
             ItemColor = new Color(1.0f, 0.85f, 0.2f),
@@ -85,6 +98,7 @@ public class ItemData
         new ItemData
         {
             Id = "soul_vessel",
+            Quality = ItemQuality.Common, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Stat | ItemTags.Defense,
             Name = "Soul Vessel",
             Description = "Max HP Up!",
             ItemColor = new Color(0.9f, 0.2f, 0.35f),
@@ -93,6 +107,7 @@ public class ItemData
         new ItemData
         {
             Id = "ghost_needle",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Stat,
             Name = "Ghost Needle",
             Description = "Range & Damage Up!",
             ItemColor = new Color(0.75f, 0.4f, 0.95f),
@@ -102,6 +117,7 @@ public class ItemData
         new ItemData
         {
             Id = "twin_prism",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure | ItemPools.Secret, Tags = ItemTags.Projectile,
             Name = "Twin Prism",
             Description = "Double Shot! (2 Parallel Tears)",
             ItemColor = new Color(0.25f, 0.95f, 0.85f),
@@ -111,6 +127,7 @@ public class ItemData
         new ItemData
         {
             Id = "trinity_core",
+            Quality = ItemQuality.Rare, Pools = ItemPools.Treasure | ItemPools.Secret, Tags = ItemTags.Projectile,
             Name = "Trinity Core",
             Description = "Triple Shot! (3 Spreading Tears)",
             ItemColor = new Color(0.98f, 0.45f, 0.15f),
@@ -120,6 +137,7 @@ public class ItemData
         new ItemData
         {
             Id = "death_scythe",
+            Quality = ItemQuality.Rare, Pools = ItemPools.Treasure | ItemPools.Secret, Tags = ItemTags.Projectile,
             Name = "Death Scythe",
             Description = "Spectral Piercing Tears!",
             ItemColor = new Color(0.85f, 0.85f, 0.95f),
@@ -129,6 +147,7 @@ public class ItemData
         new ItemData
         {
             Id = "rubber_core",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure | ItemPools.Secret, Tags = ItemTags.Projectile,
             Name = "Rubber Core",
             Description = "Bouncing Projectiles!",
             ItemColor = new Color(0.2f, 0.85f, 0.4f),
@@ -138,6 +157,7 @@ public class ItemData
         new ItemData
         {
             Id = "viper_fang",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
             Name = "Viper Fang",
             Description = "Poison Tears (Damage over Time)!",
             ItemColor = new Color(0.25f, 0.95f, 0.35f),
@@ -147,6 +167,7 @@ public class ItemData
         new ItemData
         {
             Id = "solar_core",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
             Name = "Solar Core",
             Description = "Burn Tears (Flaming rapid ticks)!",
             ItemColor = new Color(1.0f, 0.45f, 0.1f),
@@ -156,6 +177,7 @@ public class ItemData
         new ItemData
         {
             Id = "frost_needle",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
             Name = "Frost Needle",
             Description = "Frost Slow (Chills and slows monsters)!",
             ItemColor = new Color(0.35f, 0.85f, 1.0f),
@@ -173,26 +195,38 @@ public class ItemData
         if (player == null) return;
         var stats = player.Stats;
 
-        stats.Damage += DamageBonus;
-        stats.FireRate = Mathf.Max(0.12f, stats.FireRate - FireRateReduction);
-        stats.MoveSpeed += SpeedBonus;
-        stats.ProjectileRange += RangeBonus;
-        stats.Multishot += MultishotBonus;
-
-        if (GrantsPiercing) stats.HasPiercing = true;
-        if (GrantsBouncing) stats.HasBouncing = true;
-        if (InflictsStatus != Enemies.StatusEffectType.None) stats.InflictedStatus = InflictsStatus;
-
-        if (MaxHealthBonus > 0)
-        {
-            stats.MaxHealth += MaxHealthBonus;
-            player.Heal(MaxHealthBonus);
-        }
+        ApplyEffects(stats);
+        stats.Recalculate();
+        if (MaxHealthBonus > 0) player.Heal(MaxHealthBonus);
 
         UI.HUD.Instance?.AddPassiveRelic(this);
         stats.CollectedItems.Add(this);
         Systems.GameEvents.RaiseRelicAcquired(this);
         SynergyData.ActivateNewSynergies(player);
+    }
+
+    /// <summary>
+    /// Adds this relic's stat modifiers, projectile behaviours and on-hit status to a stat block —
+    /// nothing else (no healing, HUD or events). Also used to rebuild stats when a run is loaded.
+    /// Call stats.Recalculate() afterwards.
+    /// </summary>
+    public void ApplyEffects(Player.PlayerStats stats)
+    {
+        var b = stats.Block;
+        void Flat(Player.Stat s, float v) { if (v != 0) b.Add(new Player.StatMod(s, Player.ModKind.Flat, v, Id)); }
+        Flat(Player.Stat.Damage, DamageBonus);
+        Flat(Player.Stat.FireDelay, -FireRateReduction);
+        Flat(Player.Stat.MoveSpeed, SpeedBonus);
+        Flat(Player.Stat.MaxHealth, MaxHealthBonus);
+        Flat(Player.Stat.Range, RangeBonus);
+        Flat(Player.Stat.Multishot, MultishotBonus);
+        if (ExtraMods != null)
+            foreach (var m in ExtraMods) b.Add(m with { Source = Id });
+
+        if (GrantsPiercing) stats.Behaviours.Add("pierce");
+        if (GrantsBouncing) stats.Behaviours.Add("bounce");
+        if (Behaviours != null) foreach (var beh in Behaviours) stats.Behaviours.Add(beh);
+        stats.AddStatus(InflictsStatus);
     }
 
     public static ItemData FindById(string id) =>
@@ -203,9 +237,4 @@ public class ItemData
     /// <summary>Looks up by id first, then by display name (old saves and test scripts use names).</summary>
     public static ItemData Find(string idOrName) => FindById(idOrName) ?? FindByName(idOrName);
 
-    public static ItemData GetRandomItem()
-    {
-        int index = GD.RandRange(0, ItemCatalog.Count - 1);
-        return ItemCatalog[index];
-    }
 }

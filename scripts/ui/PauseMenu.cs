@@ -282,18 +282,19 @@ public partial class PauseMenu : Control
         AddTelemetryRow("Fortune", $"{(stats.Luck >= 0 ? "+" : "")}{stats.Luck:F1} 🎲", GoldAccentColor);
         AddTelemetryRow("Multishot", $"{stats.Multishot}x Spread 💥", stats.Multishot > 1 ? CyanAccentColor : DefaultTextColor);
 
-        string modText = stats.HasPiercing ? "Spectral (Piercing)"
-            : stats.HasBouncing ? "Rubber (Bouncing)"
-            : stats.HasBladeDeflection ? "Blade Deflect"
-            : "Standard Tear";
-        AddTelemetryRow("Weapon Mod", modText, stats.HasPiercing || stats.HasBouncing ? CyanAccentColor : DimTextColor);
+        // Every projectile behaviour the hero has (they stack); melee heroes carry them on the Blade Echo
+        var mods = new List<string>();
+        foreach (var b in stats.Behaviours)
+            mods.Add(b switch { "pierce" => "Piercing", "bounce" => "Bouncing", "split" => "Splitting", "homing" => "Homing", _ => b });
+        bool blade = Player.PlayerController.Instance?.Hero?.Attack == Systems.AttackStyle.Blade;
+        string modText = mods.Count == 0 ? (blade ? "Standard Blade" : "Standard Tear")
+            : (blade ? "Echo: " : "") + string.Join(" + ", mods);
+        AddTelemetryRow("Weapon Mod", modText, mods.Count > 0 ? CyanAccentColor : DimTextColor);
 
-        string statusText = stats.InflictedStatus != Enemies.StatusEffectType.None
-            ? stats.InflictedStatus.ToString()
-            : "None";
-        if (stats.HasCausticFlame) statusText = "Poison + Burn";
-        else if (stats.HasGlacialLance && stats.InflictedStatus != Enemies.StatusEffectType.Slow)
-            statusText = stats.InflictedStatus == Enemies.StatusEffectType.None ? "Frost" : $"{statusText} + Frost";
+        // Statuses stack too (Caustic Flame = poison + burn from its two relics)
+        var statusNames = new List<string>();
+        foreach (var s in stats.InflictedStatuses) statusNames.Add(s == Enemies.StatusEffectType.Slow ? "Frost" : s.ToString());
+        string statusText = statusNames.Count > 0 ? string.Join(" + ", statusNames) : (blade ? "Bleed" : "None");
         Color statusColor = stats.InflictedStatus switch
         {
             Enemies.StatusEffectType.Poison => new Color(0.4f, 0.95f, 0.4f),

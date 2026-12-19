@@ -22,6 +22,9 @@ public class ActiveItemData
     public string Name { get; set; }
     public string Description { get; set; }
     public int MaxCharges { get; set; }
+    public ItemQuality Quality { get; init; } = ItemQuality.Common;
+    public ItemPools Pools { get; init; } = ItemPools.Treasure;
+    public ItemTags Tags { get; init; }
     public Color ItemColor { get; set; }
 
     public static readonly System.Collections.Generic.List<ActiveItemData> ActiveItemCatalog = new()
@@ -30,6 +33,7 @@ public class ActiveItemData
         {
             Type = ActiveItemType.AstralBurst,
             Id = "astral_burst",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Defense,
             Name = "Astral Burst",
             Description = "Clear bullets & blast enemies! (2 Charges)",
             MaxCharges = 2,
@@ -39,6 +43,7 @@ public class ActiveItemData
         {
             Type = ActiveItemType.HourglassOfTime,
             Id = "hourglass_of_time",
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Defense,
             Name = "Hourglass of Time",
             Description = "Freeze all enemies for 4s! (3 Charges)",
             MaxCharges = 3,
@@ -48,6 +53,7 @@ public class ActiveItemData
         {
             Type = ActiveItemType.CrucibleOfGreed,
             Id = "alchemists_crucible",
+            Quality = ItemQuality.Common, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Economy,
             Name = "Alchemist's Crucible",
             Description = "Turn rocks & pots into riches! (4 Charges)",
             MaxCharges = 4,
@@ -57,6 +63,7 @@ public class ActiveItemData
         {
             Type = ActiveItemType.BloodRitual,
             Id = "bloodbound_dagger",
+            Quality = ItemQuality.Rare, Pools = ItemPools.Treasure | ItemPools.Secret, Tags = ItemTags.Projectile,
             Name = "Bloodbound Dagger",
             Description = "Pay blood for a 360° blade storm! (1 Charge)",
             MaxCharges = 1,
@@ -73,9 +80,4 @@ public class ActiveItemData
     /// <summary>Looks up by id first, then by display name (old saves and test scripts use names).</summary>
     public static ActiveItemData Find(string idOrName) => FindById(idOrName) ?? FindByName(idOrName);
 
-    public static ActiveItemData GetRandomActiveItem()
-    {
-        int index = GD.RandRange(0, ActiveItemCatalog.Count - 1);
-        return ActiveItemCatalog[index];
-    }
 }

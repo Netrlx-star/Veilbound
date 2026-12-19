@@ -52,6 +52,13 @@ public class SavedRunData
     public List<string> RelicIds { get; set; } = new();
     public string ActiveItemId { get; set; } = "";
 
+    // Version 3+: seeded run state and item pools
+    public ulong Seed { get; set; } = 0;
+    public Dictionary<string, ulong> RngStates { get; set; } = new();
+    public List<string> PoolRemoved { get; set; } = new();          // items that can't appear again this run
+    public Dictionary<string, string> RoomItems { get; set; } = new(); // "x,y" → item id on that room's pedestal
+    public List<int[]> TakenItemRooms { get; set; } = new();          // rooms whose pedestal item was taken
+
     /// <summary>The relics to restore: ids when present (v3+), otherwise the old names.</summary>
     public List<string> RelicKeys() => RelicIds is { Count: > 0 } ? RelicIds : (RelicNames ?? new List<string>());
 
@@ -126,6 +133,12 @@ public static class SaveManager
             data.RelicNames.Add(relic.Name);
         }
         data.SynergyIds.AddRange(player.Stats.ActiveSynergies);
+
+        // Seeded run state, item pools and this floor's pedestals
+        data.Seed = RunRng.Seed;
+        data.RngStates = RunRng.CaptureStates();
+        data.PoolRemoved.AddRange(gm.ItemPool.Removed);
+        roomMgr.WriteItemState(data);
 
         // Flatten grid
         var grid = roomMgr.Grid;

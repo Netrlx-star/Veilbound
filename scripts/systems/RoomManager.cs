@@ -124,7 +124,10 @@ public partial class RoomManager : Node2D
         }
         else
         {
+            // The run's seed decides this floor's layout and its pedestal items
+            GD.Seed(RunRng.Stream("floors").Randi());
             GenerateFloor();
+            PreDrawRoomItems();
             EnterRoom(_currentRoomPos, "center");
         }
     }
@@ -163,6 +166,7 @@ public partial class RoomManager : Node2D
         }
 
         _currentRoomPos = new Vector2I(data.CurrentRoomX, data.CurrentRoomY);
+        ReadItemState(data);
 
         // Restore the secret room: it counts as found once the player has been inside it
         _secretRoomPos = null;
@@ -177,34 +181,41 @@ public partial class RoomManager : Node2D
         _player = GetTree().GetFirstNodeInGroup("player") as Node2D;
         if (_player is Player.PlayerController pc)
         {
-            pc.Stats.MaxHealth = data.MaxHealth;
-            pc.Stats.CurrentHealth = data.CurrentHealth;
-            pc.Stats.Damage = data.Damage;
-            pc.Stats.FireRate = data.FireRate;
-            pc.Stats.MoveSpeed = data.MoveSpeed;
-            pc.Stats.ProjectileSpeed = data.ProjectileSpeed;
-            pc.Stats.ProjectileRange = data.ProjectileRange;
-            pc.Stats.Multishot = data.Multishot;
             pc.Stats.Coins = data.Coins;
             pc.Stats.Bombs = data.Bombs;
             pc.Stats.Keys = data.Keys;
             pc.Stats.EnemiesKilled = data.EnemiesKilled;
             pc.Stats.ItemsCollected = data.ItemsCollected;
 
-            // Loadout: flags, relic tray, synergies and active item (stats above already include relic bonuses)
-            pc.Stats.HasPiercing = data.HasPiercing;
-            pc.Stats.HasBouncing = data.HasBouncing;
-            pc.Stats.InflictedStatus = (Enemies.StatusEffectType)data.InflictedStatus;
-
-            foreach (var relicKey in data.RelicKeys()) // ids (v3+) or names (older saves)
+            if (data.Version >= 2)
             {
-                var relic = Items.ItemData.Find(relicKey);
-                if (relic != null) pc.Stats.CollectedItems.Add(relic); // HUD tray is synced by Game once the HUD exists
+                // Rebuild stats from the hero's base stats (already applied in the player's _Ready)
+                // plus every relic and synergy, so saves follow balance changes and rename-proof ids.
+                foreach (var relicKey in data.RelicKeys()) // ids (v3+) or names (v2)
+                {
+                    var relic = Items.ItemData.Find(relicKey);
+                    if (relic == null) continue;
+                    relic.ApplyEffects(pc.Stats);
+                    pc.Stats.CollectedItems.Add(relic); // HUD tray is synced by Game once the HUD exists
+                }
+                foreach (var synergyId in data.SynergyIds ?? new List<string>())
+                    Items.SynergyData.RestoreFlags(synergyId, pc.Stats);
+                pc.Stats.Recalculate();
+                pc.Stats.CurrentHealth = Mathf.Clamp(data.CurrentHealth, 1, pc.Stats.MaxHealth);
             }
-
-            foreach (var synergyId in data.SynergyIds ?? new List<string>())
+            else
             {
-                Items.SynergyData.RestoreFlags(synergyId, pc.Stats);
+                // Version 1 saves had no loadout: their stored numbers become the new base stats
+                var b = pc.Stats.Block;
+                b.SetBase(Player.Stat.MaxHealth, data.MaxHealth);
+                b.SetBase(Player.Stat.Damage, data.Damage);
+                b.SetBase(Player.Stat.FireDelay, data.FireRate);
+                b.SetBase(Player.Stat.MoveSpeed, data.MoveSpeed);
+                b.SetBase(Player.Stat.ProjectileSpeed, data.ProjectileSpeed);
+                b.SetBase(Player.Stat.Range, data.ProjectileRange);
+                b.SetBase(Player.Stat.Multishot, data.Multishot);
+                pc.Stats.Recalculate();
+                pc.Stats.CurrentHealth = Mathf.Clamp(data.CurrentHealth, 1, pc.Stats.MaxHealth);
             }
 
             var active = Items.ActiveItemData.Find(data.ActiveItemKey());
@@ -502,6 +513,7 @@ public partial class RoomManager : Node2D
         }
 
         _visitedRooms.Add(gridPos);
+        _pedestalShownThisVisit.Clear();
 
         // Check if room was previously cleared
         if (_clearedRooms.Contains(gridPos) || gridPos == new Vector2I(GridCenter, GridCenter))
@@ -529,6 +541,19 @@ public partial class RoomManager : Node2D
             SpawnTreasurePedestal(room, gridPos);
         }
 
+        // A pedestal item left behind (secret room, boss reward) waits where it was until taken
+        if (_grid[gridPos.X, gridPos.Y] != 4 && _roomItems.ContainsKey(gridPos) && !_takenItemRooms.Contains(gridPos))
+        {
+            var leftAt = _roomItemPos.TryGetValue(gridPos, out var p) ? p : DefaultPedestalPos(_grid[gridPos.X, gridPos.Y]);
+            SpawnTreasurePedestal(room, gridPos, leftAt);
+        }
+
+        // Active items the player swapped out here lie where they were dropped
+        if (_droppedActives.TryGetValue(gridPos, out var dropped))
+        {
+            foreach (var d in dropped.ToArray()) SpawnDroppedActive(room, gridPos, d.Id, d.Charges, d.Pos);
+        }
+
         // If shop room, spawn shop wares
         if (_grid[gridPos.X, gridPos.Y] == 4 && !_clearedRooms.Contains(gridPos))
         {
@@ -540,18 +565,131 @@ public partial class RoomManager : Node2D
         SaveManager.SaveCurrentRun();
     }
 
+    // ── Pedestal items (seeded pools) ──
+    private readonly Dictionary<Vector2I, string> _roomItems = new();      // room → item id on its pedestal
+    private readonly Dictionary<Vector2I, Vector2> _roomItemPos = new();   // where that pedestal stands
+    private readonly HashSet<Vector2I> _pedestalShownThisVisit = new();
+    private readonly Dictionary<Vector2I, List<(string Id, int Charges, Vector2 Pos)>> _droppedActives = new();
+
+    /// <summary>The item id waiting in a room ("" if none) — debug/test helper.</summary>
+    public string RoomItemAt(int x, int y) => _roomItems.TryGetValue(new Vector2I(x, y), out var id) ? id : "";
+
+    /// <summary>All of this floor's pedestal items as "x,y=id" (debug/test helper).</summary>
+    public string DebugRoomItems()
+    {
+        var parts = new List<string>();
+        for (int y = 0; y < GridSize; y++)
+            for (int x = 0; x < GridSize; x++)
+                if (_roomItems.TryGetValue(new Vector2I(x, y), out var id)) parts.Add($"{x},{y}={id}");
+        return string.Join(";", parts);
+    }
+
+    /// <summary>Where a room type's pedestal stands (used when a saved run doesn't know).</summary>
+    private static Vector2 DefaultPedestalPos(int roomType)
+    {
+        float cx = Room.RoomWidth / 2.0f, cy = Room.RoomHeight / 2.0f;
+        return roomType == SecretRoomType ? new Vector2(cx, cy - 20.0f)
+             : roomType == 3 ? new Vector2(cx, cy)
+             : new Vector2(cx, cy + 75.0f); // boss reward
+    }
+
+    private static Items.ItemPools PoolForRoom(int roomType) =>
+        roomType == 4 ? Items.ItemPools.Shop : roomType == SecretRoomType ? Items.ItemPools.Secret : Items.ItemPools.Treasure;
+
+    /// <summary>The item for a room's pedestal: drawn from the run's pools the first time, then remembered.</summary>
+    private string ItemForRoom(Vector2I gridPos)
+    {
+        if (_roomItems.TryGetValue(gridPos, out var id)) return id;
+        var gm = GameManager.Instance;
+        var pool = gm?.ItemPool ?? new Items.ItemPool();
+        float luck = (GetTree().GetFirstNodeInGroup("player") as Player.PlayerController)?.Stats.Luck ?? 0f;
+        pool.Draw(PoolForRoom(_grid[gridPos.X, gridPos.Y]), DifficultyScaler.CurrentFloor, luck,
+                  RunRng.Stream("items"), out var relic, out var active);
+        id = active?.Id ?? relic?.Id ?? "";
+        _roomItems[gridPos] = id;
+        return id;
+    }
+
+    /// <summary>Draws every item room's pedestal item right after the floor is generated, in grid
+    /// order, so a seed decides the items no matter which way the player walks.</summary>
+    private void PreDrawRoomItems()
+    {
+        for (int y = 0; y < GridSize; y++)
+            for (int x = 0; x < GridSize; x++)
+            {
+                int t = _grid[x, y];
+                if (t == 3 || t == 4 || t == SecretRoomType) ItemForRoom(new Vector2I(x, y));
+            }
+    }
+
+    /// <summary>Puts a room's item on a pedestal (relic or active, chosen by id).</summary>
+    private static void AssignItem(Items.ItemPedestal pedestal, string id)
+    {
+        var active = Items.ActiveItemData.FindById(id);
+        if (active != null) pedestal.ActiveItem = active;
+        else pedestal.Item = Items.ItemData.FindById(id);
+    }
+
     private void SpawnTreasurePedestal(Room room, Vector2I gridPos, Vector2? customPosition = null)
     {
+        if (_takenItemRooms.Contains(gridPos) || !_pedestalShownThisVisit.Add(gridPos)) return;
         var pedestalScene = GD.Load<PackedScene>("res://scenes/items/ItemPedestal.tscn");
-        if (pedestalScene != null)
-        {
-            var pedestal = pedestalScene.Instantiate<Items.ItemPedestal>();
-            pedestal.Position = customPosition ?? new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f);
-            room.CallDeferred(Node.MethodName.AddChild, pedestal);
+        if (pedestalScene == null) return;
 
-            // Record when collected so it doesn't respawn on re-entry
-            _takenItemRooms.Add(gridPos);
+        var pedestal = pedestalScene.Instantiate<Items.ItemPedestal>();
+        pedestal.Position = customPosition ?? new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f);
+        AssignItem(pedestal, ItemForRoom(gridPos));
+        _roomItemPos[gridPos] = pedestal.Position;
+        // Once taken it never comes back; until then it waits in the room
+        pedestal.Collected += () => _takenItemRooms.Add(gridPos);
+        room.CallDeferred(Node.MethodName.AddChild, pedestal);
+    }
+
+    /// <summary>Called by a pedestal when the player swaps an active item: the old one stays here.</summary>
+    public void RegisterDroppedActive(string id, int charges, Vector2 localPos)
+    {
+        if (!_droppedActives.TryGetValue(_currentRoomPos, out var list)) _droppedActives[_currentRoomPos] = list = new();
+        list.Add((id, charges, localPos));
+        if (_currentRoom != null) SpawnDroppedActive(_currentRoom, _currentRoomPos, id, charges, localPos, playerStandingOnIt: true);
+    }
+
+    private void SpawnDroppedActive(Room room, Vector2I gridPos, string id, int charges, Vector2 pos, bool playerStandingOnIt = false)
+    {
+        var item = Items.ActiveItemData.FindById(id);
+        var pedestalScene = GD.Load<PackedScene>("res://scenes/items/ItemPedestal.tscn");
+        if (item == null || pedestalScene == null) return;
+        var pedestal = pedestalScene.Instantiate<Items.ItemPedestal>();
+        pedestal.ActiveItem = item;
+        pedestal.DroppedCharges = charges;
+        pedestal.RequiresPlayerExit = playerStandingOnIt; // don't snap it straight back up
+        pedestal.Position = pos;
+        pedestal.Collected += () =>
+        {
+            if (_droppedActives.TryGetValue(gridPos, out var list))
+                list.RemoveAll(d => d.Id == id && d.Pos == pos);
+        };
+        room.CallDeferred(Node.MethodName.AddChild, pedestal);
+    }
+
+    /// <summary>Writes this floor's pedestal state into a save.</summary>
+    public void WriteItemState(SavedRunData data)
+    {
+        foreach (var kv in _roomItems) data.RoomItems[$"{kv.Key.X},{kv.Key.Y}"] = kv.Value;
+        foreach (var p in _takenItemRooms) data.TakenItemRooms.Add(new[] { p.X, p.Y });
+    }
+
+    private void ReadItemState(SavedRunData data)
+    {
+        _roomItems.Clear();
+        _takenItemRooms.Clear();
+        foreach (var kv in data.RoomItems ?? new Dictionary<string, string>())
+        {
+            var parts = kv.Key.Split(',');
+            if (parts.Length == 2 && int.TryParse(parts[0], out int x) && int.TryParse(parts[1], out int y))
+                _roomItems[new Vector2I(x, y)] = kv.Value;
         }
+        foreach (var t in data.TakenItemRooms ?? new List<int[]>())
+            if (t.Length >= 2) _takenItemRooms.Add(new Vector2I(t[0], t[1]));
     }
 
     private void SpawnSecretRoomRewards(Room room, Vector2I gridPos)
@@ -628,9 +766,13 @@ public partial class RoomManager : Node2D
         if (pedestalScene != null)
         {
             var pedestal = pedestalScene.Instantiate<Items.ItemPedestal>();
-            pedestal.Price = DifficultyScaler.GetShopPrice(15, mode);
+            AssignItem(pedestal, ItemForRoom(gridPos));
+            // Price by rarity (10 / 15 / 22), then the difficulty's shop multiplier
+            var quality = pedestal.ActiveItem?.Quality ?? pedestal.Item?.Quality ?? Items.ItemQuality.Uncommon;
+            pedestal.Price = DifficultyScaler.GetShopPrice(Items.ItemPool.BasePrice(quality), mode);
             pedestal.Position = new Vector2(centerX + 180, centerY);
-            room.AddChild(pedestal);
+            pedestal.Collected += () => _takenItemRooms.Add(gridPos);
+            if (!_takenItemRooms.Contains(gridPos)) room.AddChild(pedestal); else pedestal.QueueFree();
         }
 
         // ── The Veil Bazaar Staging ──
