@@ -49,6 +49,7 @@ public partial class GameManager : Node
         ProcessMode = ProcessModeEnum.Always; // Keep running even when paused
         UI.UiFonts.InstallIcons();            // pixel icons in place of emoji, before any UI is drawn
         UI.UiFonts.InstallTextScaling(GetTree()); // Settings → Text Size applies to every UI control
+        GetTree().Root.Theme = UI.UiTheme.Build(); // gothic look for every control that doesn't style itself
     }
 
     public override void _Process(double delta)
