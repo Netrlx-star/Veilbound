@@ -6,7 +6,7 @@ namespace Veilbound.UI;
 /// Atmospheric gothic Main Menu screen.
 /// Features a dedicated Heroic Altar preview with animated character sprite,
 /// detailed class stats breakdown, drifting ember particles,
-/// gothic styled buttons, subtle mouse parallax, and diploma project watermark.
+/// gothic styled buttons, the animated hero on its altar, and diploma project watermark.
 /// Inspired by Hollow Knight, Darkest Dungeon, and Blasphemous.
 /// </summary>
 public partial class MainMenu : Control
@@ -51,8 +51,6 @@ public partial class MainMenu : Control
     private float _heroFloatTimer = 0.0f;
     private Vector2 _titleBasePos;
     private Vector2 _heroBasePos;
-    private Vector2 _targetParallaxOffset = Vector2.Zero;
-    private Vector2 _currentParallaxOffset = Vector2.Zero;
 
     private static readonly Color DefaultButtonTextColor = new(0.90f, 0.85f, 0.95f);
     private static readonly Color HoverButtonTextColor = new(1.0f, 0.92f, 0.55f);
@@ -234,29 +232,59 @@ public partial class MainMenu : Control
         }
 
         // Idle breathing float for Altar Hero
-        if (_heroSprite != null)
+        _heroFloatTimer += dt * 2.8f;
+        float bob = Mathf.Round(Mathf.Sin(_heroFloatTimer) * 3.0f);
+        if (_heroHost != null && _heroSprite?.GetParent() is Control stage)
         {
-            _heroFloatTimer += dt * 2.8f;
-            _heroSprite.Position = new Vector2(_heroBasePos.X, _heroBasePos.Y + Mathf.Sin(_heroFloatTimer) * 3.0f);
+            // The animated hero stands where the placeholder image was: centred, above the pedestal
+            _heroHost.Position = new Vector2(Mathf.Round(stage.Size.X / 2f), stage.Size.Y - HeroFeetAboveStageBottom + bob);
         }
-
-        // Smooth Mouse Parallax
-        if (_parallaxRoot != null)
+        else if (_heroSprite != null)
         {
-            _currentParallaxOffset = _currentParallaxOffset.Lerp(_targetParallaxOffset, dt * 5.0f);
-            _parallaxRoot.Position = _currentParallaxOffset;
+            _heroSprite.Position = new Vector2(_heroBasePos.X, _heroBasePos.Y + bob);
         }
+        // (The old mouse parallax moved the whole menu and uncovered the window edge; removed.)
     }
 
-    public override void _Input(InputEvent @event)
+    // ── Altar hero: the real in-run character art ──
+
+    /// <summary>Hero's origin height above the bottom of the hero stage (the pedestal top is at 42);
+    /// the Bladesmith's sheet puts its feet lower in the frame, so it stands a little higher.</summary>
+    private float HeroFeetAboveStageBottom => _heroActorId == "hero_bladesmith" ? 108f : 98f;
+    private const float HeroScale = 1.4f;
+    private Sprite2D _heroHost;
+    private string _heroActorId;
+
+    /// <summary>
+    /// Shows the selected class with its animated pack art (the same ActorVisual the run uses) on the
+    /// altar, idling: the Bladesmith facing forward, the Wanderer side-on. Falls back to the old
+    /// placeholder image when the art isn't installed. Returns true when pack art is shown.
+    /// </summary>
+    private bool ShowPackHero(bool isBladesmith)
     {
-        if (@event is InputEventMouseMotion motion)
+        string id = isBladesmith ? "hero_bladesmith" : "hero_wanderer";
+        if (_heroHost != null && _heroActorId == id) return true;
+
+        _heroHost?.QueueFree();
+        _heroHost = null;
+        _heroActorId = null;
+        if (_heroSprite?.GetParent() is not Control stage) return false;
+
+        var host = new Sprite2D { Name = "AltarHero", Scale = Vector2.One * HeroScale, TextureFilter = TextureFilterEnum.Nearest };
+        stage.AddChild(host);
+        var visual = Systems.ActorVisual.TryAttach(host, id);
+        if (visual == null)
         {
-            // Subtle 2.5D optical parallax offset (+/- 7px)
-            Vector2 viewportCenter = GetViewportRect().Size / 2.0f;
-            Vector2 mouseDiff = (motion.Position - viewportCenter) / viewportCenter;
-            _targetParallaxOffset = -mouseDiff * 7.0f;
+            host.QueueFree();
+            _heroSprite.Visible = true;
+            return false;
         }
+        visual.SetMotion(Vector2.Zero, isBladesmith ? Vector2.Down : Vector2.Right);
+        host.Position = new Vector2(Mathf.Round(stage.Size.X / 2f), stage.Size.Y - HeroFeetAboveStageBottom);
+        _heroHost = host;
+        _heroActorId = id;
+        _heroSprite.Visible = false;
+        return true;
     }
 
     private void StyleGothicButton(Button button, bool isGoldAccent = false)
@@ -361,7 +389,15 @@ public partial class MainMenu : Control
             if (_statSpecialLabel != null) _statSpecialLabel.Text = "⭐ Special:    Piercing & Bouncing tears";
         }
 
-        if (animate && _heroSprite != null)
+        bool packHero = ShowPackHero(isBladesmith);
+        if (animate && packHero)
+        {
+            var pop = CreateTween();
+            pop.TweenProperty(_heroHost, "scale", new Vector2(0.85f, 1.25f) * HeroScale, 0.08);
+            pop.TweenProperty(_heroHost, "scale", new Vector2(1.18f, 0.90f) * HeroScale, 0.10);
+            pop.TweenProperty(_heroHost, "scale", Vector2.One * HeroScale, 0.12);
+        }
+        else if (animate && _heroSprite != null)
         {
             _heroSprite.PivotOffset = _heroSprite.Size / 2.0f;
             var pop = CreateTween();
