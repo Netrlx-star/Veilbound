@@ -10,6 +10,14 @@ public enum ShootingControlMode
     Hybrid = 2          // Both active simultaneously
 }
 
+/// <summary>How the HUD's top corner panels (status, minimap) sit over the game.</summary>
+public enum HudCornerMode
+{
+    Solid = 0,            // always fully opaque
+    FadeWhenCovered = 1,  // see-through while the player/enemies/bullets/items are underneath
+    AlwaysTranslucent = 2 // always slightly see-through
+}
+
 /// <summary>
 /// Global Settings and Keybindings manager singleton.
 /// Handles audio volume (dB math), video modes (Fullscreen/VSync),
@@ -68,6 +76,11 @@ public partial class SettingsManager : Node
         SetFullscreen(fullscreen);
         SetVSync(vsync);
         LowGraphics = (bool)_config.GetValue("Video", "LowGraphics", false);
+
+        // Reading comfort
+        SetTextSize((UI.UiFonts.TextSize)(long)_config.GetValue("Video", "TextSize", (long)UI.UiFonts.TextSize.Normal));
+        SetFontChoice((UI.UiFonts.FontChoice)(long)_config.GetValue("Video", "Font", (long)UI.UiFonts.FontChoice.Pixel));
+        SetHudCorners((HudCornerMode)(long)_config.GetValue("Video", "HudCorners", (long)HudCornerMode.FadeWhenCovered));
 
         // Keybindings
         foreach (var action in ConfigurableActions)
@@ -137,6 +150,9 @@ public partial class SettingsManager : Node
         SetBusVolume("Music", 0.7f);
         SetFullscreen(false);
         SetVSync(true);
+        SetTextSize(UI.UiFonts.TextSize.Normal);
+        SetFontChoice(UI.UiFonts.FontChoice.Pixel);
+        SetHudCorners(HudCornerMode.FadeWhenCovered);
 
         if (!InputMap.HasAction("shoot_facing"))
         {
@@ -218,6 +234,33 @@ public partial class SettingsManager : Node
         LowGraphics = enable;
         _config.SetValue("Video", "LowGraphics", enable);
         GraphicsQuality.ApplyAll(GetTree());
+    }
+
+    // ── Reading comfort: text size, font, HUD corner panels ──
+
+    public UI.UiFonts.TextSize TextSize { get; private set; } = UI.UiFonts.TextSize.Normal;
+    public UI.UiFonts.FontChoice FontChoice { get; private set; } = UI.UiFonts.FontChoice.Pixel;
+    public HudCornerMode HudCorners { get; private set; } = HudCornerMode.FadeWhenCovered;
+
+    public void SetTextSize(UI.UiFonts.TextSize size)
+    {
+        TextSize = size;
+        _config.SetValue("Video", "TextSize", (int)size);
+        UI.UiFonts.SetTextSize(size, GetTree());
+    }
+
+    public void SetFontChoice(UI.UiFonts.FontChoice choice)
+    {
+        FontChoice = choice;
+        _config.SetValue("Video", "Font", (int)choice);
+        UI.UiFonts.ApplyFontChoice(choice, GetTree());
+    }
+
+    /// <summary>How the HUD's corner panels behave over the game (read every frame by HudCornerFader).</summary>
+    public void SetHudCorners(HudCornerMode mode)
+    {
+        HudCorners = mode;
+        _config.SetValue("Video", "HudCorners", (int)mode);
     }
 
     // ── Keybindings ──

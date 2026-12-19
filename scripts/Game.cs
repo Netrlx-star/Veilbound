@@ -58,6 +58,11 @@ public partial class Game : Node2D
         _hud = hudScene.Instantiate<UI.HUD>();
         AddChild(_hud);
 
+        // Corner panels turn see-through over the game (Settings → HUD Corners)
+        var cornerFader = new UI.HudCornerFader { Name = "HudCornerFader" };
+        cornerFader.Track(_hud.GetNodeOrNull<Control>("TopLeftPanel"), _hud.GetNodeOrNull<Control>("TopRightPanel"));
+        _hud.AddChild(cornerFader);
+
         // Connect signals
         _player.HealthChanged += OnPlayerHealthChanged;
         _player.PlayerDied += OnPlayerDied;

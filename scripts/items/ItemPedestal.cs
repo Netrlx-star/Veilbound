@@ -64,6 +64,8 @@ public partial class ItemPedestal : Node2D
 
     public override void _Ready()
     {
+        AddToGroup("pickups"); // e.g. the HUD fades its corners when a pedestal stands under them
+
         // 25% chance to roll an Active Spacebar Item instead of a passive item
         if (Item == null && ActiveItem == null)
         {

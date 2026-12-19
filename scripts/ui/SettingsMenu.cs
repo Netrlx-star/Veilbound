@@ -79,10 +79,40 @@ public partial class SettingsMenu : Control
         _vsyncCheck.GetParent().AddChild(lowGfx);
         _vsyncCheck.GetParent().MoveChild(lowGfx, _vsyncCheck.GetIndex() + 1);
         lowGfx.Toggled += toggled => sm?.SetLowGraphics(toggled);
+
+        // Reading comfort: text size, font, HUD corner panels (all apply live)
+        var content = _vsyncCheck.GetParent();
+        int at = lowGfx.GetIndex() + 1;
+        AddOptionRow(content, at++, "Text Size", new[] { "Small", "Normal", "Large" },
+            (int)(sm?.TextSize ?? UiFonts.TextSize.Normal),
+            i => sm?.SetTextSize((UiFonts.TextSize)i));
+        AddOptionRow(content, at++, "Font", new[] { "Pixel", "Clear (easier to read)" },
+            (int)(sm?.FontChoice ?? UiFonts.FontChoice.Pixel),
+            i => sm?.SetFontChoice((UiFonts.FontChoice)i));
+        AddOptionRow(content, at++, "HUD Corners", new[] { "Solid", "Fade when covered", "Always translucent" },
+            (int)(sm?.HudCorners ?? HudCornerMode.FadeWhenCovered),
+            i => sm?.SetHudCorners((HudCornerMode)i),
+            "How the top-left status panel and the minimap sit over the game.");
         _backButton.Pressed += OnBackPressed;
 
         BuildKeybindUI();
         Visible = false;
+    }
+
+    /// <summary>A "label ........ [dropdown]" row like the Shooting Control Mode one.</summary>
+    private static OptionButton AddOptionRow(Node parent, int index, string label, string[] items,
+        int selected, System.Action<int> onSelected, string tooltip = "")
+    {
+        var row = new HBoxContainer { Name = label.Replace(" ", "") + "Row" };
+        row.AddChild(new Label { Text = label, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, TooltipText = tooltip, MouseFilter = Control.MouseFilterEnum.Pass });
+        var option = new OptionButton { Name = label.Replace(" ", "") + "Option", TooltipText = tooltip };
+        foreach (var item in items) option.AddItem(item);
+        option.Selected = Mathf.Clamp(selected, 0, items.Length - 1);
+        option.ItemSelected += i => onSelected((int)i);
+        row.AddChild(option);
+        parent.AddChild(row);
+        parent.MoveChild(row, Mathf.Min(index, parent.GetChildCount() - 1));
+        return option;
     }
 
     public void Open()

@@ -34,6 +34,7 @@ public partial class ConsumablePickup : Area2D
 
     public override void _Ready()
     {
+        AddToGroup("pickups"); // e.g. the HUD fades its corners when a pickup lies under them
         CollisionLayer = 32; // items / pickups layer (bit 6)
         CollisionMask = 2;   // player layer (bit 2)
         Monitoring = true;
