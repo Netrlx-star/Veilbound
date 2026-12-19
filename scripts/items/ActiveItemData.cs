@@ -17,6 +17,8 @@ public enum ActiveItemType
 public class ActiveItemData
 {
     public ActiveItemType Type { get; set; }
+    /// <summary>Permanent id (snake_case); see ItemData.Id. Never change an existing id.</summary>
+    public string Id { get; init; }
     public string Name { get; set; }
     public string Description { get; set; }
     public int MaxCharges { get; set; }
@@ -27,6 +29,7 @@ public class ActiveItemData
         new ActiveItemData
         {
             Type = ActiveItemType.AstralBurst,
+            Id = "astral_burst",
             Name = "Astral Burst",
             Description = "Clear bullets & blast enemies! (2 Charges)",
             MaxCharges = 2,
@@ -35,6 +38,7 @@ public class ActiveItemData
         new ActiveItemData
         {
             Type = ActiveItemType.HourglassOfTime,
+            Id = "hourglass_of_time",
             Name = "Hourglass of Time",
             Description = "Freeze all enemies for 4s! (3 Charges)",
             MaxCharges = 3,
@@ -43,6 +47,7 @@ public class ActiveItemData
         new ActiveItemData
         {
             Type = ActiveItemType.CrucibleOfGreed,
+            Id = "alchemists_crucible",
             Name = "Alchemist's Crucible",
             Description = "Turn rocks & pots into riches! (4 Charges)",
             MaxCharges = 4,
@@ -51,6 +56,7 @@ public class ActiveItemData
         new ActiveItemData
         {
             Type = ActiveItemType.BloodRitual,
+            Id = "bloodbound_dagger",
             Name = "Bloodbound Dagger",
             Description = "Pay blood for a 360° blade storm! (1 Charge)",
             MaxCharges = 1,
@@ -60,6 +66,12 @@ public class ActiveItemData
 
     public static ActiveItemData FindByName(string name) =>
         string.IsNullOrEmpty(name) ? null : ActiveItemCatalog.Find(i => i.Name == name);
+
+    public static ActiveItemData FindById(string id) =>
+        string.IsNullOrEmpty(id) ? null : ActiveItemCatalog.Find(i => i.Id == id);
+
+    /// <summary>Looks up by id first, then by display name (old saves and test scripts use names).</summary>
+    public static ActiveItemData Find(string idOrName) => FindById(idOrName) ?? FindByName(idOrName);
 
     public static ActiveItemData GetRandomActiveItem()
     {

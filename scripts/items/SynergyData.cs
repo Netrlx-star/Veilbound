@@ -12,8 +12,13 @@ public class SynergyData
     public string Id { get; init; }
     public string Name { get; init; }
     public string Description { get; init; }
+    /// <summary>Item ids (ItemData.Id) of the pair.</summary>
     public string ItemA { get; init; }
     public string ItemB { get; init; }
+
+    /// <summary>Display names of the pair, for UI text.</summary>
+    public string ItemAName => ItemData.FindById(ItemA)?.Name ?? ItemA;
+    public string ItemBName => ItemData.FindById(ItemB)?.Name ?? ItemB;
     public Color Color { get; init; }
 
     public static readonly List<SynergyData> Catalog = new()
@@ -22,46 +27,50 @@ public class SynergyData
         {
             Id = "caustic_flame", Name = "Caustic Flame",
             Description = "Tears poison AND burn · Afflicted foes explode on death",
-            ItemA = "Viper Fang", ItemB = "Solar Core",
+            ItemA = "viper_fang", ItemB = "solar_core",
             Color = new Color(0.75f, 0.95f, 0.25f)
         },
         new SynergyData
         {
             Id = "reaper_ricochet", Name = "Reaper's Ricochet",
             Description = "Piercing tears bounce 4 times · +15% damage per bounce",
-            ItemA = "Death Scythe", ItemB = "Rubber Core",
+            ItemA = "death_scythe", ItemB = "rubber_core",
             Color = new Color(0.80f, 0.95f, 0.85f)
         },
         new SynergyData
         {
             Id = "glacial_lance", Name = "Glacial Lance",
             Description = "Hits on slowed foes SHATTER for +75% damage",
-            ItemA = "Frost Needle", ItemB = "Ghost Needle",
+            ItemA = "frost_needle", ItemB = "ghost_needle",
             Color = new Color(0.55f, 0.85f, 1.0f)
         },
         new SynergyData
         {
             Id = "prism_storm", Name = "Prism Storm",
             Description = "+1 extra tear · Faster fire rate",
-            ItemA = "Twin Prism", ItemB = "Trinity Core",
+            ItemA = "twin_prism", ItemB = "trinity_core",
             Color = new Color(0.45f, 1.0f, 0.90f)
         },
         new SynergyData
         {
             Id = "wind_walker", Name = "Wind Walker",
             Description = "Dodge dash cooldown -40%",
-            ItemA = "Astral Boots", ItemB = "Quickening Shard",
+            ItemA = "astral_boots", ItemB = "quickening_shard",
             Color = new Color(1.0f, 0.92f, 0.45f)
         }
     };
 
     public static SynergyData FindById(string id) => Catalog.Find(s => s.Id == id);
 
-    /// <summary>All synergies that include the given relic.</summary>
-    public static List<SynergyData> ForRelic(string relicName) =>
-        Catalog.FindAll(s => s.ItemA == relicName || s.ItemB == relicName);
+    /// <summary>All synergies that include the given relic (by item id).</summary>
+    public static List<SynergyData> ForRelic(string relicId) =>
+        Catalog.FindAll(s => s.ItemA == relicId || s.ItemB == relicId);
 
-    public string PartnerOf(string relicName) => relicName == ItemA ? ItemB : ItemA;
+    /// <summary>The partner's item id.</summary>
+    public string PartnerOf(string relicId) => relicId == ItemA ? ItemB : ItemA;
+
+    /// <summary>The partner's display name.</summary>
+    public string PartnerNameOf(string relicId) => ItemData.FindById(PartnerOf(relicId))?.Name ?? PartnerOf(relicId);
 
     /// <summary>
     /// Activates every synergy the player has just completed, applies its effect and announces it.
@@ -74,7 +83,7 @@ public class SynergyData
 
         var stats = player.Stats;
         var owned = new HashSet<string>();
-        foreach (var item in stats.CollectedItems) owned.Add(item.Name);
+        foreach (var item in stats.CollectedItems) owned.Add(item.Id);
 
         foreach (var syn in Catalog)
         {
@@ -84,6 +93,7 @@ public class SynergyData
             stats.ActiveSynergies.Add(syn.Id);
             Apply(syn, stats);
             activated.Add(syn);
+            Systems.GameEvents.RaiseSynergyActivated(syn);
         }
 
         if (activated.Count > 0)
@@ -94,7 +104,7 @@ public class SynergyData
             var first = activated[0];
             string title = activated.Count == 1 ? $"SYNERGY · {first.Name.ToUpper()}" : $"{activated.Count} SYNERGIES UNLOCKED";
             string subtitle = activated.Count == 1
-                ? $"{first.ItemA} + {first.ItemB}\n{first.Description}"
+                ? $"{first.ItemAName} + {first.ItemBName}\n{first.Description}"
                 : string.Join(" · ", activated.ConvertAll(s => s.Name));
             player.GetTree().CreateTimer(1.6).Timeout += () =>
             {

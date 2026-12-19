@@ -46,6 +46,17 @@ public class SavedRunData
     public int InflictedStatus { get; set; } = 0;
     public string ActiveItemName { get; set; } = "";
     public int ActiveItemCharges { get; set; } = 0;
+
+    // Version 3+: items saved by their permanent ids (renaming an item no longer breaks saves).
+    // The name fields above are still written so an older build can read the file.
+    public List<string> RelicIds { get; set; } = new();
+    public string ActiveItemId { get; set; } = "";
+
+    /// <summary>The relics to restore: ids when present (v3+), otherwise the old names.</summary>
+    public List<string> RelicKeys() => RelicIds is { Count: > 0 } ? RelicIds : (RelicNames ?? new List<string>());
+
+    /// <summary>The active item to restore: its id when present (v3+), otherwise its old name.</summary>
+    public string ActiveItemKey() => !string.IsNullOrEmpty(ActiveItemId) ? ActiveItemId : ActiveItemName;
 }
 
 /// <summary>
@@ -101,14 +112,19 @@ public static class SaveManager
             Keys = player.Stats.Keys,
             EnemiesKilled = player.Stats.EnemiesKilled,
             ItemsCollected = player.Stats.ItemsCollected,
-            Version = 2,
+            Version = 3,
             HasPiercing = player.Stats.HasPiercing,
             HasBouncing = player.Stats.HasBouncing,
             InflictedStatus = (int)player.Stats.InflictedStatus,
             ActiveItemName = player.Stats.HeldActiveItem?.Name ?? "",
+            ActiveItemId = player.Stats.HeldActiveItem?.Id ?? "",
             ActiveItemCharges = player.Stats.ActiveItemCharges
         };
-        foreach (var relic in player.Stats.CollectedItems) data.RelicNames.Add(relic.Name);
+        foreach (var relic in player.Stats.CollectedItems)
+        {
+            data.RelicIds.Add(relic.Id);
+            data.RelicNames.Add(relic.Name);
+        }
         data.SynergyIds.AddRange(player.Stats.ActiveSynergies);
 
         // Flatten grid

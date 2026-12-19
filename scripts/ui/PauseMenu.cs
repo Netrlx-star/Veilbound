@@ -231,13 +231,9 @@ public partial class PauseMenu : Control
         header.AddThemeFontSizeOverride("font_size", 15);
         _telemetryBox.AddChild(header);
 
-        var selectedClass = Systems.GameManager.Instance?.SelectedClass ?? Systems.PlayerClass.Wanderer;
-        string className = selectedClass == Systems.PlayerClass.Bladesmith 
-            ? "THE BLADESMITH" 
-            : "THE WANDERER";
-        string classSubtitle = selectedClass == Systems.PlayerClass.Bladesmith
-            ? "Vanguard of the Sanguine Forge"
-            : "Seeker of the Astral Shards";
+        var hero = Systems.CharacterCatalog.Selected;
+        string className = hero.Title;
+        string classSubtitle = hero.PauseSubtitle;
 
         var classLabel = new Label
         {
@@ -467,7 +463,7 @@ public partial class PauseMenu : Control
         }
         if (_inspectionType != null) _inspectionType.Text = "✦ RELIC SYNERGY ✦";
         if (_inspectionDesc != null) _inspectionDesc.Text = syn.Description;
-        if (_inspectionStats != null) _inspectionStats.Text = $"Forged from: {syn.ItemA} + {syn.ItemB}";
+        if (_inspectionStats != null) _inspectionStats.Text = $"Forged from: {syn.ItemAName} + {syn.ItemBName}";
     }
 
     private void DisplayRelicInspection(Items.ItemData item)
@@ -493,12 +489,12 @@ public partial class PauseMenu : Control
 
             // Synergy hints: which relic completes a pairing, and whether it is already active
             var stats = Player.PlayerController.Instance?.Stats;
-            foreach (var syn in Items.SynergyData.ForRelic(item.Name))
+            foreach (var syn in Items.SynergyData.ForRelic(item.Id))
             {
                 bool active = stats != null && stats.ActiveSynergies.Contains(syn.Id);
                 string line = active
-                    ? $"✦ {syn.Name} ACTIVE (with {syn.PartnerOf(item.Name)})"
-                    : $"✧ Pairs with {syn.PartnerOf(item.Name)} → {syn.Name}";
+                    ? $"✦ {syn.Name} ACTIVE (with {syn.PartnerNameOf(item.Id)})"
+                    : $"✧ Pairs with {syn.PartnerNameOf(item.Id)} → {syn.Name}";
                 text = string.IsNullOrEmpty(text) ? line : $"{text}\n{line}";
             }
 

@@ -5,7 +5,9 @@
  * profile updates, server-validated run scoring, and filtered leaderboard queries.
  */
 
-const VALID_CLASSES = new Set(["Wanderer", "Bladesmith"]);
+import { HEROES } from "./heroes.js";
+
+const VALID_CLASSES = new Set(HEROES);
 const VALID_DIFFICULTIES = new Set(["Normal", "Hard", "Nightmare"]);
 const PBKDF2_ITERATIONS = 10000;
 const SESSION_TTL_DAYS = 30;
@@ -249,7 +251,9 @@ async function handleRecordRun(request, env) {
   const victory = Boolean(body.victory);
   const duration = Math.max(0, Number(body.durationSeconds || 0));
 
-  const heroClass = VALID_CLASSES.has(body.heroClass) ? body.heroClass : "Wanderer";
+  // Unknown heroes are rejected instead of being saved as another hero (that corrupted the boards)
+  if (!VALID_CLASSES.has(body.heroClass)) return json({ ok: false, error: "Unknown hero class." }, 400);
+  const heroClass = body.heroClass;
   const difficulty = VALID_DIFFICULTIES.has(body.difficulty) ? body.difficulty : "Normal";
 
   const score = calculateRunScore(floor, rooms, kills, items, difficulty, victory);

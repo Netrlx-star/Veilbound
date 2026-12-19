@@ -363,6 +363,8 @@ public partial class ConsumablePickup : Area2D
         if (collectedSuccessfully)
         {
             _collected = true;
+            Systems.GameEvents.RaisePickupCollected(Type, Value);
+            if (Price > 0) Systems.GameEvents.RaiseShopPurchase(Type.ToString().ToLowerInvariant(), Price);
 
             if (Type == ConsumableType.Coin)
                 Systems.AudioManager.Instance?.PlayCoin();

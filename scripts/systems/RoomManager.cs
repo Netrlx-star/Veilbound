@@ -196,9 +196,9 @@ public partial class RoomManager : Node2D
             pc.Stats.HasBouncing = data.HasBouncing;
             pc.Stats.InflictedStatus = (Enemies.StatusEffectType)data.InflictedStatus;
 
-            foreach (var relicName in data.RelicNames ?? new List<string>())
+            foreach (var relicKey in data.RelicKeys()) // ids (v3+) or names (older saves)
             {
-                var relic = Items.ItemData.FindByName(relicName);
+                var relic = Items.ItemData.Find(relicKey);
                 if (relic != null) pc.Stats.CollectedItems.Add(relic); // HUD tray is synced by Game once the HUD exists
             }
 
@@ -207,7 +207,7 @@ public partial class RoomManager : Node2D
                 Items.SynergyData.RestoreFlags(synergyId, pc.Stats);
             }
 
-            var active = Items.ActiveItemData.FindByName(data.ActiveItemName);
+            var active = Items.ActiveItemData.Find(data.ActiveItemKey());
             if (active != null)
             {
                 pc.Stats.HeldActiveItem = active;
@@ -400,6 +400,7 @@ public partial class RoomManager : Node2D
         if (!_currentRoom.TryRevealSecretNear(globalPos, radius)) return;
 
         _secretRevealed = true;
+        GameEvents.RaiseSecretRoomRevealed();
         AudioManager.Instance?.PlaySfx(SfxType.DoorUnlock, 0.0f, 2.0f);
         AudioManager.Instance?.PlaySfx(SfxType.ItemFanfare, 0.0f, -4.0f);
         CameraShaker.Shake(0.35f);
@@ -535,6 +536,7 @@ public partial class RoomManager : Node2D
         }
 
         EmitSignal(SignalName.RoomEntered, gridPos);
+        GameEvents.RaiseRoomEntered(gridPos.X, gridPos.Y, _grid[gridPos.X, gridPos.Y]);
         SaveManager.SaveCurrentRun();
     }
 
@@ -850,6 +852,7 @@ public partial class RoomManager : Node2D
         {
             _clearedRooms.Add(gridPos);
             EmitSignal(SignalName.BossDefeated);
+            GameEvents.RaiseBossDefeated(bossName, DifficultyScaler.CurrentFloor);
             room.SetCleared();
             GameManager.Instance?.OnRoomCleared();
 

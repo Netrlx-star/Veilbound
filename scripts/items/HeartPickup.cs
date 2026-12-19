@@ -72,6 +72,7 @@ public partial class HeartPickup : Area2D
             if (player.Stats.CurrentHealth < player.Stats.MaxHealth)
             {
                 player.Heal(HealAmount);
+                Systems.GameEvents.RaisePickupCollected(Items.ConsumableType.Heart, HealAmount);
                 Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Pickup);
 
                 // Quick pop scale animation before removal

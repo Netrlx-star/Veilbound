@@ -55,6 +55,7 @@ public partial class GameManager : Node
         var theme = UI.UiTheme.Build();
         GetTree().Root.Theme = theme;
         UI.UiFeedback.Install(GetTree());         // hover tick + click on every button
+        if (OS.IsDebugBuild()) ContentValidator.ValidateAndReport(); // catches broken item/hero tables early
         AddChild(new UI.ScreenFader { Name = "ScreenFader" }); // fades between menu and run
         GetTree().NodeAdded += node =>
         {
@@ -102,6 +103,7 @@ public partial class GameManager : Node
         IsRunActive = true;
 
         EmitSignal(SignalName.RunStarted);
+        GameEvents.RaiseRunStarted(CharacterCatalog.Get(SelectedClass), SelectedDifficulty, false);
         UI.ScreenFader.ChangeScene(GetTree(), "res://scenes/Game.tscn");
     }
 
@@ -131,6 +133,7 @@ public partial class GameManager : Node
         IsRunActive = true;
 
         EmitSignal(SignalName.RunStarted);
+        GameEvents.RaiseRunStarted(CharacterCatalog.Get(SelectedClass), SelectedDifficulty, true);
         UI.ScreenFader.ChangeScene(GetTree(), "res://scenes/Game.tscn");
     }
 
@@ -142,6 +145,7 @@ public partial class GameManager : Node
         IsRunActive = false;
         SaveManager.ClearSavedRun();
         EmitSignal(SignalName.RunEnded, victory);
+        GameEvents.RaiseRunEnded(victory, CurrentFloor);
     }
 
     /// <summary>
@@ -164,7 +168,16 @@ public partial class GameManager : Node
     {
         CurrentFloor++;
         EmitSignal(SignalName.FloorChanged, CurrentFloor);
+        GameEvents.RaiseFloorReached(CurrentFloor);
     }
+
+    // ── Debug / test helpers (callable from GDScript test scripts) ──
+
+    /// <summary>Number of content errors (see ContentValidator); warnings are not counted.</summary>
+    public int DebugContentErrorCount() => ContentValidator.ValidateAndReport();
+
+    /// <summary>How many times a GameEvents event was raised ("EnemyKilled", "RunStarted", …).</summary>
+    public int DebugEventCount(string eventName) => GameEvents.RaisedCount(eventName);
 
     /// <summary>
     /// Track a room being cleared.
@@ -173,5 +186,6 @@ public partial class GameManager : Node
     {
         RoomsCleared++;
         EmitSignal(SignalName.RoomCleared);
+        GameEvents.RaiseRoomCleared(RoomsCleared);
     }
 }

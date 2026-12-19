@@ -30,11 +30,11 @@ public partial class ItemPedestal : Node2D
     public SynergyData GetCompletingSynergy(Player.PlayerController player)
     {
         if (Item == null || player == null) return null;
-        foreach (var syn in SynergyData.ForRelic(Item.Name))
+        foreach (var syn in SynergyData.ForRelic(Item.Id))
         {
             if (player.Stats.ActiveSynergies.Contains(syn.Id)) continue;
-            string partner = syn.PartnerOf(Item.Name);
-            if (player.Stats.CollectedItems.Exists(i => i.Name == partner)) return syn;
+            string partner = syn.PartnerOf(Item.Id);
+            if (player.Stats.CollectedItems.Exists(i => i.Id == partner)) return syn;
         }
         return null;
     }
@@ -42,7 +42,7 @@ public partial class ItemPedestal : Node2D
     /// <summary>Chooses the passive relic by name before the pedestal enters the tree (debug/test helper).</summary>
     public bool SetRelic(string relicName)
     {
-        var item = ItemData.FindByName(relicName);
+        var item = ItemData.Find(relicName);
         if (item == null) return false;
         Item = item;
         ActiveItem = null;
@@ -52,7 +52,7 @@ public partial class ItemPedestal : Node2D
     /// <summary>Chooses the active item by name before the pedestal enters the tree (debug/test helper).</summary>
     public bool SetActive(string activeName)
     {
-        var active = ActiveItemData.FindByName(activeName);
+        var active = ActiveItemData.Find(activeName);
         if (active == null) return false;
         ActiveItem = active;
         Item = null;
@@ -305,6 +305,7 @@ public partial class ItemPedestal : Node2D
             }
             SpawnPurchaseParticles(GlobalPosition);
             Rooms.VeilBrokerNPC.NotifyItemPurchased();
+            Systems.GameEvents.RaiseShopPurchase(ActiveItem?.Id ?? Item?.Id ?? "", Price);
         }
 
         _collected = true;

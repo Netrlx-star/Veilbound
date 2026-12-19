@@ -8,6 +8,9 @@ namespace Veilbound.Items;
 /// </summary>
 public class ItemData
 {
+    /// <summary>Permanent id (snake_case). Saves, synergies and progression refer to items by this,
+    /// never by Name, so an item can be renamed freely. Never change an existing id.</summary>
+    public string Id { get; init; }
     public string Name { get; set; }
     public string Description { get; set; }
     public Color ItemColor { get; set; }
@@ -57,6 +60,7 @@ public class ItemData
     {
         new ItemData
         {
+            Id = "veil_tear",
             Name = "Veil Tear",
             Description = "Damage Up!",
             ItemColor = new Color(0.3f, 0.7f, 1.0f),
@@ -64,6 +68,7 @@ public class ItemData
         },
         new ItemData
         {
+            Id = "quickening_shard",
             Name = "Quickening Shard",
             Description = "Tears Up!",
             ItemColor = new Color(0.4f, 1.0f, 0.5f),
@@ -71,6 +76,7 @@ public class ItemData
         },
         new ItemData
         {
+            Id = "astral_boots",
             Name = "Astral Boots",
             Description = "Speed Up!",
             ItemColor = new Color(1.0f, 0.85f, 0.2f),
@@ -78,6 +84,7 @@ public class ItemData
         },
         new ItemData
         {
+            Id = "soul_vessel",
             Name = "Soul Vessel",
             Description = "Max HP Up!",
             ItemColor = new Color(0.9f, 0.2f, 0.35f),
@@ -85,6 +92,7 @@ public class ItemData
         },
         new ItemData
         {
+            Id = "ghost_needle",
             Name = "Ghost Needle",
             Description = "Range & Damage Up!",
             ItemColor = new Color(0.75f, 0.4f, 0.95f),
@@ -93,6 +101,7 @@ public class ItemData
         },
         new ItemData
         {
+            Id = "twin_prism",
             Name = "Twin Prism",
             Description = "Double Shot! (2 Parallel Tears)",
             ItemColor = new Color(0.25f, 0.95f, 0.85f),
@@ -101,6 +110,7 @@ public class ItemData
         },
         new ItemData
         {
+            Id = "trinity_core",
             Name = "Trinity Core",
             Description = "Triple Shot! (3 Spreading Tears)",
             ItemColor = new Color(0.98f, 0.45f, 0.15f),
@@ -109,6 +119,7 @@ public class ItemData
         },
         new ItemData
         {
+            Id = "death_scythe",
             Name = "Death Scythe",
             Description = "Spectral Piercing Tears!",
             ItemColor = new Color(0.85f, 0.85f, 0.95f),
@@ -117,6 +128,7 @@ public class ItemData
         },
         new ItemData
         {
+            Id = "rubber_core",
             Name = "Rubber Core",
             Description = "Bouncing Projectiles!",
             ItemColor = new Color(0.2f, 0.85f, 0.4f),
@@ -125,6 +137,7 @@ public class ItemData
         },
         new ItemData
         {
+            Id = "viper_fang",
             Name = "Viper Fang",
             Description = "Poison Tears (Damage over Time)!",
             ItemColor = new Color(0.25f, 0.95f, 0.35f),
@@ -133,6 +146,7 @@ public class ItemData
         },
         new ItemData
         {
+            Id = "solar_core",
             Name = "Solar Core",
             Description = "Burn Tears (Flaming rapid ticks)!",
             ItemColor = new Color(1.0f, 0.45f, 0.1f),
@@ -141,6 +155,7 @@ public class ItemData
         },
         new ItemData
         {
+            Id = "frost_needle",
             Name = "Frost Needle",
             Description = "Frost Slow (Chills and slows monsters)!",
             ItemColor = new Color(0.35f, 0.85f, 1.0f),
@@ -176,10 +191,17 @@ public class ItemData
 
         UI.HUD.Instance?.AddPassiveRelic(this);
         stats.CollectedItems.Add(this);
+        Systems.GameEvents.RaiseRelicAcquired(this);
         SynergyData.ActivateNewSynergies(player);
     }
 
+    public static ItemData FindById(string id) =>
+        string.IsNullOrEmpty(id) ? null : ItemCatalog.Find(i => i.Id == id);
+
     public static ItemData FindByName(string name) => ItemCatalog.Find(i => i.Name == name);
+
+    /// <summary>Looks up by id first, then by display name (old saves and test scripts use names).</summary>
+    public static ItemData Find(string idOrName) => FindById(idOrName) ?? FindByName(idOrName);
 
     public static ItemData GetRandomItem()
     {

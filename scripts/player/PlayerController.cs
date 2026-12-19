@@ -12,6 +12,8 @@ public partial class PlayerController : CharacterBody2D
 
     // ── Stats ──
     public PlayerStats Stats { get; private set; } = new();
+    /// <summary>The hero being played (base stats, attack style, art). Set in _Ready.</summary>
+    public Systems.CharacterDef Hero { get; private set; }
 
     // ── Shooting ──
     private double _shootCooldown = 0.0;
@@ -100,22 +102,13 @@ public partial class PlayerController : CharacterBody2D
         _dashMeter = new DashMeter { Name = "DashMeter", Position = new Vector2(0, 22) };
         AddChild(_dashMeter);
 
-        // Apply character class specific archetype
-        var charClass = Systems.GameManager.Instance?.SelectedClass ?? Systems.PlayerClass.Wanderer;
-        if (charClass == Systems.PlayerClass.Bladesmith)
+        // Apply the selected hero's base stats and placeholder sprite (Systems.CharacterCatalog)
+        Hero = Systems.CharacterCatalog.Selected;
+        Hero.ApplyBaseStats(Stats);
+        if (Hero.ReplacesSceneSprite && _sprite != null)
         {
-            if (_sprite != null)
-            {
-                Systems.AssetGenerator.InitializeAssets();
-                _sprite.Texture = Systems.AssetGenerator.KnightTexture;
-            }
-
-            Stats.MaxHealth = 8;       // 4 Red Hearts
-            Stats.CurrentHealth = 8;
-            Stats.Damage = 7.0f;       // High melee blade damage
-            Stats.FireRate = 0.30f;     // Responsive slash interval
-            Stats.MoveSpeed = 215.0f;
-            Stats.KnockbackForce = 280.0f;
+            Systems.AssetGenerator.InitializeAssets();
+            _sprite.Texture = Hero.PlaceholderTexture?.Invoke() ?? _sprite.Texture;
         }
 
         // Lantern: warm light that follows the player and casts shadows from rocks, pots and walls
@@ -124,8 +117,7 @@ public partial class PlayerController : CharacterBody2D
         AddChild(lantern);
 
         // Animated pack art if installed (assets/art_manifest.json); otherwise the procedural sprite stays
-        _visual = Systems.ActorVisual.TryAttach(_sprite,
-            charClass == Systems.PlayerClass.Bladesmith ? "hero_bladesmith" : "hero_wanderer");
+        _visual = Systems.ActorVisual.TryAttach(_sprite, Hero.ActorId);
 
         EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
         EmitSignal(SignalName.StatsChanged);
@@ -139,7 +131,7 @@ public partial class PlayerController : CharacterBody2D
     /// </summary>
     public bool GrantRelic(string relicName)
     {
-        var item = Items.ItemData.FindByName(relicName);
+        var item = Items.ItemData.Find(relicName);
         if (item == null) return false;
         item.ApplyTo(this);
         Stats.ItemsCollected++;
@@ -152,12 +144,33 @@ public partial class PlayerController : CharacterBody2D
     /// <summary>Equips an active item by name (debug/test helper). Returns false if unknown.</summary>
     public bool GrantActiveItem(string itemName, int charges = -1)
     {
-        var item = Items.ActiveItemData.FindByName(itemName);
+        var item = Items.ActiveItemData.Find(itemName);
         if (item == null) return false;
         SetActiveItem(item);
         if (charges >= 0) Stats.ActiveItemCharges = Mathf.Clamp(charges, 0, item.MaxCharges);
         NotifyActiveItemChanged();
         return true;
+    }
+
+    /// <summary>Hero, core stats and item ids as a Godot dictionary (debug/test helper for GDScript,
+    /// which can't read the plain C# stat object).</summary>
+    public Godot.Collections.Dictionary DebugSnapshot()
+    {
+        var relics = new Godot.Collections.Array<string>();
+        foreach (var r in Stats.CollectedItems) relics.Add(r.Id);
+        return new Godot.Collections.Dictionary
+        {
+            ["hero"] = Hero?.Id ?? "",
+            ["attack"] = (int)(Hero?.Attack ?? Systems.AttackStyle.Tears),
+            ["max_hp"] = Stats.MaxHealth,
+            ["hp"] = Stats.CurrentHealth,
+            ["damage"] = Stats.Damage,
+            ["fire_rate"] = Stats.FireRate,
+            ["speed"] = Stats.MoveSpeed,
+            ["range"] = Stats.ProjectileRange,
+            ["relics"] = relics,
+            ["active"] = Stats.HeldActiveItem?.Id ?? ""
+        };
     }
 
     /// <summary>One-line description of the current loadout (debug/test helper).</summary>
@@ -263,6 +276,7 @@ public partial class PlayerController : CharacterBody2D
         Stats.HeldActiveItem = item;
         Stats.ActiveItemCharges = item != null ? item.MaxCharges : 0;
         NotifyActiveItemChanged();
+        if (item != null) Systems.GameEvents.RaiseActiveItemAcquired(item);
     }
 
     private void UseActiveItem()
@@ -340,6 +354,7 @@ public partial class PlayerController : CharacterBody2D
         Stats.ActiveItemCharges = 0;
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.ItemFanfare, 0.02f);
         NotifyActiveItemChanged();
+        Systems.GameEvents.RaiseActiveItemUsed(Stats.HeldActiveItem);
     }
 
     // ══════════════════════════════════════════════
@@ -553,14 +568,10 @@ public partial class PlayerController : CharacterBody2D
         var shootDir = GetShootDirection();
         if (shootDir != Vector2.Zero && _shootCooldown <= 0)
         {
-            var charClass = Systems.GameManager.Instance?.SelectedClass ?? Systems.PlayerClass.Wanderer;
-            if (charClass == Systems.PlayerClass.Bladesmith)
+            switch (Hero?.Attack ?? Systems.AttackStyle.Tears)
             {
-                SlashSword(shootDir);
-            }
-            else
-            {
-                Shoot(shootDir);
+                case Systems.AttackStyle.Blade: SlashSword(shootDir); break;
+                default: Shoot(shootDir); break;
             }
 
             _shootCooldown = Stats.FireRate;
@@ -714,6 +725,7 @@ public partial class PlayerController : CharacterBody2D
         }
 
         EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
+        Systems.GameEvents.RaisePlayerDamaged(lostHp, died);
 
         // Flash effect
         if (_sprite != null)

@@ -257,20 +257,22 @@ public partial class MainMenu : Control
     // ── Altar hero: the real in-run character art ──
 
     /// <summary>Hero's origin height above the bottom of the hero stage (the pedestal top is at 42);
-    /// the Bladesmith's sheet puts its feet lower in the frame, so it stands a little higher.</summary>
-    private float HeroFeetAboveStageBottom => _heroActorId == "hero_bladesmith" ? 108f : 98f;
+    /// sprite sheets put the feet at different heights, so each hero defines its own.</summary>
+    private float HeroFeetAboveStageBottom => _heroFeetOffset;
     private const float HeroScale = 1.4f;
     private Sprite2D _heroHost;
     private string _heroActorId;
+    private float _heroFeetOffset = 98f;
 
     /// <summary>
-    /// Shows the selected class with its animated pack art (the same ActorVisual the run uses) on the
-    /// altar, idling: the Bladesmith facing forward, the Wanderer side-on. Falls back to the old
-    /// placeholder image when the art isn't installed. Returns true when pack art is shown.
+    /// Shows the hero with its animated pack art (the same ActorVisual the run uses) on the
+    /// altar, idling in its altar facing. Falls back to the old placeholder image when the art
+    /// isn't installed. Returns true when pack art is shown.
     /// </summary>
-    private bool ShowPackHero(bool isBladesmith)
+    private bool ShowPackHero(Systems.CharacterDef hero)
     {
-        string id = isBladesmith ? "hero_bladesmith" : "hero_wanderer";
+        string id = hero.ActorId;
+        _heroFeetOffset = hero.AltarFeetOffset;
         if (_heroHost != null && _heroActorId == id) return true;
 
         _heroHost?.QueueFree();
@@ -287,7 +289,7 @@ public partial class MainMenu : Control
             _heroSprite.Visible = true;
             return false;
         }
-        visual.SetMotion(Vector2.Zero, isBladesmith ? Vector2.Down : Vector2.Right);
+        visual.SetMotion(Vector2.Zero, hero.AltarFacing);
         host.Position = new Vector2(Mathf.Round(stage.Size.X / 2f), stage.Size.Y - HeroFeetAboveStageBottom);
         _heroHost = host;
         _heroActorId = id;
@@ -347,9 +349,7 @@ public partial class MainMenu : Control
         var gm = Systems.GameManager.Instance;
         if (gm == null) return;
 
-        gm.SelectedClass = (gm.SelectedClass == Systems.PlayerClass.Wanderer)
-            ? Systems.PlayerClass.Bladesmith
-            : Systems.PlayerClass.Wanderer;
+        gm.SelectedClass = Systems.CharacterCatalog.Next(gm.SelectedClass).Class;
 
         UpdateCharacterDisplay(animate: true);
     }
@@ -357,47 +357,28 @@ public partial class MainMenu : Control
     private void UpdateCharacterDisplay(bool animate)
     {
         var gm = Systems.GameManager.Instance;
-        bool isBladesmith = gm?.SelectedClass == Systems.PlayerClass.Bladesmith;
+        var hero = Systems.CharacterCatalog.Get(gm?.SelectedClass ?? Systems.PlayerClass.Wanderer);
+        var next = Systems.CharacterCatalog.Next(hero.Class);
 
         if (_characterSelectBtn != null)
-        {
-            _characterSelectBtn.Text = isBladesmith
-                ? "⟲ SWITCH TO WANDERER"
-                : "⟲ SWITCH TO BLADESMITH";
-        }
+            _characterSelectBtn.Text = $"⟲ SWITCH TO {next.Title.Replace("THE ", "")}";
 
-        if (isBladesmith)
+        // Everything below comes from the hero's definition, so the numbers always match the game
+        if (_heroSprite != null) _heroSprite.Texture = hero.PlaceholderTexture?.Invoke();
+        if (_heroTitleLabel != null)
         {
-            if (_heroSprite != null) _heroSprite.Texture = Systems.AssetGenerator.KnightTexture;
-            if (_heroTitleLabel != null)
-            {
-                _heroTitleLabel.Text = "THE BLADESMITH";
-                _heroTitleLabel.Modulate = new Color(1.0f, 0.42f, 0.42f);
-            }
-            if (_heroSubtitleLabel != null) _heroSubtitleLabel.Text = "Melee Vanguard · Heavy Greatblade & Deflection";
-            if (_statHpLabel != null) _statHpLabel.Text = "❤️ Vitality:   4 Hearts (8 HP)";
-            if (_statDmgLabel != null) _statDmgLabel.Text = "🗡️ Damage:     6.0 Base (Slash Arc)";
-            if (_statSpeedLabel != null) _statSpeedLabel.Text = "⚡ Agility:    215 Movement Speed";
-            if (_statWeaponLabel != null) _statWeaponLabel.Text = "⚔️ Weapon:     Greatblade (360° Slash Arc)";
-            if (_statSpecialLabel != null) _statSpecialLabel.Text = "⭐ Special:    Parries & Deflects Projectiles";
+            _heroTitleLabel.Text = hero.Title;
+            _heroTitleLabel.Modulate = hero.TitleColor;
         }
-        else
-        {
-            if (_heroSprite != null) _heroSprite.Texture = Systems.AssetGenerator.PlayerTexture;
-            if (_heroTitleLabel != null)
-            {
-                _heroTitleLabel.Text = "THE WANDERER";
-                _heroTitleLabel.Modulate = new Color(1.0f, 0.88f, 0.45f);
-            }
-            if (_heroSubtitleLabel != null) _heroSubtitleLabel.Text = "Ranged Occult Mystic · Tear Sparks & Relics";
-            if (_statHpLabel != null) _statHpLabel.Text = "❤️ Vitality:   3 Hearts (6 HP)";
-            if (_statDmgLabel != null) _statDmgLabel.Text = "🗡️ Damage:     3.5 Base (Ranged Tears)";
-            if (_statSpeedLabel != null) _statSpeedLabel.Text = "⚡ Agility:    200 Movement Speed";
-            if (_statWeaponLabel != null) _statWeaponLabel.Text = "🔮 Weapon:     Occult Tears (Range: 420)";
-            if (_statSpecialLabel != null) _statSpecialLabel.Text = "⭐ Special:    Piercing & Bouncing tears";
-        }
+        if (_heroSubtitleLabel != null) _heroSubtitleLabel.Text = hero.MenuSubtitle;
+        int hearts = hero.MaxHealth / 2;
+        if (_statHpLabel != null) _statHpLabel.Text = $"❤️ Vitality:   {hearts} Heart{(hearts == 1 ? "" : "s")} ({hero.MaxHealth} HP)";
+        if (_statDmgLabel != null) _statDmgLabel.Text = $"🗡️ Damage:     {hero.Damage:0.0} Base ({hero.AttackSummary})";
+        if (_statSpeedLabel != null) _statSpeedLabel.Text = $"⚡ Agility:    {hero.MoveSpeed:0} Movement Speed";
+        if (_statWeaponLabel != null) _statWeaponLabel.Text = $"{hero.WeaponIcon} Weapon:     {hero.WeaponSummary}";
+        if (_statSpecialLabel != null) _statSpecialLabel.Text = $"⭐ Special:    {hero.SpecialText}";
 
-        bool packHero = ShowPackHero(isBladesmith);
+        bool packHero = ShowPackHero(hero);
         if (animate && packHero)
         {
             var pop = CreateTween();

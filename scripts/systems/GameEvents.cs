@@ -1,0 +1,86 @@
+using System;
+
+namespace Veilbound.Systems;
+
+/// <summary>
+/// One place where gameplay announces what happened. Achievements, run statistics, unlocks and
+/// item effects listen here instead of adding checks inside the player, enemies or rooms.
+///
+/// Rules:
+/// - Gameplay code only calls the Raise… methods; it never knows who is listening.
+/// - Listeners must unsubscribe when they are freed (or live for the whole game, like autoloads).
+/// - A listener that throws is caught and logged, so a broken listener can't break gameplay.
+/// </summary>
+public static class GameEvents
+{
+    // ── Run lifecycle ──
+    /// <summary>(hero, difficulty, continuedFromSave)</summary>
+    public static event Action<CharacterDef, DifficultyMode, bool> RunStarted;
+    /// <summary>(victory, floorReached)</summary>
+    public static event Action<bool, int> RunEnded;
+    /// <summary>(floor) after descending to a new floor.</summary>
+    public static event Action<int> FloorReached;
+
+    // ── Rooms ──
+    /// <summary>(totalRoomsClearedThisRun)</summary>
+    public static event Action<int> RoomCleared;
+    /// <summary>(gridX, gridY, roomType) when the player walks into a room.</summary>
+    public static event Action<int, int, int> RoomEntered;
+    /// <summary>A secret room was blown open.</summary>
+    public static event Action SecretRoomRevealed;
+
+    // ── Combat ──
+    /// <summary>(enemy) right as it dies; bosses included.</summary>
+    public static event Action<Enemies.BaseEnemy> EnemyKilled;
+    /// <summary>(bossName, floor)</summary>
+    public static event Action<string, int> BossDefeated;
+    /// <summary>(halfHeartsLost, died)</summary>
+    public static event Action<int, bool> PlayerDamaged;
+
+    // ── Items and economy ──
+    public static event Action<Items.ItemData> RelicAcquired;
+    public static event Action<Items.ActiveItemData> ActiveItemAcquired;
+    public static event Action<Items.ActiveItemData> ActiveItemUsed;
+    public static event Action<Items.SynergyData> SynergyActivated;
+    /// <summary>(what, price) — what is an item id or a pickup type ("heart", "bomb", …).</summary>
+    public static event Action<string, int> ShopPurchase;
+    /// <summary>(pickupType, value) for hearts, coins, bombs and keys.</summary>
+    public static event Action<Items.ConsumableType, int> PickupCollected;
+
+    // ── Raise helpers (null-safe, exception-safe) ──
+    public static void RaiseRunStarted(CharacterDef hero, DifficultyMode mode, bool continued) => Each(RunStarted, h => h(hero, mode, continued));
+    public static void RaiseRunEnded(bool victory, int floor) => Each(RunEnded, h => h(victory, floor));
+    public static void RaiseFloorReached(int floor) => Each(FloorReached, h => h(floor));
+    public static void RaiseRoomCleared(int total) => Each(RoomCleared, h => h(total));
+    public static void RaiseRoomEntered(int x, int y, int type) => Each(RoomEntered, h => h(x, y, type));
+    public static void RaiseSecretRoomRevealed() => Each(SecretRoomRevealed, h => h());
+    public static void RaiseEnemyKilled(Enemies.BaseEnemy enemy) => Each(EnemyKilled, h => h(enemy));
+    public static void RaiseBossDefeated(string name, int floor) => Each(BossDefeated, h => h(name, floor));
+    public static void RaisePlayerDamaged(int lost, bool died) => Each(PlayerDamaged, h => h(lost, died));
+    public static void RaiseRelicAcquired(Items.ItemData item) => Each(RelicAcquired, h => h(item));
+    public static void RaiseActiveItemAcquired(Items.ActiveItemData item) => Each(ActiveItemAcquired, h => h(item));
+    public static void RaiseActiveItemUsed(Items.ActiveItemData item) => Each(ActiveItemUsed, h => h(item));
+    public static void RaiseSynergyActivated(Items.SynergyData syn) => Each(SynergyActivated, h => h(syn));
+    public static void RaiseShopPurchase(string what, int price) => Each(ShopPurchase, h => h(what, price));
+    public static void RaisePickupCollected(Items.ConsumableType type, int value) => Each(PickupCollected, h => h(type, value));
+
+    // How often each event has been raised this session (tests / a future debug overlay),
+    // keyed by the event name taken from the Raise… method that raised it.
+    private static readonly System.Collections.Generic.Dictionary<string, int> _raised = new();
+
+    /// <summary>Times an event ("EnemyKilled", "RelicAcquired", …) was raised since the game started.</summary>
+    public static int RaisedCount(string eventName) => _raised.TryGetValue(eventName, out int n) ? n : 0;
+
+    /// <summary>Calls every listener separately, so one failing listener doesn't stop the others.</summary>
+    private static void Each<T>(T handlers, Action<T> call, [System.Runtime.CompilerServices.CallerMemberName] string raiser = "") where T : Delegate
+    {
+        string name = raiser.StartsWith("Raise") ? raiser.Substring(5) : raiser;
+        _raised[name] = RaisedCount(name) + 1;
+        if (handlers == null) return;
+        foreach (var d in handlers.GetInvocationList())
+        {
+            try { call((T)d); }
+            catch (Exception ex) { Godot.GD.PushError($"[GameEvents] A listener failed: {ex}"); }
+        }
+    }
+}

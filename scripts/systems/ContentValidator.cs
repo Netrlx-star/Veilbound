@@ -1,0 +1,112 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+
+namespace Veilbound.Systems;
+
+/// <summary>
+/// Checks the game's content tables for mistakes that would otherwise only show up as silent
+/// bugs mid-run: duplicate or badly formed ids, synergies pointing at items that don't exist,
+/// heroes missing from the catalog or from the leaderboard server's list.
+/// Runs at startup in debug builds (errors go to the Godot console) and from the test scripts.
+/// </summary>
+public static class ContentValidator
+{
+    private static readonly Regex IdPattern = new("^[a-z0-9]+(_[a-z0-9]+)*$");
+    private const string ServerHeroesPath = "res://backend/src/heroes.js";
+
+    /// <summary>Returns every problem found (empty = all good). Warnings are prefixed "warning:".</summary>
+    public static List<string> Validate()
+    {
+        var problems = new List<string>();
+        CheckItems(problems);
+        CheckSynergies(problems);
+        CheckHeroes(problems);
+        return problems;
+    }
+
+    /// <summary>Validates and reports errors to the console. Returns the number of errors (not warnings).</summary>
+    public static int ValidateAndReport()
+    {
+        int errors = 0;
+        foreach (var p in Validate())
+        {
+            if (p.StartsWith("warning:")) GD.Print($"[ContentValidator] {p}");
+            else { errors++; GD.PushError($"[ContentValidator] {p}"); }
+        }
+        if (errors == 0) GD.Print("[ContentValidator] Content OK.");
+        return errors;
+    }
+
+    private static void CheckItems(List<string> problems)
+    {
+        // Passive and active items share one id space (unlocks will say "item:<id>")
+        var ids = new HashSet<string>();
+        var names = new HashSet<string>();
+        void Check(string kind, string id, string name)
+        {
+            if (string.IsNullOrEmpty(id)) { problems.Add($"{kind} '{name}' has no Id"); return; }
+            if (!IdPattern.IsMatch(id)) problems.Add($"{kind} id '{id}' must be snake_case (a-z, 0-9, _)");
+            if (!ids.Add(id)) problems.Add($"duplicate item id '{id}'");
+            if (string.IsNullOrWhiteSpace(name)) problems.Add($"{kind} '{id}' has no Name");
+            else if (!names.Add(name)) problems.Add($"duplicate item name '{name}'");
+        }
+
+        foreach (var item in Items.ItemData.ItemCatalog) Check("relic", item.Id, item.Name);
+        foreach (var item in Items.ActiveItemData.ActiveItemCatalog)
+        {
+            Check("active item", item.Id, item.Name);
+            if (item.MaxCharges <= 0) problems.Add($"active item '{item.Id}' needs MaxCharges > 0");
+            if (item.Type == Items.ActiveItemType.None) problems.Add($"active item '{item.Id}' has Type None");
+        }
+
+        foreach (var item in Items.ItemData.ItemCatalog)
+            if (Items.ItemIcons.Get(item.Name) == null) problems.Add($"warning: relic '{item.Id}' has no icon (orb fallback)");
+        foreach (var item in Items.ActiveItemData.ActiveItemCatalog)
+            if (Items.ItemIcons.Get(item.Name) == null) problems.Add($"warning: active item '{item.Id}' has no icon (orb fallback)");
+    }
+
+    private static void CheckSynergies(List<string> problems)
+    {
+        var ids = new HashSet<string>();
+        foreach (var syn in Items.SynergyData.Catalog)
+        {
+            if (string.IsNullOrEmpty(syn.Id) || !IdPattern.IsMatch(syn.Id)) problems.Add($"synergy '{syn.Name}' needs a snake_case Id");
+            else if (!ids.Add(syn.Id)) problems.Add($"duplicate synergy id '{syn.Id}'");
+            if (Items.ItemData.FindById(syn.ItemA) == null) problems.Add($"synergy '{syn.Id}' refers to unknown relic id '{syn.ItemA}'");
+            if (Items.ItemData.FindById(syn.ItemB) == null) problems.Add($"synergy '{syn.Id}' refers to unknown relic id '{syn.ItemB}'");
+            if (syn.ItemA == syn.ItemB) problems.Add($"synergy '{syn.Id}' pairs a relic with itself");
+        }
+    }
+
+    private static void CheckHeroes(List<string> problems)
+    {
+        var ids = new HashSet<string>();
+        foreach (PlayerClass cls in Enum.GetValues(typeof(PlayerClass)))
+        {
+            int count = 0;
+            foreach (var c in CharacterCatalog.All) if (c.Class == cls) count++;
+            if (count != 1) problems.Add($"hero {cls} has {count} CharacterCatalog entries (needs exactly 1)");
+        }
+        foreach (var c in CharacterCatalog.All)
+        {
+            if (string.IsNullOrEmpty(c.Id) || !IdPattern.IsMatch(c.Id)) problems.Add($"hero {c.Class} needs a snake_case Id");
+            else if (!ids.Add(c.Id)) problems.Add($"duplicate hero id '{c.Id}'");
+            if (string.IsNullOrEmpty(c.ActorId)) problems.Add($"hero '{c.Id}' has no ActorId");
+            if (string.IsNullOrEmpty(c.Title)) problems.Add($"hero '{c.Id}' has no Title");
+            if (c.MaxHealth <= 0 || c.Damage <= 0 || c.FireRate <= 0 || c.MoveSpeed <= 0)
+                problems.Add($"hero '{c.Id}' has a non-positive base stat");
+        }
+
+        // The leaderboard server must accept every hero, or that hero's runs can't be ranked.
+        // (The backend folder only exists in the project, not in exported builds.)
+        if (!FileAccess.FileExists(ServerHeroesPath)) return;
+        string js = FileAccess.GetFileAsString(ServerHeroesPath);
+        var listed = new HashSet<string>();
+        foreach (Match m in Regex.Matches(js, "\"([A-Za-z]+)\"")) listed.Add(m.Groups[1].Value);
+        foreach (var c in CharacterCatalog.All)
+            if (!listed.Contains(c.SaveKey))
+                problems.Add($"hero '{c.SaveKey}' is missing from backend/src/heroes.js (redeploy the Worker after adding it)");
+    }
+}

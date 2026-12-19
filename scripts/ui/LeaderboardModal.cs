@@ -120,8 +120,8 @@ public partial class LeaderboardModal : Control
 
         _classFilter.Clear();
         _classFilter.AddItem("All Heroes", 0);
-        _classFilter.AddItem("Wanderer", 1);
-        _classFilter.AddItem("Bladesmith", 2);
+        for (int i = 0; i < CharacterCatalog.All.Count; i++)
+            _classFilter.AddItem(CharacterCatalog.All[i].SaveKey, i + 1);
 
         _sortOption.Clear();
         _sortOption.AddItem("Sort: High Score", 0);
@@ -184,12 +184,10 @@ public partial class LeaderboardModal : Control
             _ => "All"
         };
 
-        string classFilter = _classFilter.Selected switch
-        {
-            1 => "Wanderer",
-            2 => "Bladesmith",
-            _ => "All"
-        };
+        int heroIndex = _classFilter.Selected - 1;
+        string classFilter = heroIndex >= 0 && heroIndex < CharacterCatalog.All.Count
+            ? CharacterCatalog.All[heroIndex].SaveKey
+            : "All";
 
         string sortKey = _sortOption.Selected switch
         {

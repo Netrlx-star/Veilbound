@@ -419,6 +419,7 @@ public partial class BaseEnemy : CharacterBody2D
         {
             player.Stats.EnemiesKilled++;
         }
+        Systems.GameEvents.RaiseEnemyKilled(this);
 
         // Drop system: Hearts, Coins, Bombs, Keys
         SpawnDrops(player);
