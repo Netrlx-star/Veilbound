@@ -50,6 +50,11 @@ public static class GameEvents
     public static event Action<Godot.Vector2, Godot.Vector2> PlayerDashed;
     /// <summary>A Ward absorbed a hit instead of health.</summary>
     public static event Action WardBroken;
+    /// <summary>A sword slash knocked an enemy shot back.</summary>
+    public static event Action ProjectileDeflected;
+
+    // ── Meta-progression ──
+    public static event Action<AchievementDef> AchievementEarned;
 
     // ── Items and economy ──
     public static event Action<Items.ItemData> RelicAcquired;
@@ -76,6 +81,8 @@ public static class GameEvents
     public static void RaisePlayerAttacked(Godot.Vector2 dir) => Each(PlayerAttacked, h => h(dir));
     public static void RaisePlayerDashed(Godot.Vector2 from, Godot.Vector2 to) => Each(PlayerDashed, h => h(from, to));
     public static void RaiseWardBroken() => Each(WardBroken, h => h());
+    public static void RaiseProjectileDeflected() => Each(ProjectileDeflected, h => h());
+    public static void RaiseAchievementEarned(AchievementDef a) => Each(AchievementEarned, h => h(a));
     public static void RaiseRelicAcquired(Items.ItemData item) => Each(RelicAcquired, h => h(item));
     public static void RaiseActiveItemAcquired(Items.ActiveItemData item) => Each(ActiveItemAcquired, h => h(item));
     public static void RaiseActiveItemUsed(Items.ActiveItemData item) => Each(ActiveItemUsed, h => h(item));

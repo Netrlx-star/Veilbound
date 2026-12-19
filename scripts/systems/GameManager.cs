@@ -59,6 +59,8 @@ public partial class GameManager : Node
         GetTree().Root.Theme = theme;
         UI.UiFeedback.Install(GetTree());         // hover tick + click on every button
         Items.ItemEffects.Install();              // relic effects listen to game events
+        // Achievements and unlocks (deferred: the DatabaseManager autoload is ready after this one)
+        Callable.From(() => AddChild(new ProgressionManager { Name = "ProgressionManager" })).CallDeferred();
         if (OS.IsDebugBuild()) ContentValidator.ValidateAndReport(); // catches broken item/hero tables early
         AddChild(new UI.ScreenFader { Name = "ScreenFader" }); // fades between menu and run
         GetTree().NodeAdded += node =>
@@ -192,6 +194,41 @@ public partial class GameManager : Node
     }
 
     // ── Debug / test helpers (callable from GDScript test scripts) ──
+
+    /// <summary>Unlocks every hero, item and difficulty for the current profile (demo/jury helper).</summary>
+    public void DebugUnlockAll() => ProgressionManager.Instance?.UnlockEverything();
+
+    /// <summary>A lifetime progression counter (debug/test helper).</summary>
+    public long DebugCounter(string key) => ProgressionManager.Instance?.Profile.Counter(key) ?? -1;
+
+    /// <summary>True if the profile has an achievement (debug/test helper).</summary>
+    public bool DebugHasAchievement(string id) => ProgressionManager.Instance?.HasAchievement(id) ?? false;
+
+    /// <summary>True if an unlock id is unlocked ("item:x", "char:x", "mode:hard") (debug/test helper).</summary>
+    public bool DebugIsUnlocked(string id) => ProgressionManager.Instance?.IsUnlocked(id) ?? true;
+
+    /// <summary>Adds to a progression counter as gameplay would (debug/test helper).</summary>
+    public void DebugAddCounter(string key, int amount) => ProgressionManager.Instance?.Add(key, amount);
+
+    /// <summary>Reloads progression from the database, as a restart would (debug/test helper).</summary>
+    public void DebugReloadProfile() => ProgressionManager.Instance?.ReloadProfile();
+
+    /// <summary>May an item appear in this run's pools? (debug/test helper)</summary>
+    public bool DebugItemAvailableThisRun(string id) => ItemUnlocks.IsAvailable(id);
+
+    /// <summary>Has the profile a completion mark, e.g. "bladesmith:Normal"? (debug/test helper)</summary>
+    public bool DebugHasMark(string markId) => ProgressionManager.Instance?.Profile.Marks.Contains(markId) ?? false;
+
+    /// <summary>Database schema version (debug/test helper).</summary>
+    public int DebugSchemaVersion() => ProgressionStore.CurrentVersion();
+
+    /// <summary>Achievements earned this run, comma-separated (debug/test helper).</summary>
+    public string DebugRunEarned()
+    {
+        var ids = new System.Collections.Generic.List<string>();
+        if (ProgressionManager.Instance != null) foreach (var a in ProgressionManager.Instance.RunEarned) ids.Add(a.Id);
+        return string.Join(",", ids);
+    }
 
     /// <summary>Number of content errors (see ContentValidator); warnings are not counted.</summary>
     public int DebugContentErrorCount() => ContentValidator.ValidateAndReport();

@@ -1,11 +1,11 @@
 namespace Veilbound.Systems;
 
 /// <summary>
-/// Which items may appear in runs. Today every item is available; Phase 3 (achievements) will
-/// lock some until they are unlocked. Item pools already ask here, so locking is one change.
-/// Pools read this when drawing, and unlocks only take effect from the next run.
+/// Which items may appear in runs: items granted by achievements stay out of the pools until the
+/// profile has unlocked them (ProgressionManager, using its run-start snapshot, so an unlock
+/// earned mid-run only joins the pools from the next run).
 /// </summary>
 public static class ItemUnlocks
 {
-    public static bool IsAvailable(string itemId) => true;
+    public static bool IsAvailable(string itemId) => ProgressionManager.Instance?.IsItemAvailableThisRun(itemId) ?? true;
 }

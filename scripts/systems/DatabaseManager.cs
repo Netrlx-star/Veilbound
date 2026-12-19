@@ -129,6 +129,26 @@ public partial class DatabaseManager : Node
         EmitSignal(SignalName.AuthStateChanged);
     }
 
+    /// <summary>An open connection to the game database (for ProgressionStore). Caller disposes it.</summary>
+    public SqliteConnection OpenSharedConnection() => OpenConnection();
+
+    /// <summary>Has this local account won a run before (any / Hard or harder)? Used to grandfather
+    /// the difficulty ladder for players who won before it existed.</summary>
+    public (bool AnyWin, bool HardWin) GetVictoryHistory(int userId)
+    {
+        try
+        {
+            using var conn = OpenConnection();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(*), SUM(CASE WHEN Difficulty IN ('Hard','Nightmare') THEN 1 ELSE 0 END) FROM RunScores WHERE UserId = $u AND Victory = 1;";
+            cmd.Parameters.AddWithValue("$u", userId);
+            using var r = cmd.ExecuteReader();
+            if (r.Read()) return (r.GetInt64(0) > 0, !r.IsDBNull(1) && r.GetInt64(1) > 0);
+        }
+        catch (Exception ex) { GD.PrintErr($"[DatabaseManager] Victory history failed: {ex.Message}"); }
+        return (false, false);
+    }
+
     private SqliteConnection OpenConnection()
     {
         var conn = new SqliteConnection(_connectionString);

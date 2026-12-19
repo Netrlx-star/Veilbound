@@ -114,6 +114,7 @@ public partial class SwordSlashArc : Area2D
         // Deflect/destroy enemy projectiles caught in the blade's sweep (Blasphemy / Casey mechanic)
         if (area is Enemies.EnemyProjectile projectile)
         {
+            if (!projectile.IsDeflected) Systems.GameEvents.RaiseProjectileDeflected();
             projectile.IsDeflected = true;
             projectile.Direction = SlashDirection;
             projectile.Speed *= 1.4f;

@@ -196,12 +196,55 @@ public partial class GameOverScreen : Control
             _durationStatLabel.Text = $"⏱️  Descent Time: {mins:D2}:{secs:D2}";
         }
 
+        ShowProgress();
+        // A banner still fading from the run (synergy, achievement…) shouldn't sit over the title;
+        // what it announced is on the cards above
+        if (HUD.Instance != null && IsInstanceValid(HUD.Instance) && HUD.Instance.FindChild("EscalationBanner", true, false) is CanvasItem banner) banner.Visible = false;
         _restartButton.GrabFocus();
 
         // Smooth fade-in
         Modulate = new Color(1, 1, 1, 0);
         var tween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
         tween.TweenProperty(this, "modulate:a", 1.0f, 0.55);
+    }
+
+    /// <summary>
+    /// Under the run stats: a card for each achievement earned this run (and what it unlocked),
+    /// then the closest unfinished goals with progress bars — a loss still shows progress.
+    /// </summary>
+    private void ShowProgress()
+    {
+        if (_durationStatLabel?.GetParent() is not Container box) return;
+        box.GetNodeOrNull("ProgressPanel")?.Free();
+        var pm = Systems.ProgressionManager.Instance;
+        if (pm == null) return;
+
+        var panel = new VBoxContainer { Name = "ProgressPanel" };
+        panel.AddThemeConstantOverride("separation", 3);
+        box.AddChild(panel);
+        box.MoveChild(panel, _durationStatLabel.GetIndex() + 1);
+
+        const int maxCards = 3;
+        for (int i = 0; i < pm.RunEarned.Count && i < maxCards; i++)
+            panel.AddChild(AchievementsModal.BuildRow(pm.RunEarned[i], pm, compact: true));
+        if (pm.RunEarned.Count > maxCards)
+        {
+            var more = new Label { Text = $"+ {pm.RunEarned.Count - maxCards} more achievements earned", HorizontalAlignment = HorizontalAlignment.Center };
+            more.AddThemeFontSizeOverride("font_size", 12);
+            more.AddThemeColorOverride("font_color", new Color(1.0f, 0.85f, 0.38f));
+            panel.AddChild(more);
+        }
+
+        var goals = pm.NearestGoals(pm.RunEarned.Count > 0 ? 1 : 2);
+        if (goals.Count > 0)
+        {
+            var head = new Label { Text = "— NEXT GOALS —", HorizontalAlignment = HorizontalAlignment.Center };
+            head.AddThemeFontSizeOverride("font_size", 11);
+            head.AddThemeColorOverride("font_color", new Color(0.62f, 0.58f, 0.72f));
+            panel.AddChild(head);
+            foreach (var g in goals) panel.AddChild(AchievementsModal.BuildRow(g, pm, compact: true));
+        }
+        if (panel.GetChildCount() == 0) panel.QueueFree();
     }
 
     public void UpdateRecordOutcome(Systems.RunRecordOutcome outcome)

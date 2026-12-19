@@ -16,6 +16,9 @@ public partial class MainMenu : Control
     private Button _leaderboardButton;
     private Button _creditsButton;
     private CreditsModal _creditsModal;
+    private AchievementsModal _achievementsModal;
+    private Button _achievementsButton;
+    private RichTextLabel _marksLabel;
     private Button _characterSelectBtn;
     private Button _settingsButton;
     private Button _exitButton;
@@ -172,6 +175,35 @@ public partial class MainMenu : Control
             menuButtons.MoveChild(_creditsButton, _exitButton.GetIndex());
         }
         _creditsButton.Pressed += () => _creditsModal.Open();
+
+        // Achievements: window built in code, button above Credits
+        _achievementsModal = new AchievementsModal();
+        AddChild(_achievementsModal);
+        _achievementsButton = new Button { Name = "AchievementsButton", Text = "▸ ACHIEVEMENTS", CustomMinimumSize = new Vector2(340, 40) };
+        _achievementsButton.AddThemeFontSizeOverride("font_size", 16);
+        if (_creditsButton.GetParent() is Container buttonsBox)
+        {
+            buttonsBox.AddChild(_achievementsButton);
+            buttonsBox.MoveChild(_achievementsButton, _creditsButton.GetIndex());
+        }
+        _achievementsButton.Pressed += () => _achievementsModal.Open();
+        StyleGothicButton(_achievementsButton);
+
+        // Completion marks above the altar: Normal / Hard / Nightmare wins with this hero
+        _marksLabel = new RichTextLabel
+        {
+            Name = "MarksLabel", BbcodeEnabled = true, FitContent = true, ScrollActive = false,
+            MouseFilter = MouseFilterEnum.Ignore, Size = new Vector2(220, 24)
+        };
+        _marksLabel.AddThemeFontSizeOverride("normal_font_size", 12);
+        if (_heroSprite?.GetParent() is Control markStage)
+        {
+            markStage.AddChild(_marksLabel);
+            _marksLabel.Position = new Vector2(Mathf.Round(markStage.Size.X / 2f - 110f), 6f);
+        }
+
+        // Unlock states come from the profile (ready a moment after start), and change on sign-in
+        Callable.From(RefreshProgression).CallDeferred();
 
         // 2. Style Gothic Buttons
         StyleGothicButton(_creditsButton);
@@ -383,7 +415,13 @@ public partial class MainMenu : Control
         if (_statWeaponLabel != null) _statWeaponLabel.Text = $"{hero.WeaponIcon} Weapon:     {hero.WeaponSummary}";
         if (_statSpecialLabel != null) _statSpecialLabel.Text = $"⭐ Special:    {hero.SpecialText}";
 
+        ApplyHeroLock(hero);
         bool packHero = ShowPackHero(hero);
+        // A locked hero stands on the altar as a dark silhouette
+        bool heroLocked = Systems.ProgressionManager.Instance?.IsHeroUnlocked(hero) == false;
+        var silhouette = heroLocked ? new Color(0.02f, 0.02f, 0.04f, 0.92f) : Colors.White;
+        if (_heroHost != null) _heroHost.Modulate = silhouette;
+        if (_heroSprite != null) _heroSprite.Modulate = silhouette;
         if (animate && packHero)
         {
             var pop = CreateTween();
@@ -406,6 +444,14 @@ public partial class MainMenu : Control
         if (btn == null) return;
         btn.Pressed += () =>
         {
+            var pm = Systems.ProgressionManager.Instance;
+            if (pm != null && !pm.IsModeUnlocked(mode))
+            {
+                ShakeControl(btn);
+                if (_difficultyTitleLabel != null) _difficultyTitleLabel.Text = $"🔒 {mode.ToString().ToUpper()} IS LOCKED";
+                if (_difficultyDescLabel != null) _difficultyDescLabel.Text = "Unlock: " + pm.ModeUnlockHint(mode);
+                return;
+            }
             if (Systems.GameManager.Instance != null)
             {
                 Systems.GameManager.Instance.SelectedDifficulty = mode;
@@ -447,6 +493,12 @@ public partial class MainMenu : Control
             btn.AddThemeStyleboxOverride("pressed", hoverBox);
             btn.AddThemeStyleboxOverride("focus", hoverBox);
             btn.AddThemeColorOverride("font_color", isSelected ? modeProfile.AccentColor : new Color(0.70f, 0.68f, 0.80f));
+            // Locked rungs of the ladder show a lock (their text is restored once unlocked)
+            var pmLock = Systems.ProgressionManager.Instance;
+            if (!btn.HasMeta("label")) btn.SetMeta("label", btn.Text);
+            bool modeLocked = pmLock != null && !pmLock.IsModeUnlocked(mode);
+            btn.Text = modeLocked ? "🔒 " + mode.ToString().ToUpper() : (string)btn.GetMeta("label");
+            if (modeLocked) btn.AddThemeColorOverride("font_color", new Color(0.42f, 0.40f, 0.50f));
         }
 
         if (_difficultyInfoPanel != null)
@@ -483,7 +535,80 @@ public partial class MainMenu : Control
 
     private void OnPlayPressed()
     {
-        Systems.GameManager.Instance?.StartNewRun();
+        var gm = Systems.GameManager.Instance;
+        var pm = Systems.ProgressionManager.Instance;
+        if (gm == null) return;
+        // Locked heroes and difficulties can't be played yet (the menu shows how to unlock them)
+        if (pm != null && (!pm.IsHeroUnlocked(Systems.CharacterCatalog.Get(gm.SelectedClass)) || !pm.IsModeUnlocked(gm.SelectedDifficulty)))
+        {
+            ShakeControl(_playButton);
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.PlayerHurt, 0.0f, -10f);
+            return;
+        }
+        gm.StartNewRun();
+    }
+
+    // ── Progression (locks, marks) ──
+
+    private void RefreshProgression()
+    {
+        var gm = Systems.GameManager.Instance;
+        var pm = Systems.ProgressionManager.Instance;
+        if (gm != null && pm != null && !pm.IsModeUnlocked(gm.SelectedDifficulty)) gm.SelectedDifficulty = Systems.DifficultyMode.Normal;
+        UpdateCharacterDisplay(animate: false);
+        UpdateDifficultyDisplay(animate: false);
+    }
+
+    /// <summary>Locked hero: dark silhouette, "???" stats and the unlock hint. Unlocked: completion marks.</summary>
+    private void ApplyHeroLock(Systems.CharacterDef hero)
+    {
+        var pm = Systems.ProgressionManager.Instance;
+        bool locked = pm != null && !pm.IsHeroUnlocked(hero);
+        if (_playButton != null) _playButton.Text = locked ? "🔒 HERO LOCKED" : "▸ ENTER THE VEIL";
+
+        if (_marksLabel != null)
+        {
+            if (locked || pm == null) _marksLabel.Text = "";
+            else
+            {
+                string Mark(Systems.DifficultyMode m, string color) =>
+                    pm.HasMark(hero.Id, m) ? $"[color={color}]◆[/color]" : "[color=#3a3448]◇[/color]";
+                _marksLabel.Text = $"[center][color=#8a809c]MARKS[/color]  {Mark(Systems.DifficultyMode.Normal, "#b8b4c0")} " +
+                                   $"{Mark(Systems.DifficultyMode.Hard, "#e0404a")} {Mark(Systems.DifficultyMode.Nightmare, "#a060ff")}[/center]";
+            }
+        }
+        if (!locked) return;
+
+        if (_heroTitleLabel != null) _heroTitleLabel.Text = $"🔒 {hero.Title}";
+        if (_heroSubtitleLabel != null) _heroSubtitleLabel.Text = "Locked · " + hero.MenuSubtitle;
+        string hint = pm.HeroUnlockHint(hero);
+        if (_statHpLabel != null) _statHpLabel.Text = "🔒 To unlock:";
+        if (_statDmgLabel != null) _statDmgLabel.Text = "   " + hint;
+        if (_statSpeedLabel != null) _statSpeedLabel.Text = "";
+        if (_statWeaponLabel != null) _statWeaponLabel.Text = $"{hero.WeaponIcon} Weapon:     ???";
+        if (_statSpecialLabel != null) _statSpecialLabel.Text = "⭐ Special:    ???";
+    }
+
+    private void ShakeControl(Control c)
+    {
+        if (c == null) return;
+        var start = c.Position;
+        var tw = CreateTween();
+        for (int i = 0; i < 4; i++) tw.TweenProperty(c, "position:x", start.X + (i % 2 == 0 ? 6 : -6), 0.04);
+        tw.TweenProperty(c, "position:x", start.X, 0.04);
+    }
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        // Demo / jury profile: Ctrl+Shift+U unlocks every hero, item and difficulty on this profile
+        if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.U, CtrlPressed: true, ShiftPressed: true })
+        {
+            Systems.ProgressionManager.Instance?.UnlockEverything();
+            RefreshProgression();
+            if (_difficultyTitleLabel != null) _difficultyTitleLabel.Text = "✦ ALL CONTENT UNLOCKED (DEMO) ✦";
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.ItemFanfare);
+            GetViewport().SetInputAsHandled();
+        }
     }
 
     private void OnContinuePressed()
@@ -501,6 +626,7 @@ public partial class MainMenu : Control
 
     private void OnAuthStateChanged()
     {
+        Callable.From(RefreshProgression).CallDeferred(); // the profile reloads on sign-in/out
         UpdateAccountStatus();
         CheckSavedRunStatus();
     }

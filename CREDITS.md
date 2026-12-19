@@ -30,7 +30,7 @@ Some packs may be used in exported builds under licenses that forbid redistribut
 so they are git-ignored (see [`assets/licensed/README.md`](assets/licensed/README.md)). Their authors
 are credited here and on the in-game credits screen once they are in use.
 
-- **CraftPix.net** (https://craftpix.net, free packs under the CraftPix free license): Top-Down Pixel Art Swordsman (Bladesmith), Free Wizard Sprite Sheets (Wanderer), Top-Down Vampire Characters, Top-Down Slime Characters, Free Dungeon/Undead Top-Down Tilesets.
+- **CraftPix.net** (https://craftpix.net, free packs under the CraftPix free license): Top-Down Pixel Art Swordsman (Bladesmith, Vow-Keeper), Free Wizard Sprite Sheets (Wanderer, Pyre Acolyte), Top-Down Vampire Characters, Top-Down Slime Characters, Free Dungeon/Undead Top-Down Tilesets.
 
 > **Note for anyone reusing this repository:** several of the packs above forbid using their art to
 > train AI models (CraftPix, Admurin, AbyssOwl, Hypnobius, KloWorks). Check each license before reuse.

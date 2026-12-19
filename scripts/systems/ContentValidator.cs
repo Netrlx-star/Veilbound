@@ -23,6 +23,7 @@ public static class ContentValidator
         CheckItems(problems);
         CheckSynergies(problems);
         CheckHeroes(problems);
+        CheckAchievements(problems);
         return problems;
     }
 
@@ -100,6 +101,35 @@ public static class ContentValidator
             }
             if (syn.Threshold < 0 || syn.Threshold > syn.Members.Length) problems.Add($"synergy '{syn.Id}' has an impossible threshold");
         }
+    }
+
+    private static void CheckAchievements(List<string> problems)
+    {
+        var ids = new HashSet<string>();
+        foreach (var a in AchievementCatalog.All)
+        {
+            if (string.IsNullOrEmpty(a.Id) || !IdPattern.IsMatch(a.Id)) problems.Add($"achievement '{a.Name}' needs a snake_case Id");
+            else if (!ids.Add(a.Id)) problems.Add($"duplicate achievement id '{a.Id}'");
+            if (string.IsNullOrEmpty(a.CounterKey) || a.Target < 1) problems.Add($"achievement '{a.Id}' needs a counter and a target >= 1");
+            foreach (var r in a.Rewards)
+            {
+                int c = r.IndexOf(':');
+                string kind = c > 0 ? r[..c] : "", id = c > 0 ? r[(c + 1)..] : "";
+                bool ok = kind switch
+                {
+                    "item" => Items.ItemData.FindById(id) != null || Items.ActiveItemData.FindById(id) != null,
+                    "char" => CharacterCatalog.All is var heroes && System.Linq.Enumerable.Any(heroes, h => h.Id == id),
+                    "mode" => id is "hard" or "nightmare",
+                    "title" => !string.IsNullOrEmpty(id),
+                    _ => false
+                };
+                if (!ok) problems.Add($"achievement '{a.Id}' rewards unknown '{r}'");
+            }
+        }
+        // Every hero except the starters must be unlockable, or it could never be played
+        foreach (var h in CharacterCatalog.All)
+            if (h.Class != PlayerClass.Wanderer && h.Class != PlayerClass.Bladesmith && AchievementCatalog.GrantingAchievement("char:" + h.Id) == null)
+                problems.Add($"warning: hero '{h.Id}' is not unlocked by any achievement (it is always available)");
     }
 
     private static void CheckHeroes(List<string> problems)
