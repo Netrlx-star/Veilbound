@@ -63,6 +63,8 @@ public partial class PauseMenu : Control
         _pausePanel = GetNodeOrNull<VBoxContainer>("%PausePanel");
         _titleLabel = GetNodeOrNull<Label>("%TitleLabel");
         UiFonts.ApplyTitle(_titleLabel);
+        // A little room in the header so the bobbing title never brushes the rune line above it
+        (_titleLabel?.GetParent() as VBoxContainer)?.AddThemeConstantOverride("separation", 8);
 
         _leftPanel = GetNodeOrNull<PanelContainer>("%LeftTelemetryPanel");
         _centerPanel = GetNodeOrNull<PanelContainer>("%CenterRosaryPanel");
@@ -128,9 +130,6 @@ public partial class PauseMenu : Control
         StyleGothicButton(_restartButton, dangerLevel: 1);
         StyleGothicButton(_menuButton, dangerLevel: 2);
 
-        if (_titleLabel != null)
-            _titleBasePos = _titleLabel.Position;
-
         _resumeButton.Pressed += OnResumePressed;
         _settingsButton.Pressed += OnSettingsPressed;
         _restartButton.Pressed += OnRestartPressed;
@@ -143,12 +142,21 @@ public partial class PauseMenu : Control
     {
         if (!_isOpen || _titleLabel == null) return;
 
+        // The title lives in a VBoxContainer that decides its resting position (and re-decides it
+        // when the layout changes, e.g. a new text size). Bob around that position: whenever the
+        // label isn't where we last put it, the container has re-laid it out, so take that as base.
+        // (Capturing the base in _Ready read (0, 0) before layout and drew the title over the
+        // rune line above it.)
+        var current = _titleLabel.Position;
+        if (!_hasTitleBase || current != _titleLastWritten) { _titleBasePos = current; _hasTitleBase = true; }
+
         _titleTimer += (float)delta * 2.0f;
-        _titleLabel.Position = new Vector2(
-            _titleBasePos.X,
-            _titleBasePos.Y + Mathf.Sin(_titleTimer) * 2.5f
-        );
+        _titleLastWritten = new Vector2(_titleBasePos.X, _titleBasePos.Y + Mathf.Sin(_titleTimer) * 2.5f);
+        _titleLabel.Position = _titleLastWritten;
     }
+
+    private bool _hasTitleBase;
+    private Vector2 _titleLastWritten;
 
     public void Open()
     {
