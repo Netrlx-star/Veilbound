@@ -63,9 +63,19 @@ public partial class GameOverScreen : Control
             _leaderboardModal.Closed += () => _leaderboardButton?.GrabFocus();
         }
 
+        // Drifting mist over the darkened game, tinted per outcome in StyleModal
+        if (_vignette != null)
+        {
+            _mist = new MenuBackdrop { Name = "GameOverMist", Mode = MenuBackdrop.BackdropMode.Mist, FogDensity = 0.36f };
+            AddChild(_mist);
+            MoveChild(_mist, _vignette.GetIndex() + 1);
+        }
+
         StyleModal(victory: false);
         Visible = false;
     }
+
+    private MenuBackdrop _mist;
 
     private void StyleModal(bool victory)
     {
@@ -75,6 +85,7 @@ public partial class GameOverScreen : Control
                 ? new Color(0.05f, 0.04f, 0.12f, 0.88f)
                 : new Color(0.12f, 0.02f, 0.04f, 0.88f);
         }
+        _mist?.SetFogColor(victory ? new Color(0.72f, 0.62f, 0.92f) : new Color(0.72f, 0.22f, 0.28f));
 
         if (_panel != null)
         {

@@ -126,6 +126,14 @@ public partial class MainMenu : Control
             _heroStage.MoveChild(altarEmbers, 1);
         }
 
+        // Crypt backdrop (windows, pillars, torches, fog) right above the plain background colour
+        if (_parallaxRoot?.GetNodeOrNull<Control>("Background") is Control flatBg)
+        {
+            var backdrop = new MenuBackdrop { Name = "CryptBackdrop", Mode = MenuBackdrop.BackdropMode.Crypt };
+            _parallaxRoot.AddChild(backdrop);
+            _parallaxRoot.MoveChild(backdrop, flatBg.GetIndex() + 1);
+        }
+
         // Add Menu background floating dust
         if (_parallaxRoot != null)
         {

@@ -109,6 +109,14 @@ public partial class PauseMenu : Control
         if (_vignetteOverlay != null)
             _vignetteOverlay.Texture = Systems.AtmosphereGenerator.GetMenuVignetteTexture();
 
+        // Drifting mist over the dimmed game (above the dim layer, under the vignette and panels)
+        if (GetNodeOrNull<Control>("DimOverlay") is Control dim)
+        {
+            var mist = new MenuBackdrop { Name = "PauseMist", Mode = MenuBackdrop.BackdropMode.Mist, FogDensity = 0.30f };
+            AddChild(mist);
+            MoveChild(mist, dim.GetIndex() + 1);
+        }
+
         // 2. Style the 3 column tome panels with gothic beveled borders
         Color panelBg = new(0.08f, 0.06f, 0.12f, 0.94f);
         Color panelBorder = new(0.36f, 0.28f, 0.48f, 0.80f);
