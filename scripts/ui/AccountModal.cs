@@ -129,6 +129,7 @@ public partial class AccountModal : Control
         PrefillLastUsername();
 
         Visible = true;
+        UiAnim.PopPanel(this); // panel springs in as the window fades in
         Modulate = new Color(1, 1, 1, 0);
         var tween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
         tween.TweenProperty(this, "modulate:a", 1.0f, 0.20f);

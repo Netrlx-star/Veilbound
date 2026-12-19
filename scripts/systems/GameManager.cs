@@ -54,6 +54,8 @@ public partial class GameManager : Node
         // sitting directly on a layer get it too.
         var theme = UI.UiTheme.Build();
         GetTree().Root.Theme = theme;
+        UI.UiFeedback.Install(GetTree());         // hover tick + click on every button
+        AddChild(new UI.ScreenFader { Name = "ScreenFader" }); // fades between menu and run
         GetTree().NodeAdded += node =>
         {
             if (node is Control c && c.Theme == null && c.GetParent() is CanvasLayer) c.Theme = theme;
@@ -100,7 +102,7 @@ public partial class GameManager : Node
         IsRunActive = true;
 
         EmitSignal(SignalName.RunStarted);
-        GetTree().ChangeSceneToFile("res://scenes/Game.tscn");
+        UI.ScreenFader.ChangeScene(GetTree(), "res://scenes/Game.tscn");
     }
 
     /// <summary>
@@ -129,7 +131,7 @@ public partial class GameManager : Node
         IsRunActive = true;
 
         EmitSignal(SignalName.RunStarted);
-        GetTree().ChangeSceneToFile("res://scenes/Game.tscn");
+        UI.ScreenFader.ChangeScene(GetTree(), "res://scenes/Game.tscn");
     }
 
     /// <summary>
@@ -152,7 +154,7 @@ public partial class GameManager : Node
             SaveManager.SaveCurrentRun();
         }
         IsRunActive = false;
-        GetTree().ChangeSceneToFile("res://scenes/ui/MainMenu.tscn");
+        UI.ScreenFader.ChangeScene(GetTree(), "res://scenes/ui/MainMenu.tscn");
     }
 
     /// <summary>

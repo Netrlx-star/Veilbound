@@ -22,6 +22,7 @@ public enum SfxType
     BossIntro,
     Victory,
     UiClick,
+    UiHover,
     Dash
 }
 
@@ -185,6 +186,7 @@ public partial class AudioManager : Node
             (587.33f, 0.10f), (739.99f, 0.10f), (880.00f, 0.12f), (1174.66f, 0.35f)
         }, 0.36f);
         _sfxLibrary[SfxType.UiClick] = SynthesizeSweep(WaveType.Sine, 720f, 480f, 0.04f, 0.18f, expDecay: 24f);
+        _sfxLibrary[SfxType.UiHover] = SynthesizeSweep(WaveType.Triangle, 1180f, 980f, 0.022f, 0.10f, expDecay: 42f); // soft tick
         _sfxLibrary[SfxType.Dash] = SynthesizeLayered(
             (WaveType.Noise, 0f, 0f, 0.16f, 0.20f, 11f),
             (WaveType.Sine, 640f, 190f, 0.14f, 0.14f, 13f)

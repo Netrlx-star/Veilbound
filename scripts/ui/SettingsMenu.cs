@@ -118,6 +118,7 @@ public partial class SettingsMenu : Control
     public void Open()
     {
         Visible = true;
+        UiAnim.PopPanel(this); // panel springs in as the window fades in
         _backButton?.GrabFocus();
 
         Modulate = new Color(1, 1, 1, 0);

@@ -90,6 +90,7 @@ public partial class LeaderboardModal : Control
         RefreshTableAsync();
 
         Visible = true;
+        UiAnim.PopPanel(this); // panel springs in as the window fades in
         _closeBtn?.GrabFocus();
 
         Modulate = new Color(1, 1, 1, 0);

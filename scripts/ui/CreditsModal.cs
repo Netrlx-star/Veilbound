@@ -143,6 +143,7 @@ public partial class CreditsModal : Control
     public void Open()
     {
         Visible = true;
+        UiAnim.PopPanel(this); // panel springs in as the window fades in
         _scroll.ScrollVertical = 0;
         Modulate = new Color(1, 1, 1, 0);
         CreateTween().TweenProperty(this, "modulate:a", 1.0f, 0.18);
