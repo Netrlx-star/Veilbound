@@ -76,8 +76,47 @@ public partial class ShadowWeaverBoss : BossBase
         _projectileScene = GD.Load<PackedScene>("res://scenes/enemies/EnemyProjectile.tscn");
         _flyScene = GD.Load<PackedScene>("res://scenes/enemies/FlyEnemy.tscn");
         _tearTexture ??= Systems.PlaceholderSprite.CreateCircleTexture(7, TearColor);
+        AttachPuppet();
     }
 
+    private Puppets.WeaverPuppet _puppet;
+
+    /// <summary>Entrance: the Weaver lowers itself from the ceiling on a silk thread, legs tucked.</summary>
+    protected override void PlayEntrance()
+    {
+        if (Sprite == null) return;
+        const float start = -300f;
+        var thread = new Line2D
+        {
+            Name = "EntranceThread",
+            Width = 1.5f,
+            DefaultColor = new Color(0.86f, 0.80f, 1.0f, 0.8f),
+            Points = new[] { new Vector2(0, -440), new Vector2(0, start - 20) },
+            ShowBehindParent = true
+        };
+        AddChild(thread);
+        Sprite.Offset = new Vector2(0, start);
+        _puppet?.SetPose(Puppets.WeaverPuppet.Pose.Crouch, 1.1f);
+
+        var descend = CreateTween();
+        descend.TweenMethod(Callable.From<float>(y =>
+        {
+            if (Sprite == null) return;
+            Sprite.Offset = new Vector2(0, Mathf.Round(y));
+            thread.SetPointPosition(1, new Vector2(0, y - 20));
+        }), start, 0f, 1.0).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        descend.TweenProperty(thread, "modulate:a", 0.0f, 0.4);
+        descend.TweenCallback(Callable.From(thread.QueueFree));
+    }
+
+    /// <summary>Animated legs: the body texture is drawn without them, the puppet draws them live.</summary>
+    private void AttachPuppet()
+    {
+        if (Sprite == null) return;
+        Sprite.Texture = Systems.AssetGenerator.ShadowWeaverBodyTexture;
+        _puppet = new Puppets.WeaverPuppet { Name = "WeaverPuppet", ShowBehindParent = true, Rim = OutlineColor };
+        Sprite.AddChild(_puppet);
+    }
     protected override void OnDifficultyScaled(int floor, Systems.DifficultyMode mode)
     {
         _attackTier = Systems.DifficultyScaler.GetBossAttackTier(floor, mode);
@@ -179,6 +218,7 @@ public partial class ShadowWeaverBoss : BossBase
 
         Position = _teleportTarget;
         _state = WeaverState.Appearing;
+        _puppet?.SetPose(Puppets.WeaverPuppet.Pose.Crouch, 0.35f); // lands low out of the void
         _stateTimer = 0.3;
 
         if (Sprite != null)
@@ -270,6 +310,7 @@ public partial class ShadowWeaverBoss : BossBase
         _lastAttack = WeaverState.Spiral;
         _attacksSinceWeb++;
         _stateTimer = _phaseTwo ? 2.0 : 1.6;
+        _puppet?.SetPose(Puppets.WeaverPuppet.Pose.Rear, 0.6f); // rears up to spin the spiral
         _spiralShotTimer = 0.25; // short wind-up before the first shot
         _spiralAngle = (float)GD.RandRange(0.0, Mathf.Tau);
         _spiralSpinDir = GD.Randf() < 0.5f ? 1.0f : -1.0f;
@@ -311,6 +352,7 @@ public partial class ShadowWeaverBoss : BossBase
     {
         _state = WeaverState.CastingWeb;
         _lastAttack = WeaverState.CastingWeb;
+        _puppet?.SetPose(Puppets.WeaverPuppet.Pose.Rear, 0.5f); // rears up to cast the web
         _attacksSinceWeb = 0;
         _stateTimer = 0.45;
         Velocity = Vector2.Zero;
@@ -373,6 +415,7 @@ public partial class ShadowWeaverBoss : BossBase
     {
         _phaseTwo = true;
         _state = WeaverState.Shrieking;
+        _puppet?.SetPose(Puppets.WeaverPuppet.Pose.Rear, 0.9f); // rears up to shriek
         _stateTimer = 0.8;
         Velocity = Vector2.Zero;
 

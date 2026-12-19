@@ -80,8 +80,29 @@ public partial class VeilSovereignBoss : BossBase
 
         _projectileScene = GD.Load<PackedScene>("res://scenes/enemies/EnemyProjectile.tscn");
         _tearTexture ??= Systems.PlaceholderSprite.CreateCircleTexture(7, TearColor);
+        AttachPuppet();
     }
 
+    private Puppets.SovereignPuppet _puppet;
+
+    /// <summary>Entrance: the Sovereign glides down from above with its wings spread wide.</summary>
+    protected override void PlayEntrance()
+    {
+        if (_puppet == null) { base.PlayEntrance(); return; }
+        _puppet.EntranceOffset = -220f;
+        _puppet.SetPose(Puppets.SovereignPuppet.Pose.Spread, 1.3f);
+        CreateTween().TweenProperty(_puppet, "EntranceOffset", 0.0f, 1.1)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+    }
+
+    /// <summary>Flapping wings and hover: the body texture is drawn without wings, the puppet adds them.</summary>
+    private void AttachPuppet()
+    {
+        if (Sprite == null) return;
+        Sprite.Texture = Systems.AssetGenerator.VeilSovereignBodyTexture;
+        _puppet = new Puppets.SovereignPuppet { Name = "SovereignPuppet", ShowBehindParent = true };
+        Sprite.AddChild(_puppet);
+    }
     protected override void OnDifficultyScaled(int floor, Systems.DifficultyMode mode)
     {
         _attackTier = Systems.DifficultyScaler.GetBossAttackTier(floor, mode);
@@ -183,6 +204,7 @@ public partial class VeilSovereignBoss : BossBase
     private void BeginSweepWindup(double windup)
     {
         _state = SovereignState.SweepWindup;
+        _puppet?.SetPose(Puppets.SovereignPuppet.Pose.Spread, (float)windup); // wings rise for the sweep
         _stateTimer = windup;
         Velocity = Vector2.Zero;
 
@@ -285,6 +307,7 @@ public partial class VeilSovereignBoss : BossBase
     {
         _state = SovereignState.ChargeWindup;
         _lastAttack = SovereignState.ChargeWindup;
+        _puppet?.SetPose(Puppets.SovereignPuppet.Pose.Folded, 1.5f); // wings sweep back to charge
         _stateTimer = 0.6;
         Velocity = Vector2.Zero;
 
@@ -358,6 +381,7 @@ public partial class VeilSovereignBoss : BossBase
     {
         _state = SovereignState.Rings;
         _lastAttack = SovereignState.Rings;
+        _puppet?.SetPose(Puppets.SovereignPuppet.Pose.Spread, 1.4f); // wings beat out the rings
         _ringsLeft = _phaseTwo ? 3 : 2;
         _ringTimer = 0.35;
         Velocity = Vector2.Zero;
@@ -406,6 +430,7 @@ public partial class VeilSovereignBoss : BossBase
     {
         _phaseTwo = true;
         _state = SovereignState.Ascending;
+        _puppet?.SetPose(Puppets.SovereignPuppet.Pose.Spread, 1.2f); // wings spread to ascend
         _stateTimer = 0.9;
         Velocity = Vector2.Zero;
 

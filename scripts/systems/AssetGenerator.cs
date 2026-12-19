@@ -21,6 +21,61 @@ public static class AssetGenerator
     public static Texture2D TurretTexture { get; private set; }
     public static Texture2D SlimeTexture { get; private set; }
     public static Texture2D GoliathBossTexture { get; private set; }
+
+    // Boss puppet parts (built on first use, in memory only): bodies without their legs/wings,
+    // which Bosses.Puppets animate separately
+    private static Texture2D _weaverBody, _sovereignBody, _sovereignWing;
+    public static Texture2D ShadowWeaverBodyTexture => _weaverBody ??= ImageTexture.CreateFromImage(BuildShadowWeaverSprite(64, 64, withLegs: false));
+    public static Texture2D VeilSovereignBodyTexture => _sovereignBody ??= ImageTexture.CreateFromImage(BuildVeilSovereignSprite(64, 64, withWings: false));
+    public static Texture2D SovereignWingTexture => _sovereignWing ??= ImageTexture.CreateFromImage(BuildSovereignWing());
+
+    /// <summary>
+    /// The Veil Sovereign's left wing (the right one is the same image flipped): 32x30 px, the
+    /// shoulder joint at the top-right corner. Five long primary feathers fanning out and down over
+    /// two rows of short coverts, pale violet with gilded quills.
+    /// </summary>
+    private static Image BuildSovereignWing()
+    {
+        const int w = 32, h = 30;
+        var img = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
+        img.Fill(Colors.Transparent);
+        var outline = new Color(0.10f, 0.07f, 0.12f);
+        var dark = new Color(0.36f, 0.30f, 0.50f);
+        var mid = new Color(0.56f, 0.50f, 0.74f);
+        var light = new Color(0.80f, 0.76f, 0.94f);
+        var quill = new Color(1.0f, 0.82f, 0.36f);
+
+        void Plot(int x, int y, Color c) { if (x >= 0 && y >= 0 && x < w && y < h) img.SetPixel(x, y, c); }
+
+        // Primaries: from the shoulder (31, 1) fanning out-and-down; longest at the top
+        for (int f = 0; f < 5; f++)
+        {
+            float angle = Mathf.DegToRad(168 + f * 15); // pointing left, rotating downwards
+            int len = 30 - f * 4;
+            var dir = new Vector2(Mathf.Cos(angle), -Mathf.Sin(angle));
+            for (int i = 0; i < len; i++)
+            {
+                var p = new Vector2(31, 1 + f * 2) + dir * i;
+                int x = Mathf.RoundToInt(p.X), y = Mathf.RoundToInt(p.Y);
+                bool tip = i > len - 4;
+                Plot(x, y - 1, outline);
+                Plot(x, y, i < 3 ? quill : tip ? light : (f % 2 == 0 ? mid : dark));
+                Plot(x, y + 1, tip ? mid : dark);
+                Plot(x, y + 2, outline);
+            }
+        }
+        // Coverts: two rows of short rounded feathers over the primaries' roots
+        for (int row = 0; row < 2; row++)
+            for (int k = 0; k < 6 - row * 2; k++)
+            {
+                int cx = 27 - k * 3 - row * 2, cy = 3 + row * 3 + k / 2;
+                Plot(cx, cy, outline); Plot(cx - 1, cy + 1, light); Plot(cx, cy + 1, mid); Plot(cx + 1, cy + 1, mid);
+                Plot(cx - 1, cy + 2, outline); Plot(cx, cy + 2, outline); Plot(cx + 1, cy + 2, outline);
+            }
+        // Wing bone along the top edge
+        for (int x = 14; x <= 31; x++) { Plot(x, 0, outline); Plot(x, 1, quill); }
+        return img;
+    }
     public static Texture2D ShadowWeaverBossTexture { get; private set; }
     public static Texture2D VeilSovereignBossTexture { get; private set; }
 
@@ -118,7 +173,7 @@ public static class AssetGenerator
     // ══════════════════════════════════════════════
     //  BOSS: THE SHADOW WEAVER (hooded arachnid sorceress)
     // ══════════════════════════════════════════════
-    private static Image BuildShadowWeaverSprite(int w, int h)
+    private static Image BuildShadowWeaverSprite(int w, int h, bool withLegs = true)
     {
         var img = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
         img.Fill(Colors.Transparent);
@@ -179,7 +234,7 @@ public static class AssetGenerator
         int[] footY = { 24, 34, 46, 56 };
         int[] kneeX = { 12, 7, 6, 10 };
         int[] footX = { 3, 1, 2, 6 };
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; withLegs && i < 4; i++) // the boss puppet draws animated legs instead
         {
             // left
             Line(27, hipY[i], kneeX[i], kneeY[i], legDark, 2);
@@ -368,7 +423,7 @@ public static class AssetGenerator
     // ══════════════════════════════════════════════
     //  BOSS: THE VEIL SOVEREIGN (winged dual-blade arch-phantom)
     // ══════════════════════════════════════════════
-    private static Image BuildVeilSovereignSprite(int w, int h)
+    private static Image BuildVeilSovereignSprite(int w, int h, bool withWings = true)
     {
         var img = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
         img.Fill(Colors.Transparent);
@@ -390,8 +445,8 @@ public static class AssetGenerator
             if (x >= 0 && y >= 0 && x < w && y < h) img.SetPixel(x, y, c);
         }
 
-        // Wings: layered feathered fans on both sides
-        for (int f = 0; f < 5; f++)
+        // Wings: layered feathered fans on both sides (the boss puppet flaps separate wings instead)
+        for (int f = 0; withWings && f < 5; f++)
         {
             int len = 22 - f * 3;
             for (int i = 0; i < len; i++)

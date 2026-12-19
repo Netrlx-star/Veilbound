@@ -86,6 +86,55 @@ public partial class BossBase : Enemies.BaseEnemy
             AddChild(Systems.GraphicsQuality.Optional(_ambientFx)); // decorative: hidden in Low graphics
             _ambientFx.Emitting = true;
         }
+
+        PlayEntrance();
+    }
+
+    /// <summary>
+    /// The boss arriving in its room (purely visual: its hitbox, shadow and aura are already in place
+    /// while the figure arrives). Default, for the Veil Goliath: it drops from above and slams down
+    /// with a camera shake and a ring of dust. The Weaver and Sovereign override this.
+    /// </summary>
+    protected virtual void PlayEntrance()
+    {
+        if (Sprite == null) return;
+        Sprite.Offset = new Vector2(0, -260);
+        var drop = CreateTween();
+        drop.TweenProperty(Sprite, "offset", Vector2.Zero, 0.45).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        drop.TweenCallback(Callable.From(() =>
+        {
+            Systems.CameraShaker.Shake(0.45f);
+            SpawnLandingDust();
+        }));
+    }
+
+    /// <summary>A ring of dust kicked up where the boss lands.</summary>
+    protected void SpawnLandingDust()
+    {
+        float radius = (CollisionShape?.Shape as CircleShape2D)?.Radius ?? 24f;
+        var dust = new CpuParticles2D
+        {
+            Position = new Vector2(0, radius * 0.6f),
+            OneShot = true,
+            Explosiveness = 0.95f,
+            Amount = 28,
+            Lifetime = 0.7,
+            EmissionShape = CpuParticles2D.EmissionShapeEnum.Ring,
+            EmissionRingRadius = radius,
+            EmissionRingInnerRadius = radius * 0.7f,
+            Direction = new Vector2(0, -1),
+            Spread = 180f,
+            Gravity = new Vector2(0, 40),
+            InitialVelocityMin = 40f,
+            InitialVelocityMax = 110f,
+            ScaleAmountMin = 2f,
+            ScaleAmountMax = 4f,
+            Color = new Color(0.55f, 0.50f, 0.58f, 0.8f),
+            ZIndex = 4
+        };
+        AddChild(dust);
+        dust.Emitting = true;
+        GetTree().CreateTimer(1.2).Timeout += () => { if (IsInstanceValid(dust)) dust.QueueFree(); };
     }
 
     /// <summary>Default ambient effect: slow motes rising in the aura colour.</summary>
