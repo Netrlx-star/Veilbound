@@ -84,6 +84,12 @@ public static class ArtLibrary
         public int[][] Bottom { get; set; }
         public int[][] Left { get; set; }
         public int[][] Right { get; set; }
+        /// <summary>Optional: reuse another theme's pieces ("base": "dungeon") and only change the tint.</summary>
+        public string Base { get; set; }
+        /// <summary>Optional [r, g, b] multiplier for the whole wall.</summary>
+        public float[] Tint { get; set; }
+
+        public Color TintColor => Tint is { Length: >= 3 } t ? new Color(t[0], t[1], t[2]) : Colors.White;
 
         public int[][] ForSide(string side) => side switch
         {
@@ -108,6 +114,17 @@ public static class ArtLibrary
     {
         tileset = null;
         if (themeId == null || !Data.Walls.TryGetValue(themeId, out var def) || def == null) return null;
+
+        // "base": take the pieces of another theme, keep this theme's tint
+        if (!string.IsNullOrEmpty(def.Base) && Data.Walls.TryGetValue(def.Base, out var baseDef) && baseDef != null)
+        {
+            def = new WallDef
+            {
+                Path = baseDef.Path, Tile = baseDef.Tile, Scale = baseDef.Scale,
+                Top = baseDef.Top, Bottom = baseDef.Bottom, Left = baseDef.Left, Right = baseDef.Right,
+                Tint = def.Tint ?? baseDef.Tint
+            };
+        }
         tileset = LoadTextureFile(def.Path);
         return tileset == null ? null : def;
     }

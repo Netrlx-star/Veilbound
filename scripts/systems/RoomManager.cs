@@ -251,13 +251,18 @@ public partial class RoomManager : Node2D
             {
                 _grid[pos.X, pos.Y] = 1;
 
-                // Guaranteed diverse room terrains with chapter weighting per floor
+                // Each chapter is its own place: mostly its own areas, with the odd room from the
+                // previous chapter. (Theme ids are historical: DesertTomb = Ossuary,
+                // Spaceship = Astral Sanctum, SweetDessert = Blood Chapel.)
                 int currentFloor = DifficultyScaler.CurrentFloor;
                 RoomThemeType[] floorWeightedThemes = currentFloor switch
                 {
-                    2 => new[] { RoomThemeType.Spaceship, RoomThemeType.Spaceship, RoomThemeType.DesertTomb, RoomThemeType.Dungeon, RoomThemeType.SweetDessert },
-                    >= 3 => new[] { RoomThemeType.Dungeon, RoomThemeType.SweetDessert, RoomThemeType.DesertTomb, RoomThemeType.Spaceship },
-                    _ => new[] { RoomThemeType.Dungeon, RoomThemeType.DesertTomb, RoomThemeType.Spaceship, RoomThemeType.SweetDessert }
+                    // Chapter II · Astral Sanctum
+                    2 => new[] { RoomThemeType.Spaceship, RoomThemeType.Spaceship, RoomThemeType.Dungeon, RoomThemeType.Spaceship, RoomThemeType.Spaceship },
+                    // Chapter III · The Veil Core
+                    >= 3 => new[] { RoomThemeType.SweetDessert, RoomThemeType.SweetDessert, RoomThemeType.Spaceship, RoomThemeType.SweetDessert, RoomThemeType.SweetDessert },
+                    // Chapter I · The Sunken Crypt
+                    _ => new[] { RoomThemeType.Dungeon, RoomThemeType.Dungeon, RoomThemeType.DesertTomb, RoomThemeType.Dungeon, RoomThemeType.DesertTomb }
                 };
                 int themeIdx = (roomPositions.Count <= floorWeightedThemes.Length)
                     ? roomPositions.Count - 1
@@ -295,7 +300,7 @@ public partial class RoomManager : Node2D
             if (neighbors == 1 && pos != start && _grid[pos.X, pos.Y] == 1)
             {
                 _grid[pos.X, pos.Y] = 3; // Treasure room
-                _roomThemes[pos] = (GD.Randf() < 0.5f) ? RoomThemeType.SweetDessert : RoomThemeType.DesertTomb;
+                _roomThemes[pos] = ChapterAccentTheme(DifficultyScaler.CurrentFloor);
                 break;
             }
         }
@@ -367,9 +372,20 @@ public partial class RoomManager : Node2D
 
         var pos = best[GD.RandRange(0, best.Count - 1)];
         _grid[pos.X, pos.Y] = SecretRoomType;
-        _roomThemes[pos] = GD.Randf() < 0.5f ? RoomThemeType.SweetDessert : RoomThemeType.DesertTomb;
+        _roomThemes[pos] = ChapterAccentTheme(DifficultyScaler.CurrentFloor);
         _secretRoomPos = pos;
     }
+
+    /// <summary>
+    /// The look for a chapter's special rooms (treasure, secret): Ossuary in the Sunken Crypt,
+    /// Astral Sanctum on floor 2, Blood Chapel in the Veil Core.
+    /// </summary>
+    private static RoomThemeType ChapterAccentTheme(int floor) => floor switch
+    {
+        2 => RoomThemeType.Spaceship,
+        >= 3 => RoomThemeType.SweetDessert,
+        _ => RoomThemeType.DesertTomb
+    };
 
     private bool IsHiddenSecret(Vector2I pos) =>
         _secretRoomPos is Vector2I s && s == pos && !_secretRevealed;

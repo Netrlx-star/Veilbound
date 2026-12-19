@@ -243,7 +243,7 @@ public partial class Room : Node2D
                 Texture = tex,
                 Position = pos,
                 Scale = new Vector2(GD.Randf() < 0.5f ? -scale : scale, scale),
-                Modulate = new Color(1, 1, 1, (float)GD.RandRange(0.8, 1.0)),
+                Modulate = ArtLibrary.GetTint(id) with { A = (float)GD.RandRange(0.8, 1.0) },
                 TextureFilter = TextureFilterEnum.Nearest,
                 ZIndex = -5
             };
@@ -274,15 +274,17 @@ public partial class Room : Node2D
             _atmosphereContainer.AddChild(shopEmbers);
         }
 
-        // Ambient airborne dust motes tailored per room biome
+        // Ambient airborne motes per area: bone dust (Ossuary), starlight (Astral Sanctum),
+        // ash and embers (Blood Chapel), cold dust (Crypt)
         Color dustTint = Theme switch
         {
-            RoomThemeType.DesertTomb => new Color(0.88f, 0.78f, 0.48f, 0.24f),
-            RoomThemeType.Spaceship => new Color(0.35f, 0.85f, 1.0f, 0.24f),
-            RoomThemeType.SweetDessert => new Color(0.95f, 0.65f, 0.85f, 0.28f),
+            RoomThemeType.DesertTomb => new Color(0.86f, 0.82f, 0.70f, 0.24f),
+            RoomThemeType.Spaceship => new Color(0.78f, 0.84f, 1.0f, 0.42f),
+            RoomThemeType.SweetDessert => new Color(0.92f, 0.32f, 0.28f, 0.30f),
             _ => (RoomType == 2) ? new Color(0.85f, 0.25f, 0.25f, 0.28f) : new Color(0.65f, 0.75f, 0.90f, 0.22f)
         };
-        var dustParticles = AtmosphereGenerator.CreateAmbientDustParticles(new Vector2(RoomWidth, RoomHeight), dustTint, 26);
+        int dustCount = Theme == RoomThemeType.Spaceship ? 40 : 26; // the Sanctum's air is full of stars
+        var dustParticles = AtmosphereGenerator.CreateAmbientDustParticles(new Vector2(RoomWidth, RoomHeight), dustTint, dustCount);
         _atmosphereContainer.AddChild(dustParticles);
 
         // Flickering Wall Torches with soft radial light pools along non-doorway wall spans
@@ -297,10 +299,10 @@ public partial class Room : Node2D
 
         return Theme switch
         {
-            RoomThemeType.Spaceship => new Color(0.28f, 0.88f, 1.0f),
-            RoomThemeType.DesertTomb => new Color(1.0f, 0.74f, 0.22f),
-            RoomThemeType.SweetDessert => new Color(0.98f, 0.44f, 0.84f),
-            _ => new Color(1.0f, 0.56f, 0.18f)
+            RoomThemeType.Spaceship => new Color(0.58f, 0.66f, 1.0f),    // Astral Sanctum: cold star-fire
+            RoomThemeType.DesertTomb => new Color(1.0f, 0.72f, 0.38f),   // Ossuary: tallow candles
+            RoomThemeType.SweetDessert => new Color(1.0f, 0.30f, 0.20f), // Blood Chapel: crimson flame
+            _ => new Color(1.0f, 0.56f, 0.18f)                           // Crypt: torch fire
         };
     }
 
@@ -584,6 +586,7 @@ public partial class Room : Node2D
             ZIndex = 1 // pillars stand over the wall ends
         };
         visual.SetOpen(IsCleared && !isLocked, instant: true);
+        visual.Modulate = ArtLibrary.GetWalls(ThemeId, out _)?.TintColor ?? Colors.White; // stone matches this area's walls
         door.AddChild(visual);
 
         // If locked, add a brass padlock icon

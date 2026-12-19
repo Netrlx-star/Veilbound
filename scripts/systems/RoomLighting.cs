@@ -30,9 +30,9 @@ public static class RoomLighting
         }
         return theme switch
         {
-            RoomThemeType.Spaceship => new Color(0.38f, 0.44f, 0.60f),
-            RoomThemeType.DesertTomb => new Color(0.58f, 0.48f, 0.40f),
-            RoomThemeType.SweetDessert => new Color(0.56f, 0.42f, 0.54f),
+            RoomThemeType.Spaceship => new Color(0.40f, 0.38f, 0.58f),     // Astral Sanctum: starlit violet
+            RoomThemeType.DesertTomb => new Color(0.50f, 0.47f, 0.42f),    // Ossuary: bone-grey gloom
+            RoomThemeType.SweetDessert => new Color(0.50f, 0.30f, 0.34f),  // Blood Chapel: crimson dusk
             _ => new Color(0.44f, 0.42f, 0.56f)                       // crypt: cold blue-grey
         };
     }

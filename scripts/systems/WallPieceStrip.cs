@@ -32,7 +32,8 @@ public partial class WallPieceStrip : Node2D
             _sizeTexels = size / scale,
             _horizontal = side == "top" || side == "bottom",
             Scale = Vector2.One * scale,
-            TextureFilter = TextureFilterEnum.Nearest
+            TextureFilter = TextureFilterEnum.Nearest,
+            Modulate = def.TintColor
         };
     }
 
