@@ -710,7 +710,13 @@ public partial class RoomManager : Node2D
         foreach (Node child in _currentRoom.GetChildren())
         {
             if (child is not Items.ItemPedestal ped || !ped.CanReroll) continue;
-            pool.Draw(PoolForRoom(_grid[_currentRoomPos.X, _currentRoomPos.Y]), DifficultyScaler.CurrentFloor, luck, rng, out var relic, out var active);
+            // A reroll always changes the item (a few tries; plain stat relics can come back as filler)
+            Items.ItemData relic = null; Items.ActiveItemData active = null;
+            for (int attempt = 0; attempt < 4; attempt++)
+            {
+                pool.Draw(PoolForRoom(_grid[_currentRoomPos.X, _currentRoomPos.Y]), DifficultyScaler.CurrentFloor, luck, rng, out relic, out active);
+                if ((relic?.Id ?? active?.Id) != ped.ItemId) break;
+            }
             ped.ReplaceItem(relic, active);
             if (_roomItemPos.TryGetValue(_currentRoomPos, out var at) && at == ped.Position) _roomItems[_currentRoomPos] = ped.ItemId;
             n++;

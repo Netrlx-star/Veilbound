@@ -27,15 +27,27 @@ public partial class VeilSovereignBoss : BossBase
         return fx;
     }
 
-    public override string GetIntroSubtitle(int attackTier) => attackTier >= 2
-        ? "Ascended Monarch · The Veil Unmade"
-        : "Sovereign of the Veil Core";
+    public override string GetIntroSubtitle(int attackTier) => attackTier switch
+    {
+        >= 2 => "Ascended Monarch · The Veil Unmade",
+        1 => "Gilded Judge of the Veil Core",
+        _ => "Sovereign of the Veil Core"
+    };
 
     private enum SovereignState { Idle, SweepWindup, ChargeWindup, Charging, Rings, Staggered, Ascending }
 
     private const float SweepRadius = 175.0f;
     private const float SweepHalfAngle = 1.31f;   // ~75 degrees each side
     private const float ChargeSpeed = 580.0f;
+    public const double ChargeTime = 0.85;
+    public const double ChargeWindup = 0.7;
+    public const double ChargeAimLock = 0.3;      // the line stops tracking this long before launch
+    public const double ImpactRingDelay = 0.3;    // crack flash before the impact ring
+    public const double RingsWindup = 0.6;        // was 0.35 s, a pose only
+    private float BodyRadius => (CollisionShape?.Shape as CircleShape2D)?.Radius ?? 24f;
+    /// <summary>The charge warning: as wide as the body that hits, as long as the charge can travel.</summary>
+    public float ChargeLineWidth => BodyRadius * 2f;
+    public float ChargeLineLength => ChargeSpeed * (float)ChargeTime + BodyRadius;
     private const double ParryStaggerTime = 1.7;
 
     private static readonly Color TearColor = new(1.0f, 0.82f, 0.30f);
@@ -61,7 +73,7 @@ public partial class VeilSovereignBoss : BossBase
 
     // Charge
     private Vector2 _chargeDir;
-    private Line2D _chargeLine;
+    private TelegraphDecal _chargeLine;
 
     // Rings
     private int _ringsLeft = 0;
@@ -161,7 +173,7 @@ public partial class VeilSovereignBoss : BossBase
 
         float dist2 = HasPlayer ? GlobalPosition.DistanceTo(_player.GlobalPosition) : 999.0f;
         bool close = dist2 < SweepRadius + 40.0f;
-        float roll = GD.Randf();
+        float roll = Rng.Deck.Randf();
 
         // Close: 45% sweep, 25% charge, 30% rings. Far: 55% charge, 45% rings (a sweep can't reach).
         // Charge and rings never repeat back-to-back, so every fight shows all three attacks.
@@ -196,6 +208,7 @@ public partial class VeilSovereignBoss : BossBase
 
     private void StartSweep(int sweeps)
     {
+        LogAttack("sweep");
         _lastAttack = SovereignState.SweepWindup;
         _sweepsLeft = sweeps;
         BeginSweepWindup(_phaseTwo ? 0.62 : 0.75);
@@ -303,25 +316,35 @@ public partial class VeilSovereignBoss : BossBase
     //  BLADE CHARGE
     // ══════════════════════════════════════════════
 
+    /// <summary>Starts an attack now (debug/test helper): "sweep", "charge" or "rings".</summary>
+    public void DebugForceAttack(string id)
+    {
+        switch (id)
+        {
+            case "sweep": StartSweep(1); break;
+            case "charge": StartChargeWindup(); break;
+            case "rings": StartRings(); break;
+        }
+    }
+
     private void StartChargeWindup()
     {
+        LogAttack("charge");
         _state = SovereignState.ChargeWindup;
         _lastAttack = SovereignState.ChargeWindup;
         _puppet?.SetPose(Puppets.SovereignPuppet.Pose.Folded, 1.5f); // wings sweep back to charge
-        _stateTimer = 0.6;
+        _stateTimer = ChargeWindup;
         Velocity = Vector2.Zero;
 
         _chargeDir = HasPlayer ? (_player.GlobalPosition - GlobalPosition).Normalized() : Vector2.Right;
         if (_chargeDir == Vector2.Zero) _chargeDir = Vector2.Right;
 
-        _chargeLine = new Line2D
-        {
-            Points = new[] { Vector2.Zero, _chargeDir * 520.0f },
-            Width = 30.0f,
-            DefaultColor = new Color(1.0f, 0.25f, 0.25f, 0.22f),
-            ZIndex = -1
-        };
-        AddChild(_chargeLine);
+        // The lane it will charge down: body-wide (it used to be 30 px for a 48 px body) and exactly as
+        // long as the charge can travel; it follows the player, then locks before launch
+        _chargeLine = TelegraphDecal.Spawn(this, TelegraphDecal.Shape.Line, GlobalPosition, (float)ChargeWindup);
+        _chargeLine.Width = ChargeLineWidth;
+        _chargeLine.Length = ChargeLineLength;
+        _chargeLine.Direction = _chargeDir;
 
         if (Sprite != null)
         {
@@ -333,17 +356,18 @@ public partial class VeilSovereignBoss : BossBase
     private void HandleChargeWindup()
     {
         Velocity = Vector2.Zero;
-        if (_chargeLine != null)
+        if (_stateTimer > ChargeAimLock && HasPlayer)
         {
-            float flicker = 0.18f + 0.14f * Mathf.Sin((float)_stateTimer * 40.0f);
-            _chargeLine.DefaultColor = new Color(1.0f, 0.25f, 0.25f, flicker);
+            var aim = _player.GlobalPosition - GlobalPosition;
+            if (aim != Vector2.Zero) _chargeDir = aim.Normalized();
+            if (_chargeLine != null && GodotObject.IsInstanceValid(_chargeLine)) _chargeLine.Direction = _chargeDir;
         }
         if (_stateTimer > 0) return;
 
-        _chargeLine?.QueueFree();
+        _chargeLine?.Finish();
         _chargeLine = null;
         _state = SovereignState.Charging;
-        _stateTimer = 0.85;
+        _stateTimer = ChargeTime;
         if (Sprite != null) Sprite.Scale = new Vector2(1.2f, 0.85f);
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Dash, 0.0f, 2.0f);
     }
@@ -365,7 +389,17 @@ public partial class VeilSovereignBoss : BossBase
                 tween.TweenProperty(Sprite, "scale", Vector2.One, 0.2);
             }
             if (hitWall) Systems.CameraShaker.Shake(0.35f);
-            SpawnRing(_phaseTwo ? 10 : 8, 0, 0, 170.0f); // impact burst, no gap
+            // Impact burst after a short crack flash (it used to fire the instant the charge ended),
+            // with a 2-tear gap facing the player
+            var crack = TelegraphDecal.Spawn(this, TelegraphDecal.Shape.Ring, GlobalPosition, (float)ImpactRingDelay, new Color(1.0f, 0.82f, 0.35f));
+            crack.Radius = 40f;
+            GetTree().CreateTimer(ImpactRingDelay, false, true).Timeout += () =>
+            {
+                if (!GodotObject.IsInstanceValid(this) || IsDead || !IsInsideTree()) return;
+                int n = _phaseTwo ? 10 : 8;
+                float toPlayer = HasPlayer ? (_player.GlobalPosition - GlobalPosition).Angle() : 0f;
+                SpawnRing(n, 2, Mathf.PosMod(Mathf.RoundToInt(toPlayer / Mathf.Tau * n), n), 170.0f);
+            };
             ReturnToIdle(1.2);
             return;
         }
@@ -379,12 +413,15 @@ public partial class VeilSovereignBoss : BossBase
 
     private void StartRings()
     {
+        LogAttack("rings");
         _state = SovereignState.Rings;
         _lastAttack = SovereignState.Rings;
         _puppet?.SetPose(Puppets.SovereignPuppet.Pose.Spread, 1.4f); // wings beat out the rings
         _ringsLeft = _phaseTwo ? 3 : 2;
-        _ringTimer = 0.35;
+        _ringTimer = RingsWindup;
         Velocity = Vector2.Zero;
+        var halo = TelegraphDecal.Spawn(this, TelegraphDecal.Shape.Ring, GlobalPosition, (float)RingsWindup, new Color(1.0f, 0.82f, 0.35f));
+        halo.Radius = 52f;
 
         // Start the first gap facing the player so it is readable
         int count = RingCount;
@@ -393,6 +430,8 @@ public partial class VeilSovereignBoss : BossBase
     }
 
     private int RingCount => _attackTier >= 2 ? 24 : 20;
+    /// <summary>Most tears the ring gap may move between consecutive rings.</summary>
+    public const int MaxRingGapDrift = 2;
 
     private void HandleRings(double delta)
     {
@@ -401,7 +440,9 @@ public partial class VeilSovereignBoss : BossBase
         if (_ringTimer > 0) return;
 
         SpawnRing(RingCount, 3, _ringGapIndex, 150.0f);
-        _ringGapIndex = Mathf.PosMod(_ringGapIndex + (GD.Randf() < 0.5f ? 4 : -4), RingCount);
+        // The gap drifts at most 2 tears between rings: at ±4 (72°) a player near the boss would need
+        // ~253 px/s to follow it, faster than any hero walks; ±2 needs ~127 px/s
+        _ringGapIndex = Mathf.PosMod(_ringGapIndex + (Rng.Params.Randf() < 0.5f ? MaxRingGapDrift : -MaxRingGapDrift), RingCount);
         _ringsLeft--;
         _ringTimer = 0.6;
 
@@ -411,7 +452,7 @@ public partial class VeilSovereignBoss : BossBase
     /// <summary>Fires <paramref name="count"/> tears in a circle, leaving <paramref name="gapSize"/> missing in a row.</summary>
     private void SpawnRing(int count, int gapSize, int gapIndex, float speed)
     {
-        float offset = (float)GD.RandRange(0.0, Mathf.Tau / count) * (gapSize == 0 ? 1 : 0);
+        float offset = Rng.Range(0f, Mathf.Tau / count) * (gapSize == 0 ? 1 : 0);
         for (int i = 0; i < count; i++)
         {
             int fromGap = Mathf.PosMod(i - gapIndex + gapSize / 2, count);
@@ -452,7 +493,7 @@ public partial class VeilSovereignBoss : BossBase
         Velocity = Vector2.Zero;
         if (_stateTimer <= 0)
         {
-            SpawnRing(RingCount, 4, Mathf.RoundToInt(GD.Randf() * RingCount), 140.0f);
+            SpawnRing(RingCount, 4, Mathf.RoundToInt(Rng.Params.Randf() * RingCount), 140.0f);
             ReturnToIdle(0.7);
         }
     }

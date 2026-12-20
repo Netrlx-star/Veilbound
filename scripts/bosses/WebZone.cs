@@ -19,13 +19,14 @@ public partial class WebZone : Node2D
 
     private double _age = 0.0;
     private float _spin;
+    /// <summary>Rotation of the web's spokes (cosmetic; set from the boss's fx stream).</summary>
+    public float Spin { set => _spin = value; }
 
     public bool IsActive => _age >= TelegraphTime && _age < TelegraphTime + ActiveTime;
 
     public override void _Ready()
     {
         ZIndex = -1; // On the floor, under characters
-        _spin = (float)GD.RandRange(0.0, Mathf.Tau);
         AddToGroup("boss_webs");
     }
 

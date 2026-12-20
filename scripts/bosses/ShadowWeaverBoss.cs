@@ -172,7 +172,7 @@ public partial class ShadowWeaverBoss : BossBase
 
         if (_stateTimer > 0) return;
 
-        float roll = GD.Randf();
+        float roll = Rng.Deck.Randf();
         bool tooManyWebs = GetTree().GetNodesInGroup("boss_webs").Count >= MaxActiveWebs;
 
         // Webs are the Weaver's signature: guarantee one at least every third attack
@@ -191,8 +191,26 @@ public partial class ShadowWeaverBoss : BossBase
     //  TELEPORT
     // ══════════════════════════════════════════════
 
+    /// <summary>Starts an attack now (debug/test helper): "teleport", "spiral", "web" or "shriek".</summary>
+    public void DebugForceAttack(string id)
+    {
+        switch (id)
+        {
+            case "teleport": StartVanish(); break;
+            case "spiral": StartSpiral(); break;
+            case "web": StartWebCast(); break;
+            case "shriek": StartShriek(); break;
+        }
+    }
+
+    /// <summary>Warning before each attack that fires (seconds).</summary>
+    public const double SpiralWindup = 0.6;
+    public const double ShriekRingDelay = 0.5;
+    public const float TeleportTelegraph = 0.75f;   // vanish 0.45 + appear 0.3
+
     private void StartVanish()
     {
+        LogAttack("teleport");
         _state = WeaverState.Vanishing;
         _lastAttack = WeaverState.Vanishing;
         _attacksSinceWeb++;
@@ -201,7 +219,13 @@ public partial class ShadowWeaverBoss : BossBase
         _teleportTarget = PickTeleportTarget();
 
         SpawnVoidTelegraph(_teleportTarget);
-        CollisionShape?.SetDeferred(CollisionShape2D.PropertyName.Disabled, true);
+        // The destination is marked until she reappears (0.75 s). She stays hittable while she fades:
+        // she used to turn off her collision here, an invulnerability nothing announced.
+        if (GetParent() is Node2D room)
+        {
+            var mark = TelegraphDecal.Spawn(this, TelegraphDecal.Shape.Ring, room.ToGlobal(_teleportTarget), TeleportTelegraph, new Color(0.70f, 0.42f, 1.0f));
+            mark.Radius = 34f;
+        }
 
         if (Sprite != null)
         {
@@ -235,7 +259,6 @@ public partial class ShadowWeaverBoss : BossBase
         Velocity = Vector2.Zero;
         if (_stateTimer > 0) return;
 
-        CollisionShape?.SetDeferred(CollisionShape2D.PropertyName.Disabled, false);
         FireAimedFan(_phaseTwo ? 3 : 2, 14.0f, 210.0f);
         ReturnToIdle(1.3);
     }
@@ -251,7 +274,7 @@ public partial class ShadowWeaverBoss : BossBase
         // Try a few random spots; prefer ones a fair distance from both the player and the current spot
         for (int i = 0; i < 8; i++)
         {
-            var p = new Vector2((float)GD.RandRange(MinX, MaxX), (float)GD.RandRange(MinY, MaxY));
+            var p = new Vector2(Rng.Range(MinX, MaxX), Rng.Range(MinY, MaxY));
             float dPlayer = p.DistanceTo(playerLocal);
             if (dPlayer < 190.0f) continue;
             float score = Mathf.Min(dPlayer, 420.0f) + p.DistanceTo(Position) * 0.3f;
@@ -306,14 +329,17 @@ public partial class ShadowWeaverBoss : BossBase
 
     private void StartSpiral()
     {
+        LogAttack("spiral");
         _state = WeaverState.Spiral;
         _lastAttack = WeaverState.Spiral;
         _attacksSinceWeb++;
-        _stateTimer = _phaseTwo ? 2.0 : 1.6;
-        _puppet?.SetPose(Puppets.WeaverPuppet.Pose.Rear, 0.6f); // rears up to spin the spiral
-        _spiralShotTimer = 0.25; // short wind-up before the first shot
-        _spiralAngle = (float)GD.RandRange(0.0, Mathf.Tau);
-        _spiralSpinDir = GD.Randf() < 0.5f ? 1.0f : -1.0f;
+        _stateTimer = SpiralWindup + (_phaseTwo ? 1.75 : 1.35);
+        _puppet?.SetPose(Puppets.WeaverPuppet.Pose.Rear, 0.6f + (float)SpiralWindup); // rears up to spin the spiral
+        _spiralShotTimer = SpiralWindup; // wind-up before the first shot (was 0.25 s, below reaction time)
+        var ring = TelegraphDecal.Spawn(this, TelegraphDecal.Shape.Ring, GlobalPosition, (float)SpiralWindup, new Color(0.70f, 0.42f, 1.0f));
+        ring.Radius = 44f;
+        _spiralAngle = Rng.Range(0f, Mathf.Tau);
+        _spiralSpinDir = Rng.Params.Randf() < 0.5f ? 1.0f : -1.0f;
         Velocity = Vector2.Zero;
 
         if (Sprite != null)
@@ -350,6 +376,7 @@ public partial class ShadowWeaverBoss : BossBase
 
     private void StartWebCast()
     {
+        LogAttack("web");
         _state = WeaverState.CastingWeb;
         _lastAttack = WeaverState.CastingWeb;
         _puppet?.SetPose(Puppets.WeaverPuppet.Pose.Rear, 0.5f); // rears up to cast the web
@@ -383,8 +410,8 @@ public partial class ShadowWeaverBoss : BossBase
             int extra = (_phaseTwo ? 2 : 1) + (_attackTier >= 2 ? 1 : 0);
             for (int i = 0; i < extra; i++)
             {
-                float a = (float)GD.RandRange(0.0, Mathf.Tau);
-                float d = (float)GD.RandRange(110.0, 190.0);
+                float a = Rng.Range(0f, Mathf.Tau);
+                float d = Rng.Range(110f, 190f);
                 SpawnWeb(target + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * d);
             }
         }
@@ -400,6 +427,7 @@ public partial class ShadowWeaverBoss : BossBase
         localPos = new Vector2(Mathf.Clamp(localPos.X, MinX - 40, MaxX + 40), Mathf.Clamp(localPos.Y, MinY - 30, MaxY + 30));
         var web = new WebZone
         {
+            Spin = Rng.Fx.RandfRange(0f, Mathf.Tau),
             Position = localPos,
             Radius = _phaseTwo ? 78.0f : 68.0f,
             SlowFactor = _attackTier >= 2 ? 0.40f : 0.45f
@@ -413,6 +441,7 @@ public partial class ShadowWeaverBoss : BossBase
 
     private void StartShriek()
     {
+        LogAttack("shriek");
         _phaseTwo = true;
         _state = WeaverState.Shrieking;
         _puppet?.SetPose(Puppets.WeaverPuppet.Pose.Rear, 0.9f); // rears up to shriek
@@ -432,12 +461,19 @@ public partial class ShadowWeaverBoss : BossBase
         }
 
         SummonFlies(2);
-        // A protective ring that also clears space around the boss
-        for (int i = 0; i < 12; i++)
+        // A protective ring that also clears space around the boss, after a visible warning (it used
+        // to fire instantly, under the banner)
+        var warn = TelegraphDecal.Spawn(this, TelegraphDecal.Shape.Ring, GlobalPosition, (float)ShriekRingDelay, new Color(0.70f, 0.42f, 1.0f));
+        warn.Radius = 60f;
+        GetTree().CreateTimer(ShriekRingDelay, false, true).Timeout += () =>
         {
-            float a = i * Mathf.Tau / 12.0f;
-            SpawnTear(new Vector2(Mathf.Cos(a), Mathf.Sin(a)), 150.0f);
-        }
+            if (!GodotObject.IsInstanceValid(this) || IsDead || !IsInsideTree()) return;
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * Mathf.Tau / 12.0f;
+                SpawnTear(new Vector2(Mathf.Cos(a), Mathf.Sin(a)), 150.0f);
+            }
+        };
     }
 
     private void HandleShriek()

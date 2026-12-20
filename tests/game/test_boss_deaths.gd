@@ -1,7 +1,8 @@
 extends SceneTree
 
-# Boss deaths (all 3 bosses): dissolve shader animates, the boss is freed and time
-# returns to normal speed afterwards.
+# Boss deaths (all 3 bosses): dissolve shader animates, the boss is freed, the death slow motion
+# really lasts (at least 0.85 s of real time; it used to be cut to ~50 ms by the killing blow's
+# hit-stop) and time returns to normal speed afterwards.
 
 var results := []
 
@@ -25,6 +26,8 @@ var mat
 var aura
 var mid_dissolve := -1.0
 var mid_energy := -1.0
+var kill_ms := 0
+var last_slow_ms := 0
 
 func _initialize():
 	if not OS.get_user_data_dir().contains("VeilboundTest"):
@@ -37,6 +40,7 @@ func _initialize():
 func _process(_d):
 	var ms = Time.get_ticks_msec() - t0
 	if Time.get_ticks_msec() > 60000: ok("timeout", false); finish(); return false
+	if kill_ms > 0 and Engine.time_scale < 0.99: last_slow_ms = Time.get_ticks_msec()
 	if stage == 0 and ms > 700:
 		boss = load(BOSSES[idx]).instantiate()
 		boss.position = Vector2(640, 260)
@@ -46,7 +50,9 @@ func _process(_d):
 		mat = boss.get_node("Sprite2D").material
 		aura = boss.get_node_or_null("BossAura")
 		ok(BOSSES[idx].get_file() + "_visuals", mat != null and aura != null and boss.get_node_or_null("BossShadow") != null)
+		boss.DebugEndIntro()   # bosses are immune during their intro splash
 		boss.TakeDamage(999999.0, false)
+		kill_ms = Time.get_ticks_msec(); last_slow_ms = kill_ms
 		stage = 2; t0 = Time.get_ticks_msec()
 	elif stage == 2 and ms > 900:
 		if is_instance_valid(boss):
@@ -56,7 +62,9 @@ func _process(_d):
 	elif stage == 3 and ms > 2600:
 		ok(BOSSES[idx].get_file() + "_dissolves", mid_dissolve > 0.0, str(snapped(mid_dissolve, 0.01)))
 		ok(BOSSES[idx].get_file() + "_freed", not is_instance_valid(boss))
+		ok(BOSSES[idx].get_file() + "_slow_motion_lasts", last_slow_ms - kill_ms >= 850, "%d ms" % (last_slow_ms - kill_ms))
 		ok(BOSSES[idx].get_file() + "_time_restored", is_equal_approx(Engine.time_scale, 1.0))
+		kill_ms = 0
 		idx += 1
 		if idx >= BOSSES.size():
 			finish()

@@ -36,6 +36,7 @@ public partial class ScreenFader : CanvasLayer
     /// <summary>Changes scene with a fade through black (falls back to a plain change if not set up).</summary>
     public static void ChangeScene(SceneTree tree, string path)
     {
+        Systems.TimeScaleService.Clear(); // no slow-motion carries into the next scene
         if (Instance == null || !IsInstanceValid(Instance)) { tree.ChangeSceneToFile(path); return; }
         Instance.FadeTo(path);
     }
@@ -51,6 +52,7 @@ public partial class ScreenFader : CanvasLayer
         t.TweenCallback(Callable.From(() =>
         {
             tree.Paused = true;                 // freeze the old scene while it's hidden
+            Systems.TimeScaleService.Clear(); // no slow-motion carries into the next scene
             tree.ChangeSceneToFile(path);
             tree.Paused = false;                // the new scene starts running normally
             Reveal(FadeIn);

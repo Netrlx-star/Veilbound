@@ -34,6 +34,67 @@ public partial class BossBase : Enemies.BaseEnemy
     private PointLight2D _aura;
     private CpuParticles2D _ambientFx;
 
+    // ── Fight timing, intro gate and seeded randomness ──
+
+    /// <summary>Length of the boss intro splash (HUD). The boss neither acts nor takes damage before it ends.</summary>
+    public const double IntroSeconds = 2.4;
+
+    /// <summary>Seconds since the boss spawned, counted on the physics tick (scaled with the game).</summary>
+    public double FightTime { get; private set; }
+
+    /// <summary>True during the intro splash.</summary>
+    public bool InIntro => FightTime < IntroSeconds;
+
+    private BossRng _rng;
+    /// <summary>This fight's seeded random streams (never use GD.Randf in boss code).</summary>
+    protected BossRng Rng => _rng ??= new BossRng(GetType().Name, Systems.DifficultyScaler.CurrentFloor);
+
+    private readonly System.Collections.Generic.List<string> _attackLog = new();
+    private double _lastImmuneText = -1;
+
+    /// <summary>Records an attack as it starts (tests and debugging).</summary>
+    protected void LogAttack(string id) => _attackLog.Add(id);
+
+    /// <summary>Attacks started so far, comma-separated (debug/test helper).</summary>
+    public string DebugAttackLog() => string.Join(",", _attackLog);
+
+    /// <summary>Skips the intro wait (debug/test helper).</summary>
+    public void DebugEndIntro() => FightTime = IntroSeconds;
+
+    /// <summary>A draw from this fight's deck stream (debug/test helper for determinism checks).</summary>
+    public float DebugDeckDraw() => Rng.Deck.Randf();
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (!IsDead)
+        {
+            FightTime += delta;
+            if (InIntro) EmitBossHealth();
+        }
+        base._PhysicsProcess(delta);
+    }
+
+    protected override bool CanAct => !InIntro;
+    public override bool IsInvulnerable => InIntro;
+    protected override float KnockbackResist => 0.85f;
+    protected override bool HitstopOnHit => false;
+    protected override bool UsesShaderHitFlash => true;
+
+    protected override void OnHitWhileInvulnerable()
+    {
+        if (_lastImmuneText >= 0 && FightTime - _lastImmuneText < 0.5) return;
+        _lastImmuneText = FightTime;
+        UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -28), 0.0f,
+            new Color(0.75f, 0.70f, 0.95f), false, "IMMUNE");
+    }
+
+    public override void _ExitTree()
+    {
+        _rng?.Dispose();
+        _rng = null;
+        base._ExitTree();
+    }
+
     public override void _Ready()
     {
         base._Ready();
@@ -203,9 +264,10 @@ public partial class BossBase : Enemies.BaseEnemy
 
         Systems.CameraShaker.Shake(0.75f);
 
-        // Brief dramatic slow-motion, restored on a real-time timer
-        Engine.TimeScale = 0.35;
-        tree.CreateTimer(0.7, true, false, true).Timeout += () => Engine.TimeScale = 1.0;
+        // The kill: a short freeze, then 1 s of slow motion (real time). Both are time-scale entries,
+        // so the killing blow's hit-stop can no longer cut the slow motion short.
+        Systems.TimeScaleService.Push(this, 0.05f, 0.15f);
+        Systems.TimeScaleService.Push(this, 0.35f, 1.0f);
 
         base.Die();
     }

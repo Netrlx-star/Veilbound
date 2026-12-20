@@ -40,6 +40,14 @@ public partial class BossEnemy : BossBase
     private int _attackTier = 0;
     private PackedScene _projectileScene;
 
+    // Spit telegraph: the throat glows and an aim cone follows the player, then locks before release
+    public const float SpitWindup = 0.55f;
+    public const float SpitAimLock = 0.3f;
+    public const float LandingDecalRadius = 56f;
+    private Vector2 _spitDir = Vector2.Right;
+    private TelegraphDecal _spitCone;
+    private TelegraphDecal _landingDecal;
+
     protected override void EnemyReady()
     {
         MaxHealth = 80.0f;
@@ -108,7 +116,7 @@ public partial class BossEnemy : BossBase
         if (_stateTimer <= 0)
         {
             // Choose next attack: 60% chance leap, 40% chance spit
-            if (GD.Randf() < 0.6f)
+            if (Rng.Deck.Randf() < 0.6f)
             {
                 StartLeapPreparation();
             }
@@ -121,6 +129,7 @@ public partial class BossEnemy : BossBase
 
     private void StartLeapPreparation()
     {
+        LogAttack("leap");
         _state = BossState.PreparingLeap;
         _stateTimer = 0.7 * _restMultiplier; // Windup duration
         Velocity = Vector2.Zero;
@@ -142,6 +151,10 @@ public partial class BossEnemy : BossBase
             _leapTarget = _player != null ? _player.GlobalPosition : GlobalPosition;
             _leapProgress = 0.0f;
             _stateTimer = 1.0 / _leapArcSpeed; // Air time
+
+            // The landing spot is marked for the whole flight, filling up as the Goliath comes down
+            _landingDecal = TelegraphDecal.Spawn(this, TelegraphDecal.Shape.Circle, _leapTarget, (float)_stateTimer);
+            _landingDecal.Radius = LandingDecalRadius;
 
             if (Sprite != null)
             {
@@ -174,6 +187,8 @@ public partial class BossEnemy : BossBase
 
     private void HandleLanding()
     {
+        _landingDecal?.Finish();
+        _landingDecal = null;
         if (Sprite != null)
         {
             Sprite.Position = Vector2.Zero;
@@ -200,47 +215,91 @@ public partial class BossEnemy : BossBase
         _stateTimer = 1.5 * _restMultiplier;
     }
 
-    private void StartSpewAttack()
+    /// <summary>Starts an attack now (debug/test helper): "leap" or "spit".</summary>
+    public void DebugForceAttack(string id)
     {
-        _state = BossState.SpewingTears;
-        _stateTimer = 0.8;
-        Velocity = Vector2.Zero;
-
-        int halfFan = _attackTier >= 1 ? 3 : 2; // 5-tear fan -> 7-tear fan at Tier 1+
-        FireAimedFan(halfFan, 16.0f);
-
-        // Milestone / Nightmare Tier 2 follows with a quick secondary aimed wave
-        if (_attackTier >= 2)
-        {
-            GetTree().CreateTimer(0.32).Timeout += () =>
-            {
-                if (!GodotObject.IsInstanceValid(this) || IsDead || !IsInsideTree()) return;
-                FireAimedFan(2, 13.0f);
-            };
-        }
-
-        _state = BossState.Idle;
-        _stateTimer = 2.0 * _restMultiplier; // Cooldown after burst
+        if (id == "leap") StartLeapPreparation();
+        else if (id == "spit") StartSpewAttack();
     }
 
-    private void FireAimedFan(int halfCount, float stepDegrees)
-    {
-        if (_player == null || !GodotObject.IsInstanceValid(_player)) return;
+    private int SpitHalfFan => _attackTier >= 1 ? 3 : 2; // 5-tear fan -> 7-tear fan at Tier 1+
 
-        Vector2 baseDir = (_player.GlobalPosition - GlobalPosition).Normalized();
+    private void StartSpewAttack()
+    {
+        LogAttack("spit");
+        _state = BossState.SpewingTears;
+        _stateTimer = SpitWindup;
+        Velocity = Vector2.Zero;
+        _spitDir = AimAtPlayer();
+
+        // Telegraph: faint aim cone as wide as the fan, and the Goliath's body glows ember-orange
+        _spitCone = TelegraphDecal.Spawn(this, TelegraphDecal.Shape.Cone, GlobalPosition, SpitWindup, TelegraphDecal.Aim);
+        _spitCone.Length = 220f;
+        _spitCone.ConeHalfAngleDeg = SpitHalfFan * 16f + 6f;
+        _spitCone.Direction = _spitDir;
+        if (Sprite != null)
+        {
+            var glow = CreateTween();
+            glow.TweenProperty(Sprite, "modulate", new Color(1.7f, 0.95f, 0.6f), SpitWindup);
+        }
+    }
+
+    private Vector2 AimAtPlayer() =>
+        _player != null && GodotObject.IsInstanceValid(_player) && _player.GlobalPosition != GlobalPosition
+            ? (_player.GlobalPosition - GlobalPosition).Normalized()
+            : _spitDir;
+
+    private void FireAimedFan(Vector2 baseDir, int halfCount, float stepDegrees)
+    {
         float baseAngle = baseDir.Angle();
 
         for (int i = -halfCount; i <= halfCount; i++)
         {
             float angle = baseAngle + Mathf.DegToRad(i * stepDegrees);
             Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            SpawnBossTear(dir, 200.0f + (float)GD.RandRange(-20, 20));
+            SpawnBossTear(dir, 200.0f + Rng.Range(-20f, 20f));
         }
     }
 
     private void HandleSpewing()
     {
-        // Transition handled in StartSpewAttack
+        // The cone follows the player until the aim locks, then holds still until release
+        if (_stateTimer > SpitAimLock)
+        {
+            _spitDir = AimAtPlayer();
+            if (_spitCone != null && GodotObject.IsInstanceValid(_spitCone)) _spitCone.Direction = _spitDir;
+        }
+        if (_stateTimer > 0) return;
+
+        _spitCone?.Finish();
+        _spitCone = null;
+        if (Sprite != null)
+        {
+            var back = CreateTween();
+            back.TweenProperty(Sprite, "modulate", BaseSpriteTint, 0.15);
+        }
+        FireAimedFan(_spitDir, SpitHalfFan, 16.0f);
+
+        // Milestone / Nightmare Tier 2 follows with a second wave along the same (locked) aim
+        if (_attackTier >= 2)
+        {
+            var dir = _spitDir;
+            GetTree().CreateTimer(0.32, false, true).Timeout += () =>
+            {
+                if (!GodotObject.IsInstanceValid(this) || IsDead || !IsInsideTree()) return;
+                FireAimedFan(dir, 2, 13.0f);
+            };
+        }
+
+        _state = BossState.Idle;
+        _stateTimer = 2.0 * _restMultiplier; // Cooldown after the fan
+    }
+
+    protected override void Die()
+    {
+        _spitCone?.Finish();
+        _landingDecal?.Finish();
+        base.Die();
     }
 
     private void SpawnRadialBurst(int count, float angleOffset, float baseSpeed)

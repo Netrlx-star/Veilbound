@@ -273,7 +273,8 @@ public partial class BaseEnemy : CharacterBody2D
             _knockbackVelocity = Vector2.Zero;
         }
 
-        EnemyPhysicsProcess(delta);
+        if (CanAct) EnemyPhysicsProcess(delta);
+        else Velocity = Vector2.Zero;
 
         // Combine movement velocity with knockback
         Velocity += _knockbackVelocity;
@@ -331,6 +332,7 @@ public partial class BaseEnemy : CharacterBody2D
     public void TakeDamage(float damage, bool spawnFct = true)
     {
         if (IsDead) return;
+        if (IsInvulnerable) { OnHitWhileInvulnerable(); return; }
 
         CurrentHealth -= damage;
         bool isCrit = damage >= 6.0f;
@@ -341,15 +343,24 @@ public partial class BaseEnemy : CharacterBody2D
             UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition, damage, numColor, isCrit);
         }
 
-        // 1. Kinetic Hitstop Freeze-Frame (2 frames normal, 4 frames crit)
-        Systems.HitstopManager.Freeze(this, isCrit ? 0.065f : 0.035f);
+        // 1. Kinetic Hitstop Freeze-Frame (2 frames normal, 4 frames crit). Bosses skip it on ordinary
+        // hits: at ~3 hits a second it stuttered the whole fight (they freeze on big moments instead)
+        if (HitstopOnHit) Systems.HitstopManager.Freeze(this, isCrit ? 0.065f : 0.035f);
 
         // 2. Camera Trauma Shake & Hit SFX
         Systems.CameraShaker.Shake(isCrit ? 0.26f : 0.12f);
         Systems.AudioManager.Instance?.PlaySfx(isCrit ? Systems.SfxType.EnemyCrit : Systems.SfxType.EnemyHit);
 
-        // 3. Multi-frame White Specular Flash & Elastic Squash-and-Stretch
-        if (Sprite != null)
+        // 3. Multi-frame White Specular Flash & Elastic Squash-and-Stretch. Bosses flash through
+        // their shader instead (crisp, and their attack tweens own Sprite.Scale)
+        if (Sprite != null && UsesShaderHitFlash && Sprite.Material is ShaderMaterial bossMat)
+        {
+            _shaderFlashTween?.Kill();
+            bossMat.SetShaderParameter("flash", isCrit ? 1.0f : 0.8f);
+            _shaderFlashTween = CreateTween();
+            _shaderFlashTween.TweenMethod(Callable.From<float>(v => bossMat.SetShaderParameter("flash", v)), isCrit ? 1.0f : 0.8f, 0.0f, 0.12);
+        }
+        else if (Sprite != null)
         {
             var flashTween = CreateTween();
             flashTween.TweenProperty(Sprite, "modulate", new Color(2.5f, 2.5f, 2.5f, 1.0f), 0.03); // Instant bright white flash
@@ -411,8 +422,33 @@ public partial class BaseEnemy : CharacterBody2D
     /// </summary>
     public void ApplyKnockback(Vector2 direction, float force)
     {
-        _knockbackVelocity = direction.Normalized() * force;
+        _knockbackVelocity = direction.Normalized() * force * (1f - Mathf.Clamp(KnockbackResist, 0f, 1f));
     }
+
+    // ── Hooks bosses override ──
+
+    /// <summary>Share of knockback ignored (bosses resist most of it).</summary>
+    protected virtual float KnockbackResist => 0f;
+
+    /// <summary>Whether an ordinary hit freezes the game for a few frames.</summary>
+    protected virtual bool HitstopOnHit => true;
+
+    /// <summary>Flash through the sprite's shader "flash" uniform instead of a modulate tween + squash.</summary>
+    protected virtual bool UsesShaderHitFlash => false;
+
+    /// <summary>True while hits do nothing (a boss's intro, a phase change).</summary>
+    public virtual bool IsInvulnerable => false;
+
+    /// <summary>Feedback when a hit lands during invulnerability.</summary>
+    protected virtual void OnHitWhileInvulnerable() { }
+
+    /// <summary>False while the enemy should stand still and not act (a boss's intro).</summary>
+    protected virtual bool CanAct => true;
+
+    private Tween _shaderFlashTween;
+
+    /// <summary>Current knockback velocity (debug/test helper).</summary>
+    public Vector2 DebugKnockbackVelocity => _knockbackVelocity;
 
     protected virtual void Die()
     {
