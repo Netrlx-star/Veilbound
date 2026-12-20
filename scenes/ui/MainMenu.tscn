@@ -332,6 +332,7 @@ text = "▸ SURRENDER TO VOID"
 
 [node name="FooterBar" type="HBoxContainer" parent="."]
 layout_mode = 1
+mouse_filter = 2
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
@@ -351,13 +352,8 @@ text = "Veilbound v1.2.0 · Roguelite"
 
 [node name="FooterSpacer" type="Control" parent="FooterBar"]
 layout_mode = 2
+mouse_filter = 2
 size_flags_horizontal = 3
-
-[node name="DiplomaWatermark" type="Label" parent="FooterBar"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.6, 0.55, 0.7, 0.85)
-theme_override_font_sizes/font_size = 12
-text = "PGEE \"Konstantin Fotinov\" · Applied Programming · Diploma Project 2026"
 
 [node name="AccountStatusBtn" type="Button" parent="."]
 unique_name_in_owner = true
