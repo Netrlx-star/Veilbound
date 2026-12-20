@@ -50,8 +50,7 @@ func _process(_d):
 		mat = boss.get_node("Sprite2D").material
 		aura = boss.get_node_or_null("BossAura")
 		ok(BOSSES[idx].get_file() + "_visuals", mat != null and aura != null and boss.get_node_or_null("BossShadow") != null)
-		boss.DebugEndIntro()   # bosses are immune during their intro splash
-		boss.TakeDamage(999999.0, false)
+		boss.DebugKill()   # past the intro and any phase lock
 		kill_ms = Time.get_ticks_msec(); last_slow_ms = kill_ms
 		stage = 2; t0 = Time.get_ticks_msec()
 	elif stage == 2 and ms > 900:

@@ -33,7 +33,9 @@ public partial class SwordSlashArc : Area2D
     public override void _Ready()
     {
         CollisionLayer = 0;
-        CollisionMask = 4 | 1 | 8; // 4 = enemies, 1 = obstacles, 8 = projectiles (or check areas)
+        // 4 = enemies, 1 = obstacles, 16 = enemy bullets. (The mask used to be 4|1|8, which left out the
+        // enemy-bullet layer: the blade never deflected anything and Deflector couldn't be earned.)
+        CollisionMask = 4 | 1 | 16;
 
         _sweepAngle = Mathf.DegToRad(SweepDegrees);
         _startAngle = SlashDirection.Angle() - _sweepAngle / 2.0f;
@@ -114,11 +116,15 @@ public partial class SwordSlashArc : Area2D
         // Deflect/destroy enemy projectiles caught in the blade's sweep (Blasphemy / Casey mechanic)
         if (area is Enemies.EnemyProjectile projectile)
         {
-            if (!projectile.IsDeflected) Systems.GameEvents.RaiseProjectileDeflected();
-            projectile.IsDeflected = true;
-            projectile.Direction = SlashDirection;
-            projectile.Speed *= 1.4f;
-            projectile.Modulate = new Color(0.4f, 1.0f, 0.9f); // Cyan reflected glow
+            if (projectile.IsParked) return;
+            // Fragile orbs burst under the blade instead of bouncing back
+            if (projectile.Kind == Bosses.Spine.BulletKind.Fragile && !projectile.IsDeflected) { projectile.Pop(); return; }
+            if (!projectile.IsDeflected)
+            {
+                Systems.GameEvents.RaiseProjectileDeflected();
+                projectile.OnDeflectedByBlade();   // parryable needles feed their boss's Break meter
+            }
+            projectile.Deflect(SlashDirection, 1.4f, new Color(0.4f, 1.0f, 0.9f)); // cyan reflected glow
 
             // Micro-screenshake on projectile parry
             Systems.CameraShaker.Shake(0.18f);

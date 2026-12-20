@@ -28,6 +28,9 @@ public static class HudSkin
         if (Systems.GameManager.Instance?.TrialIs("lightless_descent") == true && hud.FindChild("Minimap", true, false) is CanvasItem mini)
             mini.Visible = false;
 
+        // Boss bar: phase ticks, the Veil Break meter and phase-driven colour for spine bosses
+        BossBarOverlay.Attach(hud);
+
         // Wards (shields that absorb a hit) sit right after the hearts
         if (hud.FindChild("HeartsContainer", true, false) is Control hearts && hearts.GetParent() is Control heartRow)
         {

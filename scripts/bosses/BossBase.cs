@@ -58,6 +58,13 @@ public partial class BossBase : Enemies.BaseEnemy
     /// <summary>Attacks started so far, comma-separated (debug/test helper).</summary>
     public string DebugAttackLog() => string.Join(",", _attackLog);
 
+    /// <summary>Kills the boss at once, ignoring phase locks (debug/test helper).</summary>
+    public virtual void DebugKill()
+    {
+        DebugEndIntro();
+        TakeDamage(CurrentHealth + 999999f, false);
+    }
+
     /// <summary>Skips the intro wait (debug/test helper).</summary>
     public void DebugEndIntro() => FightTime = IntroSeconds;
 
@@ -221,8 +228,14 @@ public partial class BossBase : Enemies.BaseEnemy
         };
     }
 
+    private float _lastHealthSent = float.NaN, _lastMaxSent = float.NaN;
+
+    /// <summary>Reports health to the HUD boss bar, only when it changed (the HUD rebuilds strings on each).</summary>
     protected void EmitBossHealth()
     {
+        if (CurrentHealth == _lastHealthSent && MaxHealth == _lastMaxSent) return;
+        _lastHealthSent = CurrentHealth;
+        _lastMaxSent = MaxHealth;
         EmitSignal(SignalName.BossHealthUpdated, CurrentHealth, MaxHealth);
     }
 
@@ -231,8 +244,8 @@ public partial class BossBase : Enemies.BaseEnemy
         var tree = GetTree();
         var scene = tree?.CurrentScene;
 
-        // Fairness: a dying boss's bullets vanish with it
-        foreach (Node p in tree.GetNodesInGroup("enemy_projectiles")) p.QueueFree();
+        // Fairness: a dying boss's bullets vanish with it (pooled ones go back to their pool)
+        Enemies.EnemyProjectile.ClearAll(tree);
 
         // Big burst in the boss's colour
         if (scene != null)

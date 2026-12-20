@@ -28,7 +28,8 @@ ranged heroes (**Veil Break** meter, **Exposed** windows, parries, fragile and p
 bullets), phases that can't be skipped, new moves and code-driven animation for all three bosses.
 
 > [!todo] Status
-> Phase 0 (fixes, seeding, warnings) is done; Phase 1 (shared boss spine, Sovereign ported) is
-> being finished. Roadmap: repo `reports/Veilbound boss update plan.md`.
+> Phase 0 (fixes, seeding, warnings) and Phase 1 (shared boss spine, Sovereign ported: Veil Break
+> meter, Exposed after its charge, parryable sweep) are done. Next: the rig toolkit, then each
+> boss's redesign. Roadmap: repo `reports/Veilbound boss update plan.md`.
 
 Related: [[Bosses]] · [[Game Overview]]

@@ -34,7 +34,7 @@ menu. Scene changes go through
 
 ## Design principles
 - **Data-driven content:** heroes, items, synergies, achievements, vestments and Trials are C#
-  catalogs/records, as are the boss attacks of spine bosses (so far the Sovereign, in progress).
+  catalogs/records, as are the boss attacks of spine bosses (so far the Sovereign).
   `ContentValidator` checks them at startup in debug builds and in the tests.
 - **One event hub** (`GameEvents`) feeds item effects, achievements and stats.
 - **Seeded runs** (`RunRng` streams) — see [[Runs and Rooms]].

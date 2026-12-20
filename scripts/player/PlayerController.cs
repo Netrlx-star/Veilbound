@@ -491,8 +491,7 @@ public partial class PlayerController : CharacterBody2D
         {
             case Items.ActiveItemType.AstralBurst:
                 // Shockwave clears all enemy bullets & knocks enemies back
-                var projectiles = GetTree().GetNodesInGroup("enemy_projectiles");
-                foreach (Node p in projectiles) p.QueueFree();
+                Enemies.EnemyProjectile.ClearAll(GetTree());
 
                 foreach (Node enemyNode in GetTree().GetNodesInGroup("enemies"))
                 {
@@ -583,10 +582,7 @@ public partial class PlayerController : CharacterBody2D
                 foreach (Node n in GetTree().GetNodesInGroup("enemy_projectiles"))
                     if (n is Enemies.EnemyProjectile ep && !ep.IsDeflected)
                     {
-                        ep.IsDeflected = true;
-                        ep.Direction = -ep.Direction;
-                        ep.Speed *= 1.4f;
-                        ep.Modulate = new Color(0.6f, 0.9f, 1.0f);
+                        ep.Deflect(-ep.Direction, 1.4f, new Color(0.6f, 0.9f, 1.0f));
                         Systems.GameEvents.RaiseProjectileDeflected();
                     }
                 GetTree().CurrentScene?.AddChild(new Items.EffectRing { GlobalPosition = GlobalPosition, MaxRadius = 220f, RingColor = new Color(0.7f, 0.85f, 1f) });

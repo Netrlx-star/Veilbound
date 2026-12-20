@@ -20,9 +20,12 @@ public sealed class BossRng : System.IDisposable
     public RandomNumberGenerator Params { get; }
     public RandomNumberGenerator Fx { get; }
 
-    public BossRng(string bossId, int floor)
+    public BossRng(string bossId, int floor) : this(bossId, floor, Systems.RunRng.Seed) { }
+
+    /// <summary>Streams for an explicit run seed (tests replay a fight without starting a run).</summary>
+    public BossRng(string bossId, int floor, ulong runSeed)
     {
-        ulong run = Systems.RunRng.Seed == 0 ? 1UL : Systems.RunRng.Seed;
+        ulong run = runSeed == 0 ? 1UL : runSeed;
         Deck = Make(run, $"boss:{bossId}:f{floor}:deck");
         Params = Make(run, $"boss:{bossId}:f{floor}:params");
         Fx = Make(run, $"boss:{bossId}:f{floor}:fx");

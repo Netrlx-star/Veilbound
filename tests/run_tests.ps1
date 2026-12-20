@@ -63,6 +63,8 @@ $suites = @(
     @{ File = "tests/game/test_secret_room.gd";        Area = "Secret room generation, bomb reveal, loot" },
     @{ File = "tests/game/test_enemies.gd";            Area = "Charger telegraph and charge, stationary Turret" },
     @{ File = "tests/game/test_sovereign_boss.gd";     Area = "Final boss: telegraphs, parry stagger, death slow motion" },
+    @{ File = "tests/game/test_boss_patterns.gd";      Area = "Boss data audit (warnings, gaps, drift, openings) at every tier, pattern math, pinned attack order for a seed, deck shuffles independent of position" },
+    @{ File = "tests/game/test_boss_spine.gd";         Area = "Boss spine live: blade deflects, parry, fragile and parryable bullets, Exposed, Freeze, Veil Break, phase lock and transition, bullet pool" },
     @{ File = "tests/game/test_boss_rules.gd";         Area = "Boss intro gate, no hit-stop on boss hits, knockback resistance, attack warnings, seeded boss decisions" },
     @{ File = "tests/game/test_boss_deaths.gd";        Area = "All 3 bosses: death dissolve, cleanup, time restored" },
     @{ File = "tests/game/test_smoke_tour.gd";         Area = "Smoke tour: all 8 heroes with every relic, active, trinket and Omen, floors 1-3" },

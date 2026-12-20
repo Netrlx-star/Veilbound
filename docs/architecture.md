@@ -103,6 +103,46 @@ Projectiles carry a list of small behaviour objects (`IProjectileBehaviour`: pie
 homing, spectral, swell, fire burst). Player stats are a modifier stack (`StatBlock`):
 `(base + Σflat) × (1 + Σ%) × Π(1 + mult%)`, clamped, recomputed only when something changes.
 
+## 4b. Bosses: attacks as data
+
+Bosses moving onto the shared spine (the Veil Sovereign so far; the Goliath and Weaver follow in
+the boss update) derive from `SpineBoss` (`scripts/bosses/spine/`). A boss is a `BossDef`: its
+attacks (`AttackDef`: a list of steps) and its phases (HP threshold, deck of attack ids, rest,
+transition). An `AttackRunner` plays one attack on the physics tick: **telegraph** (a floor decal or
+the boss's own visual; aimed warnings lock before firing; parryable ones flash gold) →
+**damage** (emitter bursts from `PatternMath`, or a boss-specific custom step such as a charge) →
+**recovery**, whose first seconds leave the boss **Exposed** (+25% damage). No wall-clock timers,
+so attacks can be stepped in tests and slowed by statuses (Freeze halves their speed).
+
+```mermaid
+flowchart LR
+    SEL[AttackSelector<br/>seeded shuffle bag] -->|next attack| RUN[AttackRunner]
+    RUN -->|telegraph / emit / custom| HOST[SpineBoss + boss subclass]
+    HOST --> POOL[BossBulletPool]
+    HOST --> DEC[TelegraphDecal]
+    HIT[TakeDamage] -->|ModifyIncomingDamage| LOCK[phase lock · Exposed · Broken]
+    LOCK --> BRK[Veil Break meter]
+    AUD[BossAudit] -.checks.-> DEF[BossDef data]
+```
+
+- **Seeded and position-independent:** each fight has its own streams (`BossRng`: deck, params,
+  fx) from the run seed, boss and floor. The deck is a shuffle bag; a move out of range is skipped
+  without using randomness, and every attack draws a fixed number of parameters, so the same seed
+  gives the same fight wherever the player stands (Daily Rite).
+- **Phase lock:** HP stops at a phase threshold until the transition (invulnerable, bullets
+  cleared, banner) has played; burst damage cannot skip a phase.
+- **Veil Break meter:** a parry adds 35, popping a fragile bullet 10, damage while Exposed 1 per 1%
+  of max HP; full = 2.5 s Broken at +50% damage, then a 12 s lock. Blade and ranged heroes both
+  have a way to fill it.
+- **Bullets** come from a per-fight pool (256); kinds are normal, fragile (popped by tears and
+  blades) and parryable (deflected by blades).
+- **Fairness is checked, not assumed:** `BossAudit` steps every attack and fails the content
+  validator if a warning is under 0.35 s (0.40 s for melee), an aim locks later than 0.25 s
+  before firing, damage starts during a warning, a bullet reaches 60 px less than 0.6 s after its
+  warning starts at the fastest possible bullet speed, a signature move leaves under 1 s of
+  opening, a ring gap is narrower than the hero, or a drifting gap moves faster than the slowest
+  hero can walk.
+
 ## 5. Runs are seeded
 
 ```mermaid
@@ -154,7 +194,7 @@ date or difficulty don't match.
 
 ## 7. Testing
 
-`tests/run_tests.ps1` runs 17 headless suites that drive the real game in an isolated user folder
+`tests/run_tests.ps1` runs 19 headless suites that drive the real game in an isolated user folder
 (`override.cfg` → `VeilboundTest`, no server), plus, with `-Cloud`, the Worker API and the game
 against a local throw-away Worker. It never touches the player's save or the live server.
 

@@ -333,6 +333,8 @@ public partial class BaseEnemy : CharacterBody2D
     {
         if (IsDead) return;
         if (IsInvulnerable) { OnHitWhileInvulnerable(); return; }
+        damage = ModifyIncomingDamage(damage);
+        if (damage <= 0f) return;
 
         CurrentHealth -= damage;
         bool isCrit = damage >= 6.0f;
@@ -435,6 +437,9 @@ public partial class BaseEnemy : CharacterBody2D
 
     /// <summary>Flash through the sprite's shader "flash" uniform instead of a modulate tween + squash.</summary>
     protected virtual bool UsesShaderHitFlash => false;
+
+    /// <summary>Adjusts a hit before it lands (bosses: Exposed/Broken multipliers, phase HP lock).</summary>
+    protected virtual float ModifyIncomingDamage(float damage) => damage;
 
     /// <summary>True while hits do nothing (a boss's intro, a phase change).</summary>
     public virtual bool IsInvulnerable => false;
@@ -565,6 +570,8 @@ public partial class BaseEnemy : CharacterBody2D
         };
     }
 
+    private static PackedScene _volatileBulletScene;
+
     private void SpawnVolatileBurst()
     {
         var targetParent = GetParent() ?? (Node)GetTree().CurrentScene;
@@ -579,13 +586,13 @@ public partial class BaseEnemy : CharacterBody2D
         {
             float angle = i * step;
             var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            var enemyProj = new EnemyProjectile
-            {
-                Direction = dir,
-                Speed = burstSpeed,
-                Damage = burstDamage,
-                GlobalPosition = GlobalPosition
-            };
+            // The real bullet scene (it used to be a bare `new EnemyProjectile`: no shape, no sprite,
+            // so the burst was invisible and never hit anything)
+            var enemyProj = (_volatileBulletScene ??= GD.Load<PackedScene>("res://scenes/enemies/EnemyProjectile.tscn")).Instantiate<EnemyProjectile>();
+            enemyProj.Direction = dir;
+            enemyProj.Speed = burstSpeed;
+            enemyProj.Damage = burstDamage;
+            enemyProj.Position = targetParent is Node2D p2d ? p2d.ToLocal(GlobalPosition) : GlobalPosition;
             targetParent.CallDeferred(Node.MethodName.AddChild, enemyProj);
         }
 

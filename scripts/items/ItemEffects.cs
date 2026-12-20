@@ -721,7 +721,10 @@ public partial class OrbitingSkull : Node2D
 
         // Contact: block enemy projectiles, bite enemies (each at most every 0.4 s)
         foreach (Node n in GetTree().GetNodesInGroup("enemy_projectiles"))
-            if (n is Node2D proj && proj.GlobalPosition.DistanceTo(GlobalPosition) < 12f) proj.QueueFree();
+            if (n is Node2D proj && proj.GlobalPosition.DistanceTo(GlobalPosition) < 12f)
+            {
+                if (proj is EnemyProjectile ep) ep.Despawn(); else proj.QueueFree();
+            }
         var keys = new List<ulong>(_cooldowns.Keys);
         foreach (var k in keys) { _cooldowns[k] -= dt; if (_cooldowns[k] <= 0) _cooldowns.Remove(k); }
         var s = PlayerController.Instance?.Stats;

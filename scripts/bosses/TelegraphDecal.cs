@@ -35,7 +35,13 @@ public partial class TelegraphDecal : Node2D
     public Vector2 Direction { get => _direction; set { _direction = value; Rotation = value.Angle(); } }
 
     public float Elapsed { get; private set; }
-    public float Progress => Duration <= 0f ? 1f : Mathf.Clamp(Elapsed / Duration, 0f, 1f);
+    /// <summary>
+    /// Set by an owner that times the warning itself (a spine boss's attack runner, which slows down
+    /// under Freeze): the decal then shows this progress and waits for <see cref="Finish"/>.
+    /// </summary>
+    public float? ExternalProgress { get; set; }
+    public float Progress => ExternalProgress is float p ? Mathf.Clamp(p, 0f, 1f)
+        : Duration <= 0f ? 1f : Mathf.Clamp(Elapsed / Duration, 0f, 1f);
     private bool _finishing;
 
     /// <summary>Spawns a decal in the current scene at a global position.</summary>
@@ -56,7 +62,9 @@ public partial class TelegraphDecal : Node2D
     public override void _PhysicsProcess(double delta)
     {
         Elapsed += (float)delta;
-        if (!_finishing && Elapsed >= Duration + 0.15f) Finish();
+        // Self-timed decals finish themselves; owner-driven ones too if the owner vanished (safety net)
+        float limit = ExternalProgress == null ? Duration + 0.15f : Duration * 4f + 2f;
+        if (!_finishing && Elapsed >= limit) Finish();
         QueueRedraw();
     }
 

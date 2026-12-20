@@ -22,12 +22,14 @@ Time scale is owned by `TimeScaleService` (hit-stop and slow motion can't cancel
 
 Attack warnings use `TelegraphDecal` (circle, line, ring, cone floor decals).
 
-## Boss spine (`scripts/bosses/spine/`) — in progress
-Boss update Phase 1 (not committed yet): moves become **data** (`BossDef` → `AttackDef` steps:
+## Boss spine (`scripts/bosses/spine/`)
+Boss update Phase 1 (done): moves are **data** (`BossDef` → `AttackDef` steps:
 telegraph → damage → recovery) played by `AttackRunner`, picked by a seeded shuffle-bag
 `AttackSelector`. `SpineBoss` adds phases with an HP lock, the **Veil Break** meter, Exposed
 windows, parries and pooled bullets (`BossBulletPool`); `BossAudit` checks fairness rules at
-startup. The Sovereign is the first boss ported; Goliath and Weaver follow in later phases.
+startup (debug builds and tests). The Sovereign is the first boss ported; Goliath and Weaver
+follow in later phases. Exposed and Broken show as a ring under the boss (`BossStateRing`); the
+HUD boss bar gets phase ticks and a Break meter (`BossBarOverlay`).
 
 > [!info] Plan
 > Full design and roadmap: repo `reports/Veilbound boss update plan.md`.
