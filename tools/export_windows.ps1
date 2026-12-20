@@ -1,11 +1,11 @@
-<#
+﻿<#
 .SYNOPSIS
     Exports the Windows build to build/windows/Veilbound.exe.
 
 .DESCRIPTION
-    Turns off dotnet's MSBuild node reuse and build server for this export only. With them on, the
-    build-server processes started by `dotnet publish` stay alive after the export and Godot never
-    exits, although the build itself is complete.
+    Turns off dotnet's MSBuild node reuse, MSBuild server and Roslyn compiler server for this export only.
+    With them on, the server processes started by `dotnet publish` stay alive after the export holding
+    Godot's output pipe, and Godot doesn't exit (until they time out), although the build is complete.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File tools\export_windows.ps1 -Godot C:\Godot\Godot_v4.7.2-stable_mono_win64_console.exe
@@ -21,6 +21,7 @@ if (-not $Godot -or -not (Test-Path $Godot)) {
 
 $env:MSBUILDDISABLENODEREUSE = "1"
 $env:DOTNET_CLI_USE_MSBUILD_SERVER = "0"
+$env:UseSharedCompilation = "false"   # no Roslyn compiler server: it inherits Godot's output pipe and keeps Godot waiting
 try {
     New-Item -ItemType Directory -Force "build\windows" | Out-Null
     & $Godot --headless --path . --export-release "Windows Desktop" build/windows/Veilbound.exe
@@ -28,5 +29,5 @@ try {
     Write-Host "Exported to build\windows\Veilbound.exe" -ForegroundColor Green
 }
 finally {
-    Remove-Item Env:MSBUILDDISABLENODEREUSE, Env:DOTNET_CLI_USE_MSBUILD_SERVER -ErrorAction SilentlyContinue
+    Remove-Item Env:MSBUILDDISABLENODEREUSE, Env:DOTNET_CLI_USE_MSBUILD_SERVER, Env:UseSharedCompilation -ErrorAction SilentlyContinue
 }
