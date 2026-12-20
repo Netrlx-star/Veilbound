@@ -1,0 +1,35 @@
+---
+title: Bosses (code)
+tags:
+  - architecture
+  - bosses
+---
+
+# Bosses (code)
+
+## Shared base (`BossBase`)
+Boss HP scaling, health bar signal, outline/dissolve shader, aura light, ground shadow, ambient
+particles, entrance, death sequence (bullets cleared, burst, ~1 s slow motion). Bosses neither
+act nor take damage during the 2.4 s intro splash. Each fight has seeded streams (`BossRng`).
+Time scale is owned by `TimeScaleService` (hit-stop and slow motion can't cancel each other).
+
+## The three bosses
+| Boss | Script | Animation |
+|---|---|---|
+| Veil Goliath (floor 1) | `BossEnemy.cs` | squash and stretch |
+| Shadow Weaver (floor 2) | `ShadowWeaverBoss.cs` + `WebZone` | code-drawn 8-leg puppet (`WeaverPuppet`) |
+| Veil Sovereign (floor 3) | `VeilSovereignBoss.cs` + `SovereignSweep` | code-drawn wing puppet (`SovereignPuppet`) |
+
+Attack warnings use `TelegraphDecal` (circle, line, ring, cone floor decals).
+
+## Boss spine (`scripts/bosses/spine/`) — in progress
+Boss update Phase 1 (not committed yet): moves become **data** (`BossDef` → `AttackDef` steps:
+telegraph → damage → recovery) played by `AttackRunner`, picked by a seeded shuffle-bag
+`AttackSelector`. `SpineBoss` adds phases with an HP lock, the **Veil Break** meter, Exposed
+windows, parries and pooled bullets (`BossBulletPool`); `BossAudit` checks fairness rules at
+startup. The Sovereign is the first boss ported; Goliath and Weaver follow in later phases.
+
+> [!info] Plan
+> Full design and roadmap: repo `reports/Veilbound boss update plan.md`.
+
+Related: [[Enemies and Bosses]] · [[Testing and Tools]]

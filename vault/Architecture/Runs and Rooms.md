@@ -1,0 +1,37 @@
+---
+title: Runs and Rooms
+tags:
+  - architecture
+---
+
+# Runs and Rooms
+
+## Run lifecycle
+- `GameManager` holds the run: selected hero (`SelectedClass`, a `PlayerClass`; `CharacterDef.Selected`
+  gives its definition), difficulty, floor, Daily Rite /
+  Trial flags, the item pool. `StartNewRun`, `ContinueSavedRun`, `NextFloor`, `EndRun`.
+- `DifficultyScaler` scales enemy/boss HP, speed, damage and projectile speed by floor and mode
+  (Normal / Hard / Nightmare) and sets the boss attack tier (0-2).
+
+## Floors (`RoomManager`, `Room`)
+- 9×9 grid; rooms grow from the start room. Room types: **normal** (combat), **boss**,
+  **treasure**, **shop** (key-locked, Veil Broker), **secret** (hidden behind a faintly cracked wall; a bomb blows it open).
+- Every floor has a boss, treasure, shop and secret room (special rooms fall back to a quiet
+  ordinary room when dead ends run out).
+- Room state: visited/cleared rooms, pedestal items, room drops (trinkets, Omens, the secret
+  room's cursed bargain) and items left on the floor — all saved with the run.
+- Boss room → trapdoor to the next floor; from floor 3 on, also a **Victory Portal** (win, +2,000 bonus).
+- `RoomLayoutGenerator`, `RoomObstacle` (destructible), `DoorArch`, `SecretWallCrack`, `Trapdoor`.
+
+## Seeds (`RunRng`)
+- One run seed (shareable base-36 code); named FNV-1a-hashed streams (`floors`, `items`, `drops`…)
+  so systems don't disturb each other. Stream states are saved for Continue.
+- Bosses have their own per-fight streams (`BossRng`) — see [[Bosses]].
+- **Daily Rite:** seed = hash of the UTC date, hero of the day rotates; server checks it.
+
+## Events (`GameEvents`)
+Static hub: run started/ended, room cleared, enemy killed, boss defeated, item/trinket acquired,
+Omen used, projectile deflected, obstacle destroyed… Listeners are isolated (one failing listener
+doesn't stop others); `RaisedCount` lets tests check events fired.
+
+Related: [[Persistence and Cloud]] · [[Game Overview]]

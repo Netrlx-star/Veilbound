@@ -1,0 +1,34 @@
+---
+title: Enemies and Bosses
+tags:
+  - gdd
+  - bosses
+---
+
+# Enemies and Bosses
+
+## Enemies
+Chaser, Charger (telegraphs, then charges), Fly, Shooter, Slime, Turret (stationary, fires).
+**Champions** are stronger variants with a coloured aura (e.g. Volatile bursts into bullets on
+death). Enemies scale by floor and difficulty; statuses: Poison, Burn, Slow, Bleed, Freeze.
+
+## Bosses
+| Boss | Floor | Moves (current) |
+|---|---|---|
+| Veil Goliath | 1 | leap-slam (landing spot marked) with a tear burst; aimed spit (0.55 s windup, aim cone) |
+| Shadow Weaver | 2 | teleport (destination ring) + aimed fan; spirals; slowing webs; at 50% shrieks and summons flies |
+| Veil Sovereign | 3 | parryable blade sweep; charge down a warned lane; rings of tears with a drifting gap; phase 2 at 50% |
+
+Shared rules: a 2.4 s intro splash (no attacks, no damage), every attack warned on the floor,
+~1 s death slow motion, bullets cleared on death, boss HP bar.
+
+## Boss update (in progress)
+Fair, readable, seeded boss fights: minimum warning times, punish windows for both melee and
+ranged heroes (**Veil Break** meter, **Exposed** windows, parries, fragile and parryable
+bullets), phases that can't be skipped, new moves and code-driven animation for all three bosses.
+
+> [!todo] Status
+> Phase 0 (fixes, seeding, warnings) is done; Phase 1 (shared boss spine, Sovereign ported) is
+> being finished. Roadmap: repo `reports/Veilbound boss update plan.md`.
+
+Related: [[Bosses]] · [[Game Overview]]

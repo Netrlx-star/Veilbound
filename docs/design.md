@@ -66,7 +66,7 @@ own pool and an item seen once is removed for the rest of the run
 arc (multishot widens it, range lengthens it, on-hit effects apply to sword hits), because every
 hero's hit goes through the same combat pipeline.
 
-**Active items differ by how they recharge**: rooms cleared (1 to 6), time, damage dealt, or a
+**Active items differ by how they recharge**: rooms cleared (1 to 6), time, a cost (coins or half a heart) per use, or a
 single use, like Isaac's active slot ([Isaac wiki](https://bindingofisaacrebirth.wiki.gg/wiki/Active_items)).
 Picking up a new active, trinket or Omen leaves the old one on the floor, so the swap is a choice.
 
@@ -99,7 +99,7 @@ the Trials. Their design follows Lucas Blair's advice
 
 - **Attainable early.** The first ones come from reaching floor 2, dying once, finding a secret
   room or forming a first synergy.
-- **Visible, with progress.** Every achievement shows its condition and a progress bar; nothing is
+- **Visible, with progress.** Every achievement shows its condition (multi-step ones a progress bar); nothing is
   hidden. The run-end screen shows achievements just earned and the two nearest goals, so even a
   lost run shows progress.
 - **Attentional.** Many hint at a strategy: Abstinent (no hearts for 3 floors), Glass Vow (win with
