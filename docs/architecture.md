@@ -143,6 +143,25 @@ flowchart LR
   opening, a ring gap is narrower than the hero, or a drifting gap moves faster than the slowest
   hero can walk.
 
+### Rig toolkit: procedural animation without an animator
+
+`scripts/bosses/rig/` holds small, engine-light helpers that every boss rig shares. They drive
+**looks only**: windups, aim locks and strike frames still come from the attack data on the
+physics tick, so a spring that overshoots can never change when damage happens.
+
+| Helper | What it does |
+|---|---|
+| `SecondOrderDynamics` (+ `2` for Vector2) | a spring with frequency, damping and initial response (a negative response first moves the wrong way: free anticipation); stays stable on slow frames |
+| `TwoBoneIk` | knee or elbow from the law of cosines; clamps unreachable targets, bends to a chosen side |
+| `VerletChain` | a rope (silk thread, cape) pinned at one end; never stretches, may go slack |
+| `LegStepper` + `LegGait` | planted feet that step on a 0.18 s arc once pulled past a threshold, landing a little ahead; groups of legs alternate, steps get quicker at speed, a teleport re-plants the feet |
+| `AfterimagePool` | up to 8 reused, fading Sprite2D copies for fast moves (no particle trails in Compatibility) |
+| `PixelSnap`, `RigLayers` | whole-pixel positions, stepped rotations and pre-rotated frame choice; the Root → Attack → HitReact → Parts node stack so motions never overwrite each other |
+
+The Shadow Weaver is the first user: its eight legs (`WeaverPuppet`) keep their feet planted on
+the floor while the body moves over them and step in a spider's tetrapod gait (four legs at a
+time), with two-bone IK knees bending the way the drawn legs do.
+
 ## 5. Runs are seeded
 
 ```mermaid

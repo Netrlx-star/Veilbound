@@ -17,7 +17,7 @@ Time scale is owned by `TimeScaleService` (hit-stop and slow motion can't cancel
 | Boss | Script | Animation |
 |---|---|---|
 | Veil Goliath (floor 1) | `BossEnemy.cs` | squash and stretch |
-| Shadow Weaver (floor 2) | `ShadowWeaverBoss.cs` + `WebZone` | code-drawn 8-leg puppet (`WeaverPuppet`) |
+| Shadow Weaver (floor 2) | `ShadowWeaverBoss.cs` + `WebZone` | code-drawn 8-leg puppet (`WeaverPuppet`): planted feet, IK knees |
 | Veil Sovereign (floor 3) | `VeilSovereignBoss.cs` + `SovereignSweep` | code-drawn wing puppet (`SovereignPuppet`) |
 
 Attack warnings use `TelegraphDecal` (circle, line, ring, cone floor decals).
@@ -30,6 +30,14 @@ windows, parries and pooled bullets (`BossBulletPool`); `BossAudit` checks fairn
 startup (debug builds and tests). The Sovereign is the first boss ported; Goliath and Weaver
 follow in later phases. Exposed and Broken show as a ring under the boss (`BossStateRing`); the
 HUD boss bar gets phase ticks and a Break meter (`BossBarOverlay`).
+
+## Rig toolkit (`scripts/bosses/rig/`)
+Boss update Phase 2 (done): shared procedural animation helpers. Springs
+(`SecondOrderDynamics`), two-bone IK (`TwoBoneIk`), a rope (`VerletChain`), planted feet in
+alternating groups (`LegStepper`, `LegGait`), fading afterimages (`AfterimagePool`), pixel
+snapping and the Root → Attack → HitReact → Parts layer stack (`PixelSnap`, `RigLayers`).
+They drive looks only; attack timing stays in the attack data. The Weaver's legs use it first.
+Tests: `test_boss_rig`.
 
 > [!info] Plan
 > Full design and roadmap: repo `reports/Veilbound boss update plan.md`.
