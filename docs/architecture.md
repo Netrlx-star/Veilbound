@@ -52,7 +52,7 @@ flowchart LR
     ID[ItemData / ActiveItemData<br/>51 relics, 12 actives<br/>rarity · pools · tags] --> POOL[ItemPool<br/>seeded draws]
     TO[TrinketData / OmenData<br/>6 trinkets, 5 Omens] --> PC
     SY[SynergyData<br/>pairs + 3-of-a-set transformations] --> PC
-    AC[AchievementCatalog<br/>41 achievements] --> PM[ProgressionManager]
+    AC[AchievementCatalog<br/>43 achievements] --> PM[ProgressionManager]
     PM -->|ItemUnlocks.IsAvailable| POOL
     POOL --> PED[Pedestals]
     PED --> PC
@@ -154,13 +154,17 @@ date or difficulty don't match.
 
 ## 7. Testing
 
-Headless Godot scripts drive the real game in an isolated user folder (`override.cfg` →
-`VeilboundTest`), never the player's save or the live server:
+`tests/run_tests.ps1` runs 15 headless suites that drive the real game in an isolated user folder
+(`override.cfg` → `VeilboundTest`, no server), plus, with `-Cloud`, the Worker API and the game
+against a local throw-away Worker. It never touches the player's save or the live server.
 
-- Phase tests (content, heroes, items, pools and seeds, hit pipeline, progression, demo profile)
-- Regression tests (enemies, secret rooms, synergies, bosses)
-- A smoke tour: every hero with every relic and active, three floors, save + continue, a win
-- `docs/balance.md` is generated from the same tables (`BalanceSheet`)
+- Feature suites: content data, combat pipeline, both hero waves, progression, meta-progression,
+  demo profile, save and continue, floor layout, secret rooms, enemies, bosses
+- A smoke tour: every hero with every relic, active, trinket and Omen, three floors
+- A balance benchmark: every hero against the same fixed wave (clear time, damage taken)
+- `docs/balance.md` is generated from the same tables (`BalanceSheet`) on every test run
+
+Details and coverage: [testing.md](testing.md); latest results: [test-results.md](test-results.md).
 
 ## 8. Folder map
 
@@ -171,5 +175,7 @@ Headless Godot scripts drive the real game in an isolated user folder (`override
 | `scripts/items` | Item tables, ItemPool, ItemEffects (+ familiars), pedestals, pickups |
 | `scripts/enemies`, `scripts/bosses` | Enemies, status effects, bosses |
 | `scripts/ui` | Menus, HUD, windows, theme, pixel glyphs |
-| `backend/` | Cloudflare Worker (accounts, scores, leaderboard) |
+| `backend/` | Cloudflare Worker (accounts, scores, leaderboards, progress sync, Daily Rite) |
+| `tests/` | Test suites (`game/`, `cloud/`), the runner and the balance-sheet generator |
+| `docs/` | Design document, architecture, balance sheet, testing and test results |
 | `assets/` | Art manifest, fonts, icons; licensed packs in `assets/licensed` (not in git) |

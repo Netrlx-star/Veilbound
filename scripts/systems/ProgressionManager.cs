@@ -280,6 +280,14 @@ public partial class ProgressionManager : Node
 
     /// <summary>Soul Ash to spend. Stored as two totals that only grow (earned, spent), so syncing
     /// between devices can never create or destroy Ash out of order.</summary>
+    /// <summary>The best title earned (shown beside the account name), or null.</summary>
+    public string BestTitle()
+    {
+        foreach (var id in new[] { "eternal", "veilbound", "devoted" })
+            if (Profile.Unlocks.Contains("title:" + id)) return AchievementCatalog.TitleName(id);
+        return null;
+    }
+
     public long AshBalance => Profile.Counter("ash_earned") - Profile.Counter("ash_spent");
 
     /// <summary>Soul Ash earned by the last finished run (shown on the run-end screen).</summary>
@@ -518,6 +526,9 @@ public partial class ProgressionManager : Node
             if (mode >= DifficultyMode.Nightmare) Add("wins_nightmare");
             // Completion marks: a higher mark also awards the lower ones
             for (var m = DifficultyMode.Normal; m <= mode; m++) Mark($"{hero.Id}:{m}");
+            int normalMarks = 0;
+            foreach (var h in CharacterCatalog.All) if (Profile.Marks.Contains($"{h.Id}:{DifficultyMode.Normal}")) normalMarks++;
+            SetMax("normal_marks", normalMarks);
             if (Profile.Counter("wins_wanderer") > 0 && Profile.Counter("wins_bladesmith") > 0) SetMax("both_starters", 1);
             if ((Player.PlayerController.Instance?.Stats.MaxHealth ?? 99) <= 4) Add("glass_wins");
         }

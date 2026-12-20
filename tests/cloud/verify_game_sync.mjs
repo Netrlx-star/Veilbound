@@ -1,0 +1,12 @@
+const BASE = "http://127.0.0.1:8787";
+const user = process.argv[2], pass = "Local-Test-Only-2";
+const post = async (p, b, t) => (await fetch(BASE + p, { method: "POST", headers: { "Content-Type": "application/json", ...(t ? { Authorization: "Bearer " + t } : {}) }, body: JSON.stringify(b) })).json();
+const login = await post("/api/auth/login", { username: user, password: pass });
+const prog = (await post("/api/progress/sync", { unlocks: [], counters: {}, codex: [], marks: [], achievements: {} }, login.token)).progress;
+console.log("TEST server_has_game_progress", prog.counters.kills === 77 && !!prog.achievements.first_descent && prog.unlocks.includes("item:candle_ward") ? "PASS" : "FAIL", JSON.stringify(prog.counters));
+const daily = await (await fetch(BASE + "/api/daily")).json();
+const lb = await (await fetch(`${BASE}/api/leaderboard?mode=daily&dailyDate=${daily.date}`)).json();
+const mine = lb.entries.filter(e => e.username === user);
+console.log("TEST server_daily_board_has_game_run", mine.length === 1 && mine[0].heroClass === daily.heroClass ? "PASS" : "FAIL", JSON.stringify(mine));
+const std = await (await fetch(`${BASE}/api/leaderboard`)).json();
+console.log("TEST daily_run_not_on_standard_board", std.entries.every(e => e.username !== user) ? "PASS" : "FAIL");

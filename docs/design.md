@@ -1,0 +1,176 @@
+# Veilbound design document
+
+This document explains *why* Veilbound's content and progression are built the way they are. The
+numbers (every hero's stats, every item's effect, every achievement's condition) live in the
+generated [balance sheet](balance.md); the code structure is in [architecture.md](architecture.md);
+the evidence behind each decision is in the research report
+[Veilbound content expansion plan](../reports/Veilbound%20content%20expansion%20plan.md), whose
+sources are linked below where a decision rests on them.
+
+## 1. Pillars
+
+1. **Grow sideways, not upwards.** New content should add *kinds* of play (a new rule, a new
+   interaction), not bigger numbers. Players remember items that are a "difference in kind", like
+   shots that come back, over "+10 damage" ([Escapist](https://www.escapistmagazine.com/roguelites-items-power-scale-game-development-vampire-survivors/)).
+2. **Every unlock teaches.** The condition that unlocks something rehearses how it is played, so
+   earning it is also the tutorial for it.
+3. **Runs stay comparable.** Nothing earned between runs raises damage, health or speed. A win on
+   the leaderboard is a statement about skill, and the Daily Rite is the same run for everyone.
+4. **Cheap levers first.** One changed rule per hero, data-driven items, shared systems. A solo
+   developer can keep adding content without each addition costing more than the last, and every
+   addition is protected by automated tests (Dave Crooks' warning that interacting content gets
+   harder to add, via [PC Gamer](https://www.pcgamer.com/au/games/roguelike/as-enter-the-gungeon-celebrates-its-10th-anniversary-its-creators-have-some-choice-words-for-the-modern-roguelike-were-seeing-it-mutate-to-the-version-of-itself-that-popularity-obfuscates/)).
+
+## 2. Heroes: one changed rule each
+
+Reference games build most of their character variety from cheap levers: Brotato's 74 characters
+are mostly stat changes plus one rule ([Brotato wiki](https://brotato.wiki.spellsandguns.com/Characters)),
+Nuclear Throne gives each mutant one active and one passive, and Isaac's The Lost is defined by a
+single health rule. Veilbound follows that cost ladder:
+
+| Hero | The changed rule | What it reuses | Unlocked by (what it teaches) |
+|---|---|---|---|
+| Wanderer | none: ranged tears, the baseline | | start |
+| Bladesmith | melee arc that can parry projectiles | | start |
+| Pyre Acolyte | tap for embers, hold for a fireball; every hit burns | Fire Wizard art, status system | **Kindling**: kill 20 burning enemies (fire as a tool) |
+| Vow-Keeper | one heart that can never grow; protection from Wards that regenerate each room | the Bladesmith's arc | **Unscarred**: clear a floor without being hit (the Vow-Keeper's whole game) |
+| Mummer | random attack mode, stats ±20%, two random relics and an active | both existing heroes | **Gatherer**: find 15 different relics (item variety is the Mummer) |
+| Stormcantor | shots arc to a second enemy; the dash stuns | Lightning Mage art | **Chain Reaction**: 4 kills in 2 seconds (crowd clearing) |
+| Tithe Warden | coins are health: a hit costs 3 coins | the Bladesmith's arc, gold palette | **Hoarder**: hold 30 coins (valuing coins) |
+| The Sundered | each dash swaps a ranged soul form and a melee body form | both attack systems | **Two Souls, One Road**: win with both starting heroes (play both styles) |
+
+Two starting heroes and six to unlock matches the small starting rosters of the reference games
+(Nuclear Throne 2, Risk of Rain 2 2 of 20, Brotato 5 of 74). Every condition is shown on the altar
+as a locked silhouette with its hint, and can be met in roughly 1 to 6 runs by a player who tries.
+Huge counters ("30 stages", "10,000 materials") and undiscoverable secrets are avoided because they
+are the patterns players report as frustrating ([RoR2 wiki](https://riskofrain2.wiki.gg/wiki/Challenges),
+[Kotaku](https://kotaku.com/the-binding-of-isaac-s-biggest-secret-nearly-broke-the-1756915840)).
+
+**Melee and ranged are balanced by risk, not by raw damage.** The Bladesmith's base damage per
+second is about twice the Wanderer's, because it has to stand next to enemies and has a short
+reach. The balance benchmark (section 7) measures the result in actual fights.
+
+## 3. Items: kinds, pools and opt-in drawbacks
+
+**Counts.** 51 relics, 12 active items, 6 trinkets and 5 Omens. Large roguelites ship around 200
+items, but the useful lesson is the *mix*: most new items change how attacks behave (pierce, bounce,
+split, return, orbit, burst on landing) or add a companion, rather than adding a stat.
+
+**Rarity rises with depth, items never repeat.** Common / Uncommon / Rare odds shift by floor
+(70/25/5 on floor 1, 30/45/25 from floor 3), the way Gungeon shifts chest tiers by floor
+([Gungeon wiki](https://enterthegungeon.wiki.gg/wiki/Chests)). As in Isaac, each room type has its
+own pool and an item seen once is removed for the rest of the run
+([Isaac wiki](https://bindingofisaacrebirth.wiki.gg/wiki/Item_Pool)).
+
+**Every item works for melee.** An item that changes projectiles also changes the Bladesmith's
+arc (multishot widens it, range lengthens it, on-hit effects apply to sword hits), because every
+hero's hit goes through the same combat pipeline.
+
+**Active items differ by how they recharge**: rooms cleared (1 to 6), time, damage dealt, or a
+single use, like Isaac's active slot ([Isaac wiki](https://bindingofisaacrebirth.wiki.gg/wiki/Active_items)).
+Picking up a new active, trinket or Omen leaves the old one on the floor, so the swap is a choice.
+
+**Drawbacks are opt-in.** Cursed relics (Pact of Hunger, Gambler's Eye, Bargain of Bones, Ember
+Covenant, Dark Bargain) sit on a separate blood-red pedestal in secret rooms, beside a free item:
+taking power with a price is always the player's decision, like Risk of Rain 2's Lunar items
+([Pocket Tactics](https://www.pockettactics.com/risk-of-rain-2/lunar-items)).
+
+**Proc guard.** Effects that deal damage (chain lightning, explosions, thorns) can trigger on-hit
+items only to a depth of 2, which prevents infinite loops, the same job Risk of Rain 2's proc
+coefficients do ([RoR2 wiki](https://riskofrain2.wiki.gg/wiki/Proc_Coefficient)).
+
+## 4. Synergies: named pairs and three-item sets
+
+Gungeon signals synergies with a named pop-up and highlights partner items in its encyclopedia;
+Isaac's transformations change the character's look after 3 items from a set
+([Gungeon wiki](https://enterthegungeon.wiki.gg/wiki/Synergies), [Isaac wiki](https://bindingofisaacrebirth.wiki.gg/wiki/Transformations)).
+Veilbound has both: **15 named pairs** (for example Caustic Flame, Frozen Hour, Usurer's Blade) and
+**4 sets** (Mothkin, Ashbound, Bloodsworn, Ossuary) that activate with any 3 of their items and add
+an aura and a visible change. Both are announced by a named banner, listed in the Codex with the
+items they need, and recorded in the codex the first time they form. A trinket can be a set member
+(Tolling Dusk needs the Cracked Bell), which makes the trinket slot part of build planning.
+
+## 5. Achievements: unlock keys on a horizontal spine
+
+In the reference games almost every achievement unlocks something (each of Isaac's 641 secrets is
+also an achievement). Veilbound's **43 achievements** each unlock a hero, an item, a difficulty, a title or
+the Trials. Their design follows Lucas Blair's advice
+([Blair](https://icewyrmgames.github.io/research/how-to-design-effective-achievements-part-1)):
+
+- **Attainable early.** The first ones come from reaching floor 2, dying once, finding a secret
+  room or forming a first synergy.
+- **Visible, with progress.** Every achievement shows its condition and a progress bar; nothing is
+  hidden. The run-end screen shows achievements just earned and the two nearest goals, so even a
+  lost run shows progress.
+- **Attentional.** Many hint at a strategy: Abstinent (no hearts for 3 floors), Glass Vow (win with
+  4 hearts or fewer), Champion's Bane (kill champion enemies).
+- **Completion marks** per hero for Normal, Hard and Nightmare wins, shown above the altar; each
+  hero's mark unlocks a themed item, as Isaac's per-character marks do.
+- **The difficulty ladder** is itself an unlock chain: a Normal win opens Hard, a Hard win opens
+  Nightmare and the Trials, like Slay the Spire's Ascension levels.
+
+## 6. Meta-progression: Soul Ash buys sideways options
+
+Players disagree about permanent power: some feel it hides skill, others with little time enjoy
+growing stronger ([discussion](https://scribe.disroot.org/comment/9255518)). Hades answers with
+upgrades that each have a mutually exclusive alternative; Gungeon spends its currency on adding
+items, modes and characters, never stats ([Gungeon wiki](https://enterthegungeon.wiki.gg/wiki/Hegemony_Credit)).
+Veilbound takes the Gungeon line because it has a ranked leaderboard.
+
+**Soul Ash** is earned by every run in proportion to performance, not only by wins: 2 per floor,
+3 per boss, 10 for a win, ×1.5 on Hard and ×2 on Nightmare, plus 5 per achievement and 15 for each
+Trial's first win. It is spent in the **Reliquary**:
+
+- **Vestments**: two alternate starting kits per hero, each trading something away (a bomb, a key,
+  coins or the starting active) for an item. Sidegrades, not upgrades.
+- **Skins**: palettes earned by Hard and Nightmare completion marks, or bought.
+- **Pool curation**: seal up to 5 found items so they never appear, or consecrate a locked item
+  to unlock it early. This answers the main complaint about large item pools, that the items you
+  want get diluted.
+
+**Trials** are six fixed-modifier runs (one heart and double damage; no shops; no map; no heart
+drops; the Bladesmith without a dash; a fire build with its curse). They are never ranked.
+
+**Fairness rules.** The Daily Rite (one seeded run per UTC day: same seed, same hero, Normal, the
+full item pool) ignores vestments and seals; Trial and showcase-demo runs never reach a
+leaderboard; the server checks Daily Rite seeds, heroes and dates and rejects implausible scores.
+
+## 7. Balance method
+
+Balance is checked three ways:
+
+1. **The balance sheet** (`docs/balance.md`) is generated from the game's own data, so it cannot
+   drift from what the game does: base damage per second for each hero, every item's numbers,
+   synergy requirements and achievement thresholds.
+2. **A benchmark** (`tests/game/test_balance_benchmark.gd`) puts every hero, with its base kit,
+   against the same fixed wave of eight enemies from the same seed, three times with the wave
+   rotated. A simple bot plays with the real controls: it walks toward the nearest enemy, lines up
+   on the shooting axis and attacks (the Pyre Acolyte charges and releases). The test records the
+   time to clear the wave and the damage taken, and fails if a hero cannot clear the wave or is
+   more than 2.5 times slower than the median. The latest numbers are in
+   [test-results.md](test-results.md).
+3. **Layout checks**: 40 generated floors must each have a boss room, a treasure room, a shop and
+   a secret room.
+
+The benchmark measures the base kit against one wave on floor 1. It does not measure item builds,
+later floors, bosses or player skill, so it is a guard against outliers, not a full balance model.
+
+**What it changed.** The first benchmark run showed the Wanderer, the default hero, clearing the
+wave in about 25 seconds and losing about 4 hearts, against the Bladesmith's 10 seconds and 1
+heart; a bot that kites with ranged heroes narrowed the damage gap but not the time. The final
+balance pass therefore raised the Wanderer from 3.5 damage every 0.40 s to 4.0 every 0.36 s (about
++27% damage per second) and lowered the Bladesmith from 7.0 to 6.5 damage. The Sundered's soul
+form and the Mummer's ranged roll are derived from the Wanderer's numbers, so they follow
+automatically. After the change the Wanderer clears the same wave in about 17 seconds and loses
+about 2.5 hearts, and every hero is within 2 times the fastest. Melee heroes are still faster against this wave, which is intended: they carry the
+risk of standing next to enemies and of mistimed parries, which matters most against bosses.
+
+## 8. What changed from the plan
+
+| Plan | Built | Why |
+|---|---|---|
+| 6 new heroes | 6 new heroes (8 in total) | as planned |
+| 58 new items | 74 items in total: 51 relics, 12 actives, 6 trinkets, 5 Omens | the trinket and Omen slots needed enough items to feel like real slots |
+| 10 synergies, 4 transformations | 15 named pairs, 4 sets | new pairs were cheap once every hook was data-driven |
+| 43 achievements | 43 achievements | as planned; the three titles (Veilbound, Devoted, Eternal Veilbound) are worn beside the account name in the menu |
+| A floor always has a shop | fixed in Phase 8 | the generator placed the shop only at a dead end, so small floors with too few dead ends had no shop; the floor-layout test now covers this |

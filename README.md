@@ -66,3 +66,17 @@
 - **Programming Language:** C# 12 (.NET 9 / 8)
 - **Architecture:** Component-based, Event-driven (Signals), Autoload Singletons
 - **Version Control:** Git & GitHub
+
+---
+
+## Документация и тестове
+- [docs/design.md](docs/design.md) — дизайн документ: защо героите, предметите, постиженията и мета-прогресията са направени така (на английски).
+- [docs/architecture.md](docs/architecture.md) — архитектура на кода.
+- [docs/balance.md](docs/balance.md) — баланс таблица, генерирана от данните на играта.
+- [docs/testing.md](docs/testing.md) и [docs/test-results.md](docs/test-results.md) — автоматични тестове и последни резултати.
+
+Тестовете се пускат с:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Godot <път до Godot console exe>
+```

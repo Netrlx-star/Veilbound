@@ -314,28 +314,18 @@ public partial class RoomManager : Node2D
             _roomThemes[farthest] = RoomThemeType.Dungeon;
         }
 
-        // Place treasure room at another dead end
-        foreach (var pos in roomPositions)
+        // Treasure room, then shop (key-locked): each at another dead end. A small floor can run out
+        // of dead ends, so fall back to the ordinary room with the fewest neighbours (never the
+        // start room or a room next to the boss) — every floor has both.
+        if (PickSpecialRoom(roomPositions, start) is { } treasurePos)
         {
-            int neighbors = CountAdjacentRooms(pos, roomPositions);
-            if (neighbors == 1 && pos != start && _grid[pos.X, pos.Y] == 1)
-            {
-                _grid[pos.X, pos.Y] = 3; // Treasure room
-                _roomThemes[pos] = ChapterAccentTheme(DifficultyScaler.CurrentFloor);
-                break;
-            }
+            _grid[treasurePos.X, treasurePos.Y] = 3; // Treasure room
+            _roomThemes[treasurePos] = ChapterAccentTheme(DifficultyScaler.CurrentFloor);
         }
-
-        // Place shop room at another dead end or branch (requires a key to unlock)
-        foreach (var pos in roomPositions)
+        if (PickSpecialRoom(roomPositions, start) is { } shopPos)
         {
-            int neighbors = CountAdjacentRooms(pos, roomPositions);
-            if (neighbors == 1 && pos != start && _grid[pos.X, pos.Y] == 1)
-            {
-                _grid[pos.X, pos.Y] = 4; // Shop room
-                _roomThemes[pos] = RoomThemeType.Dungeon;
-                break;
-            }
+            _grid[shopPos.X, shopPos.Y] = 4; // Shop room
+            _roomThemes[shopPos] = RoomThemeType.Dungeon;
         }
 
         PlaceSecretRoom(roomPositions);
@@ -589,6 +579,20 @@ public partial class RoomManager : Node2D
     private readonly Dictionary<Vector2I, List<(string Id, int Charges, Vector2 Pos)>> _droppedActives = new(); // id prefixed "kind|"
 
     /// <summary>"visited/total rooms | current room type" (debug/test helper).</summary>
+    /// <summary>Room counts by type, [rooms, boss, treasure, shop] (debug/test helper).</summary>
+    public int[] DebugRoomTypeCounts()
+    {
+        var c = new int[4];
+        for (int y = 0; y < GridSize; y++)
+            for (int x = 0; x < GridSize; x++)
+            {
+                int type = _grid[x, y];
+                if (type != 0) c[0]++;
+                if (type is 2 or 3 or 4) c[type - 1]++;
+            }
+        return c;
+    }
+
     public string DebugMapState()
     {
         int total = 0;
@@ -856,6 +860,28 @@ public partial class RoomManager : Node2D
         }
         foreach (var t in data.TakenItemRooms ?? new List<int[]>())
             if (t.Length >= 2) _takenItemRooms.Add(new Vector2I(t[0], t[1]));
+    }
+
+    /// <summary>A dead end for a special room, else the ordinary room with the fewest neighbours that
+    /// isn't the start room or next to the boss room. Null only if no ordinary room is left.</summary>
+    private Vector2I? PickSpecialRoom(List<Vector2I> roomPositions, Vector2I start)
+    {
+        Vector2I? best = null;
+        int bestNeighbours = int.MaxValue;
+        foreach (var pos in roomPositions)
+        {
+            if (pos == start || _grid[pos.X, pos.Y] != 1) continue;
+            int n = CountAdjacentRooms(pos, roomPositions);
+            if (n == 1) return pos;
+            bool besideBoss = false;
+            foreach (var d in new[] { Vector2I.Up, Vector2I.Down, Vector2I.Left, Vector2I.Right })
+            {
+                var q = pos + d;
+                if (q.X >= 0 && q.Y >= 0 && q.X < GridSize && q.Y < GridSize && _grid[q.X, q.Y] == 2) besideBoss = true;
+            }
+            if (!besideBoss && n < bestNeighbours) { best = pos; bestNeighbours = n; }
+        }
+        return best;
     }
 
     private void SpawnSecretRoomRewards(Room room, Vector2I gridPos)

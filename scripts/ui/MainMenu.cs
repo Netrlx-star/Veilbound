@@ -731,13 +731,16 @@ public partial class MainMenu : Control
             _ => "💾"
         };
 
+        // An earned title (Nightmare's End, Daily Devotion, Veilbound) is worn beside the name
+        string title = Systems.ProgressionManager.Instance?.BestTitle();
+        string titled = title != null ? $" ✦ {title}" : "";
         if (user != null)
         {
-            _accountStatusBtn.Text = $"{syncBadge} {user.Username} · Best: {user.BestScore:N0} · Profile";
+            _accountStatusBtn.Text = $"{syncBadge} {user.Username}{titled} · Best: {user.BestScore:N0} · Profile";
         }
         else
         {
-            _accountStatusBtn.Text = $"{syncBadge} Guest · Sign In / Register";
+            _accountStatusBtn.Text = $"{syncBadge} Guest{titled} · Sign In / Register";
         }
     }
 

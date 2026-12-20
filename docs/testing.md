@@ -1,0 +1,74 @@
+# Veilbound testing
+
+Veilbound is tested by **automated end-to-end suites that run the real game headless**. Each suite
+is a GDScript scene-tree script that starts real runs, spawns real enemies and items, presses the
+real input actions, and checks the result. Because they drive the actual game (C# systems, scenes,
+physics, the SQLite database), they test what a player would see, not isolated functions.
+
+Latest results: [test-results.md](test-results.md).
+
+## Running the tests
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Godot <path to Godot_v4.7.2-stable_mono_win64_console.exe>
+```
+
+| Option | Effect |
+|---|---|
+| `-Filter meta` | run only suites whose file name contains "meta" |
+| `-Cloud` | also start a local Worker and run the cloud tests (needs Node.js and `npm install` in `backend/`) |
+| `-Report docs/test-results.md` | write the results table, including the balance benchmark |
+
+The runner builds the C# project, runs each suite in a fresh process, and fails a suite if it
+times out, exits non-zero, reports a failed check, or prints any script or engine error. A full
+run takes about 15 minutes, most of it the balance benchmark and the smoke tour.
+
+## Safety: tests never touch real data
+
+- **Separate profile.** The runner writes a temporary `override.cfg` that points the game at
+  `%APPDATA%\VeilboundTest`. Every suite starts from an empty folder; the folder and `override.cfg`
+  are removed afterwards, even if a run fails. Each test script also refuses to run unless it sees
+  that folder, so it cannot be run against a real profile by accident.
+- **No server.** Game suites run with `VEILBOUND_API_URL=http://127.0.0.1:1`, an address nothing
+  listens on, so they cannot reach the live leaderboard.
+- **Cloud tests use a throw-away local server.** `-Cloud` runs `wrangler dev --local` with a new
+  database in `%TEMP%`. The API test refuses any address other than `127.0.0.1`. Test accounts
+  exist only in that database.
+- **Test code is not shipped.** `tests/`, `docs/` and `reports/` are excluded from the Windows
+  export.
+
+## What is covered
+
+| Area | Covered by | How |
+|---|---|---|
+| Content data (ids, rewards, synergy members, vestments, Trials) | `test_content_foundation`, every suite | `ContentValidator` runs at start-up; suites assert it reports 0 errors |
+| 8 heroes: stats, rules, attacks | `test_heroes_wave1`, `test_content_wave2`, `test_smoke_tour`, `test_balance_benchmark` | each hero's special rule is triggered and its effect checked (Wards regenerate, coins pay for hits, forms swap, chain arcs hit a second enemy) |
+| Combat pipeline, statuses, projectile behaviours | `test_combat_pipeline`, `test_content_wave2` | stat modifiers, stacking statuses, the sword arc and Blade Echo going through the shared hit pipeline, split, homing and gravebloom shots, active-item swapping |
+| 74 items: relics, actives, trinkets, Omens | `test_combat_pipeline`, `test_heroes_wave1`, `test_content_wave2`, `test_smoke_tour` | items with a special rule are checked one by one; the smoke tour equips *every* item on every hero and plays floors 1 to 3 without errors |
+| Synergies and sets | `test_heroes_wave1`, `test_content_wave2`, `test_save_continue` | sets activate at their threshold; synergies survive save and continue |
+| Item pools and seeds | `test_combat_pipeline` | rarity odds by floor, no repeats, the same seed gives the same items |
+| Floor generation | `test_floor_layout`, `test_secret_room` | 40 floors each have a boss room, treasure room, shop and secret room; the secret room's crack, bomb reveal and loot |
+| Enemies and bosses | `test_enemies`, `test_sovereign_boss`, `test_boss_deaths` | telegraphs, the Turret never moving, parry stagger, death slow motion and cleanup for all 3 bosses |
+| Saving | `test_content_foundation`, `test_save_continue` | save format v3 and loading v2 files; auto-save and continue restore the exact loadout |
+| Progression database | `test_progression` | schema migration to the latest version, locked content on a fresh profile, achievements from game events, unlocks, difficulty ladder, completion marks |
+| 43 achievements | `test_progression`, `test_content_wave2`, `test_meta_progression` | each achievement with a special trigger is earned through gameplay; counter achievements are earned by raising the counter |
+| Meta-progression | `test_meta_progression` | Soul Ash earned and spent, vestments, skins, seals, consecration, all 6 Trials' rules, titles, persistence after reload |
+| Showcase demo profile | `test_showcase_demo` | unlock-all profile, fixed seed, demo runs never recorded |
+| Cloud API | `api_test` (with `-Cloud`) | accounts, score submission and validation, partitioned leaderboards, progress merge (union and max), Daily Rite validation |
+| Game and server together | `test_cloud_sync_game`, `verify_game_sync` (with `-Cloud`) | the game's Daily Rite values match the server's, guest progress merges into a new account, the server holds the synced progress and the Daily Rite run |
+| Balance | `test_balance_benchmark` | every hero clears a fixed wave; no hero is more than 2.5x slower than the median |
+
+## What is not covered
+
+- **Rendering and feel.** Headless runs have no screen. Visual changes were checked by taking
+  screenshots in a windowed run during development, and by playing.
+- **Code coverage.** The suites are end-to-end, so there is no line-coverage figure. The table
+  above maps features to the suites that exercise them instead. Godot runs C# inside its own
+  host, and measuring line coverage there would need an extra profiling tool.
+- **Some item rules.** Items with a plain stat change are covered only by the smoke tour (equipped
+  without errors), and a few behaviours (bounce, boomerang, the proc-depth guard) are exercised by
+  the smoke tour but have no dedicated check.
+- **Balance beyond floor 1.** The benchmark measures base kits against one wave. Item builds,
+  later floors and boss fights are balanced by play.
+- **Live server.** Cloud tests run only against the local Worker. The live deployment was checked
+  by hand with read-only requests (health, daily, leaderboard).

@@ -311,6 +311,7 @@ public partial class GameManager : Node
     public string DebugSkin(string heroId) => ProgressionManager.Instance?.SelectedSkin(heroId)?.Id ?? "";
     public string DebugVestment(string heroId) => ProgressionManager.Instance?.SelectedVestment(heroId)?.Id ?? "";
     public string DebugTrial() => ActiveTrial?.Id ?? "";
+    public string DebugBestTitle() => ProgressionManager.Instance?.BestTitle() ?? "";
 
     /// <summary>A lifetime progression counter (debug/test helper).</summary>
     public long DebugCounter(string key) => ProgressionManager.Instance?.Profile.Counter(key) ?? -1;

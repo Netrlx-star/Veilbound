@@ -152,7 +152,9 @@ public static class CharacterCatalog
             PlaceholderTexture = () => AssetGenerator.PlayerTexture,
             ReplacesSceneSprite = false,
             Attack = AttackStyle.Tears,
-            MaxHealth = 6, Damage = 3.5f, FireRate = 0.4f, MoveSpeed = 200f,
+            // Phase 8 balance: 3.5 dmg / 0.40 s -> 4.0 / 0.36 s (the benchmark showed the ranged
+            // starter clearing the reference wave ~2.5x slower than the Bladesmith)
+            MaxHealth = 6, Damage = 4.0f, FireRate = 0.36f, MoveSpeed = 200f,
             KnockbackForce = 150f, ProjectileRange = 300f
         },
         new CharacterDef
@@ -172,7 +174,7 @@ public static class CharacterCatalog
             PlaceholderTexture = () => AssetGenerator.KnightTexture,
             ReplacesSceneSprite = true,
             Attack = AttackStyle.Blade,
-            MaxHealth = 8, Damage = 7.0f, FireRate = 0.30f, MoveSpeed = 215f,
+            MaxHealth = 8, Damage = 6.5f, FireRate = 0.30f, MoveSpeed = 215f, // 7.0 -> 6.5 (Phase 8 balance)
             KnockbackForce = 280f, ProjectileRange = 300f
         },
         new CharacterDef

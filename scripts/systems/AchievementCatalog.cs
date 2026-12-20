@@ -123,6 +123,19 @@ public static class AchievementCatalog
                 CounterKey = "dagger_uses", Target = 10, Rewards = new[] { "item:crimson_chalice" } },
         new() { Id = "archivist", Name = "Archivist", Description = "Discover 40 different items", Kind = AchievementKind.Discovery,
                 CounterKey = "codex_items", Target = 40, Rewards = new[] { "item:pilgrims_token" } },
+        new() { Id = "daily_devotion", Name = "Daily Devotion", Description = "Finish a Daily Rite", Kind = AchievementKind.Discovery,
+                CounterKey = "daily_runs", Target = 1, Rewards = new[] { "title:devoted" } },
+        new() { Id = "veilbound", Name = "Veilbound", Description = $"Earn the Normal mark with all {CharacterCatalog.All.Count} heroes", Kind = AchievementKind.Mastery,
+                CounterKey = "normal_marks", Target = CharacterCatalog.All.Count, Rewards = new[] { "title:eternal" } },
+    };
+
+    /// <summary>Display name of a title reward, e.g. "Veilbound".</summary>
+    public static string TitleName(string id) => id switch
+    {
+        "veilbound" => "Veilbound",
+        "eternal" => "Eternal Veilbound",
+        "devoted" => "Devoted",
+        _ => id.Length > 0 ? char.ToUpper(id[0]) + id[1..] : id
     };
 
     public static AchievementDef Find(string id)
@@ -156,7 +169,7 @@ public static class AchievementCatalog
             "item" => Items.SynergyData.NameOf(id),
             "char" => FindHeroTitle(id),
             "mode" => id == "hard" ? "Hard difficulty" : id == "nightmare" ? "Nightmare difficulty" : id == "trials" ? "the Trials" : id,
-            "title" => $"the \"{char.ToUpper(id[0])}{id[1..]}\" title",
+            "title" => $"the \"{TitleName(id)}\" title",
             _ => unlockId
         };
     }

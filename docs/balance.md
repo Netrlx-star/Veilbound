@@ -7,8 +7,8 @@ All values are first drafts for play-testing.
 
 | Hero | Attack | Hearts | Damage | Delay (s) | Attacks/s | Base DPS | Speed | Range | Rules | Unlock |
 |---|---|---|---|---|---|---|---|---|---|---|
-| THE WANDERER | Tears | 3 | 3.5 | 0.40 | 2.5 | 8.8 | 200 | 300 |  | start |
-| THE BLADESMITH | Blade | 4 | 7.0 | 0.30 | 3.3 | 23.3 | 215 | 300 | parry, Blade Echo | start |
+| THE WANDERER | Tears | 3 | 4.0 | 0.36 | 2.8 | 11.1 | 200 | 300 |  | start |
+| THE BLADESMITH | Blade | 4 | 6.5 | 0.30 | 3.3 | 21.7 | 215 | 300 | parry, Blade Echo | start |
 | THE PYRE ACOLYTE | Charge | 3 | 3.0 | 0.45 | 2.2 | 6.7 tap / 11.3 charged (+burst) | 190 | 320 | hits apply Burn, starts with Ember Censer | Kindling |
 | THE VOW-KEEPER | Blade | 1 | 8.0 | 0.32 | 3.1 | 25.0 | 220 | 300 | 2 Wards/room, hearts locked, hearts → Wards, parry, Blade Echo | Unscarred |
 | THE MUMMER | random | rolled | Wanderer or Bladesmith ±20% | | | | | | 2 relics + 1 active from the pools | Gatherer |
@@ -180,7 +180,7 @@ Room-clear drops (ordinary rooms): trinket 7%, Omen 10%. Every shop sells one Om
 | Pyre Acolyte's Mark | Win as the Pyre Acolyte | Mastery | Witchfire Wick |
 | Vow-Keeper's Mark | Win as the Vow-Keeper | Mastery | Bone Cage |
 | Mummer's Mark | Win as the Mummer | Mastery | Rite Candle |
-| Hard Road | Win on Hard | Mastery | Nightmare difficulty |
+| Hard Road | Win on Hard | Mastery | Nightmare difficulty, the Trials |
 | Nightmare's End | Win on Nightmare | Mastery | the "Veilbound" title |
 | Swift Rite | Defeat the floor 1 boss within 4 minutes | Challenge | Shadowstep Charm |
 | Deflector | Deflect 50 enemy shots with sword slashes | Cumulative | Mirror of Rebuke |
@@ -205,3 +205,5 @@ Room-clear drops (ordinary rooms): trinket 7%, Omen 10%. Every shop sells one Om
 | Persistent | Finish 10 runs | Cumulative | Omen of the Lantern, Omen of the Hearth, Omen of the Gate, Omen of Plenty, Omen of the Veil, Wax Seal |
 | Blood Price | Use the Bloodbound Dagger 10 times | Quirky | Crimson Chalice |
 | Archivist | Discover 40 different items | Discovery | Pilgrim's Token |
+| Daily Devotion | Finish a Daily Rite | Discovery | the "Devoted" title |
+| Veilbound | Earn the Normal mark with all 8 heroes | Mastery | the "Eternal Veilbound" title |
