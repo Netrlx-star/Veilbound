@@ -579,6 +579,14 @@ public partial class RoomManager : Node2D
     private readonly Dictionary<Vector2I, List<(string Id, int Charges, Vector2 Pos)>> _droppedActives = new(); // id prefixed "kind|"
 
     /// <summary>"visited/total rooms | current room type" (debug/test helper).</summary>
+    /// <summary>"drops=N taken=N left=N": waiting room drops, picked-up drops, items left behind (debug/test helper).</summary>
+    public string DebugDropState()
+    {
+        int left = 0;
+        foreach (var kv in _droppedActives) left += kv.Value.Count;
+        return $"drops={_roomDrops.Count} taken={_takenDrops.Count} left={left}";
+    }
+
     /// <summary>Room counts by type, [rooms, boss, treasure, shop] (debug/test helper).</summary>
     public int[] DebugRoomTypeCounts()
     {
@@ -678,9 +686,12 @@ public partial class RoomManager : Node2D
         var parts = drop.Split('|');
         var ped = scene.Instantiate<Items.ItemPedestal>();
         if (parts[0] == "trinket") ped.Trinket = Items.TrinketData.FindById(parts[1]);
+        else if (parts[0] == "curse") ped.Item = Items.ItemData.FindById(parts[1]);
         else ped.Omen = Items.OmenData.FindById(parts[1]);
         if (ped.ItemId == "") { ped.QueueFree(); return; }
-        ped.Position = new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f);
+        ped.Position = parts[0] == "curse"
+            ? new Vector2(Room.RoomWidth / 2.0f + 150.0f, Room.RoomHeight / 2.0f - 20.0f)   // beside the secret room's relic
+            : new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f);
         ped.Collected += () => _takenDrops.Add(gridPos);
         room.CallDeferred(Node.MethodName.AddChild, ped);
     }
@@ -846,6 +857,22 @@ public partial class RoomManager : Node2D
     {
         foreach (var kv in _roomItems) data.RoomItems[$"{kv.Key.X},{kv.Key.Y}"] = kv.Value;
         foreach (var p in _takenItemRooms) data.TakenItemRooms.Add(new[] { p.X, p.Y });
+        // Room drops (trinkets, Omens, the secret room's bargain) and items swapped out and left behind
+        foreach (var kv in _roomDrops) data.RoomDrops[$"{kv.Key.X},{kv.Key.Y}"] = kv.Value;
+        foreach (var p in _takenDrops) data.TakenDrops.Add(new[] { p.X, p.Y });
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        foreach (var kv in _droppedActives)
+            foreach (var d in kv.Value)
+                data.DroppedItems.Add(string.Join("|", $"{kv.Key.X},{kv.Key.Y}", d.Id, d.Charges.ToString(inv), d.Pos.X.ToString(inv), d.Pos.Y.ToString(inv)));
+    }
+
+    private static bool TryParseCell(string key, out Vector2I cell)
+    {
+        cell = default;
+        var parts = key.Split(',');
+        if (parts.Length != 2 || !int.TryParse(parts[0], out int x) || !int.TryParse(parts[1], out int y)) return false;
+        cell = new Vector2I(x, y);
+        return true;
     }
 
     private void ReadItemState(SavedRunData data)
@@ -860,6 +887,26 @@ public partial class RoomManager : Node2D
         }
         foreach (var t in data.TakenItemRooms ?? new List<int[]>())
             if (t.Length >= 2) _takenItemRooms.Add(new Vector2I(t[0], t[1]));
+
+        _roomDrops.Clear();
+        _takenDrops.Clear();
+        _droppedActives.Clear();
+        foreach (var kv in data.RoomDrops ?? new Dictionary<string, string>())
+            if (TryParseCell(kv.Key, out var cell)) _roomDrops[cell] = kv.Value;
+        foreach (var t in data.TakenDrops ?? new List<int[]>())
+            if (t.Length >= 2) _takenDrops.Add(new Vector2I(t[0], t[1]));
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        foreach (var s in data.DroppedItems ?? new List<string>())
+        {
+            // "x,y|kind|id|charges|px|py"
+            var p = s.Split('|');
+            if (p.Length != 6 || !TryParseCell(p[0], out var cell)) continue;
+            if (!int.TryParse(p[3], System.Globalization.NumberStyles.Integer, inv, out int charges)
+                || !float.TryParse(p[4], System.Globalization.NumberStyles.Float, inv, out float px)
+                || !float.TryParse(p[5], System.Globalization.NumberStyles.Float, inv, out float py)) continue;
+            if (!_droppedActives.TryGetValue(cell, out var list)) _droppedActives[cell] = list = new();
+            list.Add((p[1] + "|" + p[2], charges, new Vector2(px, py)));
+        }
     }
 
     /// <summary>A dead end for a special room, else the ordinary room with the fewest neighbours that
@@ -891,16 +938,12 @@ public partial class RoomManager : Node2D
 
         SpawnTreasurePedestal(room, gridPos, new Vector2(centerX, centerY - 20.0f));
 
-        // Dark bargain: a cursed relic on a blood-red pedestal beside it — power with a price, opt-in
-        var curse = GameManager.Instance?.ItemPool.DrawExact(Items.ItemPools.Shrine, RunRng.Stream("items"));
-        var bargainScene = GD.Load<PackedScene>("res://scenes/items/ItemPedestal.tscn");
-        if (curse != null && bargainScene != null)
-        {
-            var bargain = bargainScene.Instantiate<Items.ItemPedestal>();
-            bargain.Item = curse;
-            bargain.Position = new Vector2(centerX + 150.0f, centerY - 20.0f);
-            room.CallDeferred(Node.MethodName.AddChild, bargain);
-        }
+        // Dark bargain: a cursed relic on a blood-red pedestal beside it — power with a price, opt-in.
+        // Kept as the room's drop, so it is still there when the player comes back (or continues a save):
+        // EnterRoom spawns waiting drops right after the room's content.
+        if (!_roomDrops.ContainsKey(gridPos)
+            && GameManager.Instance?.ItemPool.DrawExact(Items.ItemPools.Shrine, RunRng.Stream("items")) is { } curse)
+            _roomDrops[gridPos] = "curse|" + curse.Id;
 
         // Ring of coins around the pedestal, plus a bomb to refund the one used to get in
         for (int i = 0; i < 5; i++)

@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Save and continue: a run with 6 relics and an active item auto-saves on entering a room;
-# continuing restores the same loadout and its synergies.
+# continuing restores the same loadout, its synergies and items left lying in rooms.
 
 var results := []
 
@@ -20,6 +20,7 @@ func finish():
 var frame := 0
 var gm
 var before := ""
+var memo_drops := ""
 
 func _initialize():
 	gm = root.get_node_or_null("GameManager")
@@ -51,6 +52,8 @@ func _physics_process(_delta):
 		p.GrantActiveItem("Hourglass of Time", 2)
 		before = p.DebugLoadoutSummary()
 		var r = rm()
+		r.RegisterDropped("trinket", "cracked_bell", 0, Vector2(300, 300))   # an item swapped out and left here
+		memo_drops = r.DebugDropState()
 		r.EnterRoom(r.CurrentRoomPos, "center")  # triggers the real auto-save
 	if frame == 80:
 		ok("autosave_written", FileAccess.file_exists("user://veilbound_run_guest.json"))
@@ -60,5 +63,6 @@ func _physics_process(_delta):
 		var after = p.DebugLoadoutSummary()
 		ok("loadout_identical_after_continue", after == before, after)
 		ok("synergies_restored", p.HasSynergy("caustic_flame") and p.HasSynergy("reaper_ricochet") and p.HasSynergy("prism_storm"))
+		ok("left_behind_items_restored", rm().DebugDropState() == memo_drops and memo_drops.ends_with("left=1"), memo_drops + " -> " + rm().DebugDropState())
 		finish()
 	return false

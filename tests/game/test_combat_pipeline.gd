@@ -219,9 +219,14 @@ func _process(_d):
 			var ped = load("res://scenes/items/ItemPedestal.tscn").instantiate()
 			ped.SetActive("hourglass_of_time")
 			rm().CurrentRoom.add_child(ped)
-			ped.global_position = p.global_position
+			ped.global_position = p.global_position + Vector2(0, -150)
+			memo["swap_ped"] = ped
 			next_stage()
 		12:
+			if ms < 400: return false
+			if not memo.has("walked_on"):
+				pl().global_position = memo["swap_ped"].global_position; memo["walked_on"] = true   # walk onto it once it is armed
+				t0 = Time.get_ticks_msec(); return false
 			if ms < 600: return false
 			var s = pl().DebugSnapshot()
 			ok("swap_took_new_active", s["active"] == "hourglass_of_time" and s["active_charges"] == 3, str(s["active"]) + ":" + str(s["active_charges"]))

@@ -58,6 +58,9 @@ public class SavedRunData
     public List<string> PoolRemoved { get; set; } = new();          // items that can't appear again this run
     public Dictionary<string, string> RoomItems { get; set; } = new(); // "x,y" → item id on that room's pedestal
     public List<int[]> TakenItemRooms { get; set; } = new();          // rooms whose pedestal item was taken
+    public Dictionary<string, string> RoomDrops { get; set; } = new(); // "x,y" → "trinket|id" / "omen|id" / "curse|id" waiting in that room
+    public List<int[]> TakenDrops { get; set; } = new();              // rooms whose drop was picked up
+    public List<string> DroppedItems { get; set; } = new();           // "x,y|kind|id|charges|px|py": items the player swapped out and left
     public int Wards { get; set; } = -1;                              // -1 = not saved (older save)
     public string Mode { get; set; } = "standard";                    // "daily" for the Daily Rite
     public string HeldTrinketId { get; set; } = "";

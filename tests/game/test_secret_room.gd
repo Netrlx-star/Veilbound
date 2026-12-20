@@ -2,7 +2,7 @@ extends SceneTree
 
 # Secret rooms: every floor hides one next to 2+ rooms; a crack shows in the neighbour, a
 # bomb reveals it and opens a door, and the room holds a free relic, a cursed bargain
-# (2 pedestals), 5 coins and a bomb.
+# (2 pedestals), 5 coins and a bomb. Both pedestals are still there after leaving and coming back.
 
 var results := []
 
@@ -96,5 +96,11 @@ func _physics_process(_delta):
 		ok("secret_room_type", room.RoomType == 5, str(room.RoomType))
 		ok("secret_room_cleared", room.IsCleared)
 		ok("secret_room_loot", c.pedestals == 2 and c.pickups == 6, "pedestals=%d pickups=%d" % [c.pedestals, c.pickups])
+		rm.EnterRoom(neighbor, "center")
+	if frame == 160:
+		rm.EnterRoom(secret, dir_from_neighbor)
+	if frame == 175:
+		var c = count_pickups(current_room())
+		ok("both_pedestals_still_there_on_return", c.pedestals == 2, "pedestals=%d" % c.pedestals)
 		finish()
 	return false

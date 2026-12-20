@@ -16,6 +16,7 @@ public partial class ItemPedestal : Node2D
 
     /// <summary>Raised once when the player takes the item (rooms use it to not respawn it).</summary>
     public event System.Action Collected;
+    private float _armTimer = 0.25f;   // seconds before touching the pedestal can collect it
     /// <summary>For an active item the player dropped: its remaining charges (-1 = full).</summary>
     public int DroppedCharges { get; set; } = -1;
     /// <summary>True while the player still stands on a just-dropped item, so it isn't picked straight back up.</summary>
@@ -320,6 +321,19 @@ public partial class ItemPedestal : Node2D
 
         if (_collected || _pickupArea == null) return;
 
+        // A new pedestal arms after a moment. Right after a room change the physics step can still see
+        // the player where they stood in the previous room, so a pedestal appearing there (the room's
+        // centre, e.g. after Omen of the Gate) would be taken without the player choosing it. If the
+        // player really is standing on it when it arms, they step off and back on, as with swapped items.
+        if (_armTimer > 0f)
+        {
+            _armTimer -= (float)delta;
+            if (_armTimer <= 0f)
+                foreach (var b in _pickupArea.GetOverlappingBodies())
+                    if (b is Player.PlayerController) RequiresPlayerExit = true;
+            return;
+        }
+
         var bodies = _pickupArea.GetOverlappingBodies();
         if (RequiresPlayerExit)
         {
@@ -342,7 +356,7 @@ public partial class ItemPedestal : Node2D
 
     private void OnBodyEntered(Node2D body)
     {
-        if (body is Player.PlayerController player && !RequiresPlayerExit)
+        if (body is Player.PlayerController player && !RequiresPlayerExit && _armTimer <= 0f)
         {
             TryCollect(player);
         }
@@ -351,6 +365,10 @@ public partial class ItemPedestal : Node2D
     public bool TryCollect(Player.PlayerController player)
     {
         if (_collected) return false;
+        // Only items in the room the player is in: while rooms swap, the old room lingers for a frame,
+        // and a player placed at the new room's centre (Omen of the Gate) would grab the old room's item
+        var current = Systems.RoomManager.Instance?.CurrentRoom;
+        if (IsQueuedForDeletion() || (current != null && !current.IsAncestorOf(this))) return false;
 
         if (Price > 0)
         {
