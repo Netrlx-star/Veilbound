@@ -80,3 +80,9 @@
 ```powershell
 powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Godot <път до Godot console exe>
 ```
+
+Windows build (в `build/windows`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\export_windows.ps1 -Godot <път до Godot console exe>
+```

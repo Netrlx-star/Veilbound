@@ -154,7 +154,7 @@ date or difficulty don't match.
 
 ## 7. Testing
 
-`tests/run_tests.ps1` runs 15 headless suites that drive the real game in an isolated user folder
+`tests/run_tests.ps1` runs 16 headless suites that drive the real game in an isolated user folder
 (`override.cfg` → `VeilboundTest`, no server), plus, with `-Cloud`, the Worker API and the game
 against a local throw-away Worker. It never touches the player's save or the live server.
 

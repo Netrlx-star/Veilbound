@@ -242,6 +242,13 @@ public partial class PlayerController : CharacterBody2D
         NotifyStatsChanged();
     }
 
+    /// <summary>Removes a projectile behaviour id (debug/test helper).</summary>
+    public void DebugRemoveBehaviour(string id)
+    {
+        Stats.Behaviours.Remove(id);
+        NotifyStatsChanged();
+    }
+
     /// <summary>Adds a stat modifier from GDScript (debug/test helper): stat and kind are enum ints.</summary>
     public void DebugAddMod(int stat, int kind, float value, string source)
     {
@@ -431,6 +438,10 @@ public partial class PlayerController : CharacterBody2D
 
     /// <summary>Uses the held active item now (debug/test helper; the use key calls the same).</summary>
     public void DebugUseActive() => UseActiveItem();
+
+    /// <summary>Hits an enemy as if this hit came at the given depth of a proc chain (debug/test helper).</summary>
+    public float DebugHitAtProcDepth(Enemies.BaseEnemy enemy, int depth) =>
+        CombatPipeline.HitEnemy(enemy, new HitContext { Damage = 0.01f, Source = HitSource.Proc, ProcDepth = depth });
 
     public void AddActiveItemCharge(int amount = 1)
     {
