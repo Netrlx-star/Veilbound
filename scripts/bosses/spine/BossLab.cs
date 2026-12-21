@@ -87,7 +87,9 @@ public partial class BossLab : RefCounted
     {
         ulong runSeed = ulong.TryParse(seed, out var s) ? s : 1UL;
         using var rng = new BossRng(bossClass, floor, runSeed);
-        var def = BossCatalog.All[0].Build(Systems.DifficultyScaler.GetBossAttackTier(floor, Systems.DifficultyMode.Normal));
+        var build = BossCatalog.ForClass(bossClass);
+        if (build == null) return "unknown boss " + bossClass;
+        var def = build(Systems.DifficultyScaler.GetBossAttackTier(floor, Systems.DifficultyMode.Normal));
         var selector = new AttackSelector(rng.Deck);
         selector.SetDeck(def.Phases[Mathf.Clamp(phase, 0, def.Phases.Count - 1)].Deck);
         var picks = new List<string>();
@@ -97,6 +99,41 @@ public partial class BossLab : RefCounted
             picks.Add(selector.Next(id => close || (def.Attack(id)?.MaxRange ?? float.MaxValue) >= 9999f));
         }
         return string.Join(",", picks) + "|" + string.Join(";", selector.ShuffleLog);
+    }
+
+    /// <summary>
+    /// Cinder Rain spots for 500 param rolls, boss above the hero: "fewest,minSpacing,maxFromHero,onHero".
+    /// onHero counts rolls whose first spot is exactly on the hero.
+    /// </summary>
+    public string GoliathCinderReport()
+    {
+        var rnd = new System.Random(1234);
+        int fewest = int.MaxValue, onHero = 0;
+        float minSpacing = float.MaxValue, maxFrom = 0f;
+        var hero = new Vector2(320, 240);
+        for (int roll = 0; roll < 500; roll++)
+        {
+            var p = new float[6];
+            for (int i = 0; i < 6; i++) p[i] = (float)rnd.NextDouble();
+            var spots = BossEnemy.CinderSpots(hero + new Vector2((float)rnd.NextDouble() * 200 - 100, -150), hero, p);
+            fewest = System.Math.Min(fewest, spots.Count);
+            if (spots[0] == hero) onHero++;
+            for (int a = 0; a < spots.Count; a++)
+            {
+                maxFrom = Mathf.Max(maxFrom, spots[a].DistanceTo(hero));
+                for (int b = a + 1; b < spots.Count; b++) minSpacing = Mathf.Min(minSpacing, spots[a].DistanceTo(spots[b]));
+            }
+        }
+        return System.FormattableString.Invariant($"{fewest},{minSpacing:0.0},{maxFrom:0.0},{onHero}");
+    }
+
+    /// <summary>Kinds of a fan burst as letters (N normal, F fragile): FragileEdges marks the ends.</summary>
+    public string FanKinds(int count, int edges)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var shot in PatternMath.Burst(new EmitterDef(count, (count - 1) * 16f, AimMode.Player, 200f, FragileEdges: edges), 0f, 0))
+            sb.Append(shot.Kind == BulletKind.Fragile ? 'F' : 'N');
+        return sb.ToString();
     }
 
     /// <summary>Saving a stream's state mid-fight and restoring it gives the same continuation ("ok" or a mismatch).</summary>

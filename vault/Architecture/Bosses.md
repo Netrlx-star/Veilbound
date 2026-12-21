@@ -16,7 +16,7 @@ Time scale is owned by `TimeScaleService` (hit-stop and slow motion can't cancel
 ## The three bosses
 | Boss | Script | Animation |
 |---|---|---|
-| Veil Goliath (floor 1) | `BossEnemy.cs` | squash and stretch |
+| Veil Goliath (floor 1) | `BossEnemy.cs` (spine) + `GoliathShockwave` | rig (`GoliathPuppet`): IK arms, spring fists, squash, jaw, furnace glow, afterimages |
 | Shadow Weaver (floor 2) | `ShadowWeaverBoss.cs` + `WebZone` | code-drawn 8-leg puppet (`WeaverPuppet`): planted feet, IK knees |
 | Veil Sovereign (floor 3) | `VeilSovereignBoss.cs` + `SovereignSweep` | code-drawn wing puppet (`SovereignPuppet`) |
 
@@ -27,8 +27,8 @@ Boss update Phase 1 (done): moves are **data** (`BossDef` → `AttackDef` steps:
 telegraph → damage → recovery) played by `AttackRunner`, picked by a seeded shuffle-bag
 `AttackSelector`. `SpineBoss` adds phases with an HP lock, the **Veil Break** meter, Exposed
 windows, parries and pooled bullets (`BossBulletPool`); `BossAudit` checks fairness rules at
-startup (debug builds and tests). The Sovereign is the first boss ported; Goliath and Weaver
-follow in later phases. Exposed and Broken show as a ring under the boss (`BossStateRing`); the
+startup (debug builds and tests). The Sovereign was ported first; the Goliath was rebuilt on
+it in Phase 3 (5 moves, 2 phases, 220 base HP); the Weaver follows. Exposed and Broken show as a ring under the boss (`BossStateRing`); the
 HUD boss bar gets phase ticks and a Break meter (`BossBarOverlay`).
 
 ## Rig toolkit (`scripts/bosses/rig/`)

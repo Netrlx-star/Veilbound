@@ -30,6 +30,7 @@ public static class PatternMath
             if (ring && e.GapWidth > 0 && InGap(i, gapIndex, e.GapWidth, e.Count)) continue;
             var kind = e.Kind;
             if (e.FragileEvery > 0 && ++fragileCounter % e.FragileEvery == 0) kind = BulletKind.Fragile;
+            if (!ring && e.FragileEdges > 0 && (i < e.FragileEdges || i >= e.Count - e.FragileEdges)) kind = BulletKind.Fragile;
             shots.Add(new Shot(start + step * i, kind));
         }
         return shots;

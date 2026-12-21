@@ -8,7 +8,16 @@ public static class BossCatalog
 {
     public static readonly IReadOnlyList<(string Id, Func<int, BossDef> Build)> All = new List<(string, Func<int, BossDef>)>
     {
+        ("veil_goliath", tier => BossEnemy.Build(tier)),
         ("veil_sovereign", tier => VeilSovereignBoss.Build(tier)),
+    };
+
+    /// <summary>The boss data for a boss script's class name (BossRng streams are keyed by it).</summary>
+    public static Func<int, BossDef> ForClass(string bossClass) => bossClass switch
+    {
+        nameof(BossEnemy) => tier => BossEnemy.Build(tier),
+        nameof(VeilSovereignBoss) => tier => VeilSovereignBoss.Build(tier),
+        _ => null
     };
 
     /// <summary>The fastest bullets can get: the floor speed-up's cap with Nightmare's multiplier.</summary>

@@ -23,8 +23,8 @@ to depth 2 so effects can't loop forever.
 `BaseEnemy` (HP scaling, champions, contact damage, knockback, hit feedback, status effects via
 `StatusEffectManager`: Poison, Burn, Slow, Bleed, Freeze). `EnemyProjectile` (enemy bullets; the
 blade and Mirror of Rebuke deflect them with `Deflect()`, after which they hurt enemies). Spine
-bosses (so far only the Sovereign) take bullets from `BossBulletPool` in normal / fragile /
-parryable kinds; Goliath and Weaver spawn a new bullet per shot.
+bosses (the Goliath and the Sovereign) take bullets from `BossBulletPool` in normal / fragile /
+parryable kinds; the Weaver still spawns a new bullet per shot.
 
 ## Items (`scripts/items/`)
 - Catalogs: `ItemData` (51 relics), `ActiveItemData` (12 actives, charge kinds), `TrinketData`

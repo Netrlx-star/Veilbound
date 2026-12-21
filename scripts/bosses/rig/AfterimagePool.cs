@@ -36,9 +36,15 @@ public partial class AfterimagePool : Node2D
     public override void _Ready() => Name = "AfterimagePool";
 
     /// <summary>Leaves a fading copy of <paramref name="source"/> where it is drawn now.</summary>
-    public void Spawn(Sprite2D source)
+    public void Spawn(Sprite2D source) => SpawnAs(source, source?.Texture);
+
+    /// <summary>
+    /// The same with another <paramref name="texture"/> of the same size: a rig whose sprite is only its
+    /// torso leaves copies of the whole figure.
+    /// </summary>
+    public void SpawnAs(Sprite2D source, Texture2D texture)
     {
-        if (source == null || source.Texture == null) return;
+        if (source == null || texture == null) return;
         Sprite2D copy;
         if (_copies.Count < Size)
         {
@@ -53,7 +59,7 @@ public partial class AfterimagePool : Node2D
             _next = (_next + 1) % _copies.Count;   // reuse the oldest
             copy = _copies[_next];
         }
-        copy.Texture = source.Texture;
+        copy.Texture = texture;
         copy.Hframes = source.Hframes;
         copy.Vframes = source.Vframes;
         copy.Frame = source.Frame;

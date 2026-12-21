@@ -39,7 +39,8 @@ public sealed record TelegraphDef(
 /// One emitter: <see cref="Count"/> bullets per burst spread over <see cref="SpreadDeg"/> (360 = ring),
 /// <see cref="Repeat"/> bursts <see cref="Interval"/> seconds apart. Rings can leave a gap of
 /// <see cref="GapWidth"/> missing bullets that drifts at most <see cref="MaxGapDrift"/> per burst.
-/// <see cref="FragileEvery"/> > 0 turns every n-th bullet of a burst into a fragile one.
+/// <see cref="FragileEvery"/> > 0 turns every n-th bullet of a burst into a fragile one;
+/// <see cref="FragileEdges"/> > 0 makes that many bullets at each end of a fan fragile.
 /// </summary>
 public sealed record EmitterDef(
     int Count,
@@ -53,7 +54,8 @@ public sealed record EmitterDef(
     int MaxGapDrift = 0,
     BulletKind Kind = BulletKind.Normal,
     int FragileEvery = 0,
-    int Damage = 1);
+    int Damage = 1,
+    int FragileEdges = 0);
 
 public abstract record AttackStep;
 public sealed record TelegraphStep(TelegraphDef Def) : AttackStep;

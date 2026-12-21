@@ -26,6 +26,11 @@ public static class AssetGenerator
     // which Bosses.Puppets animate separately
     private static Texture2D _weaverBody, _sovereignBody, _sovereignWing;
     public static Texture2D ShadowWeaverBodyTexture => _weaverBody ??= ImageTexture.CreateFromImage(BuildShadowWeaverSprite(64, 64, withLegs: false));
+    // The Goliath's rig parts: the body without its forearms and fists, and the two fists
+    public static Texture2D GoliathBodyTexture => _goliathBody ??= ImageTexture.CreateFromImage(BuildGoliathPart(GoliathPart.Body));
+    public static Texture2D GoliathFistLeftTexture => _goliathFistL ??= ImageTexture.CreateFromImage(BuildGoliathPart(GoliathPart.FistLeft));
+    public static Texture2D GoliathFistRightTexture => _goliathFistR ??= ImageTexture.CreateFromImage(BuildGoliathPart(GoliathPart.FistRight));
+    private static Texture2D _goliathBody, _goliathFistL, _goliathFistR;
     public static Texture2D VeilSovereignBodyTexture => _sovereignBody ??= ImageTexture.CreateFromImage(BuildVeilSovereignSprite(64, 64, withWings: false));
     public static Texture2D SovereignWingTexture => _sovereignWing ??= ImageTexture.CreateFromImage(BuildSovereignWing());
 
@@ -951,7 +956,84 @@ public static class AssetGenerator
     /// texel grid) with 4 px of transparent padding so the boss outline shader has room.
     /// The left half is drawn and mirrored; a few overrides break the symmetry.
     /// </summary>
-    private static Image BuildGoliathSprite(int w, int h)
+    private static Image BuildGoliathSprite(int w, int h) => RenderGoliath(GoliathGrid(), w, h);
+
+    public enum GoliathPart { Body, FistLeft, FistRight }
+
+    /// <summary>Art rows of the fist (6x6 art pixels at the bottom of each arm).</summary>
+    public const int GoliathFistTop = 21, GoliathFistSize = 6;
+
+    /// <summary>
+    /// A rig part of the Goliath cut from the same 32x32 art. Body: the forearms (art columns 0-3,
+    /// rows 14-20) and fists (columns 0-5, rows 21-26) are removed on both sides and the shoulder gets
+    /// a bottom outline, so code-drawn arms can hang from it. Fists: the 6x6 art cell of each fist,
+    /// drawn at 2x with 2 px of padding for the outline shader.
+    /// </summary>
+    private static Image BuildGoliathPart(GoliathPart part)
+    {
+        var grid = GoliathGrid();
+        const int art = 32;
+        if (part == GoliathPart.Body)
+        {
+            for (int y = 14; y <= 26; y++)
+            {
+                int cols = y >= GoliathFistTop ? GoliathFistSize : 4;
+                for (int x = 0; x < cols; x++) { grid[x, y] = '.'; grid[art - 1 - x, y] = '.'; }
+            }
+            for (int x = 0; x < 4; x++) { grid[x, 14] = 'o'; grid[art - 1 - x, 14] = 'o'; }
+            // This outline pixel is shared by the fist and the torso's lower corner: the torso keeps it
+            grid[GoliathFistSize - 1, GoliathFistTop] = 'o';
+            grid[art - GoliathFistSize, GoliathFistTop] = 'o';
+            return RenderGoliath(grid, 64, 64);
+        }
+        const int px = 2, pad = 2;
+        int size = GoliathFistSize * px + pad * 2;
+        var img = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
+        img.Fill(Colors.Transparent);
+        int x0 = part == GoliathPart.FistLeft ? 0 : art - GoliathFistSize;
+        var palette = GoliathPalette();
+        for (int y = 0; y < GoliathFistSize; y++)
+            for (int x = 0; x < GoliathFistSize; x++)
+                if (palette.TryGetValue(grid[x0 + x, GoliathFistTop + y], out var c))
+                    img.FillRect(new Rect2I(pad + x * px, pad + y * px, px, px), c);
+        return img;
+    }
+
+    private static System.Collections.Generic.Dictionary<char, Color> GoliathPalette() => new()
+    {
+        ['o'] = new(0.06f, 0.03f, 0.08f),   // outline
+        ['d'] = new(0.17f, 0.12f, 0.19f),   // stone in shadow
+        ['s'] = new(0.30f, 0.23f, 0.32f),   // stone
+        ['h'] = new(0.46f, 0.37f, 0.47f),   // stone highlight
+        ['k'] = new(0.12f, 0.08f, 0.13f),   // horn
+        ['K'] = new(0.32f, 0.25f, 0.30f),   // horn highlight
+        ['l'] = new(1.00f, 0.42f, 0.10f),   // lava crack
+        ['y'] = new(1.00f, 0.88f, 0.48f),   // lava core
+        ['e'] = new(1.00f, 0.72f, 0.24f),   // glowing eyes
+    };
+
+    /// <summary>Colours the code-drawn Goliath arms use (outline, shadow, stone, highlight).</summary>
+    public static (Color Outline, Color Shadow, Color Stone, Color Highlight) GoliathArmColors
+    {
+        get { var p = GoliathPalette(); return (p['o'], p['d'], p['s'], p['h']); }
+    }
+
+    private static Image RenderGoliath(char[,] grid, int w, int h)
+    {
+        var palette = GoliathPalette();
+        const int art = 32, px = 2, pad = 4;
+        int size = Mathf.Max(Mathf.Max(w, h), art * px + pad * 2);
+        var img = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
+        img.Fill(Colors.Transparent);
+        int offset = (size - art * px) / 2;
+        for (int y = 0; y < art; y++)
+            for (int x = 0; x < art; x++)
+                if (palette.TryGetValue(grid[x, y], out var color))
+                    img.FillRect(new Rect2I(offset + x * px, offset + y * px, px, px), color);
+        return img;
+    }
+
+    private static char[,] GoliathGrid()
     {
         // Left half, 16 columns per row (col 15 is next to the centre line)
         string[] half =
@@ -1000,20 +1082,7 @@ public static class AssetGenerator
             (18, 18, 'l'), (19, 19, 'l'), (15, 19, 'l'), (14, 20, 'l'), (16, 20, 'l'), (13, 21, 'l'),
         };
 
-        var palette = new System.Collections.Generic.Dictionary<char, Color>
-        {
-            ['o'] = new(0.06f, 0.03f, 0.08f),   // outline
-            ['d'] = new(0.17f, 0.12f, 0.19f),   // stone in shadow
-            ['s'] = new(0.30f, 0.23f, 0.32f),   // stone
-            ['h'] = new(0.46f, 0.37f, 0.47f),   // stone highlight
-            ['k'] = new(0.12f, 0.08f, 0.13f),   // horn
-            ['K'] = new(0.32f, 0.25f, 0.30f),   // horn highlight
-            ['l'] = new(1.00f, 0.42f, 0.10f),   // lava crack
-            ['y'] = new(1.00f, 0.88f, 0.48f),   // lava core
-            ['e'] = new(1.00f, 0.72f, 0.24f),   // glowing eyes
-        };
-
-        const int art = 32, px = 2, pad = 4;
+        const int art = 32;
         var grid = new char[art, art];
         for (int y = 0; y < art; y++)
         {
@@ -1025,16 +1094,7 @@ public static class AssetGenerator
             }
         }
         foreach (var (x, y, c) in overrides) grid[x, y] = c;
-
-        int size = Mathf.Max(Mathf.Max(w, h), art * px + pad * 2);
-        var img = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
-        img.Fill(Colors.Transparent);
-        int offset = (size - art * px) / 2;
-        for (int y = 0; y < art; y++)
-            for (int x = 0; x < art; x++)
-                if (palette.TryGetValue(grid[x, y], out var color))
-                    img.FillRect(new Rect2I(offset + x * px, offset + y * px, px, px), color);
-        return img;
+        return grid;
     }
 
     // ══════════════════════════════════════════════

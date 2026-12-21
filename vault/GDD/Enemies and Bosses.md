@@ -15,7 +15,7 @@ death). Enemies scale by floor and difficulty; statuses: Poison, Burn, Slow, Ble
 ## Bosses
 | Boss | Floor | Moves (current) |
 |---|---|---|
-| Veil Goliath | 1 | leap-slam (landing spot marked) with a tear burst; aimed spit (0.55 s windup, aim cone) |
+| Veil Goliath | 1 | Crater Leap (landing circle follows, locks at takeoff; embers, then a shockwave after a 0.35 s warning; Exposed after); Ember Retch (aimed fan); Knuckle Sweep (parryable, close range); phase 2 at 55%: Cinder Rain, Twin Leap, Ember Retch+ with fragile embers |
 | Shadow Weaver | 2 | teleport (destination ring) + aimed fan; spirals; slowing webs; at 50% shrieks and summons flies |
 | Veil Sovereign | 3 | parryable blade sweep; charge down a warned lane; rings of tears with a drifting gap; phase 2 at 50% |
 

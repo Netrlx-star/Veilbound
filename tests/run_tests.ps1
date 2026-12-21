@@ -65,6 +65,7 @@ $suites = @(
     @{ File = "tests/game/test_sovereign_boss.gd";     Area = "Final boss: telegraphs, parry stagger, death slow motion" },
     @{ File = "tests/game/test_boss_patterns.gd";      Area = "Boss data audit (warnings, gaps, drift, openings) at every tier, pattern math, pinned attack order for a seed, deck shuffles independent of position" },
     @{ File = "tests/game/test_boss_spine.gd";         Area = "Boss spine live: blade deflects, parry, fragile and parryable bullets, Exposed, Freeze, Veil Break, phase lock and transition, bullet pool" },
+    @{ File = "tests/game/test_goliath_boss.gd";       Area = "Veil Goliath on the spine: rig, Crater Leap (follow, lock, flight, landing, shockwave, Exposed), Ember Retch, Knuckle Sweep, phase 2 Cinder Rain, Retch+, Twin Leap" },
     @{ File = "tests/game/test_boss_rig.gd";           Area = "Rig toolkit (springs, IK, chain, gait, snapping, afterimages) and the Weaver's planted feet" },
     @{ File = "tests/game/test_boss_rules.gd";         Area = "Boss intro gate, no hit-stop on boss hits, knockback resistance, attack warnings, seeded boss decisions" },
     @{ File = "tests/game/test_boss_deaths.gd";        Area = "All 3 bosses: death dissolve, cleanup, time restored" },

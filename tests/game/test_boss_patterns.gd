@@ -11,6 +11,7 @@ extends SceneTree
 # First 16 Sovereign phase-1 picks for run seed 12345 on floor 3 with the hero always in reach.
 # If this changes, a boss's random streams changed: Daily Rite fights would no longer match.
 const GOLDEN := "sweep,rings,charge,sweep,rings,sweep,charge,sweep,rings,sweep,charge,sweep,charge,sweep,rings,sweep"
+const GOLIATH_GOLDEN := "ember_retch,crater_leap,ember_retch,knuckle_sweep,crater_leap,knuckle_sweep,ember_retch,crater_leap,knuckle_sweep,ember_retch,crater_leap,knuckle_sweep"
 
 var results := []
 
@@ -41,9 +42,23 @@ func _initialize():
 	var too_soon = []
 	for t in times:
 		var parts = t.split(":")
-		var floor_s = 0.40 if parts[0].begins_with("sweep") else 0.35
+		var floor_s = 0.40 if parts[0].contains("sweep") else 0.35
 		if float(parts[1]) < floor_s - 0.001: too_soon.append(t)
-	ok("first_damage_after_warning_floor", too_soon.is_empty() and times.size() >= 6, ",".join(times))
+	ok("first_damage_after_warning_floor", too_soon.is_empty() and times.size() >= 12, ",".join(times))
+
+	# The Goliath (floor 1): its data, pinned
+	ok("goliath_in_catalog", lab.BossCount() >= 2, str(lab.BossCount()))
+	var g_close = lab.DeckSequence("BossEnemy", "12345", 1, 0, 12, "close").split("|")[0]
+	var g_far = lab.DeckSequence("BossEnemy", "12345", 1, 0, 12, "far").split("|")[0]
+	print("GOLIATH_GOLDEN_CANDIDATE ", g_close, " / ", g_far)
+	ok("goliath_golden_sequence", g_close == GOLIATH_GOLDEN, g_close)
+	ok("goliath_far_never_sweeps", not g_far.contains("knuckle_sweep") and g_far.split(",").size() == 12, g_far)
+	var g2 = lab.DeckSequence("BossEnemy", "12345", 1, 1, 14, "close").split("|")[0]
+	ok("goliath_phase2_deck", g2.contains("twin_leap") and g2.contains("cinder_rain") and g2.contains("ember_retch2") and not g2.contains("crater_leap"), g2)
+	var cinder = lab.GoliathCinderReport().split(",")
+	ok("cinder_spots_six_spaced", int(cinder[0]) == 6 and float(cinder[1]) >= 40.0 - 0.01, ",".join(cinder))
+	ok("cinder_spots_near_hero", float(cinder[2]) <= 260.0 and int(cinder[3]) == 500, ",".join(cinder))
+	ok("retch_plus_outer_tears_fragile", lab.FanKinds(7, 1) == "FNNNNNF" and lab.FanKinds(5, 0) == "NNNNN", lab.FanKinds(7, 1))
 
 	var close = lab.DeckSequence("VeilSovereignBoss", "12345", 3, 0, 16, "close").split("|")
 	print("GOLDEN_CANDIDATE ", close[0])

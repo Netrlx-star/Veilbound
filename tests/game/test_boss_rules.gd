@@ -5,7 +5,7 @@ extends SceneTree
 # - Ordinary hits on a boss don't freeze the game (hit-stop); hits on normal enemies still do.
 # - Bosses resist most knockback.
 # - Warnings: every attack that fires is announced at least ~0.35 s ahead (measured from the attack
-#   starting to its first tear), with a decal: Goliath spit (cone, 0.55 s) and leap (landing circle),
+#   starting to its first tear), with a decal: Goliath ember retch (cone, 0.55 s) and crater leap (landing circle),
 #   Weaver spiral (0.6 s) and shriek ring (0.5 s), Sovereign rings (0.6 s); the Sovereign's charge
 #   line is as wide as its body and as long as the charge.
 # - Determinism: a boss's decisions come from its own seeded streams: the same run seed gives the
@@ -144,7 +144,7 @@ func _process(_d):
 		6:
 			if ms < 300: return false
 			for e in get_nodes_in_group("enemy_projectiles"): e.queue_free()
-			force("spit")
+			force("ember_retch")
 			ok("goliath_spit_cone_decal", decals(CONE).size() == 1)
 			next_stage()
 		7:
@@ -153,7 +153,7 @@ func _process(_d):
 			next_stage()
 		8:
 			if ms < 1500: return false
-			boss.DebugForceAttack("leap")
+			boss.DebugForceAttack("crater_leap")
 			next_stage()
 		9:
 			if ms < 1000: return false   # windup 0.7 s, then in the air

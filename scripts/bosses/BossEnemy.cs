@@ -1,19 +1,36 @@
+using System.Collections.Generic;
 using Godot;
+using Veilbound.Bosses.Spine;
 
 namespace Veilbound.Bosses;
 
 /// <summary>
-/// First major boss: Veil Goliath.
-/// Inspired by Monstro from The Binding of Isaac.
-/// Features high HP, leap-slam attacks with projectile bursts, and aimed spit attacks.
+/// Floor 1 boss: the Veil Goliath, an ember-gorged brute whose cracked chest glows brighter as it
+/// charges. Built on the shared boss spine (<see cref="SpineBoss"/>): its moves are data. It is the
+/// first boss, so every move teaches one piece of the telegraph language.
+/// <list type="bullet">
+/// <item><b>Crater Leap</b>: it crouches while a landing circle follows the hero, the circle locks at
+///       takeoff and fills during the 0.85 s flight. The landing hurts inside the circle and fires a
+///       ring of embers; the ground glows for 0.35 s, then a shockwave band rolls outward (dash
+///       through it or outrun it). Its fists stay buried: Exposed 1.1 s.</item>
+/// <item><b>Ember Retch</b>: the jaw opens and the throat glows under an aim cone that locks 0.3 s
+///       before a fan of 5 tears.</item>
+/// <item><b>Knuckle Sweep</b> (only up close): a fist rears back under a gold cone that flashes
+///       0.25 s before the strike. Blade heroes parry it (reel and Veil Break); others back away.</item>
+/// <item>Phase 2 at 55% HP ("The Furnace Wakes"): <b>Cinder Rain</b> (6 marked blasts, each shown
+///       0.9 s, while it keeps walking), <b>Twin Leap</b> (two leaps, the second re-aimed; Exposed
+///       1.3 s after the second only) and <b>Ember Retch+</b> (7 tears, the two outer ones fragile
+///       embers that tears and blades can pop for Break).</item>
+/// </list>
+/// The class keeps its old name so the floor-1 boss scene and room code don't change.
 /// </summary>
-public partial class BossEnemy : BossBase
+public partial class BossEnemy : SpineBoss
 {
     public const string BossName = "VEIL GOLIATH";
 
     public override string DisplayName => BossName;
-
     protected override Color AuraColor => new(1.0f, 0.38f, 0.22f);
+    protected override Color AuraTint => new(1.0f, 0.55f, 0.22f);
 
     /// <summary>Embers rising off the Goliath.</summary>
     protected override CpuParticles2D CreateAmbientFx() =>
@@ -25,303 +42,621 @@ public partial class BossEnemy : BossBase
             ? "Frenzied Titan of the Shattered Core"
             : "Ancient Titan of the Shattered Core";
 
-    private enum BossState { Idle, PreparingLeap, InAir, Landing, SpewingTears }
+    // ── Move numbers (the audit and the tests read these) ──
+    public const float LeapCrouch = 0.6f;
+    public const float TwinCrouch = 0.5f;
+    public const float LeapFlight = 0.85f;
+    public const float LeapHeight = 80f;
+    public const float LandingRadius = 56f;
+    public const float ShockwaveEnd = 140f;
+    public const float RetchWindup = 0.55f;
+    public const float RetchAimLock = 0.3f;
+    public const float RetchStepDeg = 16f;
+    public const float RetchSpeed = 200f;
+    public const float SweepWindup = 0.6f;
+    public const float SweepRange = 110f;
+    public const float SweepRadius = 90f;
+    public const float SweepHalfAngleDeg = 55f;
+    public const float CinderSlam = 0.5f;
+    public const float CinderLead = 0.9f;
+    public const float CinderStagger = 0.15f;
+    public const float CinderRadius = 30f;
+    public const int CinderCount = 6;
+    public const float CinderSpacing = 40f;
+    public const float EmberSpeed = 160f;
+    public const float PhaseTwoAt = 0.55f;
+    /// <summary>After landing on the hero it neither pushes nor touches them until they step off, at most this long.</summary>
+    public const float StepOffTime = 2.0f;
 
-    private BossState _state = BossState.Idle;
-    private double _stateTimer = 1.5;
-    private Node2D _player;
-    private Vector2 _leapTarget;
-    private Vector2 _leapStart;
-    private float _leapProgress = 0.0f;
-    private float _leapArcSpeed = 1.0f;
-    private float _restMultiplier = 1.0f;
-    private float _projectileSpeedMult = 1.0f;
-    private int _projectileDamage = 1;
-    private int _attackTier = 0;
-    private PackedScene _projectileScene;
+    protected override float FirstAttackDelay => 1.2f;
 
-    // Spit telegraph: the throat glows and an aim cone follows the player, then locks before release
-    public const float SpitWindup = 0.55f;
-    public const float SpitAimLock = 0.3f;
-    public const float LandingDecalRadius = 56f;
-    private Vector2 _spitDir = Vector2.Right;
-    private TelegraphDecal _spitCone;
-    private TelegraphDecal _landingDecal;
+    private int _sweepDamage = 2;
+    private Puppets.GoliathPuppet _puppet;
+    private Rig.AfterimagePool _afterimages;
+    private float _afterimageTimer;
+    private uint _normalLayer, _normalMask;
+    private bool _airborne;        // in flight: nothing hits it and it touches nobody
+    private float _stepOffLeft;    // landed on the hero: hittable, but it doesn't push or touch them yet
+    private float _squashLeft;     // a move's impact squash springs back after this
+    private bool _wasAttacking;
+
+    private sealed class LeapState { public Vector2 From, To; public bool Flying; }
+    private sealed class CinderState
+    {
+        public readonly List<Vector2> Spots = new();
+        public readonly List<TelegraphDecal> Decals = new();
+        public int Spawned, Blasted;
+    }
 
     protected override void EnemyReady()
     {
-        MaxHealth = 80.0f;
+        MaxHealth = 220.0f;
         CurrentHealth = MaxHealth;
         MoveSpeed = 40.0f;
         ContactDamage = 2.0f;
+        AttachPuppet();
+    }
 
-        _projectileScene = GD.Load<PackedScene>("res://scenes/enemies/EnemyProjectile.tscn");
+    public override void _Ready()
+    {
+        base._Ready();
+        _normalLayer = CollisionLayer;
+        _normalMask = CollisionMask;
     }
 
     protected override void OnDifficultyScaled(int floor, Systems.DifficultyMode mode)
     {
-        _attackTier = Systems.DifficultyScaler.GetBossAttackTier(floor, mode);
-        _projectileSpeedMult = Systems.DifficultyScaler.GetProjectileSpeedMultiplier(floor, mode);
-        _projectileDamage = Systems.DifficultyScaler.ScaleIntegerDamage(1.0f, floor, mode);
-        _leapArcSpeed = _attackTier >= 2 ? 1.25f : (_attackTier == 1 ? 1.12f : 1.0f);
-        _restMultiplier = _attackTier >= 2 ? 0.78f : (_attackTier == 1 ? 0.88f : 1.0f);
+        _sweepDamage = Systems.DifficultyScaler.ScaleIntegerDamage(2.0f, floor, mode);
+        base.OnDifficultyScaled(floor, mode);
     }
 
-    protected override void EnemyPhysicsProcess(double delta)
+    // ══════════════════════════════════════════════
+    //  THE MOVES, AS DATA
+    // ══════════════════════════════════════════════
+
+    protected override BossDef BuildDef(int tier) => Build(tier);
+
+    /// <summary>The Goliath's moves and phases at an attack tier (also used by the startup audit).</summary>
+    public static BossDef Build(int tier)
     {
-        _player ??= GetTree().GetFirstNodeInGroup("player") as Node2D;
-        _stateTimer -= delta;
+        int embers = 8 + tier * 2;
+        float cadence = tier >= 2 ? 0.8f : tier == 1 ? 0.9f : 1.0f;
 
-        switch (_state)
+        // The landing circle follows the hero while it crouches and locks at takeoff; the flight is the
+        // locked part of the warning, so the spot is shown for the whole crouch plus flight
+        TelegraphStep LeapWarning(float crouch) => new(new TelegraphDef(TelegraphShape.Circle, crouch + LeapFlight,
+            LockBefore: LeapFlight, Radius: LandingRadius, Aimed: true));
+        AttackStep Land() => new CustomStep("land", 0.05f, Damaging: true);
+        AttackStep Embers() => new EmitStep(new EmitterDef(embers, 360f, AimMode.Absolute, EmberSpeed));
+
+        AttackDef Retch(string id, int tears, int fragileEdges) => new(id, new AttackStep[]
         {
-            case BossState.Idle:
-                HandleIdleState();
-                break;
+            new TelegraphStep(new TelegraphDef(TelegraphShape.Cone, RetchWindup, LockBefore: RetchAimLock, Length: 220f, Aimed: true)),
+            new EmitStep(new EmitterDef(tears, (tears - 1) * RetchStepDeg, AimMode.Player, RetchSpeed, FragileEdges: fragileEdges)),
+        }, Recovery: 0.6f, ParamDraws: 1);
 
-            case BossState.PreparingLeap:
-                HandlePreparingLeap();
-                break;
-
-            case BossState.InAir:
-                HandleInAir((float)delta);
-                break;
-
-            case BossState.Landing:
-                HandleLanding();
-                break;
-
-            case BossState.SpewingTears:
-                HandleSpewing();
-                break;
-        }
-
-        // Emit current health for HUD
-        EmitBossHealth();
+        return new BossDef("veil_goliath", BossName,
+            new[]
+            {
+                new AttackDef("crater_leap", new[] { LeapWarning(LeapCrouch), Land(), Embers() },
+                    Recovery: 1.1f, ExposedTime: 1.1f, Signature: true, ParamDraws: 1),
+                Retch("ember_retch", 5, 0),
+                new AttackDef("knuckle_sweep", new AttackStep[]
+                {
+                    // Aimed when it starts, parryable for the whole windup
+                    new TelegraphStep(new TelegraphDef(TelegraphShape.Cone, SweepWindup, LockBefore: SweepWindup,
+                        Length: SweepRadius, Parryable: true, GoldCueLead: 0.25f)),
+                    new CustomStep("knuckle", 0.1f, Damaging: true),
+                }, Recovery: 0.7f, MaxRange: SweepRange, Melee: true, ParamDraws: 1),
+                new AttackDef("cinder_rain", new AttackStep[]
+                {
+                    new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, CinderSlam)),   // chest slam and roar
+                    // Each blast has its own 0.9 s marker; the step runs until the last one lands
+                    new CustomStep("cinder", CinderStagger * (CinderCount - 1) + CinderLead + 0.2f, Damaging: true,
+                        NominalSeconds: CinderStagger * (CinderCount - 1) + CinderLead),
+                }, Recovery: 0.5f, ParamDraws: 6),
+                new AttackDef("twin_leap", new[] { LeapWarning(LeapCrouch), Land(), Embers(), LeapWarning(TwinCrouch), Land(), Embers() },
+                    Recovery: 1.3f, ExposedTime: 1.3f, Signature: true, ParamDraws: 1),
+                Retch("ember_retch2", 7, 1),
+            },
+            new[]
+            {
+                new PhaseDef(1.0f, new[] { "crater_leap", "crater_leap", "ember_retch", "ember_retch", "knuckle_sweep", "knuckle_sweep" },
+                    Rest: 0.6f * cadence),
+                new PhaseDef(PhaseTwoAt, new[] { "twin_leap", "cinder_rain", "cinder_rain", "ember_retch2", "ember_retch2", "knuckle_sweep", "knuckle_sweep" },
+                    Rest: 0.5f * cadence, TransitionTime: 1.2f, Banner: "THE FURNACE WAKES", BannerSub: "Cinders fall · Pop the fragile embers"),
+            });
     }
 
-    private void HandleIdleState()
+    /// <summary>
+    /// Where Cinder Rain's blasts land: on the hero, either side of them across the boss's line, and
+    /// three spots from the params stream around them, none closer than <see cref="CinderSpacing"/> to
+    /// another. Pure, so the tests can check the spacing.
+    /// </summary>
+    public static List<Vector2> CinderSpots(Vector2 boss, Vector2 hero, float[] p)
     {
-        if (_player != null)
+        Vector2 toHero = hero - boss;
+        Vector2 side = (toHero.LengthSquared() > 1f ? toHero.Normalized() : Vector2.Right).Orthogonal();
+        var aimed = new[] { hero, hero + side * 64f, hero - side * 64f };
+        var spots = new List<Vector2>();
+        for (int i = 0; i < 3; i++)
         {
-            // Slowly creep towards player
-            var dir = (_player.GlobalPosition - GlobalPosition).Normalized();
-            Velocity = dir * MoveSpeed;
-
-            if (Sprite != null)
-            {
-                Sprite.FlipH = dir.X < 0;
-            }
+            spots.Add(Spaced(aimed[i], spots, side));
+            float ang = (p.Length > 2 * i ? p[2 * i] : 0.5f) * Mathf.Tau;
+            float dist = 70f + (p.Length > 2 * i + 1 ? p[2 * i + 1] : 0.5f) * 70f;
+            spots.Add(Spaced(hero + Vector2.FromAngle(ang) * dist, spots, Vector2.FromAngle(ang)));
         }
-
-        if (_stateTimer <= 0)
-        {
-            // Choose next attack: 60% chance leap, 40% chance spit
-            if (Rng.Deck.Randf() < 0.6f)
-            {
-                StartLeapPreparation();
-            }
-            else
-            {
-                StartSpewAttack();
-            }
-        }
+        return spots;
     }
 
-    private void StartLeapPreparation()
+    private static Vector2 Spaced(Vector2 at, List<Vector2> taken, Vector2 push)
     {
-        LogAttack("leap");
-        _state = BossState.PreparingLeap;
-        _stateTimer = 0.7 * _restMultiplier; // Windup duration
+        push = push.LengthSquared() > 0f ? push.Normalized() : Vector2.Right;
+        for (int tries = 0; tries < 24; tries++)
+        {
+            bool clear = true;
+            foreach (var t in taken) if (t.DistanceTo(at) < CinderSpacing) { clear = false; break; }
+            if (clear) return at;
+            at += push * 12f;
+        }
+        return at;
+    }
+
+    // ══════════════════════════════════════════════
+    //  LOOKS: the rig
+    // ══════════════════════════════════════════════
+
+    private void AttachPuppet()
+    {
+        if (Sprite == null) return;
+        Sprite.Texture = Systems.AssetGenerator.GoliathBodyTexture;
+        _puppet = new Puppets.GoliathPuppet { Rim = OutlineColor };
+        Sprite.AddChild(_puppet);
+        _afterimages = new Rig.AfterimagePool { Size = 6, FadeTime = 0.22f, Tint = new Color(1.0f, 0.55f, 0.25f, 0.5f) };
+        AddChild(_afterimages);
+    }
+
+    /// <summary>
+    /// It drops from above and slams down. The rig's height is animated, not the sprite's offset (that
+    /// would move the torso alone and leave its arms standing on the floor).
+    /// </summary>
+    protected override void PlayEntrance()
+    {
+        if (_puppet == null) { base.PlayEntrance(); return; }
+        const float dropFrom = 260f;
+        _puppet.Height = dropFrom;
+        Sprite.Position = new Vector2(0f, -dropFrom);
+        var drop = CreateTween();
+        drop.TweenMethod(Callable.From<float>(h => _puppet.Height = h), dropFrom, 0f, 0.45)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        drop.TweenCallback(Callable.From(() =>
+        {
+            Systems.CameraShaker.Shake(0.45f);
+            SpawnLandingDust();
+            _puppet.Squash = new Vector2(1.3f, 0.7f);
+        }));
+        drop.TweenInterval(0.12);
+        drop.TweenCallback(Callable.From(() => _puppet.Squash = Vector2.One));
+    }
+
+    protected override void IdleMove(float dt)
+    {
+        if (!HasPlayer) { Velocity = Vector2.Zero; SetWalk(0f); return; }
+        Vector2 toPlayer = Target.GlobalPosition - GlobalPosition;
+        Velocity = toPlayer.Length() > 64f ? toPlayer.Normalized() * MoveSpeed : Vector2.Zero;
+        SetWalk(Velocity.Length());
+    }
+
+    private void SetWalk(float speed) { if (_puppet != null) _puppet.WalkSpeed = speed; }
+
+    /// <summary>An impact squash that springs back to rest after a moment.</summary>
+    private void ImpactSquash(Vector2 squash, float seconds = 0.12f)
+    {
+        if (_puppet == null) return;
+        _puppet.Squash = squash;
+        _squashLeft = seconds;
+    }
+
+    private void ResetLooks()
+    {
+        _squashLeft = 0f;
+        if (_puppet == null) return;
+        _puppet.Squash = Vector2.One;
+        _puppet.Height = 0f;
+        _puppet.Jaw = 0f;
+        _puppet.Furnace = 0f;
+        _puppet.SetPose(Puppets.GoliathPuppet.Pose.Normal, 0f);
+    }
+
+    // ══════════════════════════════════════════════
+    //  TELEGRAPHS
+    // ══════════════════════════════════════════════
+
+    public override void TelegraphBegin(AttackRunner run, TelegraphDef t)
+    {
+        base.TelegraphBegin(run, t);
         Velocity = Vector2.Zero;
-
-        // Visual squash anticipation
-        if (Sprite != null)
+        SetWalk(0f);
+        _squashLeft = 0f;
+        // Poses hold until the move sets the next one (or ends): the runner slows under Freeze, a timer wouldn't
+        const float hold = Puppets.GoliathPuppet.Hold;
+        var decal = CurrentDecal;
+        switch (t.Shape)
         {
-            var tween = CreateTween();
-            tween.TweenProperty(Sprite, "scale", new Vector2(1.3f, 0.7f), 0.6 * _restMultiplier);
+            case TelegraphShape.Circle:   // a leap: crouch while the circle follows the hero
+                if (decal != null) decal.GlobalPosition = LandingSpot(decal.GlobalPosition);
+                run.State = new LeapState { From = GlobalPosition, To = decal?.GlobalPosition ?? GlobalPosition };
+                if (_puppet != null)
+                {
+                    _puppet.SetPose(Puppets.GoliathPuppet.Pose.Crouch, hold);
+                    _puppet.Squash = new Vector2(1.3f, 0.7f);
+                    _puppet.Jaw = 0f;
+                    _puppet.Furnace = 0.6f;
+                }
+                break;
+            case TelegraphShape.Cone when t.Parryable:   // knuckle sweep
+                if (decal != null) decal.ConeHalfAngleDeg = SweepHalfAngleDeg;
+                if (_puppet != null)
+                {
+                    _puppet.AimDir = Vector2.FromAngle(run.Aim);
+                    _puppet.SetPose(Puppets.GoliathPuppet.Pose.SweepRear, hold);
+                    _puppet.Squash = new Vector2(0.9f, 1.1f);
+                }
+                break;
+            case TelegraphShape.Cone:     // ember retch: the cone is as wide as the fan
+            {
+                int tears = NextEmitCount(run);
+                if (decal != null) decal.ConeHalfAngleDeg = (tears - 1) / 2f * RetchStepDeg + 6f;
+                if (_puppet != null) { _puppet.Jaw = 1f; _puppet.Furnace = 0.8f; _puppet.Squash = new Vector2(0.92f, 1.08f); }
+                break;
+            }
+            case TelegraphShape.Custom:   // cinder rain: chest slam and roar
+                if (_puppet != null)
+                {
+                    _puppet.SetPose(Puppets.GoliathPuppet.Pose.ChestSlam, hold);
+                    _puppet.Jaw = 1f;
+                    _puppet.Furnace = 1f;
+                    _puppet.Squash = new Vector2(1.15f, 0.88f);
+                }
+                break;
         }
     }
 
-    private void HandlePreparingLeap()
+    /// <summary>Bullets in the emitter after the current telegraph (sizes the aim cone).</summary>
+    private static int NextEmitCount(AttackRunner run)
     {
-        if (_stateTimer <= 0)
+        for (int i = run.StepIndex + 1; i < run.Attack.Steps.Count; i++)
+            if (run.Attack.Steps[i] is EmitStep e) return e.Def.Count;
+        return 5;
+    }
+
+    public override void TelegraphTick(AttackRunner run, TelegraphDef t, float remaining, bool locked)
+    {
+        base.TelegraphTick(run, t, remaining, locked);
+        if (t.Shape != TelegraphShape.Circle || run.State is not LeapState leap) return;
+        var decal = CurrentDecal;
+        if (!locked)
         {
-            _state = BossState.InAir;
-            _leapStart = GlobalPosition;
-            _leapTarget = _player != null ? _player.GlobalPosition : GlobalPosition;
-            _leapProgress = 0.0f;
-            _stateTimer = 1.0 / _leapArcSpeed; // Air time
+            // The circle follows the hero until takeoff
+            if (HasPlayer && decal != null) decal.GlobalPosition = LandingSpot(Target.GlobalPosition);
+            return;
+        }
+        if (!leap.Flying) TakeOff(leap, decal);
+        // Flight: the locked part of the warning; slows with the attack (Freeze, Slow)
+        float progress = Mathf.Clamp(1f - remaining / Mathf.Max(0.01f, t.LockBefore), 0f, 1f);
+        GlobalPosition = leap.From.Lerp(leap.To, progress);
+        if (_puppet != null) _puppet.Height = Mathf.Sin(progress * Mathf.Pi) * LeapHeight;
+        _afterimageTimer -= (float)GetPhysicsProcessDeltaTime();
+        if (_afterimageTimer <= 0f && Sprite != null)
+        {
+            _afterimageTimer = 0.06f;
+            _afterimages?.SpawnAs(Sprite, Systems.AssetGenerator.GoliathBossTexture);   // the whole figure: the rig's body has no arms
+        }
+    }
 
-            // The landing spot is marked for the whole flight, filling up as the Goliath comes down
-            _landingDecal = TelegraphDecal.Spawn(this, TelegraphDecal.Shape.Circle, _leapTarget, (float)_stateTimer);
-            _landingDecal.Radius = LandingDecalRadius;
+    /// <summary>
+    /// Where it lands for a hero at <paramref name="hero"/>: on them, but always inside the room. A hero
+    /// can stand in a door gap that is closed to enemies; landing there would push it out of the arena.
+    /// </summary>
+    private Vector2 LandingSpot(Vector2 hero)
+    {
+        if (GetParent() is not Systems.Room room) return hero;
+        float inset = Systems.Room.WallThickness + ((CollisionShape?.Shape as CircleShape2D)?.Radius ?? 26f) + 2f;
+        Vector2 min = room.GlobalPosition + new Vector2(inset, inset);
+        Vector2 max = room.GlobalPosition + new Vector2(Systems.Room.RoomWidth - inset, Systems.Room.RoomHeight - inset);
+        return hero.Clamp(min, max);
+    }
 
-            if (Sprite != null)
+    private void TakeOff(LeapState leap, TelegraphDecal decal)
+    {
+        leap.Flying = true;
+        leap.From = GlobalPosition;
+        leap.To = decal?.GlobalPosition ?? LandingSpot(HasPlayer ? Target.GlobalPosition : GlobalPosition);
+        LeaveGround();
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Dash, 0.0f, -2.0f);
+        if (_puppet != null)
+        {
+            _puppet.SetPose(Puppets.GoliathPuppet.Pose.Raise, Puppets.GoliathPuppet.Hold);
+            _puppet.Squash = new Vector2(0.85f, 1.2f);
+        }
+    }
+
+    /// <summary>In the air nothing hits it and it touches nobody.</summary>
+    private void LeaveGround()
+    {
+        _airborne = true;
+        _stepOffLeft = 0f;
+        CollisionLayer = 0u;
+        CollisionMask = _normalMask & ~2u;
+    }
+
+    /// <summary>
+    /// Back on the floor: hittable (and parryable) at once, even by a hero it landed on. It only starts
+    /// pushing and touching them again once they have stepped off.
+    /// </summary>
+    private void TouchDown()
+    {
+        if (!_airborne) return;
+        _airborne = false;
+        CollisionLayer = _normalLayer;
+        _stepOffLeft = StepOffTime;
+        TickStepOff(0f);
+    }
+
+    private void TickStepOff(float dt)
+    {
+        if (_stepOffLeft <= 0f) return;
+        _stepOffLeft -= dt;
+        float clear = ((CollisionShape?.Shape as CircleShape2D)?.Radius ?? 26f) + 16f;
+        if (_stepOffLeft > 0f && HasPlayer && GlobalPosition.DistanceTo(Target.GlobalPosition) <= clear) return;
+        _stepOffLeft = 0f;
+        CollisionMask = _normalMask;
+    }
+
+    protected override void LateTick(float dt)
+    {
+        TickStepOff(dt);
+        if (_squashLeft > 0f)
+        {
+            _squashLeft -= dt;
+            if (_squashLeft <= 0f && _puppet != null) _puppet.Squash = Vector2.One;
+        }
+        // A move that ended normally leaves no pose, open jaw or glow behind (a cancelled one resets in Cancelled)
+        bool attacking = Runner != null;
+        if (_wasAttacking && !attacking && !IsStaggered && !InTransition) ResetLooks();
+        _wasAttacking = attacking;
+    }
+
+    // ══════════════════════════════════════════════
+    //  CUSTOM STEPS
+    // ══════════════════════════════════════════════
+
+    public override bool Custom(AttackRunner run, CustomStep step, float elapsed, float dt)
+    {
+        switch (step.Name)
+        {
+            case "land": Land(run); return true;
+            case "knuckle": Knuckle(run.Aim); return true;
+            case "cinder": return TickCinder(run, elapsed);
+        }
+        return true;
+    }
+
+    private void Land(AttackRunner run)
+    {
+        if (run.State is LeapState leap) GlobalPosition = leap.To;
+        run.State = null;
+        Systems.CameraShaker.Shake(0.45f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossIntro, 0.0f, -6.0f);
+        if (_puppet != null)
+        {
+            _puppet.Height = 0f;
+            _puppet.SetPose(Puppets.GoliathPuppet.Pose.Slam, Puppets.GoliathPuppet.Hold);   // fists buried: the opening
+            _puppet.Furnace = 0.3f;
+            ImpactSquash(new Vector2(1.35f, 0.65f));
+        }
+        // Inside the warned circle: hit. Then the edge glows for a moment and the band rolls outward from it
+        if (HasPlayer && Target is Player.PlayerController pc &&
+            pc.GlobalPosition.DistanceTo(GlobalPosition) <= LandingRadius + GoliathShockwave.HeroHalfSize)
+            pc.TakeDamage(ProjectileDamage);
+        var wave = GoliathShockwave.Spawn(this, GlobalPosition, ProjectileDamage);
+        wave.StartRadius = LandingRadius;
+        wave.EndRadius = ShockwaveEnd;
+        TouchDown();
+    }
+
+    private void Knuckle(float aim)
+    {
+        FinishDecal();
+        Systems.CameraShaker.Shake(0.3f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Slash, 0.04f, 1.0f);
+        if (_puppet != null)
+        {
+            _puppet.AimDir = Vector2.FromAngle(aim);
+            _puppet.SetPose(Puppets.GoliathPuppet.Pose.SweepStrike, 0.45f);
+            ImpactSquash(new Vector2(1.1f, 0.92f), 0.15f);
+        }
+        if (HasPlayer && Target is Player.PlayerController pc)
+        {
+            Vector2 to = pc.GlobalPosition - GlobalPosition;
+            float diff = Mathf.Abs(Mathf.AngleDifference(aim, to.Angle()));
+            if (to.Length() <= SweepRadius + GoliathShockwave.HeroHalfSize && diff <= Mathf.DegToRad(SweepHalfAngleDeg))
+                pc.TakeDamage(_sweepDamage);
+        }
+    }
+
+    private bool TickCinder(AttackRunner run, float elapsed)
+    {
+        if (elapsed == 0f || run.State is not CinderState)
+        {
+            var state = new CinderState();
+            Vector2 hero = HasPlayer ? Target.GlobalPosition : GlobalPosition + Vector2.Down * 80f;
+            state.Spots.AddRange(CinderSpots(GlobalPosition, hero, run.Params));
+            run.State = state;
+            if (_puppet != null)
             {
-                Sprite.Scale = new Vector2(1.2f, 1.2f);
+                _puppet.SetPose(Puppets.GoliathPuppet.Pose.Normal, 0f);
+                _puppet.Jaw = 0.5f;
+                _puppet.Squash = Vector2.One;
             }
         }
-    }
+        var s = (CinderState)run.State;
 
-    private void HandleInAir(float delta)
-    {
-        _leapProgress += delta * _leapArcSpeed;
-        float t = Mathf.Clamp(_leapProgress, 0.0f, 1.0f);
-
-        // Move towards target in X/Y plane
-        GlobalPosition = _leapStart.Lerp(_leapTarget, t);
-
-        // Simulate height using sprite offset
-        float height = Mathf.Sin(t * Mathf.Pi) * 80.0f;
-        if (Sprite != null)
+        // It keeps walking at half speed while the cinders fall
+        if (HasPlayer)
         {
-            Sprite.Position = new Vector2(0, -height);
+            Vector2 to = Target.GlobalPosition - GlobalPosition;
+            Velocity = to.Length() > 64f ? to.Normalized() * MoveSpeed * 0.5f : Vector2.Zero;
+            SetWalk(Velocity.Length());
         }
 
-        if (t >= 1.0f)
+        while (s.Spawned < s.Spots.Count && elapsed >= s.Spawned * CinderStagger)
         {
-            _state = BossState.Landing;
-            _stateTimer = 0.4 * _restMultiplier;
+            var d = TelegraphDecal.Spawn(this, TelegraphDecal.Shape.Circle, s.Spots[s.Spawned], CinderLead);
+            d.Radius = CinderRadius;
+            d.ExternalProgress = 0f;
+            s.Decals.Add(d);
+            s.Spawned++;
         }
-    }
-
-    private void HandleLanding()
-    {
-        _landingDecal?.Finish();
-        _landingDecal = null;
-        if (Sprite != null)
+        for (int i = s.Blasted; i < s.Spawned; i++)
+            if (IsInstanceValid(s.Decals[i])) s.Decals[i].ExternalProgress = (elapsed - i * CinderStagger) / CinderLead;
+        while (s.Blasted < s.Spawned && elapsed >= s.Blasted * CinderStagger + CinderLead)
         {
-            Sprite.Position = Vector2.Zero;
-            Sprite.Scale = new Vector2(1.4f, 0.6f);
-            var tween = CreateTween();
-            tween.TweenProperty(Sprite, "scale", Vector2.One, 0.3);
+            Blast(s.Spots[s.Blasted], s.Decals[s.Blasted]);
+            s.Blasted++;
         }
-
-        // Radial burst scales with floor & difficulty tier (8 -> 10 -> 12)
-        int primaryCount = 8 + _attackTier * 2;
-        SpawnRadialBurst(primaryCount, 0.0f, 180.0f);
-
-        // Milestone / Nightmare Tier 2 unlocks a delayed staggered aftershock ring
-        if (_attackTier >= 2)
-        {
-            GetTree().CreateTimer(0.22).Timeout += () =>
-            {
-                if (!GodotObject.IsInstanceValid(this) || IsDead || !IsInsideTree()) return;
-                SpawnRadialBurst(8, Mathf.Tau / 16.0f, 165.0f);
-            };
-        }
-
-        _state = BossState.Idle;
-        _stateTimer = 1.5 * _restMultiplier;
-    }
-
-    /// <summary>Starts an attack now (debug/test helper): "leap" or "spit".</summary>
-    public void DebugForceAttack(string id)
-    {
-        if (id == "leap") StartLeapPreparation();
-        else if (id == "spit") StartSpewAttack();
-    }
-
-    private int SpitHalfFan => _attackTier >= 1 ? 3 : 2; // 5-tear fan -> 7-tear fan at Tier 1+
-
-    private void StartSpewAttack()
-    {
-        LogAttack("spit");
-        _state = BossState.SpewingTears;
-        _stateTimer = SpitWindup;
+        if (s.Blasted < s.Spots.Count) return false;
         Velocity = Vector2.Zero;
-        _spitDir = AimAtPlayer();
-
-        // Telegraph: faint aim cone as wide as the fan, and the Goliath's body glows ember-orange
-        _spitCone = TelegraphDecal.Spawn(this, TelegraphDecal.Shape.Cone, GlobalPosition, SpitWindup, TelegraphDecal.Aim);
-        _spitCone.Length = 220f;
-        _spitCone.ConeHalfAngleDeg = SpitHalfFan * 16f + 6f;
-        _spitCone.Direction = _spitDir;
-        if (Sprite != null)
-        {
-            var glow = CreateTween();
-            glow.TweenProperty(Sprite, "modulate", new Color(1.7f, 0.95f, 0.6f), SpitWindup);
-        }
+        SetWalk(0f);
+        if (_puppet != null) { _puppet.Jaw = 0f; _puppet.Furnace = 0f; }
+        return true;
     }
 
-    private Vector2 AimAtPlayer() =>
-        _player != null && GodotObject.IsInstanceValid(_player) && _player.GlobalPosition != GlobalPosition
-            ? (_player.GlobalPosition - GlobalPosition).Normalized()
-            : _spitDir;
-
-    private void FireAimedFan(Vector2 baseDir, int halfCount, float stepDegrees)
+    private void Blast(Vector2 at, TelegraphDecal decal)
     {
-        float baseAngle = baseDir.Angle();
-
-        for (int i = -halfCount; i <= halfCount; i++)
+        if (IsInstanceValid(decal)) decal.Finish();
+        Systems.CameraShaker.Shake(0.15f);
+        // Not MakeMotes: its 2.2 s preprocess would play a 0.5 s burst out before the first frame
+        var puff = new CpuParticles2D
         {
-            float angle = baseAngle + Mathf.DegToRad(i * stepDegrees);
-            Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            SpawnBossTear(dir, 200.0f + Rng.Range(-20f, 20f));
-        }
+            OneShot = true,
+            Explosiveness = 0.9f,
+            Amount = 14,
+            Lifetime = 0.5,
+            EmissionShape = CpuParticles2D.EmissionShapeEnum.Sphere,
+            EmissionSphereRadius = CinderRadius * 0.6f,
+            Direction = Vector2.Up,
+            Spread = 70f,
+            Gravity = new Vector2(0, 90),
+            InitialVelocityMin = 40f,
+            InitialVelocityMax = 110f,
+            ScaleAmountMin = 2f,
+            ScaleAmountMax = 4f,
+            Color = new Color(1.0f, 0.6f, 0.25f),
+            ZIndex = 5,
+            Name = "CinderPuff"
+        };
+        GetTree().CurrentScene?.AddChild(puff);
+        puff.GlobalPosition = at;
+        puff.Emitting = true;
+        GetTree().CreateTimer(1.0).Timeout += () => { if (IsInstanceValid(puff)) puff.QueueFree(); };
+        if (HasPlayer && Target is Player.PlayerController pc && pc.GlobalPosition.DistanceTo(at) <= CinderRadius + GoliathShockwave.HeroHalfSize)
+            pc.TakeDamage(ProjectileDamage);
     }
 
-    private void HandleSpewing()
+    public override void Emit(AttackRunner run, EmitterDef e, int burst)
     {
-        // The cone follows the player until the aim locks, then holds still until release
-        if (_stateTimer > SpitAimLock)
-        {
-            _spitDir = AimAtPlayer();
-            if (_spitCone != null && GodotObject.IsInstanceValid(_spitCone)) _spitCone.Direction = _spitDir;
-        }
-        if (_stateTimer > 0) return;
-
-        _spitCone?.Finish();
-        _spitCone = null;
-        if (Sprite != null)
-        {
-            var back = CreateTween();
-            back.TweenProperty(Sprite, "modulate", BaseSpriteTint, 0.15);
-        }
-        FireAimedFan(_spitDir, SpitHalfFan, 16.0f);
-
-        // Milestone / Nightmare Tier 2 follows with a second wave along the same (locked) aim
-        if (_attackTier >= 2)
-        {
-            var dir = _spitDir;
-            GetTree().CreateTimer(0.32, false, true).Timeout += () =>
-            {
-                if (!GodotObject.IsInstanceValid(this) || IsDead || !IsInsideTree()) return;
-                FireAimedFan(dir, 2, 13.0f);
-            };
-        }
-
-        _state = BossState.Idle;
-        _stateTimer = 2.0 * _restMultiplier; // Cooldown after the fan
+        base.Emit(run, e, burst);
+        if (_puppet != null && e.Aim == AimMode.Player) { _puppet.Jaw = 0f; _puppet.Furnace = 0f; ImpactSquash(new Vector2(1.08f, 0.94f), 0.15f); }
     }
+
+    public override void Cancelled(AttackRunner run)
+    {
+        base.Cancelled(run);
+        if (run.State is CinderState s)
+            foreach (var d in s.Decals) if (IsInstanceValid(d)) d.Finish();
+        run.State = null;
+        // The landing's band belongs to the leap: a Break, a phase change or the boss's death ends it too
+        GoliathShockwave.ClearAll(GetTree());
+        Velocity = Vector2.Zero;
+        ResetLooks();
+        TouchDown();   // cut short in the air: it drops where it is
+    }
+
+    // ══════════════════════════════════════════════
+    //  PARRY, BREAK, PHASE 2, HITS
+    // ══════════════════════════════════════════════
+
+    protected override float ModifyIncomingDamage(float damage)
+    {
+        damage = base.ModifyIncomingDamage(damage);
+        if (damage > 0f) _puppet?.HitReact(damage >= 6f ? 0.18f : 0.1f);
+        return damage;
+    }
+
+    protected override void OnParried(Vector2 slashDirection)
+    {
+        if (_puppet == null) return;
+        _puppet.SetPose(Puppets.GoliathPuppet.Pose.Reel, ReelTime);
+        _puppet.Squash = new Vector2(0.85f, 1.15f);
+        _puppet.Jaw = 1f;
+    }
+
+    protected override void OnReelEnd() => ResetLooks();
+
+    protected override void OnBreakStart()
+    {
+        base.OnBreakStart();
+        if (_puppet == null) return;
+        _puppet.SetPose(Puppets.GoliathPuppet.Pose.Kneel, BreakDuration);
+        _puppet.Squash = new Vector2(1.15f, 0.82f);
+        _puppet.Jaw = 0.5f;
+        _puppet.Furnace = 0f;
+    }
+
+    protected override void OnBreakEnd()
+    {
+        base.OnBreakEnd();
+        ResetLooks();
+    }
+
+    protected override void OnPhaseStart(int phase)
+    {
+        if (_puppet == null) return;
+        // The furnace wakes: a roar with fists raised, and the cracks burn hotter from now on
+        _puppet.SetPose(Puppets.GoliathPuppet.Pose.Raise, 1.1f);
+        _puppet.Jaw = 1f;
+        _puppet.Furnace = 1f;
+        _puppet.FurnaceBase = 0.45f;
+        _puppet.Squash = new Vector2(0.9f, 1.15f);
+    }
+
+    protected override void OnTransitionEnd(int phase) => ResetLooks();
 
     protected override void Die()
     {
-        _spitCone?.Finish();
-        _landingDecal?.Finish();
         base.Die();
+        if (_puppet == null) return;
+        ResetLooks();
+        SetWalk(0f);
+        _puppet.Jaw = 0.5f;
     }
 
-    private void SpawnRadialBurst(int count, float angleOffset, float baseSpeed)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            float angle = angleOffset + (Mathf.Tau / count) * i;
-            Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            SpawnBossTear(dir, baseSpeed);
-        }
-    }
+    // ── Debug / test helpers ──
 
-    private void SpawnBossTear(Vector2 direction, float speed)
-    {
-        if (_projectileScene == null) return;
-
-        var proj = _projectileScene.Instantiate<Enemies.EnemyProjectile>();
-        proj.Direction = direction;
-        proj.Speed = speed * _projectileSpeedMult;
-        proj.Damage = _projectileDamage;
-        proj.GlobalPosition = GlobalPosition;
-
-        GetTree().CurrentScene?.AddChild(proj);
-    }
+    /// <summary>True in flight (nothing hits it).</summary>
+    public bool DebugAirborne() => _airborne;
+    /// <summary>True while it can touch and push the hero (false in flight and until they step off after a landing on them).</summary>
+    public bool DebugTouchesHero() => (CollisionMask & 2u) != 0;
+    /// <summary>The body's squash target, "x,y" (1,1 = rest).</summary>
+    public string DebugSquash() => _puppet == null ? "" : System.FormattableString.Invariant($"{_puppet.Squash.X:0.00},{_puppet.Squash.Y:0.00}");
+    /// <summary>Largest gap (px) between an arm's end and its fist right now.</summary>
+    public float DebugArmGap() => _puppet?.ArmGap ?? 0f;
+    /// <summary>Lift of the body (px) as the rig shows it.</summary>
+    public float DebugHeight() => _puppet?.Height ?? 0f;
+    /// <summary>The rig's pose name, jaw step and furnace level: "Pose:jaw:furnace".</summary>
+    public string DebugRig() => _puppet == null ? "" :
+        System.FormattableString.Invariant($"{_puppet.CurrentPose}:{_puppet.JawStep}:{_puppet.FurnaceNow:0.00}");
+    /// <summary>Afterimages left so far.</summary>
+    public int DebugAfterimages() => _afterimages?.CreatedCount ?? 0;
 }

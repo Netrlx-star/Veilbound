@@ -105,7 +105,7 @@ homing, spectral, swell, fire burst). Player stats are a modifier stack (`StatBl
 
 ## 4b. Bosses: attacks as data
 
-Bosses moving onto the shared spine (the Veil Sovereign so far; the Goliath and Weaver follow in
+Bosses moving onto the shared spine (the Veil Goliath and the Veil Sovereign so far; the Weaver follows in
 the boss update) derive from `SpineBoss` (`scripts/bosses/spine/`). A boss is a `BossDef`: its
 attacks (`AttackDef`: a list of steps) and its phases (HP threshold, deck of attack ids, rest,
 transition). An `AttackRunner` plays one attack on the physics tick: **telegraph** (a floor decal or
@@ -157,6 +157,19 @@ physics tick, so a spring that overshoots can never change when damage happens.
 | `LegStepper` + `LegGait` | planted feet that step on a 0.18 s arc once pulled past a threshold, landing a little ahead; groups of legs alternate, steps get quicker at speed, a teleport re-plants the feet |
 | `AfterimagePool` | up to 8 reused, fading Sprite2D copies for fast moves (no particle trails in Compatibility) |
 | `PixelSnap`, `RigLayers` | whole-pixel positions, stepped rotations and pre-rotated frame choice; the Root → Attack → HitReact → Parts node stack so motions never overwrite each other |
+
+The Veil Goliath's rig (`GoliathPuppet`) uses the same helpers: its body sprite is cut without
+forearms or fists, and the rig adds two-bone IK arms drawn on the art's 2 px grid, fist sprites
+that follow their pose targets through springs, a squash spring with anticipation (feet kept on
+the floor), a separate hit-react spring, a three-step jaw and a furnace glow. The boss only sets
+targets, so attacks and hits never overwrite each other's motion. Arms stretch up to half their
+length on a big swing and the fist stops there, so it never leaves its arm; poses of a move hold
+until the move sets the next one, because a timer would run out early under Freeze.
+
+Fairness rules its landing follows: the landing spot is always inside the room, the shockwave
+(`GoliathShockwave`) glows for 0.35 s before it moves or hurts and ends with its attack (Break,
+phase change, death), and a hero under the landing can hit the boss at once while it doesn't touch
+them until they step off.
 
 The Shadow Weaver is the first user: its eight legs (`WeaverPuppet`) keep their feet planted on
 the floor while the body moves over them and step in a spider's tetrapod gait (four legs at a

@@ -182,9 +182,13 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
             if (_restLeft <= 0f && !DebugHoldAttacks) StartNextAttack();
         }
 
+        LateTick(dt);
         _stateRing?.Show(IsBroken ? BossStateRing.Mode.Broken : IsExposed ? BossStateRing.Mode.Exposed : BossStateRing.Mode.None);
         EmitBossHealth();
     }
+
+    /// <summary>Runs at the end of every fight tick, whatever the boss is doing.</summary>
+    protected virtual void LateTick(float dt) { }
 
     /// <summary>Movement between attacks (default: stand still).</summary>
     protected virtual void IdleMove(float dt) => Velocity = Vector2.Zero;
@@ -409,6 +413,9 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     }
 
     public virtual void TelegraphEnd(AttackRunner run, TelegraphDef t) => FinishDecal();
+
+    /// <summary>The floor decal of the running telegraph (null if none).</summary>
+    protected TelegraphDecal CurrentDecal => _decal != null && IsInstanceValid(_decal) ? _decal : null;
 
     protected void FinishDecal()
     {
