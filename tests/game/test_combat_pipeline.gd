@@ -7,6 +7,8 @@ const WANDERER := 0
 const DAMAGE := 1
 const PERCENT_ADD := 1
 const POISON := 1
+const SLOW := 3
+const FREEZE := 5
 var gm
 var stage := 0
 var t0 := 0
@@ -245,6 +247,26 @@ func _process(_d):
 			if ms < 1000: return false
 			var s = pl().DebugSnapshot()
 			ok("dropped_keeps_charges", s["active"] == "astral_burst" and s["active_charges"] == 1, str(s["active"]) + ":" + str(s["active_charges"]))
+			# Freeze and Slow on an enemy: its speed is cut, then comes back when the effect ends
+			clear_enemies()
+			memo["frozen"] = spawn_fly(Vector2(150, 0))
+			memo["slowed"] = spawn_fly(Vector2(-150, 0))
+			next_stage()
+		14:
+			if ms < 200: return false
+			memo["speeds"] = [memo["frozen"].MoveSpeed, memo["slowed"].MoveSpeed]
+			memo["frozen"].StatusManager.ApplyEffect(FREEZE, 0.4, 0.0)
+			memo["slowed"].StatusManager.ApplyEffect(SLOW, 0.4, 0.0)
+			next_stage()
+		15:
+			if ms < 200: return false
+			ok("freeze_and_slow_cut_speed", memo["frozen"].MoveSpeed == 0.0 and absf(memo["slowed"].MoveSpeed - memo["speeds"][1] * 0.55) < 0.1,
+				"%s, %s of %s" % [memo["frozen"].MoveSpeed, memo["slowed"].MoveSpeed, str(memo["speeds"])])
+			next_stage()
+		16:
+			if ms < 600: return false
+			ok("speed_back_after_freeze_and_slow", memo["speeds"][0] > 0.0 and absf(memo["frozen"].MoveSpeed - memo["speeds"][0]) < 0.1 and absf(memo["slowed"].MoveSpeed - memo["speeds"][1]) < 0.1,
+				"%s, %s of %s" % [memo["frozen"].MoveSpeed, memo["slowed"].MoveSpeed, str(memo["speeds"])])
 			gm.EndRun(false)
 			finish()
 	return false

@@ -104,19 +104,7 @@ public partial class StatusEffectManager : Node
 
         var expired = new List<StatusEffectType>();
 
-        // Handle Freeze / Slow movement modifiers
-        if (_activeEffects.ContainsKey(StatusEffectType.Freeze))
-        {
-            _enemy.MoveSpeed = 0f;
-        }
-        else if (_activeEffects.ContainsKey(StatusEffectType.Slow))
-        {
-            _enemy.MoveSpeed = _originalSpeed * 0.55f;
-        }
-        else
-        {
-            _enemy.MoveSpeed = _originalSpeed;
-        }
+        ApplySpeed();
 
         foreach (var kvp in _activeEffects)
         {
@@ -155,8 +143,17 @@ public partial class StatusEffectManager : Node
 
         if (expired.Count > 0)
         {
+            ApplySpeed();   // now: with no effect left, nothing runs next frame to give the speed back
             UpdateModulation();
         }
+    }
+
+    /// <summary>Freeze stops the enemy, Slow cuts its speed; with neither it moves at full speed.</summary>
+    private void ApplySpeed()
+    {
+        _enemy.MoveSpeed = HasEffect(StatusEffectType.Freeze) ? 0f
+            : HasEffect(StatusEffectType.Slow) ? _originalSpeed * 0.55f
+            : _originalSpeed;
     }
 
     private void UpdateModulation()
