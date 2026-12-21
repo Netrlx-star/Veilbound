@@ -54,6 +54,15 @@ public static class RoomLighting
             1.0f);
     }
 
+    private static CanvasItemMaterial _unlit;
+    /// <summary>
+    /// Draws an item in its own colours whatever the light: the room's darkness doesn't dim it and lights
+    /// don't wash it out. For things whose colour carries a meaning (enemy bullets, boss warnings):
+    /// <see cref="EmissiveBoost"/> only cancels the darkness, so near a light every pale colour turns white.
+    /// </summary>
+    public static CanvasItemMaterial Unlit =>
+        _unlit ??= new CanvasItemMaterial { LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
+
     /// <summary>Soft white radial falloff shared by every light (tinted per light via Color).</summary>
     public static Texture2D LightTexture
     {

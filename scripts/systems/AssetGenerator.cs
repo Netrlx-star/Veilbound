@@ -24,8 +24,10 @@ public static class AssetGenerator
 
     // Boss puppet parts (built on first use, in memory only): bodies without their legs/wings,
     // which Bosses.Puppets animate separately
-    private static Texture2D _weaverBody, _sovereignBody, _sovereignWing;
-    public static Texture2D ShadowWeaverBodyTexture => _weaverBody ??= ImageTexture.CreateFromImage(BuildShadowWeaverSprite(64, 64, withLegs: false));
+    private static Texture2D _weaverTorso, _weaverAbdomen, _sovereignBody, _sovereignWing;
+    // The Weaver's rig parts, on the same 64x64 canvas: the hooded torso, and the abdomen that swings behind it
+    public static Texture2D ShadowWeaverTorsoTexture => _weaverTorso ??= ImageTexture.CreateFromImage(BuildShadowWeaverSprite(64, 64, withLegs: false, withAbdomen: false));
+    public static Texture2D ShadowWeaverAbdomenTexture => _weaverAbdomen ??= ImageTexture.CreateFromImage(BuildShadowWeaverSprite(64, 64, withLegs: false, withTorso: false));
     // The Goliath's rig parts: the body without its forearms and fists, and the two fists
     public static Texture2D GoliathBodyTexture => _goliathBody ??= ImageTexture.CreateFromImage(BuildGoliathPart(GoliathPart.Body));
     public static Texture2D GoliathFistLeftTexture => _goliathFistL ??= ImageTexture.CreateFromImage(BuildGoliathPart(GoliathPart.FistLeft));
@@ -178,7 +180,7 @@ public static class AssetGenerator
     // ══════════════════════════════════════════════
     //  BOSS: THE SHADOW WEAVER (hooded arachnid sorceress)
     // ══════════════════════════════════════════════
-    private static Image BuildShadowWeaverSprite(int w, int h, bool withLegs = true)
+    private static Image BuildShadowWeaverSprite(int w, int h, bool withLegs = true, bool withAbdomen = true, bool withTorso = true)
     {
         var img = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
         img.Fill(Colors.Transparent);
@@ -252,8 +254,8 @@ public static class AssetGenerator
         }
 
         // Abdomen (large, lower) with glowing hourglass rune
-        Ellipse(31.5f, 46.0f, 14.0f, 12.0f, abdomen, abdomenShade, abdomenShine);
-        for (int y = 40; y <= 52; y++)
+        if (withAbdomen) Ellipse(31.5f, 46.0f, 14.0f, 12.0f, abdomen, abdomenShade, abdomenShine);
+        for (int y = 40; withAbdomen && y <= 52; y++)
         {
             int half = Mathf.Abs(y - 46);
             int width = 1 + half / 2;
@@ -262,6 +264,8 @@ public static class AssetGenerator
                 if (y == 46 || half >= 2) Plot(x, y, rune);
             }
         }
+
+        if (!withTorso) return img;
 
         // Cephalothorax / hooded torso
         Ellipse(31.5f, 30.0f, 9.5f, 9.0f, hood, hoodShade, abdomenShine);

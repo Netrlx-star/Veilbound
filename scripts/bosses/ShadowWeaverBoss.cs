@@ -1,21 +1,35 @@
-using Godot;
 using System.Collections.Generic;
+using Godot;
+using Veilbound.Bosses.Spine;
 
 namespace Veilbound.Bosses;
 
 /// <summary>
-/// Floor 2 boss: The Shadow Weaver, a two-phase arachnid sorcerer.
-/// - Teleports with a void telegraph at its destination, then fires an aimed fan.
-/// - Rotating twin spiral bursts (triple spiral in phase 2).
-/// - Casts sticky webs that slow the player (the dodge dash ignores the slow).
-/// - At 50% HP it shrieks, summons 2 Flies and attacks faster.
+/// Floor 2 boss: the Shadow Weaver, who fights for the floor itself. Built on the shared boss spine
+/// (<see cref="SpineBoss"/>): her moves are data. Three phases (100 / 66 / 33% HP).
+/// <list type="bullet">
+/// <item><b>Veil Step</b>: she fades for 0.5 s (still hittable) while a ring marks where she will come
+///       out, is gone for 0.25 s, then rears up and fires an aimed fan (5 tears, 7 from phase 2).</item>
+/// <item><b>Silk Snare</b>: sticky webs on and around the hero. One slash or explosion cuts a web, three
+///       tears tear it; at most 4 lie on the floor.</item>
+/// <item><b>Spindle Spiral</b>: a rune turns the way the spiral will turn; 2 arms (3 in phase 3), then
+///       Exposed 1.0 s.</item>
+/// <item>Phase 2, "Ascends the Thread": <b>Egg Clutch</b> (3 sacs, each hatches a Fly after 4 s unless it
+///       is popped, which feeds the Break meter; never more than 4 brood in all) and <b>Loom Lattice</b>:
+///       from the far wall she strings threads across the room one by one, then plucks them; the cells
+///       between them are always wide enough to stand in. Exposed 1.3 s at the wall.</item>
+/// <item>Phase 3, "The Loom Tightens": six threads, a third spiral arm, longer-lived webs and
+///       <b>Widow's Crown</b>: a slow spiral with three aimed volleys of parryable needles through it,
+///       each announced by gold lines. Exposed 1.4 s.</item>
+/// </list>
 /// </summary>
-public partial class ShadowWeaverBoss : BossBase
+public partial class ShadowWeaverBoss : SpineBoss
 {
     public const string BossName = "THE SHADOW WEAVER";
 
     public override string DisplayName => BossName;
     protected override Color DeathColor => new(0.70f, 0.40f, 1.0f);
+    protected override Color AuraTint => new(0.78f, 0.48f, 1.0f);
 
     /// <summary>Astral motes drifting around the Weaver.</summary>
     protected override CpuParticles2D CreateAmbientFx()
@@ -32,274 +46,409 @@ public partial class ShadowWeaverBoss : BossBase
             ? "Frenzied Sorceress of the Astral Sanctum"
             : "Sorceress of the Astral Sanctum";
 
-    private enum WeaverState { Idle, Vanishing, Appearing, Spiral, CastingWeb, Shrieking }
+    // ── Move numbers (the audit and the tests read these) ──
+    public const float VeilFade = 0.5f;
+    public const float VeiledTime = 0.25f;
+    public const float VeilMinDistance = 190f;
+    public const float FanWindup = 0.45f;
+    public const float FanStepDeg = 14f;
+    public const float FanSpeed = 210f;
+    public const float SnareWindup = 0.45f;
+    public const int MaxWebs = 4;
+    public const float WebSlow = 0.45f;
+    public const float SpiralWindup = 0.6f;
+    public const float SpiralSpeed = 165f;
+    public const float EggWindup = 0.7f;
+    public const int EggCount = 3;
+    public const int MaxBrood = 4;
+    public const float EggMinFromHero = 120f;
+    public const float EggSpacing = 90f;
+    public const float GlideTime = 0.7f;
+    public const float ThreadStagger = 0.2f;
+    public const float ThreadHold = 1.1f;
+    public const float PluckTime = 0.35f;
+    /// <summary>Least distance between two parallel threads; the free lane is this minus a thread's width.</summary>
+    public const float ThreadSpacing = 136f;
+    public const float CrownWindup = 0.7f;
+    public const float CrownTime = 4.0f;
+    public const float CrownVolleyEvery = 1.2f;
+    public const float NeedleLead = 0.4f;
+    public const float NeedleSpeed = 230f;
+    public const float NeedleStepDeg = 12f;
+    /// <summary>The slow spiral under Widow's Crown (120° a second), as data so it can be audited like the others.</summary>
+    public static readonly EmitterDef CrownSpiral = new(2, 360f, AimMode.Absolute, 150f, Repeat: 33, Interval: 0.12f, SpinDeg: 14.4f);
+    /// <summary>After arriving on the hero she doesn't touch them until they step off, at most this long.</summary>
+    public const float StepOffTime = 2.0f;
 
-    // Room interior bounds (boss is a child of the Room node, so these are local coordinates)
-    private const float MinX = 150.0f, MaxX = Systems.Room.RoomWidth - 150.0f;
-    private const float MinY = 140.0f, MaxY = Systems.Room.RoomHeight - 140.0f;
-    private const int MaxActiveWebs = 4;
+    protected override float FirstAttackDelay => 1.2f;
+    // Needles come three at a time: one slash through a volley is worth about one parry, not an instant Break
+    protected override float NeedleBreak => 12f;
 
-    private static readonly Color TearColor = new(0.70f, 0.35f, 1.0f);
     private static Texture2D _tearTexture;
+    private static PackedScene _flyScene;
+    /// <summary>Rose, so her tears never look like the violet things that ask to be popped.</summary>
+    protected override Texture2D BulletTexture => _tearTexture ??= Systems.PlaceholderSprite.CreateCircleTexture(7, new Color(1.0f, 0.40f, 0.74f));
 
-    private WeaverState _state = WeaverState.Idle;
-    private double _stateTimer = 1.6;
-    private Node2D _player;
-    private PackedScene _projectileScene;
-    private PackedScene _flyScene;
+    private Puppets.WeaverPuppet _puppet;
+    private uint _normalLayer;
+    private bool _veiled;                  // between the two places: nothing hits her and she touches nobody
+    private float _veilOut;                // seconds of fading back in left
+    private bool _wasAttacking, _wasRecovering;
+    private SpinRune _rune;
+    private TelegraphDecal _mark;          // where Veil Step comes out
+    private readonly List<LoomThread> _threads = new();
+    private readonly List<TelegraphDecal> _aimLines = new();
+    private readonly List<Enemies.BaseEnemy> _brood = new();
+    private float _squashLeft;
 
-    private int _attackTier = 0;
-    private float _projectileSpeedMult = 1.0f;
-    private int _projectileDamage = 1;
-    private float _cadence = 1.0f;   // < 1 = faster attacks
-    private bool _phaseTwo = false;
-    private WeaverState _lastAttack = WeaverState.Idle;
-    private int _attacksSinceWeb = 0;
+    private sealed class CrownState { public int Bursts, Volleys; public bool Warned; public float Aim; }
+    private sealed class GlideState { public Vector2 From, To; }
 
-    // Teleport
-    private Vector2 _teleportTarget;
+    /// <summary>Which move an attack id belongs to ("veil_step2" is a Veil Step).</summary>
+    private static string Move(AttackRunner run) => run.Attack.Id.TrimEnd('2');
 
-    // Spiral
-    private double _spiralShotTimer = 0.0;
-    private float _spiralAngle = 0.0f;
-    private float _spiralSpinDir = 1.0f;
+    public override bool IsInvulnerable => base.IsInvulnerable || _veiled;
 
-    private readonly List<Enemies.BaseEnemy> _summons = new();
+    protected override void OnHitWhileInvulnerable()
+    {
+        if (!_veiled) base.OnHitWhileInvulnerable();   // no "IMMUNE" over an empty spot
+    }
 
     protected override void EnemyReady()
     {
-        MaxHealth = 110.0f;
+        MaxHealth = 260.0f;
         CurrentHealth = MaxHealth;
         MoveSpeed = 70.0f;
         ContactDamage = 1.0f;
-
-        _projectileScene = GD.Load<PackedScene>("res://scenes/enemies/EnemyProjectile.tscn");
-        _flyScene = GD.Load<PackedScene>("res://scenes/enemies/FlyEnemy.tscn");
-        _tearTexture ??= Systems.PlaceholderSprite.CreateCircleTexture(7, TearColor);
+        _flyScene ??= GD.Load<PackedScene>("res://scenes/enemies/FlyEnemy.tscn");
         AttachPuppet();
     }
 
-    private Puppets.WeaverPuppet _puppet;
-
-    /// <summary>Entrance: the Weaver lowers itself from the ceiling on a silk thread, legs tucked.</summary>
-    protected override void PlayEntrance()
+    public override void _Ready()
     {
-        if (Sprite == null) return;
-        const float start = -300f;
-        var thread = new Line2D
-        {
-            Name = "EntranceThread",
-            Width = 1.5f,
-            DefaultColor = new Color(0.86f, 0.80f, 1.0f, 0.8f),
-            Points = new[] { new Vector2(0, -440), new Vector2(0, start - 20) },
-            ShowBehindParent = true
-        };
-        AddChild(thread);
-        Sprite.Offset = new Vector2(0, start);
-        _puppet?.SetPose(Puppets.WeaverPuppet.Pose.Crouch, 1.1f);
-
-        var descend = CreateTween();
-        descend.TweenMethod(Callable.From<float>(y =>
-        {
-            if (Sprite == null) return;
-            Sprite.Offset = new Vector2(0, Mathf.Round(y));
-            thread.SetPointPosition(1, new Vector2(0, y - 20));
-        }), start, 0f, 1.0).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
-        descend.TweenProperty(thread, "modulate:a", 0.0f, 0.4);
-        descend.TweenCallback(Callable.From(thread.QueueFree));
+        base._Ready();
+        _normalLayer = CollisionLayer;
     }
 
-    /// <summary>Animated legs: the body texture is drawn without them, the puppet draws them live.</summary>
+    // ══════════════════════════════════════════════
+    //  THE MOVES, AS DATA
+    // ══════════════════════════════════════════════
+
+    protected override BossDef BuildDef(int tier) => Build(tier);
+
+    /// <summary>The Weaver's moves and phases at an attack tier (also used by the startup audit).</summary>
+    public static BossDef Build(int tier)
+    {
+        float cadence = tier >= 2 ? 0.78f : tier == 1 ? 0.88f : 1.0f;
+        float spin = tier >= 1 ? 17f : 15f, interval = tier >= 2 ? 0.075f : 0.09f;
+
+        AttackDef Step(string id, int tears) => new(id, new AttackStep[]
+        {
+            new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, VeilFade)),   // she fades, a ring marks where to
+            new CustomStep("veil", VeiledTime + 0.1f, NominalSeconds: VeiledTime),
+            new TelegraphStep(new TelegraphDef(TelegraphShape.Cone, FanWindup, LockBefore: 0.25f, Length: 220f, Aimed: true)),
+            new EmitStep(new EmitterDef(tears, (tears - 1) * FanStepDeg, AimMode.Player, FanSpeed)),
+        }, Recovery: 0.8f, ParamDraws: 12);
+
+        AttackDef Snare(string id) => new(id, new AttackStep[]
+        {
+            new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, SnareWindup)),
+            new CustomStep("webs", 0.05f),   // every web shows its own ring for 0.55 s before it holds
+        }, Recovery: 1.0f, ParamDraws: 6);
+
+        AttackDef Spiral(string id, int arms, float seconds) => new(id, new AttackStep[]
+        {
+            new TelegraphStep(new TelegraphDef(TelegraphShape.Ring, SpiralWindup, Radius: 44f)),
+            // Bursts land on whole physics ticks, so 0.09 s plays as 0.1 s
+            new EmitStep(new EmitterDef(arms, 360f, AimMode.Absolute, SpiralSpeed,
+                Repeat: 1 + Mathf.FloorToInt(seconds / (Mathf.Ceil(interval * 60f - 0.001f) / 60f)), Interval: interval, SpinDeg: spin)),
+        }, Recovery: 1.2f, ExposedTime: 1.0f, ParamDraws: 2);
+
+        AttackDef Lattice(string id, int threads) => new(id, new AttackStep[]
+        {
+            new CustomStep("glide", GlideTime + 0.1f, NominalSeconds: GlideTime),
+            new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, threads * ThreadStagger + ThreadHold)),
+            new CustomStep("pluck", PluckTime + 0.1f, Damaging: true, NominalSeconds: PluckTime),
+        }, Recovery: 1.3f, ExposedTime: 1.3f, Signature: true, ParamDraws: 4);
+
+        return new BossDef("shadow_weaver", BossName,
+            new[]
+            {
+                Step("veil_step", 5), Snare("silk_snare"), Spiral("spindle_spiral", 2, 1.6f),
+                Step("veil_step2", 7),
+                new AttackDef("egg_clutch", new AttackStep[]
+                {
+                    new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, EggWindup)),
+                    new CustomStep("eggs", 0.05f),
+                }, Recovery: 0.6f, ParamDraws: 1 + 2 * EggCount),
+                Lattice("loom_lattice", 4),
+                Snare("silk_snare2"), Spiral("spindle_spiral2", 3, 2.0f), Lattice("loom_lattice2", 6),
+                new AttackDef("widows_crown", new AttackStep[]
+                {
+                    new TelegraphStep(new TelegraphDef(TelegraphShape.Ring, CrownWindup, Radius: 52f)),
+                    // The spiral and the needle volleys overlap, so they share one step; every volley has its own warning
+                    new CustomStep("crown", CrownTime + 0.2f, Damaging: true, NominalSeconds: CrownTime),
+                }, Recovery: 1.4f, ExposedTime: 1.4f, Signature: true, ParamDraws: 2),
+            },
+            new[]
+            {
+                new PhaseDef(1.0f, new[] { "veil_step", "veil_step", "silk_snare", "silk_snare", "spindle_spiral", "spindle_spiral" },
+                    Rest: 0.6f * cadence),
+                new PhaseDef(0.66f, new[] { "veil_step2", "veil_step2", "silk_snare", "spindle_spiral", "egg_clutch", "egg_clutch", "loom_lattice", "loom_lattice" },
+                    Rest: 0.55f * cadence, TransitionTime: 1.2f, Banner: "SHE ASCENDS THE THREAD", BannerSub: "Pop the egg sacs · Stand between the threads"),
+                new PhaseDef(0.33f, new[] { "veil_step2", "silk_snare2", "spindle_spiral2", "egg_clutch", "loom_lattice2", "widows_crown", "widows_crown" },
+                    Rest: 0.5f * cadence, TransitionTime: 1.2f, Banner: "THE LOOM TIGHTENS", BannerSub: "Gold needles can be parried"),
+            });
+    }
+
+    private static float P(float[] p, int i) => p != null && i < p.Length ? p[i] : 0.5f;
+
+    /// <summary>The room's floor in global coordinates, <paramref name="inset"/> px in from its outer edge.</summary>
+    private Rect2 Arena(float inset)
+    {
+        Vector2 origin = (GetParent() as Node2D)?.GlobalPosition ?? Vector2.Zero;
+        return new Rect2(origin + new Vector2(inset, inset),
+            new Vector2(Systems.Room.RoomWidth - 2f * inset, Systems.Room.RoomHeight - 2f * inset));
+    }
+
+    /// <summary>
+    /// Where Veil Step comes out: the best of six spots from the params stream (far from the hero, and
+    /// somewhere else than now); if the hero is too close to all of them, the farthest corner.
+    /// Pure, so the tests can check it.
+    /// </summary>
+    public static Vector2 VeilSpot(Rect2 area, Vector2 boss, Vector2 hero, float[] p)
+    {
+        Vector2 best = Vector2.Zero;
+        float bestScore = -1f;
+        for (int i = 0; i < 6; i++)
+        {
+            var at = area.Position + area.Size * new Vector2(P(p, 2 * i), P(p, 2 * i + 1));
+            float d = at.DistanceTo(hero);
+            if (d < VeilMinDistance) continue;
+            float score = Mathf.Min(d, 420f) + at.DistanceTo(boss) * 0.3f;
+            if (score > bestScore) { bestScore = score; best = at; }
+        }
+        if (bestScore >= 0f) return best;
+        Vector2 far = area.Position;
+        foreach (var corner in new[] { new Vector2(area.End.X, area.Position.Y), new Vector2(area.Position.X, area.End.Y), area.End })
+            if (corner.DistanceTo(hero) > far.DistanceTo(hero)) far = corner;
+        return far;
+    }
+
+    /// <summary>
+    /// Three sac spots around the hero, a third of a turn apart, 150-220 px out (a blade hero can walk to
+    /// each); a spot the walls would push too close to the hero or another sac turns further round.
+    /// </summary>
+    public static List<Vector2> EggSpots(Rect2 area, Vector2 hero, float[] p)
+    {
+        var spots = new List<Vector2>();
+        float start = P(p, 0) * Mathf.Tau;
+        for (int i = 0; i < EggCount; i++)
+        {
+            float a = start + i * Mathf.Tau / EggCount + (P(p, 1 + 2 * i) - 0.5f) * 0.6f;
+            float dist = 150f + P(p, 2 + 2 * i) * 70f;
+            Vector2 at = hero;
+            bool good = false;
+            // Once round at its own distance; in a corner that can run out of room, so once more at full reach
+            for (int turn = 0; turn < 48 && !good; turn++)
+            {
+                at = (hero + Vector2.FromAngle(a + turn * Mathf.Tau / 24f) * (turn < 24 ? dist : 220f)).Clamp(area.Position, area.End);
+                good = at.DistanceTo(hero) >= EggMinFromHero;
+                foreach (var s in spots) good &= s.DistanceTo(at) >= EggSpacing;
+            }
+            spots.Add(at);
+        }
+        return spots;
+    }
+
+    /// <summary>
+    /// The lattice: two sets of parallel threads crossing at right angles, tilted 25-65°, from wall to
+    /// wall. The first thread of each set passes through the hero (so everyone has to move, but never
+    /// more than a few steps) and the others lie at least <see cref="ThreadSpacing"/> further on, toward
+    /// the middle of the room, so the cells between them are always real shelter.
+    /// </summary>
+    public static List<(Vector2 A, Vector2 B)> LatticeLines(Rect2 room, Vector2 hero, int perSet, float[] p)
+    {
+        var lines = new List<(Vector2, Vector2)>();
+        hero = hero.Clamp(room.Position, room.End);
+        Vector2 centre = room.GetCenter();
+        float tilt = Mathf.DegToRad(25f + P(p, 0) * 40f);
+        for (int i = 0; i < perSet; i++)
+            for (int set = 0; set < 2; set++)
+            {
+                Vector2 dir = Vector2.FromAngle(tilt + set * Mathf.Pi / 2f), side = dir.Orthogonal();
+                if (side.Dot(centre - hero) < 0f) side = -side;
+                float spacing = ThreadSpacing + P(p, 1 + set) * 50f;
+                lines.Add(Clip(room, hero + side * spacing * i, dir));
+            }
+        return lines;
+    }
+
+    /// <summary>The part of an endless line that lies inside a rectangle.</summary>
+    private static (Vector2, Vector2) Clip(Rect2 r, Vector2 at, Vector2 dir)
+    {
+        float lo = float.NegativeInfinity, hi = float.PositiveInfinity;
+        for (int axis = 0; axis < 2; axis++)
+        {
+            float d = dir[axis];
+            if (Mathf.Abs(d) < 1e-5f) continue;
+            float t1 = (r.Position[axis] - at[axis]) / d, t2 = (r.End[axis] - at[axis]) / d;
+            lo = Mathf.Max(lo, Mathf.Min(t1, t2));
+            hi = Mathf.Min(hi, Mathf.Max(t1, t2));
+        }
+        return (at + dir * lo, at + dir * Mathf.Max(lo, hi));
+    }
+
+    // ══════════════════════════════════════════════
+    //  LOOKS: the rig
+    // ══════════════════════════════════════════════
+
     private void AttachPuppet()
     {
         if (Sprite == null) return;
-        Sprite.Texture = Systems.AssetGenerator.ShadowWeaverBodyTexture;
+        Sprite.Texture = Systems.AssetGenerator.ShadowWeaverTorsoTexture;
         _puppet = new Puppets.WeaverPuppet { Name = "WeaverPuppet", ShowBehindParent = true, Rim = OutlineColor };
         Sprite.AddChild(_puppet);
     }
-    protected override void OnDifficultyScaled(int floor, Systems.DifficultyMode mode)
+
+    /// <summary>Entrance: the Weaver lowers herself from the ceiling on her thread, legs drawn in.</summary>
+    protected override void PlayEntrance()
     {
-        _attackTier = Systems.DifficultyScaler.GetBossAttackTier(floor, mode);
-        _projectileSpeedMult = Systems.DifficultyScaler.GetProjectileSpeedMultiplier(floor, mode);
-        _projectileDamage = Systems.DifficultyScaler.ScaleIntegerDamage(1.0f, floor, mode);
-        _cadence = _attackTier >= 2 ? 0.78f : (_attackTier == 1 ? 0.88f : 1.0f);
+        if (_puppet == null) return;
+        const float start = 300f;
+        _puppet.Lift = start;
+        Sprite.Offset = new Vector2(0, -start);
+        _puppet.OnThread = true;
+        _puppet.SetPose(Puppets.WeaverPuppet.Pose.Hang, Puppets.WeaverPuppet.Hold);
+        var descend = CreateTween();
+        descend.TweenMethod(Callable.From<float>(h => _puppet.Lift = h), start, 0f, 1.0)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        descend.TweenCallback(Callable.From(() =>
+        {
+            _puppet.OnThread = false;
+            _puppet.SetPose(Puppets.WeaverPuppet.Pose.Crouch, 0.25f);
+        }));
     }
 
-    protected override void EnemyPhysicsProcess(double delta)
+    protected override void IdleMove(float dt)
     {
-        _player ??= GetTree().GetFirstNodeInGroup("player") as Node2D;
-        _stateTimer -= delta;
-
-        if (!_phaseTwo && CurrentHealth <= MaxHealth * 0.5f && _state == WeaverState.Idle)
-        {
-            StartShriek();
-        }
-
-        switch (_state)
-        {
-            case WeaverState.Idle:       HandleIdle(); break;
-            case WeaverState.Vanishing:  HandleVanishing(); break;
-            case WeaverState.Appearing:  HandleAppearing(); break;
-            case WeaverState.Spiral:     HandleSpiral(delta); break;
-            case WeaverState.CastingWeb: HandleCastingWeb(); break;
-            case WeaverState.Shrieking:  HandleShriek(); break;
-        }
-
-        EmitBossHealth();
+        if (!HasPlayer) { Velocity = Vector2.Zero; return; }
+        // Orbit: keep about 240 px away while circling sideways
+        Vector2 away = GlobalPosition - Target.GlobalPosition;
+        if (away == Vector2.Zero) away = Vector2.Up;
+        Vector2 dir = Target.GlobalPosition + away.Normalized().Rotated(0.35f) * 240f - GlobalPosition;
+        Velocity = dir.Length() > 8f ? dir.Normalized() * MoveSpeed : Vector2.Zero;
+        if (Sprite != null) Sprite.FlipH = Target.GlobalPosition.X < GlobalPosition.X;
     }
 
-    // ══════════════════════════════════════════════
-    //  IDLE: drift around the player at a distance, then pick an attack
-    // ══════════════════════════════════════════════
+    private void Pose(Puppets.WeaverPuppet.Pose pose, float seconds = Puppets.WeaverPuppet.Hold) => _puppet?.SetPose(pose, seconds);
 
-    private void HandleIdle()
+    /// <summary>An impact squash that springs back to rest after a moment.</summary>
+    private void ImpactSquash(Vector2 squash, float seconds = 0.12f)
     {
-        if (_player != null && GodotObject.IsInstanceValid(_player))
-        {
-            Vector2 away = GlobalPosition - _player.GlobalPosition;
-            if (away == Vector2.Zero) away = Vector2.Up;
-            // Orbit: keep ~240px away while circling sideways
-            Vector2 desired = _player.GlobalPosition + away.Normalized().Rotated(0.35f) * 240.0f;
-            Vector2 dir = desired - GlobalPosition;
-            Velocity = dir.Length() > 8.0f ? dir.Normalized() * MoveSpeed : Vector2.Zero;
-
-            if (Sprite != null) Sprite.FlipH = _player.GlobalPosition.X < GlobalPosition.X;
-        }
-        else
-        {
-            Velocity = Vector2.Zero;
-        }
-
-        if (_stateTimer > 0) return;
-
-        float roll = Rng.Deck.Randf();
-        bool tooManyWebs = GetTree().GetNodesInGroup("boss_webs").Count >= MaxActiveWebs;
-
-        // Webs are the Weaver's signature: guarantee one at least every third attack
-        if (!tooManyWebs && (_attacksSinceWeb >= 2 || roll >= 0.67f)) StartWebCast();
-        else if (roll < 0.34f && _lastAttack != WeaverState.Vanishing) StartVanish();
-        else StartSpiral();
+        if (_puppet == null) return;
+        _puppet.Squash = squash;
+        _squashLeft = seconds;
     }
 
-    private void ReturnToIdle(double rest)
+    private void ResetLooks()
     {
-        _state = WeaverState.Idle;
-        _stateTimer = rest * _cadence * (_phaseTwo ? 0.8 : 1.0);
+        _squashLeft = 0f;
+        if (_puppet == null) return;
+        _puppet.Squash = Vector2.One;
+        _puppet.Lift = 0f;
+        _puppet.OnThread = false;
+        _puppet.Pulse = 0f;
+        _puppet.SpinneretGlow = 0f;
+        _puppet.Eyes = 0.12f * PhaseIndex;   // they never quite go out again
+        _puppet.SetPose(Puppets.WeaverPuppet.Pose.Normal, 0f);
     }
 
-    // ══════════════════════════════════════════════
-    //  TELEPORT
-    // ══════════════════════════════════════════════
-
-    /// <summary>Starts an attack now (debug/test helper): "teleport", "spiral", "web" or "shriek".</summary>
-    public void DebugForceAttack(string id)
+    protected override void LateTick(float dt)
     {
-        switch (id)
+        if (_squashLeft > 0f)
         {
-            case "teleport": StartVanish(); break;
-            case "spiral": StartSpiral(); break;
-            case "web": StartWebCast(); break;
-            case "shriek": StartShriek(); break;
+            _squashLeft -= dt;
+            if (_squashLeft <= 0f && _puppet != null) _puppet.Squash = Vector2.One;
         }
-    }
-
-    /// <summary>Warning before each attack that fires (seconds).</summary>
-    public const double SpiralWindup = 0.6;
-    public const double ShriekRingDelay = 0.5;
-    public const float TeleportTelegraph = 0.75f;   // vanish 0.45 + appear 0.3
-
-    private void StartVanish()
-    {
-        LogAttack("teleport");
-        _state = WeaverState.Vanishing;
-        _lastAttack = WeaverState.Vanishing;
-        _attacksSinceWeb++;
-        _stateTimer = 0.45;
-        Velocity = Vector2.Zero;
-        _teleportTarget = PickTeleportTarget();
-
-        SpawnVoidTelegraph(_teleportTarget);
-        // The destination is marked until she reappears (0.75 s). She stays hittable while she fades:
-        // she used to turn off her collision here, an invulnerability nothing announced.
-        if (GetParent() is Node2D room)
+        if (_veilOut > 0f)
         {
-            var mark = TelegraphDecal.Spawn(this, TelegraphDecal.Shape.Ring, room.ToGlobal(_teleportTarget), TeleportTelegraph, new Color(0.70f, 0.42f, 1.0f));
-            mark.Radius = 34f;
+            _veilOut = Mathf.Max(0f, _veilOut - dt);
+            SetVeil(_veilOut / 0.15f);
         }
 
-        if (Sprite != null)
+        // The recovery starts: whatever the move put on the floor goes, and an Exposed Weaver sags
+        bool recovering = Runner?.Stage == AttackRunner.RunStage.Recovery;
+        if (recovering && !_wasRecovering)
         {
-            var tween = CreateTween().SetParallel(true);
-            tween.TweenProperty(Sprite, "scale", new Vector2(0.25f, 1.6f), 0.4);
-            tween.TweenProperty(Sprite, "modulate:a", 0.0f, 0.4);
-        }
-    }
-
-    private void HandleVanishing()
-    {
-        Velocity = Vector2.Zero;
-        if (_stateTimer > 0) return;
-
-        Position = _teleportTarget;
-        _state = WeaverState.Appearing;
-        _puppet?.SetPose(Puppets.WeaverPuppet.Pose.Crouch, 0.35f); // lands low out of the void
-        _stateTimer = 0.3;
-
-        if (Sprite != null)
-        {
-            var tween = CreateTween().SetParallel(true);
-            tween.TweenProperty(Sprite, "scale", Vector2.One, 0.25)
-                .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-            tween.TweenProperty(Sprite, "modulate:a", 1.0f, 0.2);
-        }
-    }
-
-    private void HandleAppearing()
-    {
-        Velocity = Vector2.Zero;
-        if (_stateTimer > 0) return;
-
-        FireAimedFan(_phaseTwo ? 3 : 2, 14.0f, 210.0f);
-        ReturnToIdle(1.3);
-    }
-
-    private Vector2 PickTeleportTarget()
-    {
-        Vector2 best = Position;
-        float bestScore = -1.0f;
-        Vector2 playerLocal = _player != null && GodotObject.IsInstanceValid(_player)
-            ? ToLocalInRoom(_player.GlobalPosition)
-            : new Vector2(Systems.Room.RoomWidth / 2.0f, Systems.Room.RoomHeight / 2.0f);
-
-        // Try a few random spots; prefer ones a fair distance from both the player and the current spot
-        for (int i = 0; i < 8; i++)
-        {
-            var p = new Vector2(Rng.Range(MinX, MaxX), Rng.Range(MinY, MaxY));
-            float dPlayer = p.DistanceTo(playerLocal);
-            if (dPlayer < 190.0f) continue;
-            float score = Mathf.Min(dPlayer, 420.0f) + p.DistanceTo(Position) * 0.3f;
-            if (score > bestScore)
+            EndRune();
+            EndThreads();
+            EndAimLines();
+            if (_puppet != null)
             {
-                bestScore = score;
-                best = p;
+                _puppet.Pulse = 0f;
+                _puppet.SpinneretGlow = 0f;
+                _puppet.Eyes = 0f;
+                if (IsExposed && !_puppet.OnThread) { Pose(Puppets.WeaverPuppet.Pose.Crouch); _puppet.Squash = new Vector2(1.1f, 0.92f); }
+                else if (!_puppet.OnThread) Pose(Puppets.WeaverPuppet.Pose.Normal, 0f);
             }
         }
-        return best;
+        _wasRecovering = recovering;
+
+        // A move that ended normally leaves no pose or glow behind (a cancelled one resets in Cancelled)
+        bool attacking = Runner != null;
+        if (_wasAttacking && !attacking && !IsStaggered && !InTransition) ResetLooks();
+        _wasAttacking = attacking;
     }
 
-    private Vector2 ToLocalInRoom(Vector2 global)
+    // ══════════════════════════════════════════════
+    //  THE VEIL
+    // ══════════════════════════════════════════════
+
+    private CanvasItem _shadow, _motes;
+    private PointLight2D _auraLight;
+
+    /// <summary>Fades her and everything that would give her place away: shadow, aura and motes.</summary>
+    private void SetVeil(float v)
     {
-        return GetParent() is Node2D parent ? parent.ToLocal(global) : global;
+        if (_puppet != null) _puppet.Veil = v;
+        _shadow ??= GetNodeOrNull<CanvasItem>("BossShadow");
+        _auraLight ??= GetNodeOrNull<PointLight2D>("BossAura");
+        _motes ??= GetNodeOrNull<CanvasItem>("BossAmbientFx");
+        if (_shadow != null) _shadow.SelfModulate = new Color(1, 1, 1, 1f - v);
+        if (_auraLight != null) _auraLight.Enabled = v < 0.6f;
+        if (_motes != null) _motes.SelfModulate = new Color(1, 1, 1, 1f - v);
     }
 
-    private void SpawnVoidTelegraph(Vector2 localPos)
+    private void Vanish(Vector2 to)
     {
-        var parent = GetParent() as Node2D;
-        if (parent == null) return;
+        _veiled = true;
+        CollisionLayer = 0u;
+        StopTouching();
+        GlobalPosition = to;
+        SetVeil(1f);
+    }
 
-        var voidFx = new CpuParticles2D
+    /// <summary>Back in the world: hittable at once, but she touches the hero only once they have stepped off.</summary>
+    private void Appear()
+    {
+        if (!_veiled) return;
+        _veiled = false;
+        CollisionLayer = _normalLayer;
+        TouchWhenClear(StepOffTime);
+        _veilOut = 0.15f;
+        Pose(Puppets.WeaverPuppet.Pose.Crouch);
+        ImpactSquash(new Vector2(1.15f, 0.88f));
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Dash, 0.05f, -4f);
+    }
+
+    /// <summary>Motes drawn into the spot she will step out of.</summary>
+    private void SpawnVoidMotes(Vector2 at)
+    {
+        var scene = GetTree().CurrentScene;
+        if (scene == null) return;
+        var fx = new CpuParticles2D
         {
-            Position = localPos,
             Amount = 22,
             Lifetime = 0.45,
             OneShot = true,
@@ -315,246 +464,466 @@ public partial class ShadowWeaverBoss : BossBase
             Color = new Color(0.55f, 0.25f, 0.95f, 0.9f),
             ZIndex = 3
         };
-        parent.AddChild(voidFx);
-        voidFx.Emitting = true;
-        GetTree().CreateTimer(0.9).Timeout += () =>
-        {
-            if (GodotObject.IsInstanceValid(voidFx)) voidFx.QueueFree();
-        };
+        scene.AddChild(fx);
+        fx.GlobalPosition = at;
+        fx.Emitting = true;
+        GetTree().CreateTimer(0.9).Timeout += () => { if (IsInstanceValid(fx)) fx.QueueFree(); };
     }
 
     // ══════════════════════════════════════════════
-    //  SPIRAL BURST
+    //  TELEGRAPHS
     // ══════════════════════════════════════════════
 
-    private void StartSpiral()
+    public override void TelegraphBegin(AttackRunner run, TelegraphDef t)
     {
-        LogAttack("spiral");
-        _state = WeaverState.Spiral;
-        _lastAttack = WeaverState.Spiral;
-        _attacksSinceWeb++;
-        _stateTimer = SpiralWindup + (_phaseTwo ? 1.75 : 1.35);
-        _puppet?.SetPose(Puppets.WeaverPuppet.Pose.Rear, 0.6f + (float)SpiralWindup); // rears up to spin the spiral
-        _spiralShotTimer = SpiralWindup; // wind-up before the first shot (was 0.25 s, below reaction time)
-        var ring = TelegraphDecal.Spawn(this, TelegraphDecal.Shape.Ring, GlobalPosition, (float)SpiralWindup, new Color(0.70f, 0.42f, 1.0f));
-        ring.Radius = 44f;
-        _spiralAngle = Rng.Range(0f, Mathf.Tau);
-        _spiralSpinDir = Rng.Params.Randf() < 0.5f ? 1.0f : -1.0f;
+        base.TelegraphBegin(run, t);
         Velocity = Vector2.Zero;
-
-        if (Sprite != null)
+        _squashLeft = 0f;
+        Vector2 hero = HasPlayer ? Target.GlobalPosition : GlobalPosition + Vector2.Down * 80f;
+        switch (Move(run))
         {
-            var tween = CreateTween();
-            tween.TweenProperty(Sprite, "scale", new Vector2(1.15f, 0.88f), 0.2);
-            tween.TweenProperty(Sprite, "scale", Vector2.One, 0.2);
-        }
-    }
-
-    private void HandleSpiral(double delta)
-    {
-        Velocity = Vector2.Zero;
-        _spiralShotTimer -= delta;
-
-        if (_spiralShotTimer <= 0)
-        {
-            int arms = _phaseTwo ? 3 : 2;
-            for (int i = 0; i < arms; i++)
+            case "veil_step" when t.Shape == TelegraphShape.Custom:
             {
-                float a = _spiralAngle + i * Mathf.Tau / arms;
-                SpawnTear(new Vector2(Mathf.Cos(a), Mathf.Sin(a)), 165.0f);
+                Vector2 to = VeilSpot(Arena(140f), GlobalPosition, hero, run.Params);
+                run.State = to;
+                _mark = TelegraphDecal.Spawn(this, TelegraphDecal.Shape.Ring, to, VeilFade + VeiledTime, SilkFx.Violet);
+                _mark.Radius = 34f;
+                _mark.ExternalProgress = 0f;
+                SpawnVoidMotes(to);
+                Pose(Puppets.WeaverPuppet.Pose.Crouch);
+                if (_puppet != null) { _puppet.Squash = new Vector2(0.8f, 1.15f); _puppet.Eyes = 1f; }
+                break;
             }
-            _spiralAngle += Mathf.DegToRad(_attackTier >= 1 ? 17.0f : 15.0f) * _spiralSpinDir;
-            _spiralShotTimer = _attackTier >= 2 ? 0.075 : 0.09;
-        }
-
-        if (_stateTimer <= 0) ReturnToIdle(1.2);
-    }
-
-    // ══════════════════════════════════════════════
-    //  WEB CAST
-    // ══════════════════════════════════════════════
-
-    private void StartWebCast()
-    {
-        LogAttack("web");
-        _state = WeaverState.CastingWeb;
-        _lastAttack = WeaverState.CastingWeb;
-        _puppet?.SetPose(Puppets.WeaverPuppet.Pose.Rear, 0.5f); // rears up to cast the web
-        _attacksSinceWeb = 0;
-        _stateTimer = 0.45;
-        Velocity = Vector2.Zero;
-
-        if (Sprite != null)
-        {
-            var tween = CreateTween();
-            tween.TweenProperty(Sprite, "scale", new Vector2(0.9f, 1.18f), 0.35);
-        }
-    }
-
-    private void HandleCastingWeb()
-    {
-        Velocity = Vector2.Zero;
-        if (_stateTimer > 0) return;
-
-        if (Sprite != null)
-        {
-            var tween = CreateTween();
-            tween.TweenProperty(Sprite, "scale", Vector2.One, 0.15);
-        }
-
-        if (_player != null && GodotObject.IsInstanceValid(_player))
-        {
-            Vector2 target = ToLocalInRoom(_player.GlobalPosition);
-            SpawnWeb(target);
-
-            int extra = (_phaseTwo ? 2 : 1) + (_attackTier >= 2 ? 1 : 0);
-            for (int i = 0; i < extra; i++)
+            case "veil_step":   // the aimed fan: the cone is as wide as the fan
+                if (CurrentDecal != null) CurrentDecal.ConeHalfAngleDeg = (FanTears(run) - 1) / 2f * FanStepDeg + 6f;
+                Pose(Puppets.WeaverPuppet.Pose.Rear);
+                if (_puppet != null) { _puppet.Squash = new Vector2(0.94f, 1.08f); _puppet.Eyes = 0.8f; }
+                break;
+            case "silk_snare":
+                Pose(Puppets.WeaverPuppet.Pose.Rear);
+                if (_puppet != null) { _puppet.Squash = new Vector2(0.9f, 1.12f); _puppet.SpinneretGlow = 1f; }
+                break;
+            case "spindle_spiral":
             {
-                float a = Rng.Range(0f, Mathf.Tau);
-                float d = Rng.Range(110f, 190f);
-                SpawnWeb(target + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * d);
+                int arms = run.Attack.Steps[1] is EmitStep e ? e.Def.Count : 2;
+                StartSpin(run, arms, 0.7f);
+                break;
+            }
+            case "widows_crown":
+                StartSpin(run, CrownSpiral.Count, 1f);
+                break;
+            case "egg_clutch":
+                Pose(Puppets.WeaverPuppet.Pose.Crouch);
+                if (_puppet != null) { _puppet.Pulse = 1f; _puppet.SpinneretGlow = 0.8f; _puppet.Squash = new Vector2(1.08f, 0.94f); }
+                break;
+            case "loom_lattice":
+            {
+                int perSet = Mathf.RoundToInt((t.Duration - ThreadHold) / ThreadStagger) / 2;
+                foreach (var (a, b) in LatticeLines(Arena(Systems.Room.WallThickness), hero, perSet, run.Params))
+                {
+                    var thread = new LoomThread { A = a, B = b };
+                    GetTree().CurrentScene.AddChild(thread);
+                    _threads.Add(thread);
+                }
+                if (_puppet != null) { _puppet.Eyes = 1f; _puppet.SpinneretGlow = 1f; }
+                break;
             }
         }
-
-        ReturnToIdle(1.0);
     }
 
-    private void SpawnWeb(Vector2 localPos)
+    private static int FanTears(AttackRunner run)
     {
+        foreach (var s in run.Attack.Steps) if (s is EmitStep e) return e.Def.Count;
+        return 5;
+    }
+
+    /// <summary>The spiral's start angle and direction come from the params stream; the rune shows the direction.</summary>
+    private void StartSpin(AttackRunner run, int arms, float eyes)
+    {
+        run.SpinBase = P(run.Params, 0) * Mathf.Tau;
+        run.SpinDir = P(run.Params, 1) < 0.5f ? 1f : -1f;
+        EndRune();
+        _rune = new SpinRune { Direction = run.SpinDir, Arms = arms };
+        GetTree().CurrentScene.AddChild(_rune);
+        _rune.GlobalPosition = GlobalPosition;
+        if (_puppet != null)
+        {
+            _puppet.SpinDir = run.SpinDir;
+            _puppet.Eyes = eyes;
+            _puppet.Squash = new Vector2(1.06f, 0.96f);
+        }
+        Pose(Puppets.WeaverPuppet.Pose.Spin);
+    }
+
+    public override void TelegraphTick(AttackRunner run, TelegraphDef t, float remaining, bool locked)
+    {
+        base.TelegraphTick(run, t, remaining, locked);
+        float elapsed = t.Duration - remaining;
+        switch (Move(run))
+        {
+            case "veil_step" when t.Shape == TelegraphShape.Custom:
+                SetVeil(Mathf.Clamp(elapsed / t.Duration, 0f, 1f) * 0.92f);
+                ShowMark(elapsed);
+                break;
+            case "loom_lattice":
+            {
+                float allIn = _threads.Count * ThreadStagger;
+                for (int i = 0; i < _threads.Count; i++)
+                {
+                    var thread = _threads[i];
+                    float shown = Mathf.Clamp(elapsed / ThreadStagger - i, 0f, 1f);
+                    if (thread.Shown <= 0f && shown > 0f) Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Dash, 0.15f, -10f);
+                    thread.Shown = shown;
+                    thread.Charge = Mathf.Clamp((elapsed - allIn) / ThreadHold, 0f, 1f);
+                }
+                break;
+            }
+        }
+    }
+
+    private void ShowMark(float elapsed)
+    {
+        if (_mark != null && IsInstanceValid(_mark)) _mark.ExternalProgress = elapsed / (VeilFade + VeiledTime);
+    }
+
+    // ══════════════════════════════════════════════
+    //  CUSTOM STEPS
+    // ══════════════════════════════════════════════
+
+    public override bool Custom(AttackRunner run, CustomStep step, float elapsed, float dt)
+    {
+        Velocity = Vector2.Zero;   // the spine leaves custom steps alone; knockback must not build into drift
+        switch (step.Name)
+        {
+            case "veil":
+                if (elapsed == 0f) Vanish(run.State is Vector2 to ? to : GlobalPosition);
+                ShowMark(VeilFade + elapsed);
+                if (elapsed + 1e-4f < VeiledTime) return false;
+                EndMark();
+                Appear();
+                return true;
+            case "webs": CastWebs(run); return true;
+            case "eggs": LayEggs(run); return true;
+            case "glide": return Glide(run, elapsed);
+            case "pluck": return Pluck(run, elapsed);
+            case "crown": return Crown(run, elapsed);
+        }
+        return true;
+    }
+
+    // ── Silk Snare ──
+
+    private void CastWebs(AttackRunner run)
+    {
+        ImpactSquash(new Vector2(1.12f, 0.9f));
+        Pose(Puppets.WeaverPuppet.Pose.Normal, 0f);
         if (GetParent() is not Node2D parent) return;
-        if (GetTree().GetNodesInGroup("boss_webs").Count >= MaxActiveWebs + 2) return;
-
-        localPos = new Vector2(Mathf.Clamp(localPos.X, MinX - 40, MaxX + 40), Mathf.Clamp(localPos.Y, MinY - 30, MaxY + 30));
-        var web = new WebZone
-        {
-            Spin = Rng.Fx.RandfRange(0f, Mathf.Tau),
-            Position = localPos,
-            Radius = _phaseTwo ? 78.0f : 68.0f,
-            SlowFactor = _attackTier >= 2 ? 0.40f : 0.45f
-        };
-        parent.AddChild(web);
-    }
-
-    // ══════════════════════════════════════════════
-    //  PHASE 2 SHRIEK (50% HP): summon 2 Flies, faster attacks
-    // ══════════════════════════════════════════════
-
-    private void StartShriek()
-    {
-        LogAttack("shriek");
-        _phaseTwo = true;
-        _state = WeaverState.Shrieking;
-        _puppet?.SetPose(Puppets.WeaverPuppet.Pose.Rear, 0.9f); // rears up to shriek
-        _stateTimer = 0.8;
-        Velocity = Vector2.Zero;
-
-        Systems.CameraShaker.Shake(0.35f);
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossIntro, 0.0f, -4.0f);
-        UI.HUD.Instance?.ShowEscalationBanner("THE WEAVER ENRAGES", "The loom tightens · Brood summoned", new Color(0.72f, 0.40f, 1.0f));
-
-        BaseSpriteTintOverride(new Color(1.0f, 0.70f, 1.0f));
-        if (Sprite != null)
-        {
-            var tween = CreateTween();
-            tween.TweenProperty(Sprite, "scale", new Vector2(1.3f, 1.3f), 0.25);
-            tween.TweenProperty(Sprite, "scale", Vector2.One, 0.35);
-        }
-
-        SummonFlies(2);
-        // A protective ring that also clears space around the boss, after a visible warning (it used
-        // to fire instantly, under the banner)
-        var warn = TelegraphDecal.Spawn(this, TelegraphDecal.Shape.Ring, GlobalPosition, (float)ShriekRingDelay, new Color(0.70f, 0.42f, 1.0f));
-        warn.Radius = 60f;
-        GetTree().CreateTimer(ShriekRingDelay, false, true).Timeout += () =>
-        {
-            if (!GodotObject.IsInstanceValid(this) || IsDead || !IsInsideTree()) return;
-            for (int i = 0; i < 12; i++)
-            {
-                float a = i * Mathf.Tau / 12.0f;
-                SpawnTear(new Vector2(Mathf.Cos(a), Mathf.Sin(a)), 150.0f);
-            }
-        };
-    }
-
-    private void HandleShriek()
-    {
-        Velocity = Vector2.Zero;
-        if (_stateTimer <= 0) ReturnToIdle(0.8);
-    }
-
-    private void BaseSpriteTintOverride(Color tint)
-    {
-        if (Sprite != null) Sprite.SelfModulate = tint;
-    }
-
-    private void SummonFlies(int count)
-    {
-        if (_flyScene == null || GetParent() is not Node2D parent) return;
-
+        Vector2 hero = HasPlayer ? Target.GlobalPosition : GlobalPosition;
+        int count = Mathf.Min(MaxWebs, 2 + (PhaseIndex >= 1 ? 1 : 0) + (AttackTier >= 2 ? 1 : 0));
+        Rect2 area = Arena(110f);
         for (int i = 0; i < count; i++)
         {
-            var fly = _flyScene.Instantiate<Enemies.BaseEnemy>();
-            float side = i % 2 == 0 ? -1.0f : 1.0f;
-            fly.Position = Position + new Vector2(side * 56.0f, -24.0f);
-            fly.SpawnFloor = SpawnFloor;
-            fly.SpawnDifficulty = SpawnDifficulty;
-            parent.CallDeferred(Node.MethodName.AddChild, fly);
-            _summons.Add(fly);
+            Vector2 at = hero;
+            // One on the hero, the rest around them
+            if (i > 0) at += Vector2.FromAngle((P(run.Params, 0) + (i - 1f) / Mathf.Max(1, count - 1)) * Mathf.Tau) * (110f + P(run.Params, i) * 80f);
+            while (LiveWebs(out var oldest) >= MaxWebs) oldest.Dissolve();
+            var web = new WebZone
+            {
+                Spin = Rng.Fx.RandfRange(0f, Mathf.Tau),
+                Radius = PhaseIndex >= 1 ? 78f : 68f,
+                SlowFactor = AttackTier >= 2 ? 0.40f : WebSlow,
+                ActiveTime = run.Attack.Id == "silk_snare2" ? 7.0 : 5.5
+            };
+            parent.AddChild(web);
+            web.GlobalPosition = at.Clamp(area.Position, area.End);
         }
     }
 
-    // ══════════════════════════════════════════════
-    //  PROJECTILES
-    // ══════════════════════════════════════════════
-
-    private void FireAimedFan(int halfCount, float stepDegrees, float speed)
+    /// <summary>Webs still holding (fading ones don't count) and the oldest of them.</summary>
+    private int LiveWebs(out WebZone oldest)
     {
-        if (_player == null || !GodotObject.IsInstanceValid(_player)) return;
+        oldest = null;
+        int n = 0;
+        foreach (var node in GetTree().GetNodesInGroup("boss_webs"))
+            if (node is WebZone { IsGone: false } web && !web.IsQueuedForDeletion())
+            {
+                oldest ??= web;
+                n++;
+            }
+        return n;
+    }
 
-        float baseAngle = (_player.GlobalPosition - GlobalPosition).Angle();
-        for (int i = -halfCount; i <= halfCount; i++)
+    // ── Egg Clutch ──
+
+    /// <summary>Living brood flies plus sacs that may still hatch.</summary>
+    private int BroodCount()
+    {
+        _brood.RemoveAll(f => !IsInstanceValid(f) || f.Dead || f.IsQueuedForDeletion());
+        int sacs = 0;
+        foreach (var n in GetTree().GetNodesInGroup("boss_sacs"))
+            if (n is EggSac { IsDone: false }) sacs++;
+        return _brood.Count + sacs;
+    }
+
+    protected override bool CanUse(string attackId) => attackId != "egg_clutch" || BroodCount() + EggCount <= MaxBrood;
+
+    private void LayEggs(AttackRunner run)
+    {
+        ImpactSquash(new Vector2(0.9f, 1.12f));
+        if (GetParent() is not Node2D parent) return;
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.EnemyHit, 0.1f, -4f);
+        Vector2 hero = HasPlayer ? Target.GlobalPosition : GlobalPosition;
+        foreach (var at in EggSpots(Arena(92f), hero, run.Params))
         {
-            float a = baseAngle + Mathf.DegToRad(i * stepDegrees);
-            SpawnTear(new Vector2(Mathf.Cos(a), Mathf.Sin(a)), speed);
+            var sac = new EggSac { Mother = this, From = GlobalPosition + new Vector2(0, 24) };
+            parent.AddChild(sac);
+            sac.GlobalPosition = at;
         }
     }
 
-    private void SpawnTear(Vector2 direction, float speed)
+    public void OnSacPopped(EggSac sac) => AddBreak(FragileBreak);
+
+    public void OnSacHatched(EggSac sac)
     {
-        if (_projectileScene == null) return;
+        if (IsDead || InTransition || _flyScene == null || GetParent() is not Node2D parent) return;
+        if (BroodCount() >= MaxBrood) return;
+        var fly = _flyScene.Instantiate<Enemies.BaseEnemy>();
+        fly.IsSummon = true;
+        fly.SpawnFloor = SpawnFloor;
+        fly.SpawnDifficulty = SpawnDifficulty;
+        fly.Position = parent.ToLocal(sac.GlobalPosition);
+        _brood.Add(fly);
+        parent.CallDeferred(Node.MethodName.AddChild, fly);
+    }
 
-        var proj = _projectileScene.Instantiate<Enemies.EnemyProjectile>();
-        proj.Direction = direction;
-        proj.Speed = speed * _projectileSpeedMult;
-        proj.Damage = _projectileDamage;
-        proj.GlobalPosition = GlobalPosition;
+    // ── Loom Lattice ──
 
-        var sprite = proj.GetNodeOrNull<Sprite2D>("Sprite2D");
-        if (sprite != null) sprite.Texture = _tearTexture;
+    /// <summary>She swings along her thread to the far wall; she can be hit on the way but touches nobody.</summary>
+    private bool Glide(AttackRunner run, float elapsed)
+    {
+        if (elapsed == 0f || run.State is not GlideState)
+        {
+            foreach (var n in GetTree().GetNodesInGroup("boss_webs")) (n as WebZone)?.Dissolve();   // no web may lie in a safe cell
+            run.State = new GlideState { From = GlobalPosition, To = LoomAnchor(P(run.Params, 3)) };
+            StopTouching();
+            if (_puppet != null) { _puppet.OnThread = true; _puppet.Lift = 8f; }
+            Pose(Puppets.WeaverPuppet.Pose.Hang);
+        }
+        var glide = (GlideState)run.State;
+        float t = Mathf.Clamp(elapsed / GlideTime, 0f, 1f);
+        GlobalPosition = glide.From.Lerp(glide.To, t * t * (3f - 2f * t));
+        if (_puppet != null) _puppet.Lift = 8f + 10f * t + Mathf.Sin(t * Mathf.Pi) * 14f;
+        if (elapsed + 1e-4f < GlideTime) return false;
+        TouchWhenClear(StepOffTime);
+        return true;
+    }
 
-        GetTree().CurrentScene?.AddChild(proj);
+    /// <summary>A spot along the top wall, never right beside the hero.</summary>
+    private Vector2 LoomAnchor(float roll)
+    {
+        Rect2 room = Arena(0f);
+        int first = Mathf.Min(2, (int)(roll * 3f));
+        Vector2 at = Vector2.Zero;
+        for (int k = 0; k < 3; k++)
+        {
+            at = room.Position + new Vector2(room.Size.X * (0.25f + 0.25f * ((first + k) % 3)), 122f);
+            if (!HasPlayer || at.DistanceTo(Target.GlobalPosition) >= 170f) break;
+        }
+        return at;
+    }
+
+    private bool Pluck(AttackRunner run, float elapsed)
+    {
+        if (elapsed == 0f)
+        {
+            foreach (var t in _threads) { t.Shown = 1f; t.Live = true; }
+            Systems.CameraShaker.Shake(0.3f);
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Slash, 0.05f, 2f);
+            ImpactSquash(new Vector2(1.12f, 0.9f));
+        }
+        // One hit at most: the hero is safe for a second after it. A dash through a live thread is a dodge
+        if (HasPlayer && Target is Player.PlayerController pc)
+            foreach (var t in _threads)
+                if (t.DistanceTo(pc.GlobalPosition) <= LoomThread.HalfWidth + GoliathShockwave.HeroHalfSize)
+                {
+                    pc.TakeDamage(ProjectileDamage);
+                    break;
+                }
+        if (elapsed + 1e-4f < PluckTime) return false;
+        EndThreads();
+        return true;
+    }
+
+    // ── Widow's Crown ──
+
+    private bool Crown(AttackRunner run, float elapsed)
+    {
+        if (elapsed == 0f || run.State is not CrownState) run.State = new CrownState();
+        var s = (CrownState)run.State;
+
+        while (s.Bursts < CrownSpiral.Repeat && s.Bursts * CrownSpiral.Interval <= elapsed + 1e-4f)
+        {
+            Emit(run, CrownSpiral, s.Bursts);
+            s.Bursts++;
+        }
+
+        float volleyAt = (s.Volleys + 1) * CrownVolleyEvery;
+        if (volleyAt < CrownTime)
+        {
+            if (!s.Warned && elapsed + 1e-4f >= volleyAt - NeedleLead)
+            {
+                // The aim is locked as the gold lines appear: they show exactly where the needles will go
+                s.Warned = true;
+                s.Aim = AngleToPlayer();
+                ShowGoldCue();
+                if (_puppet != null) _puppet.Eyes = 1f;
+                for (int i = -1; i <= 1; i++)
+                {
+                    var line = TelegraphDecal.Spawn(this, TelegraphDecal.Shape.Line, GlobalPosition, NeedleLead, new Color(1f, 0.82f, 0.35f));
+                    line.Length = 260f;
+                    line.Width = 8f;
+                    line.Direction = Vector2.FromAngle(s.Aim + PatternMath.Deg(NeedleStepDeg) * i);
+                    line.ExternalProgress = 0f;
+                    _aimLines.Add(line);
+                }
+            }
+            foreach (var line in _aimLines)
+                if (IsInstanceValid(line)) line.ExternalProgress = 1f - (volleyAt - elapsed) / NeedleLead;
+            if (elapsed + 1e-4f >= volleyAt)
+            {
+                for (int i = -1; i <= 1; i++)
+                    SpawnBullet(Vector2.FromAngle(s.Aim + PatternMath.Deg(NeedleStepDeg) * i), NeedleSpeed, BulletKind.Parryable);
+                EndAimLines();
+                if (_puppet != null) _puppet.Eyes = 0.5f;
+                s.Warned = false;
+                s.Volleys++;
+            }
+        }
+        return elapsed + 1e-4f >= CrownTime;
     }
 
     // ══════════════════════════════════════════════
-    //  DEATH: clean up webs and summoned flies
+    //  CLEANING UP
     // ══════════════════════════════════════════════
+
+    private void EndMark()
+    {
+        if (_mark != null && IsInstanceValid(_mark)) _mark.Finish();
+        _mark = null;
+    }
+
+    private void EndRune()
+    {
+        if (_rune != null && IsInstanceValid(_rune)) _rune.Finish();
+        _rune = null;
+    }
+
+    private void EndThreads()
+    {
+        foreach (var t in _threads) if (IsInstanceValid(t)) t.Finish();
+        _threads.Clear();
+    }
+
+    private void EndAimLines()
+    {
+        foreach (var l in _aimLines) if (IsInstanceValid(l)) l.Finish();
+        _aimLines.Clear();
+    }
+
+    /// <summary>Cut short (Break, phase change, death), wherever in the move she was: solid, hittable, nothing left on the floor.</summary>
+    public override void Cancelled(AttackRunner run)
+    {
+        base.Cancelled(run);
+        EndMark();
+        EndRune();
+        EndThreads();
+        EndAimLines();
+        Appear();
+        _veilOut = 0f;
+        SetVeil(0f);
+        TouchWhenClear(StepOffTime);
+        ResetLooks();
+    }
+
+    private void ClearSilk()
+    {
+        foreach (var n in GetTree().GetNodesInGroup("boss_webs")) (n as WebZone)?.Dissolve();
+        foreach (var n in GetTree().GetNodesInGroup("boss_sacs")) (n as EggSac)?.Wither();
+    }
+
+    protected override void OnPhaseStart(int phase)
+    {
+        ClearSilk();
+        StopTouching();   // she hangs over the floor: nobody bumps into an empty spot
+        if (_puppet == null) return;
+        _puppet.Tint = phase >= 2 ? new Color(1.0f, 0.72f, 0.88f) : new Color(1.0f, 0.88f, 1.0f);
+        _puppet.OnThread = true;
+        _puppet.Eyes = 1f;
+        Pose(Puppets.WeaverPuppet.Pose.Hang);
+        var climb = CreateTween();
+        climb.TweenMethod(Callable.From<float>(h => { if (InTransition) _puppet.Lift = h; }), 5f, 54f, 0.5)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+    }
+
+    protected override void OnTransitionEnd(int phase)
+    {
+        ResetLooks();
+        TouchWhenClear(StepOffTime);
+        Pose(Puppets.WeaverPuppet.Pose.Crouch, 0.3f);
+        ImpactSquash(new Vector2(1.2f, 0.82f));
+        Systems.CameraShaker.Shake(0.25f);
+    }
+
+    protected override void OnBreakStart()
+    {
+        ResetLooks();
+        Pose(Puppets.WeaverPuppet.Pose.Crouch);
+        if (_puppet != null) { _puppet.Eyes = 0f; _puppet.Squash = new Vector2(1.15f, 0.85f); }
+    }
+
+    protected override void OnBreakEnd() => ResetLooks();
+
+    public override void DebugKill()
+    {
+        Appear();   // hits do nothing while she is veiled
+        base.DebugKill();
+    }
 
     protected override void Die()
     {
-        foreach (var node in GetTree().GetNodesInGroup("boss_webs"))
+        ClearSilk();
+        foreach (var fly in _brood)
         {
-            if (node is WebZone web) web.Dissolve();
+            if (!IsInstanceValid(fly)) continue;
+            // Hatched this very frame: not in the scene yet, and it never will be
+            if (!fly.IsInsideTree()) { fly.QueueFree(); continue; }
+            fly.SetPhysicsProcess(false);   // it neither chases nor touches anyone while it fades
+            var fade = fly.CreateTween();
+            fade.TweenProperty(fly, "modulate:a", 0.0f, 0.3);
+            fade.TweenCallback(Callable.From(fly.QueueFree));
         }
-
-        foreach (var fly in _summons)
-        {
-            if (!GodotObject.IsInstanceValid(fly) || !fly.IsInsideTree()) continue;
-            var tween = fly.CreateTween();
-            tween.TweenProperty(fly, "modulate:a", 0.0f, 0.3);
-            tween.TweenCallback(Callable.From(fly.QueueFree));
-        }
-        _summons.Clear();
-
+        _brood.Clear();
         base.Die();
     }
+
+    public override void _ExitTree()
+    {
+        // Her floor signs live in the scene, not under her: take them along if she is removed mid-move
+        foreach (var t in _threads) if (IsInstanceValid(t)) t.QueueFree();
+        _threads.Clear();
+        if (_rune != null && IsInstanceValid(_rune)) _rune.QueueFree();
+        _rune = null;
+        base._ExitTree();
+    }
+
+    // ── Debug / test helpers ──
+
+    /// <summary>"pose:eyes:lift:veil" as the rig shows them.</summary>
+    public string DebugRig() => _puppet == null ? "" :
+        System.FormattableString.Invariant($"{_puppet.CurrentPose}:{_puppet.EyesNow:0.00}:{_puppet.Lift:0}:{_puppet.Veil:0.00}");
+    public bool DebugVeiled() => _veiled;
+    /// <summary>The abdomen's size and swing right now ("scale,px").</summary>
+    public string DebugAbdomen() => _puppet == null ? "" : System.FormattableString.Invariant($"{_puppet.AbdomenScale:0.00},{_puppet.AbdomenLag:0.0}");
+    public int DebugBrood() => BroodCount();
+    public bool DebugCanUse(string id) => CanUse(id);
 }

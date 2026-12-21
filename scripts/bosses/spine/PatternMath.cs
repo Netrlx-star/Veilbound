@@ -16,14 +16,15 @@ public static class PatternMath
 
     /// <summary>
     /// The bullets of one burst. <paramref name="aimAngle"/> centres fans and places a facing gap;
-    /// <paramref name="gapIndex"/> is the ring slot the gap is centred on (ignored without a gap).
+    /// <paramref name="gapIndex"/> is the ring slot the gap is centred on (ignored without a gap);
+    /// <paramref name="turn"/> rotates a ring (spirals turn a little every burst).
     /// </summary>
-    public static List<Shot> Burst(EmitterDef e, float aimAngle, int gapIndex)
+    public static List<Shot> Burst(EmitterDef e, float aimAngle, int gapIndex, float turn = 0f)
     {
         var shots = new List<Shot>(e.Count);
         bool ring = e.SpreadDeg >= 359.9f;
         float step = ring ? MathF.Tau / e.Count : (e.Count > 1 ? Deg(e.SpreadDeg) / (e.Count - 1) : 0f);
-        float start = ring ? 0f : aimAngle - Deg(e.SpreadDeg) / 2f;
+        float start = ring ? turn : aimAngle - Deg(e.SpreadDeg) / 2f;
         int fragileCounter = 0;
         for (int i = 0; i < e.Count; i++)
         {
@@ -77,6 +78,25 @@ public static class PatternMath
         float r = PorousRadius(count, bodyWidth);
         return r * drift * MathF.Tau / count / interval;
     }
+
+    /// <summary>
+    /// The distance from the boss at which a body of <paramref name="bodyWidth"/> fits between two
+    /// consecutive bullets of a spiral arm (closer in, the arm is a wall: walk with it or back off).
+    /// </summary>
+    public static float SpiralFitRadius(float spinDeg, float speed, float interval, float bodyWidth)
+    {
+        float a = Deg(MathF.Abs(spinDeg)), step = speed * interval, need = bodyWidth + 2f * TearRadius;
+        for (float r = 10f; r < 1000f; r += 2f)
+        {
+            float far = r + step;
+            if (MathF.Sqrt(r * r + far * far - 2f * r * far * MathF.Cos(a)) >= need) return r;
+        }
+        return float.PositiveInfinity;
+    }
+
+    /// <summary>Radial distance between two arms of a spiral passing the same spot.</summary>
+    public static float SpiralArmSpacing(int arms, float spinDeg, float speed, float interval) =>
+        360f / arms / MathF.Max(0.01f, MathF.Abs(spinDeg)) * interval * speed;
 
     public static float Deg(float degrees) => degrees * MathF.PI / 180f;
 

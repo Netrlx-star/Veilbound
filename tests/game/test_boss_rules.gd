@@ -6,7 +6,7 @@ extends SceneTree
 # - Bosses resist most knockback.
 # - Warnings: every attack that fires is announced at least ~0.35 s ahead (measured from the attack
 #   starting to its first tear), with a decal: Goliath ember retch (cone, 0.55 s) and crater leap (landing circle),
-#   Weaver spiral (0.6 s) and shriek ring (0.5 s), Sovereign rings (0.6 s); the Sovereign's charge
+#   Weaver spiral (0.6 s) and Widow's Crown (0.7 s), Sovereign rings (0.6 s); the Sovereign's charge
 #   line is as wide as its body and as long as the charge.
 # - Determinism: a boss's decisions come from its own seeded streams: the same run seed gives the
 #   same attack order, and no boss code calls Godot's global GD.Rand* functions.
@@ -169,7 +169,8 @@ func _process(_d):
 			if ms < 300: return false
 			boss.DebugEndIntro()
 			for e in get_nodes_in_group("enemy_projectiles"): e.queue_free()
-			force("spiral")
+			boss.DebugHoldAttacks = true
+			force("spindle_spiral")
 			ok("weaver_spiral_ring_decal", decals(RING).size() >= 1)
 			next_stage()
 		12:
@@ -177,19 +178,21 @@ func _process(_d):
 			ok("weaver_spiral_warning", memo["first_tear_ms"] >= 550, "%d ms" % memo["first_tear_ms"])
 			next_stage()
 		13:
-			if ms < 2600: return false   # spiral over
+			if ms < 3200: return false   # spiral and its recovery over
 			for e in get_nodes_in_group("enemy_projectiles"): e.queue_free()
 			next_stage()
 		14:
 			if ms < 300: return false
-			force("shriek")
+			force("widows_crown")
 			next_stage()
 		15:
 			if memo["first_tear_ms"] == -1 and ms < 2000: return false
-			ok("weaver_shriek_ring_warning", memo["first_tear_ms"] >= 450, "%d ms" % memo["first_tear_ms"])
+			ok("weaver_crown_ring_warning", memo["first_tear_ms"] >= 650, "%d ms" % memo["first_tear_ms"])
 			next_stage()
 		16:
 			if ms < 1500: return false
+			# Removed in the middle of the move: its rune goes with it
+			memo["runes"] = get_nodes_in_group("boss_runes").size()
 			boss.queue_free()
 			clear_field()
 			boss = spawn(SOVEREIGN, Vector2(0, -230))
@@ -197,6 +200,7 @@ func _process(_d):
 		17:
 			if ms < 300: return false
 			boss.DebugEndIntro()
+			ok("weaver_removed_mid_move_leaves_nothing", memo["runes"] == 1 and get_nodes_in_group("boss_runes").is_empty(), "%d -> %d" % [memo["runes"], get_nodes_in_group("boss_runes").size()])
 			ok("sovereign_three_subtitles", boss.GetIntroSubtitle(0) != boss.GetIntroSubtitle(1) and boss.GetIntroSubtitle(1) != boss.GetIntroSubtitle(2))
 			boss.DebugForceAttack("charge")
 			next_stage()

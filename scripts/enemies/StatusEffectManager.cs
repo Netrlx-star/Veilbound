@@ -101,6 +101,8 @@ public partial class StatusEffectManager : Node
     public override void _Process(double delta)
     {
         if (_enemy == null || _activeEffects.Count == 0) return;
+        // Paused while the enemy can't be hurt (a boss's phase change): no damage numbers for damage that isn't dealt
+        if (_enemy.IsInvulnerable) return;
 
         var expired = new List<StatusEffectType>();
 

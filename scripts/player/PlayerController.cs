@@ -492,6 +492,7 @@ public partial class PlayerController : CharacterBody2D
             case Items.ActiveItemType.AstralBurst:
                 // Shockwave clears all enemy bullets & knocks enemies back
                 Enemies.EnemyProjectile.ClearAll(GetTree());
+                Bosses.Breakables.BreakNear(GetTree(), GlobalPosition, float.MaxValue);   // it reaches the whole room
 
                 foreach (Node enemyNode in GetTree().GetNodesInGroup("enemies"))
                 {

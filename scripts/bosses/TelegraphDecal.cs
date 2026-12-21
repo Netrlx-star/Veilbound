@@ -57,6 +57,7 @@ public partial class TelegraphDecal : Node2D
     public override void _Ready()
     {
         AddToGroup("boss_telegraphs");
+        Material = Systems.RoomLighting.Unlit;   // a warning must read the same in every corner of the room
     }
 
     public override void _PhysicsProcess(double delta)

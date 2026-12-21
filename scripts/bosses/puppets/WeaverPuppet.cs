@@ -4,20 +4,54 @@ using Veilbound.Bosses.Rig;
 namespace Veilbound.Bosses.Puppets;
 
 /// <summary>
-/// The Shadow Weaver's eight legs, drawn every frame behind its body (the body texture is drawn
-/// without legs). <b>Planted feet:</b> each foot stays where it stands on the floor while the body
+/// The Shadow Weaver's rig: a child of the boss's Sprite2D (which holds only the hooded torso) that
+/// draws the eight legs behind it, carries the abdomen as a sprite of its own on a loose spring
+/// (f 2, z 0.3: it swings behind her and pulses while she lays eggs), lights the eye cluster and the
+/// spinneret, trails a loose silk thread and hangs her from the ceiling (<see cref="Lift"/>).
+/// It owns the torso's scale (<see cref="Squash"/>) and fades every part together (<see cref="Veil"/>),
+/// through SelfModulate, so a status tint on the sprite can't bring her back into view.
+/// <b>Planted feet:</b> each foot stays where it stands on the floor while the body
 /// moves over it, and steps along a short arc (0.18 s) once the body has pulled it more than
 /// <see cref="StepThreshold"/> from its rest spot, landing a little ahead in the direction of travel.
 /// The legs move in a spider's tetrapod gait (L0 R1 L2 R3, then the other four): one group is in
 /// the air at a time. Knees are solved by two-bone IK, bending the way the drawn leg does.
-/// Poses for attack windups: Rear (front legs raised high) and Crouch (low, splayed).
-/// Lives as a child of the boss Sprite2D, so it inherits the hit flash; it fades out with the
-/// sprite's death dissolve. While the body is lifted (descending on its thread) the legs stay
-/// tucked under it instead of reaching for the floor.
+/// Poses for attack windups: Rear (front legs raised high), Crouch (low, splayed), Spin (the front
+/// pairs weave in circles) and Hang (legs drawn in, dangling). While the body is lifted on its thread
+/// the legs stay tucked under it instead of reaching for the floor. The boss only sets targets; attack
+/// timing never depends on the springs.
 /// </summary>
 public partial class WeaverPuppet : Node2D
 {
-    public enum Pose { Normal, Rear, Crouch }
+    public enum Pose { Normal, Rear, Crouch, Spin, Hang }
+
+    /// <summary>Pose length for "until the next pose": moves run on the attack runner's clock, which Freeze slows down.</summary>
+    public const float Hold = float.PositiveInfinity;
+    /// <summary>How far above her the thread reaches (off the top of the screen).</summary>
+    public const float ThreadTop = 760f;
+    private static readonly Vector2 AbdomenPivot = new(0f, 14f);
+    private static readonly Vector2 Spinneret = new(0f, 26f);
+    private const int DragPoints = 12;
+
+    /// <summary>Height (px) she hangs above the floor on her thread.</summary>
+    public float Lift { get; set; }
+    /// <summary>The thread to the ceiling is out.</summary>
+    public bool OnThread { get; set; }
+    /// <summary>Body scale the squash spring heads for (1,1 = rest).</summary>
+    public Vector2 Squash { get; set; } = Vector2.One;
+    /// <summary>0..1 how brightly the eyes burn.</summary>
+    public float Eyes { get; set; }
+    /// <summary>0..1 glow at the spinneret.</summary>
+    public float SpinneretGlow { get; set; }
+    /// <summary>0..1 how strongly the abdomen pulses (laying eggs).</summary>
+    public float Pulse { get; set; }
+    /// <summary>0 = solid, 1 = gone. The eyes are the last thing to fade.</summary>
+    public float Veil { get; set; }
+    /// <summary>Way the front legs weave in <see cref="Pose.Spin"/> (1 or -1).</summary>
+    public float SpinDir { get; set; } = 1f;
+    /// <summary>Colour laid over every part (she darkens toward rose as the phases pass).</summary>
+    public Color Tint { get; set; } = Colors.White;
+
+    public Pose CurrentPose => _pose;
 
     /// <summary>How far (px) the body can pull a planted foot before it steps.</summary>
     public const float StepThreshold = 9f;
@@ -38,7 +72,19 @@ public partial class WeaverPuppet : Node2D
     /// <summary>Rim drawn around each leg segment (the boss's outline colour).</summary>
     public Color Rim { get; set; } = new(0.60f, 0.34f, 0.85f);
 
-    private float _rear, _crouch;          // pose blends 0..1
+    private float _rear, _crouch, _spin, _hang;          // pose blends 0..1
+    private float _time;
+    private readonly SecondOrderDynamics2 _squash = new(3f, 0.45f, 0f, Vector2.One);
+    private readonly SecondOrderDynamics2 _abdomenLag = new(2f, 0.3f, 0f, Vector2.Zero);
+    private readonly SecondOrderDynamics _abdomenSwell = new(2f, 0.3f, 0f, 0f);
+    private readonly SecondOrderDynamics _eyes = new(4f, 1f, 0f, 0f);
+    private readonly SecondOrderDynamics _spinneret = new(4f, 1f, 0f, 0f);
+    private Sprite2D _abdomen;
+    private GlowFx _glow;
+    private VerletChain _drag;
+    private float _flash;
+    private Color _flashColor = Colors.White;
+    private float _thread;                 // 0..1 the ceiling thread's opacity
     private Pose _pose = Pose.Normal;
     private float _poseTimer;
     private Vector2 _lastPhysics, _velocity;
@@ -80,6 +126,28 @@ public partial class WeaverPuppet : Node2D
             groups[k] = left == (i % 2 == 0) ? 0 : 1;   // tetrapod: L0 R1 L2 R3 together
         }
         _gait = new LegGait(legs, groups);
+
+        if (GetParent() is Sprite2D body)
+        {
+            _abdomen = new Sprite2D
+            {
+                Name = "Abdomen", Texture = Systems.AssetGenerator.ShadowWeaverAbdomenTexture,
+                TextureFilter = TextureFilterEnum.Nearest, UseParentMaterial = true, ShowBehindParent = true
+            };
+            body.CallDeferred(Node.MethodName.AddChild, _abdomen);   // after this node, so it covers the legs' roots
+            _glow = new GlowFx { Name = "WeaverGlow", Puppet = this, Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
+            body.CallDeferred(Node.MethodName.AddChild, _glow);
+        }
+        _drag = new VerletChain(ToGlobal(Spinneret), DragPoints, 4f, Vector2.Down) { Gravity = new Vector2(0f, 30f), Damping = 0.93f };
+    }
+
+    /// <summary>A part's colour under the body's current flash.</summary>
+    private Color Lit(Color c) => c.Lerp(new Color(_flashColor, c.A), _flash);
+
+    private static float ShaderFloat(ShaderMaterial mat, string name)
+    {
+        var v = mat.GetShaderParameter(name);
+        return v.VariantType == Variant.Type.Float ? (float)v : 0f;
     }
 
     /// <summary>The body only moves on the physics tick, so its speed is measured there (a per-frame
@@ -93,19 +161,30 @@ public partial class WeaverPuppet : Node2D
 
     public override void _Process(double delta)
     {
-        float dt = (float)delta;
+        float dt = Mathf.Min((float)delta, 0.05f);
+        _time += dt;
 
         // Pose blends
         if (_poseTimer > 0f) { _poseTimer -= dt; if (_poseTimer <= 0f) _pose = Pose.Normal; }
         _rear = Mathf.MoveToward(_rear, _pose == Pose.Rear ? 1f : 0f, dt * 6f);
         _crouch = Mathf.MoveToward(_crouch, _pose == Pose.Crouch ? 1f : 0f, dt * 6f);
+        _spin = Mathf.MoveToward(_spin, _pose == Pose.Spin ? 1f : 0f, dt * 6f);
+        _hang = Mathf.MoveToward(_hang, _pose == Pose.Hang ? 1f : 0f, dt * 6f);
+        _thread = Mathf.MoveToward(_thread, OnThread ? 1f : 0f, dt * 5f);
+        _eyes.Update(dt, Eyes);
+        _spinneret.Update(dt, SpinneretGlow);
 
         // Legs stay attached to the body wherever it is drawn (e.g. descending on its thread)
         bool lifted = false;
         if (GetParent() is Sprite2D sprite)
         {
+            sprite.Offset = new Vector2(0f, -Mathf.Round(Lift));
+            Vector2 sq = _squash.Update(dt, Squash);
+            sprite.Scale = new Vector2(Mathf.Clamp(sq.X, 0.5f, 1.6f), Mathf.Clamp(sq.Y, 0.5f, 1.6f));
+            sprite.SelfModulate = new Color(Tint, 1f - Veil);
             Position = sprite.Offset;
             lifted = Mathf.Abs(sprite.Offset.Y) > 4f;
+            UpdateAbdomen(sprite, dt);
         }
 
         for (int k = 0; k < 8; k++) _restGlobal[k] = ToGlobal(RestFoot(k % 4, k < 4, _crouch));
@@ -133,20 +212,49 @@ public partial class WeaverPuppet : Node2D
             if (_gait.GroupsOverlap()) _overlapFrames++;
         }
 
-        // Fade out together with the body's death dissolve
-        if (GetParent() is CanvasItem body && body.Material is ShaderMaterial mat &&
-            mat.GetShaderParameter("dissolve").VariantType == Variant.Type.Float)
+        // The loose thread she trails; put straight down again after a teleport
+        Vector2 spinneret = ToGlobal(Spinneret + _abdomenLag.Value);
+        if (_drag.Points[0].DistanceTo(spinneret) > 60f) _drag.Reset(spinneret, Vector2.Down);
+        else _drag.Update(dt, spinneret);
+
+        // The legs, thread and glow are drawn, not textured, so they copy what the body's shader is doing:
+        // the hit flash and gold cue, and the death dissolve (the abdomen shares the shader itself)
+        float gone = 0f;
+        if (GetParent() is CanvasItem { Material: ShaderMaterial mat })
         {
-            float d = (float)mat.GetShaderParameter("dissolve");
-            Modulate = new Color(1, 1, 1, 1f - d);
+            gone = ShaderFloat(mat, "dissolve");
+            _flash = Mathf.Clamp(ShaderFloat(mat, "flash"), 0f, 1f);
+            var fc = mat.GetShaderParameter("flash_color");
+            _flashColor = fc.VariantType == Variant.Type.Color ? (Color)fc : Colors.White;
+        }
+        SelfModulate = new Color(Tint, (1f - gone) * (1f - Veil));
+        if (_glow != null)
+        {
+            _glow.SelfModulate = new Color(1, 1, 1, (1f - gone) * Mathf.Clamp(2f - 2f * Veil, 0f, 1f));
+            _glow.Position = Position;
+            _glow.QueueRedraw();
         }
 
         QueueRedraw();
     }
 
+    /// <summary>The abdomen lags behind the body on its spring and swells in beats while she lays.</summary>
+    private void UpdateAbdomen(Sprite2D body, float dt)
+    {
+        if (_abdomen == null) return;
+        Vector2 lag = _abdomenLag.Update(dt, (-_velocity * 0.04f).LimitLength(5f));
+        float beat = Pulse * Mathf.Max(0f, Mathf.Sin(_time * 14f)) * 0.22f;
+        float s = Mathf.Clamp(1f + _abdomenSwell.Update(dt, beat + 0.02f * Mathf.Sin(_time * 2.4f)), 0.8f, 1.35f);
+        _abdomen.Scale = new Vector2(s, s);
+        _abdomen.Position = PixelSnap.Snap(body.Offset + lag + AbdomenPivot * (1f - s));   // it swells around its own middle
+        _abdomen.FlipH = body.FlipH;
+        _abdomen.SelfModulate = body.SelfModulate;
+    }
+
     public override void _Draw()
     {
         if (_gait == null) return;
+        DrawSilk();
         for (int k = 0; k < 8; k++) DrawLeg(k);
     }
 
@@ -167,18 +275,92 @@ public partial class WeaverPuppet : Node2D
             foot = foot.Lerp(raised, _rear);
         }
 
+        // Spin: the front two pairs weave in circles, each a quarter turn behind the last
+        if (i < 2 && _spin > 0f)
+        {
+            float a = _time * 9f * SpinDir + k * Mathf.Pi / 2f;
+            Vector2 weave = RestFoot(i, left, 0f) + new Vector2(left ? 5f : -5f, -12f + i * 4f) + Vector2.FromAngle(a) * 5f;
+            foot = foot.Lerp(weave, _spin);
+        }
+        // Hang: legs drawn in under her, swaying
+        if (_hang > 0f)
+        {
+            Vector2 dangling = Local(Mathf.Lerp(FootX[i], 20f, 0.55f), FootY[i] + 6f, left) + new Vector2(Mathf.Sin(_time * 2.6f + k) * 1.5f, 0f);
+            foot = foot.Lerp(dangling, _hang);
+        }
+
         foot = TwoBoneIk.Reach(hip, foot, _femur[k], _tibia[k]);
         Vector2 knee = TwoBoneIk.Solve(hip, foot, _femur[k], _tibia[k], _bend[k]);
         knee += new Vector2(0f, 3f * _crouch);   // crouch: knees drop a little
 
         // Rim first (4 px), then the leg (2 px), so each segment carries an outline like the body
-        Segment(hip, knee, Rim, 4);
-        Segment(knee, foot, Rim, 4);
-        Segment(hip, knee, LegDark, 2);
-        Segment(knee, foot, LegDark, 2);
-        DrawRect(new Rect2(knee.Round(), new Vector2(2, 2)), LegLight);
+        Segment(hip, knee, Lit(Rim), 4);
+        Segment(knee, foot, Lit(Rim), 4);
+        Segment(hip, knee, Lit(LegDark), 2);
+        Segment(knee, foot, Lit(LegDark), 2);
+        DrawRect(new Rect2(knee.Round(), new Vector2(2, 2)), Lit(LegLight));
         DrawRect(new Rect2(foot.Round(), new Vector2(1, 1)), Claw);
     }
+
+    /// <summary>The loose thread behind her, and the one that holds her to the ceiling.</summary>
+    private void DrawSilk()
+    {
+        for (int i = 0; i < DragPoints - 1; i++)
+            DrawLine(ToLocal(_drag.Points[i]), ToLocal(_drag.Points[i + 1]), new Color(SilkFx.Silk, 0.55f * (1f - (float)i / DragPoints)), 1f);
+        if (_thread <= 0f) return;
+        // Taut from the ceiling to the top of her hood, with a slow sway in the middle
+        Vector2 hood = new(0f, -24f);
+        var prev = hood;
+        for (int i = 1; i <= 12; i++)
+        {
+            float t = i / 12f;
+            var p = hood + new Vector2(Mathf.Sin(t * Mathf.Pi) * Mathf.Sin(_time * 1.8f) * 4f, -ThreadTop * t);
+            DrawLine(prev, p, new Color(SilkFx.Silk, 0.85f * _thread), 1.5f);
+            prev = p;
+        }
+    }
+
+    /// <summary>Eyes and spinneret, additive, in front of the torso.</summary>
+    private sealed partial class GlowFx : Node2D
+    {
+        public WeaverPuppet Puppet;
+        private static readonly Color Eye = new(0.40f, 0.95f, 1.0f), EyeHot = new(0.95f, 0.45f, 1.0f);
+        // Eye cluster of the 64x64 art: x, y, hot
+        private static readonly (int X, int Y, bool Hot)[] Cluster =
+            { (28, 20, false), (35, 20, false), (30, 19, true), (33, 19, true), (29, 22, false), (34, 22, false), (31, 21, false), (32, 21, false) };
+
+        public override void _Draw()
+        {
+            if (Puppet == null) return;
+            float e = Puppet.EyesNow;
+            if (e > 0.02f)
+            {
+                foreach (var (x, y, hot) in Cluster)
+                {
+                    var c = hot ? EyeHot : Eye;
+                    var at = new Vector2(x - 32, y - 32);
+                    DrawRect(new Rect2(at - Vector2.One, new Vector2(3, 3)), new Color(c, 0.45f * e));
+                    DrawRect(new Rect2(at, Vector2.One), new Color(1f, 1f, 1f, 0.9f * e));
+                }
+                DrawRect(new Rect2(-8, -17, 16, 10), new Color(EyeHot, 0.16f * e));
+            }
+            float s = Puppet.SpinneretNow;
+            if (s > 0.02f)
+            {
+                Vector2 at = (Spinneret + Puppet._abdomenLag.Value).Round();
+                DrawRect(new Rect2(at - new Vector2(7, 5), new Vector2(14, 10)), new Color(SilkFx.Violet, 0.22f * s));
+                DrawRect(new Rect2(at - new Vector2(3, 3), new Vector2(6, 6)), new Color(SilkFx.Silk, 0.6f * s));
+            }
+        }
+    }
+
+    /// <summary>Eye and spinneret brightness right now (0..1).</summary>
+    public float EyesNow => Mathf.Clamp(_eyes.Value, 0f, 1f);
+    public float SpinneretNow => Mathf.Clamp(_spinneret.Value, 0f, 1f);
+    /// <summary>How far the abdomen swings from its place right now (px).</summary>
+    public float AbdomenLag => _abdomenLag.Value.Length();
+    /// <summary>The abdomen's size now (1 = rest).</summary>
+    public float AbdomenScale => _abdomen?.Scale.X ?? 1f;
 
     private static Vector2 Hip(int i, bool left) => Local(HipX, HipY[i], left);
 

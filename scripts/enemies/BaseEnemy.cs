@@ -25,6 +25,12 @@ public partial class BaseEnemy : CharacterBody2D
     public ChampionType Champion { get; set; } = ChampionType.None;
     public ChampionType SecondaryChampion { get; set; } = ChampionType.None;
     public bool ForceChampion { get; set; } = false;
+    /// <summary>
+    /// Called up by a boss during its fight (set before adding it to the scene). It is never a champion,
+    /// drops nothing and is not counted as a kill, so a boss's brood can't be farmed for score, healing
+    /// or loot.
+    /// </summary>
+    public bool IsSummon { get; set; } = false;
     public int SpawnFloor { get; set; } = 0;
     public Systems.DifficultyMode? SpawnDifficulty { get; set; } = null;
     public Color BaseSpriteTint { get; private set; } = Colors.White;
@@ -89,7 +95,7 @@ public partial class BaseEnemy : CharacterBody2D
         var mode = EffectiveDifficulty;
 
         // 2. Champion & Elite dual-modifier roll (excluding bosses)
-        if (!(this is Bosses.BossBase) && !_championRolled)
+        if (!(this is Bosses.BossBase) && !IsSummon && !_championRolled)
         {
             if (Champion != ChampionType.None)
             {
@@ -462,14 +468,14 @@ public partial class BaseEnemy : CharacterBody2D
         EmitSignal(SignalName.EnemyDied);
 
         var player = GetTree().GetFirstNodeInGroup("player") as Player.PlayerController;
-        if (player != null)
+        if (!IsSummon)
         {
-            player.Stats.EnemiesKilled++;
-        }
-        Systems.GameEvents.RaiseEnemyKilled(this);
+            if (player != null) player.Stats.EnemiesKilled++;
+            Systems.GameEvents.RaiseEnemyKilled(this);
 
-        // Drop system: Hearts, Coins, Bombs, Keys
-        SpawnDrops(player);
+            // Drop system: Hearts, Coins, Bombs, Keys
+            SpawnDrops(player);
+        }
 
         // Volatile champion (or Elite secondary Volatile) death explosion
         if (Champion == ChampionType.Volatile || SecondaryChampion == ChampionType.Volatile)

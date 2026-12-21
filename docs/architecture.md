@@ -105,8 +105,7 @@ homing, spectral, swell, fire burst). Player stats are a modifier stack (`StatBl
 
 ## 4b. Bosses: attacks as data
 
-Bosses moving onto the shared spine (the Veil Goliath and the Veil Sovereign so far; the Weaver follows in
-the boss update) derive from `SpineBoss` (`scripts/bosses/spine/`). A boss is a `BossDef`: its
+All three bosses run on the shared spine: they derive from `SpineBoss` (`scripts/bosses/spine/`). A boss is a `BossDef`: its
 attacks (`AttackDef`: a list of steps) and its phases (HP threshold, deck of attack ids, rest,
 transition). An `AttackRunner` plays one attack on the physics tick: **telegraph** (a floor decal or
 the boss's own visual; aimed warnings lock before firing; parryable ones flash gold) →
@@ -140,8 +139,10 @@ flowchart LR
   validator if a warning is under 0.35 s (0.40 s for melee), an aim locks later than 0.25 s
   before firing, damage starts during a warning, a bullet reaches 60 px less than 0.6 s after its
   warning starts at the fastest possible bullet speed, a signature move leaves under 1 s of
-  opening, a ring gap is narrower than the hero, or a drifting gap moves faster than the slowest
-  hero can walk.
+  opening, a ring gap is narrower than the hero, a drifting gap moves faster than the slowest
+  hero can walk, or a spiral's arms leave no room for the hero between them.
+- **Readable in any light:** enemy bullets and boss warnings are drawn unlit (`RoomLighting.Unlit`),
+  because their colour carries a meaning: gold can be parried, violet can be popped.
 
 ### Rig toolkit: procedural animation without an animator
 
@@ -171,9 +172,21 @@ Fairness rules its landing follows: the landing spot is always inside the room, 
 phase change, death), and a hero under the landing can hit the boss at once while it doesn't touch
 them until they step off.
 
-The Shadow Weaver is the first user: its eight legs (`WeaverPuppet`) keep their feet planted on
-the floor while the body moves over them and step in a spider's tetrapod gait (four legs at a
-time), with two-bone IK knees bending the way the drawn legs do.
+The Shadow Weaver's eight legs (`WeaverPuppet`) keep their feet planted on the floor while the body
+moves over them and step in a spider's tetrapod gait (four legs at a time), with two-bone IK knees
+bending the way the drawn legs do. Her abdomen is a sprite of its own on a loose spring, the eyes and
+spinneret glow, a `VerletChain` thread trails behind her, and a taut one holds her when she hangs.
+
+Her fight is about the floor. What she leaves on it can always be removed or read:
+
+- **Breakable silk** (`IBreakable`): one slash or explosion cuts a web or an egg sac; a sac also bursts
+  under one tear, a web under three (tears fired from inside it don't count). At most 4 webs lie at
+  once and at most 4 brood (flies and unhatched sacs together); brood drops nothing and counts as no kill.
+- **Loom Lattice** (`LoomThread`): threads cross the room at right angles, one of each set through the
+  hero, parallel ones at least 136 px apart, so shelter is always a few steps away. They hurt only when plucked.
+- **Veil Step:** she can be hit while she fades and is untouchable for 0.25 s; a Break or phase change at
+  any point brings her back whole, and she doesn't touch a hero she arrives on until they step off.
+- A phase change and her death clear every web and sac.
 
 ## 5. Runs are seeded
 

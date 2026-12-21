@@ -38,10 +38,10 @@ public partial class EnemyProjectile : Area2D
 
     public override void _Ready()
     {
-        Modulate = Systems.RoomLighting.EmissiveBoost(); // bullets stay fully readable in dark rooms
         _baseMask = CollisionMask;
 
         _sprite = GetNodeOrNull<Sprite2D>("Sprite2D");
+        if (_sprite != null) _sprite.Material = Systems.RoomLighting.Unlit;   // the same colour in the dark and next to a light
         if (_sprite != null && _sprite.Texture == null)
         {
             // Enemy tears are crimson/blood red
@@ -69,7 +69,7 @@ public partial class EnemyProjectile : Area2D
         Shooter = shooter;
         IsDeflected = false;
         _lifetime = 0f;
-        Modulate = Systems.RoomLighting.EmissiveBoost();
+        Modulate = Colors.White;   // a pooled bullet may have been deflected (tinted) before
         if (_sprite != null)
             _sprite.Texture = kind switch
             {

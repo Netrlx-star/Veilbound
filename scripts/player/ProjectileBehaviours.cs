@@ -158,6 +158,14 @@ public sealed class HomingBehaviour : IProjectileBehaviour
             float d2 = to.LengthSquared();
             if (d2 < best && to.Normalized().Dot(p.Direction) > -0.2f) { best = d2; target = e; }
         }
+        // Egg sacs too: a tear aimed at one must not bend away to the boss behind it
+        foreach (Node n in p.GetTree().GetNodesInGroup("boss_sacs"))
+        {
+            if (n is not Node2D sac) continue;
+            Vector2 to = sac.GlobalPosition - p.GlobalPosition;
+            float d2 = to.LengthSquared();
+            if (d2 < best && to.Normalized().Dot(p.Direction) > -0.2f) { best = d2; target = sac; }
+        }
         if (target == null) return;
         float wanted = (target.GlobalPosition - p.GlobalPosition).Angle();
         float angle = Mathf.RotateToward(p.Direction.Angle(), wanted, TurnRate * delta);

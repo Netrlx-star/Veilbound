@@ -113,6 +113,9 @@ public partial class SwordSlashArc : Area2D
 
     private void OnAreaEntered(Area2D area)
     {
+        // The blade cuts webs and egg sacs open
+        if (area is Bosses.IBreakable silk) { silk.Break(); return; }
+
         // Deflect/destroy enemy projectiles caught in the blade's sweep (Blasphemy / Casey mechanic)
         if (area is Enemies.EnemyProjectile projectile)
         {

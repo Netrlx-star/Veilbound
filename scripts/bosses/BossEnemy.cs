@@ -74,9 +74,8 @@ public partial class BossEnemy : SpineBoss
     private Puppets.GoliathPuppet _puppet;
     private Rig.AfterimagePool _afterimages;
     private float _afterimageTimer;
-    private uint _normalLayer, _normalMask;
+    private uint _normalLayer;
     private bool _airborne;        // in flight: nothing hits it and it touches nobody
-    private float _stepOffLeft;    // landed on the hero: hittable, but it doesn't push or touch them yet
     private float _squashLeft;     // a move's impact squash springs back after this
     private bool _wasAttacking;
 
@@ -101,7 +100,6 @@ public partial class BossEnemy : SpineBoss
     {
         base._Ready();
         _normalLayer = CollisionLayer;
-        _normalMask = CollisionMask;
     }
 
     protected override void OnDifficultyScaled(int floor, Systems.DifficultyMode mode)
@@ -385,9 +383,8 @@ public partial class BossEnemy : SpineBoss
     private void LeaveGround()
     {
         _airborne = true;
-        _stepOffLeft = 0f;
         CollisionLayer = 0u;
-        CollisionMask = _normalMask & ~2u;
+        StopTouching();
     }
 
     /// <summary>
@@ -399,23 +396,11 @@ public partial class BossEnemy : SpineBoss
         if (!_airborne) return;
         _airborne = false;
         CollisionLayer = _normalLayer;
-        _stepOffLeft = StepOffTime;
-        TickStepOff(0f);
-    }
-
-    private void TickStepOff(float dt)
-    {
-        if (_stepOffLeft <= 0f) return;
-        _stepOffLeft -= dt;
-        float clear = ((CollisionShape?.Shape as CircleShape2D)?.Radius ?? 26f) + 16f;
-        if (_stepOffLeft > 0f && HasPlayer && GlobalPosition.DistanceTo(Target.GlobalPosition) <= clear) return;
-        _stepOffLeft = 0f;
-        CollisionMask = _normalMask;
+        TouchWhenClear(StepOffTime);
     }
 
     protected override void LateTick(float dt)
     {
-        TickStepOff(dt);
         if (_squashLeft > 0f)
         {
             _squashLeft -= dt;
@@ -646,8 +631,6 @@ public partial class BossEnemy : SpineBoss
 
     /// <summary>True in flight (nothing hits it).</summary>
     public bool DebugAirborne() => _airborne;
-    /// <summary>True while it can touch and push the hero (false in flight and until they step off after a landing on them).</summary>
-    public bool DebugTouchesHero() => (CollisionMask & 2u) != 0;
     /// <summary>The body's squash target, "x,y" (1,1 = rest).</summary>
     public string DebugSquash() => _puppet == null ? "" : System.FormattableString.Invariant($"{_puppet.Squash.X:0.00},{_puppet.Squash.Y:0.00}");
     /// <summary>Largest gap (px) between an arm's end and its fist right now.</summary>

@@ -41,6 +41,8 @@ public sealed record TelegraphDef(
 /// <see cref="GapWidth"/> missing bullets that drifts at most <see cref="MaxGapDrift"/> per burst.
 /// <see cref="FragileEvery"/> > 0 turns every n-th bullet of a burst into a fragile one;
 /// <see cref="FragileEdges"/> > 0 makes that many bullets at each end of a fan fragile.
+/// <see cref="SpinDeg"/>: a ring turns this far each burst (a spiral), starting at the attack's spin
+/// angle and in its spin direction (<see cref="AttackRunner.SpinBase"/>, <see cref="AttackRunner.SpinDir"/>).
 /// </summary>
 public sealed record EmitterDef(
     int Count,
@@ -55,7 +57,8 @@ public sealed record EmitterDef(
     BulletKind Kind = BulletKind.Normal,
     int FragileEvery = 0,
     int Damage = 1,
-    int FragileEdges = 0);
+    int FragileEdges = 0,
+    float SpinDeg = 0f);
 
 public abstract record AttackStep;
 public sealed record TelegraphStep(TelegraphDef Def) : AttackStep;

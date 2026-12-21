@@ -16,7 +16,7 @@ death). Enemies scale by floor and difficulty; statuses: Poison, Burn, Slow, Ble
 | Boss | Floor | Moves (current) |
 |---|---|---|
 | Veil Goliath | 1 | Crater Leap (landing circle follows, locks at takeoff; embers, then a shockwave after a 0.35 s warning; Exposed after); Ember Retch (aimed fan); Knuckle Sweep (parryable, close range); phase 2 at 55%: Cinder Rain, Twin Leap, Ember Retch+ with fragile embers |
-| Shadow Weaver | 2 | teleport (destination ring) + aimed fan; spirals; slowing webs; at 50% shrieks and summons flies |
+| Shadow Weaver | 2 | Veil Step (fades, a ring marks where she returns, aimed fan); Silk Snare (webs, breakable); Spindle Spiral (a rune shows the direction); phase 2 at 66%: Egg Clutch (pop the sacs or they hatch), Loom Lattice (stand between the threads); phase 3 at 33%: stronger versions and Widow's Crown (spiral plus parryable gold needles) |
 | Veil Sovereign | 3 | parryable blade sweep; charge down a warned lane; rings of tears with a drifting gap; phase 2 at 50% |
 
 Shared rules: a 2.4 s intro splash (no attacks, no damage), every attack warned on the floor,
@@ -28,8 +28,8 @@ ranged heroes (**Veil Break** meter, **Exposed** windows, parries, fragile and p
 bullets), phases that can't be skipped, new moves and code-driven animation for all three bosses.
 
 > [!todo] Status
-> Phase 0 (fixes, seeding, warnings) and Phase 1 (shared boss spine, Sovereign ported: Veil Break
-> meter, Exposed after its charge, parryable sweep) are done. Next: the rig toolkit, then each
-> boss's redesign. Roadmap: repo `reports/Veilbound boss update plan.md`.
+> Done: Phase 0 (fixes, seeding, warnings), Phase 1 (shared boss spine, Sovereign ported), Phase 2
+> (rig toolkit), Phase 3 (Veil Goliath) and Phase 4 (Shadow Weaver). Next: Phase 5, the Veil
+> Sovereign's redesign; until then its base HP (140) is below the other two (220 and 260). Roadmap: repo `reports/Veilbound boss update plan.md`.
 
 Related: [[Bosses]] · [[Game Overview]]

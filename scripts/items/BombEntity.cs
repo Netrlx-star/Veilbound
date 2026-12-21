@@ -111,6 +111,9 @@ public partial class BombEntity : Node2D
             }
         }
 
+        // Webs and egg sacs in the blast
+        Bosses.Breakables.BreakNear(GetTree(), GlobalPosition, BlastRadius);
+
         // Blow open any cracked secret-room wall within reach
         Systems.RoomManager.Instance?.OnBombExploded(GlobalPosition, BlastRadius);
 

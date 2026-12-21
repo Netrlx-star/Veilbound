@@ -419,6 +419,7 @@ public static class ItemEffects
         if (tree?.CurrentScene == null) return;
         tree.CurrentScene.AddChild(new EffectRing { GlobalPosition = pos, MaxRadius = radius, RingColor = color });
         CameraShaker.Shake(0.12f);
+        Bosses.Breakables.BreakNear(tree, pos, radius);
         foreach (Node n in tree.GetNodesInGroup("enemies"))
         {
             if (n is not BaseEnemy e || e.Dead) continue;

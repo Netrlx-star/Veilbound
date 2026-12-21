@@ -9,6 +9,7 @@ public static class BossCatalog
     public static readonly IReadOnlyList<(string Id, Func<int, BossDef> Build)> All = new List<(string, Func<int, BossDef>)>
     {
         ("veil_goliath", tier => BossEnemy.Build(tier)),
+        ("shadow_weaver", tier => ShadowWeaverBoss.Build(tier)),
         ("veil_sovereign", tier => VeilSovereignBoss.Build(tier)),
     };
 
@@ -16,6 +17,7 @@ public static class BossCatalog
     public static Func<int, BossDef> ForClass(string bossClass) => bossClass switch
     {
         nameof(BossEnemy) => tier => BossEnemy.Build(tier),
+        nameof(ShadowWeaverBoss) => tier => ShadowWeaverBoss.Build(tier),
         nameof(VeilSovereignBoss) => tier => VeilSovereignBoss.Build(tier),
         _ => null
     };

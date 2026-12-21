@@ -51,6 +51,9 @@ public sealed class AttackRunner
     public float Aim { get; set; }
     /// <summary>Ring slot of the current gap (drifts between bursts).</summary>
     public int GapIndex { get; set; }
+    /// <summary>Where a spiral starts (radians) and which way it turns (1 or -1).</summary>
+    public float SpinBase { get; set; }
+    public float SpinDir { get; set; } = 1f;
     /// <summary>Scratch value a boss can use during custom steps.</summary>
     public object State { get; set; }
 

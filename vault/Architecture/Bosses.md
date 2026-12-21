@@ -17,7 +17,7 @@ Time scale is owned by `TimeScaleService` (hit-stop and slow motion can't cancel
 | Boss | Script | Animation |
 |---|---|---|
 | Veil Goliath (floor 1) | `BossEnemy.cs` (spine) + `GoliathShockwave` | rig (`GoliathPuppet`): IK arms, spring fists, squash, jaw, furnace glow, afterimages |
-| Shadow Weaver (floor 2) | `ShadowWeaverBoss.cs` + `WebZone` | code-drawn 8-leg puppet (`WeaverPuppet`): planted feet, IK knees |
+| Shadow Weaver (floor 2) | `ShadowWeaverBoss.cs` (spine) + `WebZone`, `EggSac`, `LoomThread`, `SpinRune` | rig (`WeaverPuppet`): planted feet, IK knees, abdomen on a spring, eye and spinneret glow, silk threads |
 | Veil Sovereign (floor 3) | `VeilSovereignBoss.cs` + `SovereignSweep` | code-drawn wing puppet (`SovereignPuppet`) |
 
 Attack warnings use `TelegraphDecal` (circle, line, ring, cone floor decals).
@@ -28,8 +28,15 @@ telegraph → damage → recovery) played by `AttackRunner`, picked by a seeded 
 `AttackSelector`. `SpineBoss` adds phases with an HP lock, the **Veil Break** meter, Exposed
 windows, parries and pooled bullets (`BossBulletPool`); `BossAudit` checks fairness rules at
 startup (debug builds and tests). The Sovereign was ported first; the Goliath was rebuilt on
-it in Phase 3 (5 moves, 2 phases, 220 base HP); the Weaver follows. Exposed and Broken show as a ring under the boss (`BossStateRing`); the
+it in Phase 3 (5 moves, 2 phases, 220 base HP), the Weaver in Phase 4 (6 moves plus stronger
+versions, 3 phases, 260 base HP). Exposed and Broken show as a ring under the boss (`BossStateRing`); the
 HUD boss bar gets phase ticks and a Break meter (`BossBarOverlay`).
+
+## Things on the floor
+`IBreakable` marks what a slash or explosion can break (webs, egg sacs); `Breakables.BreakNear` is the
+hook for bombs and bursts. Flies from sacs are `BaseEnemy.IsSummon`: no drops, no champion, no kill
+credit. Enemy bullets and warnings use `RoomLighting.Unlit`, so gold (parry) and violet (pop) keep
+their colour next to a light.
 
 ## Rig toolkit (`scripts/bosses/rig/`)
 Boss update Phase 2 (done): shared procedural animation helpers. Springs
@@ -37,7 +44,7 @@ Boss update Phase 2 (done): shared procedural animation helpers. Springs
 alternating groups (`LegStepper`, `LegGait`), fading afterimages (`AfterimagePool`), pixel
 snapping and the Root → Attack → HitReact → Parts layer stack (`PixelSnap`, `RigLayers`).
 They drive looks only; attack timing stays in the attack data. The Weaver's legs use it first.
-Tests: `test_boss_rig`.
+Tests: `test_boss_rig`, `test_goliath_boss`, `test_weaver_boss`.
 
 > [!info] Plan
 > Full design and roadmap: repo `reports/Veilbound boss update plan.md`.

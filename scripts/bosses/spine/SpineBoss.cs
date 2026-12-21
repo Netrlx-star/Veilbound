@@ -182,6 +182,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
             if (_restLeft <= 0f && !DebugHoldAttacks) StartNextAttack();
         }
 
+        TickStepOff(dt);
         LateTick(dt);
         _stateRing?.Show(IsBroken ? BossStateRing.Mode.Broken : IsExposed ? BossStateRing.Mode.Exposed : BossStateRing.Mode.None);
         EmitBossHealth();
@@ -196,10 +197,16 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     private void StartNextAttack()
     {
         float dist = HasPlayer ? GlobalPosition.DistanceTo(Target.GlobalPosition) : 0f;
-        string id = Selector.Next(a => dist <= (Def.Attack(a)?.MaxRange ?? float.MaxValue));
+        string id = Selector.Next(a => dist <= (Def.Attack(a)?.MaxRange ?? float.MaxValue) && CanUse(a));
         if (id == null) { _restLeft = 0.3f; return; }
         StartAttack(Def.Attack(id));
     }
+
+    /// <summary>
+    /// Whether a move makes sense right now (an egg clutch while the brood is full does not). A card that
+    /// can't be used waits in the bag, so this never changes the shuffles.
+    /// </summary>
+    protected virtual bool CanUse(string attackId) => true;
 
     private void StartAttack(AttackDef attack)
     {
@@ -357,7 +364,52 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     public void OnFragilePopped(EnemyProjectile bullet) => AddBreak(FragileBreak);
 
     /// <summary>A parryable bullet of this boss was deflected by a blade.</summary>
-    public void OnParryableDeflected(EnemyProjectile bullet) => AddBreak(ParryBreak);
+    public void OnParryableDeflected(EnemyProjectile bullet) => AddBreak(NeedleBreak);
+
+    /// <summary>Break gained per deflected parryable bullet (less for a boss that fires them in volleys).</summary>
+    protected virtual float NeedleBreak => ParryBreak;
+
+    // ══════════════════════════════════════════════
+    //  TOUCH: moves that carry the boss over the hero
+    // ══════════════════════════════════════════════
+
+    private const uint PlayerLayer = 2u;
+    private float _stepOffLeft;
+
+    /// <summary>
+    /// The boss stops pushing and hurting the hero by contact (a leap, a glide, a teleport). It can still
+    /// be hit unless its collision layer is cleared too.
+    /// </summary>
+    protected void StopTouching()
+    {
+        _stepOffLeft = 0f;
+        CollisionMask &= ~PlayerLayer;
+    }
+
+    /// <summary>
+    /// Contact comes back once the hero has stepped off the boss, or after <paramref name="maxSeconds"/>,
+    /// so arriving on top of them never counts as a touch.
+    /// </summary>
+    protected void TouchWhenClear(float maxSeconds)
+    {
+        if ((CollisionMask & PlayerLayer) != 0u) return;
+        _stepOffLeft = maxSeconds;
+        TickStepOff(0f);
+    }
+
+    private void TickStepOff(float dt)
+    {
+        if (_stepOffLeft <= 0f) return;
+        _stepOffLeft -= dt;
+        // The hero is a 24x28 box: its corners reach 18.4 px
+        float clear = ((CollisionShape?.Shape as CircleShape2D)?.Radius ?? 24f) + 20f;
+        if (_stepOffLeft > 0f && HasPlayer && GlobalPosition.DistanceTo(Target.GlobalPosition) <= clear) return;
+        _stepOffLeft = 0f;
+        CollisionMask |= PlayerLayer;
+    }
+
+    /// <summary>True while the boss can touch and push the hero (debug/test helper).</summary>
+    public bool DebugTouchesHero() => (CollisionMask & PlayerLayer) != 0u;
 
     private void CancelAttack()
     {
@@ -451,7 +503,8 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
         }
         float aim = e.Aim == AimMode.Player ? run.Aim : 0f;
         int damage = Mathf.Max(1, ProjectileDamage * e.Damage);
-        foreach (var shot in PatternMath.Burst(e, aim, run.GapIndex))
+        float turn = e.SpinDeg != 0f ? run.SpinBase + PatternMath.Deg(e.SpinDeg) * burst * run.SpinDir : 0f;
+        foreach (var shot in PatternMath.Burst(e, aim, run.GapIndex, turn))
             SpawnBullet(Vector2.FromAngle(shot.Angle), e.Speed, shot.Kind, damage);
     }
 

@@ -22,9 +22,9 @@ to depth 2 so effects can't loop forever.
 ## Enemies (`scripts/enemies/`)
 `BaseEnemy` (HP scaling, champions, contact damage, knockback, hit feedback, status effects via
 `StatusEffectManager`: Poison, Burn, Slow, Bleed, Freeze). `EnemyProjectile` (enemy bullets; the
-blade and Mirror of Rebuke deflect them with `Deflect()`, after which they hurt enemies). Spine
-bosses (the Goliath and the Sovereign) take bullets from `BossBulletPool` in normal / fragile /
-parryable kinds; the Weaver still spawns a new bullet per shot.
+blade and Mirror of Rebuke deflect them with `Deflect()`, after which they hurt enemies). All
+three bosses take bullets from `BossBulletPool` in normal / fragile / parryable kinds. A hit on an
+enemy that can't be hurt right now does nothing, and its status effects pause.
 
 ## Items (`scripts/items/`)
 - Catalogs: `ItemData` (51 relics), `ActiveItemData` (12 actives, charge kinds), `TrinketData`

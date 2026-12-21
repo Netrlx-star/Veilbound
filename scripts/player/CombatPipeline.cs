@@ -68,6 +68,9 @@ public static class CombatPipeline
         if (ctx.CanProc) Systems.GameEvents.RaisePreHit(enemy, ctx);
         if (ctx.Cancelled) return 0f;
 
+        // A refused hit (a boss in its intro, a phase change, a veil) carries no statuses, knockback or healing
+        if (enemy.IsInvulnerable) { enemy.TakeDamage(ctx.Damage); return 0f; }
+
         var player = PlayerController.Instance;
         float damage = ctx.Damage;
 

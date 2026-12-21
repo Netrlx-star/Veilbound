@@ -33,6 +33,10 @@ public static class BossAudit
     public const float MaxFollowSpeed = 0.9f * 190f;
     /// <summary>Gapped rings fired closer together than this overlap into a band with no usable gap.</summary>
     public const float MinGapBurstInterval = 0.3f;
+    /// <summary>From this far out a hero fits between two bullets of a spiral arm.</summary>
+    public const float MaxSpiralFitRadius = 180f;
+    /// <summary>Free band between two arms of a spiral, bullet edges not counted.</summary>
+    public const float MinSpiralArmSpacing = 80f;
 
     private static string Inv(System.FormattableString s) => System.FormattableString.Invariant(s);
 
@@ -150,6 +154,15 @@ public static class BossAudit
     private static void CheckPattern(string who, string attack, EmitterDef e, List<string> problems)
     {
         bool ring = e.SpreadDeg >= 359.9f;
+        if (ring && e.SpinDeg != 0f && e.Repeat > 1)
+        {
+            float fit = PatternMath.SpiralFitRadius(e.SpinDeg, e.Speed, e.Interval, BodyClearance);
+            if (fit > MaxSpiralFitRadius)
+                problems.Add(Inv($"{who}/{attack}: spiral arms are a wall out to {fit:0} px (max {MaxSpiralFitRadius:0})"));
+            float spacing = PatternMath.SpiralArmSpacing(e.Count, e.SpinDeg, e.Speed, e.Interval);
+            if (spacing < MinSpiralArmSpacing)
+                problems.Add(Inv($"{who}/{attack}: spiral arms pass {spacing:0} px apart (needs {MinSpiralArmSpacing:0})"));
+        }
         if (!ring || e.GapWidth <= 0) return;
         float gapClear = PatternMath.Clearance(MeleeStandRadius, PatternMath.GapAngle(e.Count, e.GapWidth));
         if (gapClear < BodyClearance)

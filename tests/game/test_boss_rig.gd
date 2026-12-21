@@ -151,7 +151,7 @@ func _process(_d):
 			memo["tele"] = puppet().DebugTeleports()
 			memo["safety"] = puppet().DebugSafetyPlants()
 			memo["tries"] += 1
-			boss.DebugForceAttack("teleport")
+			boss.DebugForceAttack("veil_step")
 			next_stage()
 		5:
 			var pp = puppet()

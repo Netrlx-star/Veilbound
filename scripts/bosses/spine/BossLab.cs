@@ -51,7 +51,12 @@ public partial class BossLab : RefCounted
                 new TelegraphStep(new TelegraphDef(TelegraphShape.Ring, 0.6f)),
                 new EmitStep(new EmitterDef(20, 360f, AimMode.Absolute, 150f, Repeat: 4, Interval: 0f, GapWidth: 3, Gap: GapMode.Drift, MaxGapDrift: 2)),
             }, Recovery: 1f),
-        }, new[] { new PhaseDef(1f, new[] { "rushed", "drifting", "unwarned", "late_cue", "narrow", "band", "missing" }) });
+            new AttackDef("wall_spiral", new AttackStep[]
+            {
+                new TelegraphStep(new TelegraphDef(TelegraphShape.Ring, 0.6f)),
+                new EmitStep(new EmitterDef(5, 360f, AimMode.Absolute, 120f, Repeat: 20, Interval: 0.06f, SpinDeg: 8f)),
+            }, Recovery: 1f),
+        }, new[] { new PhaseDef(1f, new[] { "rushed", "drifting", "unwarned", "late_cue", "narrow", "band", "wall_spiral", "missing" }) });
         return string.Join("\n", BossAudit.Check(bad, 1f));
     }
 
@@ -125,6 +130,114 @@ public partial class BossLab : RefCounted
             }
         }
         return System.FormattableString.Invariant($"{fewest},{minSpacing:0.0},{maxFrom:0.0},{onHero}");
+    }
+
+    private static readonly Rect2 WeaverRoom = new(64, 64, 1152, 592);
+
+    private static float[] Rolls(System.Random rnd, int n)
+    {
+        var p = new float[n];
+        for (int i = 0; i < n; i++) p[i] = (float)rnd.NextDouble();
+        return p;
+    }
+
+    /// <summary>
+    /// Loom Lattice over 2000 rolls with the hero anywhere in the room: "threads,minLane,worstWalk,onHero,outside".
+    /// minLane: narrowest free band between parallel threads; worstWalk: farthest any hero has to go to a
+    /// spot no thread reaches; onHero: rolls where a thread crosses the hero; outside: thread ends off the walls.
+    /// </summary>
+    public string WeaverLatticeReport(int perSet)
+    {
+        var rnd = new System.Random(77);
+        int count = -1, onHero = 0, outside = 0;
+        float minLane = float.MaxValue, worstWalk = 0f;
+        float danger = LoomThread.HalfWidth + GoliathShockwave.HeroHalfSize;
+        for (int roll = 0; roll < 2000; roll++)
+        {
+            var hero = WeaverRoom.Position + new Vector2(20, 20) + (WeaverRoom.Size - new Vector2(40, 40)) * new Vector2((float)rnd.NextDouble(), (float)rnd.NextDouble());
+            var lines = ShadowWeaverBoss.LatticeLines(WeaverRoom, hero, perSet, Rolls(rnd, 4));
+            count = count < 0 || count == lines.Count ? lines.Count : 0;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                var (a, b) = lines[i];
+                foreach (var end in new[] { a, b })
+                    if (!WeaverRoom.Grow(0.1f).HasPoint(end) || WeaverRoom.Grow(-0.1f).HasPoint(end)) outside++;
+                for (int j = i + 1; j < lines.Count; j++)
+                {
+                    Vector2 d1 = (b - a).Normalized(), d2 = (lines[j].B - lines[j].A).Normalized();
+                    if (Mathf.Abs(d1.Dot(d2)) < 0.99f) continue;
+                    minLane = Mathf.Min(minLane, Mathf.Abs((lines[j].A - a).Dot(d1.Orthogonal())) - 2f * LoomThread.HalfWidth);
+                }
+            }
+            float DistTo(Vector2 p)
+            {
+                float d = float.MaxValue;
+                foreach (var (a, b) in lines) d = Mathf.Min(d, p.DistanceTo(Geometry2D.GetClosestPointToSegment(p, a, b)));
+                return d;
+            }
+            if (DistTo(hero) < 0.5f) onHero++;
+            // Nearest safe spot a hero can stand on, searched in rings around them
+            float walk = 999f;
+            for (float r = 0f; r <= 200f && walk > 900f; r += 4f)
+                for (int k = 0; k < 24; k++)
+                {
+                    var p = hero + Vector2.FromAngle(k * Mathf.Tau / 24f) * r;
+                    if (WeaverRoom.Grow(-14f).HasPoint(p) && DistTo(p) > danger + 2f) { walk = r; break; }
+                }
+            worstWalk = Mathf.Max(worstWalk, walk);
+        }
+        return System.FormattableString.Invariant($"{count},{minLane:0.0},{worstWalk:0.0},{onHero},{outside}");
+    }
+
+    /// <summary>Egg sac spots over 2000 rolls, hero anywhere: "count,minFromHero,minSpacing,maxFromHero,outside".</summary>
+    public string WeaverEggReport()
+    {
+        var rnd = new System.Random(78);
+        var area = new Rect2(92, 92, 1096, 536);
+        int count = int.MaxValue, outside = 0;
+        float minHero = float.MaxValue, minSpacing = float.MaxValue, maxHero = 0f;
+        for (int roll = 0; roll < 2000; roll++)
+        {
+            var hero = WeaverRoom.Position + new Vector2(14, 14) + (WeaverRoom.Size - new Vector2(28, 28)) * new Vector2((float)rnd.NextDouble(), (float)rnd.NextDouble());
+            var spots = ShadowWeaverBoss.EggSpots(area, hero, Rolls(rnd, 7));
+            count = System.Math.Min(count, spots.Count);
+            for (int i = 0; i < spots.Count; i++)
+            {
+                if (!area.Grow(0.1f).HasPoint(spots[i])) outside++;
+                minHero = Mathf.Min(minHero, spots[i].DistanceTo(hero));
+                maxHero = Mathf.Max(maxHero, spots[i].DistanceTo(hero));
+                for (int j = i + 1; j < spots.Count; j++) minSpacing = Mathf.Min(minSpacing, spots[i].DistanceTo(spots[j]));
+            }
+        }
+        return System.FormattableString.Invariant($"{count},{minHero:0.0},{minSpacing:0.0},{maxHero:0.0},{outside}");
+    }
+
+    /// <summary>Veil Step destinations over 2000 rolls, plus a hero no roll is far enough from: "minFromHero,outside,fallback".</summary>
+    public string WeaverVeilReport()
+    {
+        var rnd = new System.Random(79);
+        var area = new Rect2(140, 140, 1000, 440);
+        float min = float.MaxValue;
+        int outside = 0;
+        for (int roll = 0; roll < 2000; roll++)
+        {
+            var hero = WeaverRoom.Position + WeaverRoom.Size * new Vector2((float)rnd.NextDouble(), (float)rnd.NextDouble());
+            var at = ShadowWeaverBoss.VeilSpot(area, new Vector2(640, 360), hero, Rolls(rnd, 12));
+            min = Mathf.Min(min, at.DistanceTo(hero));
+            if (!area.Grow(0.1f).HasPoint(at)) outside++;
+        }
+        var centre = area.GetCenter();
+        float fallback = ShadowWeaverBoss.VeilSpot(area, centre, centre, new float[] { .5f, .5f, .5f, .5f, .5f, .5f, .5f, .5f, .5f, .5f, .5f, .5f }).DistanceTo(centre);
+        return System.FormattableString.Invariant($"{min:0.0},{outside},{fallback:0.0}");
+    }
+
+    /// <summary>
+    /// Widow's Crown's spiral, which runs inside a custom step the audit can't see into: "fitRadius,armSpacing".
+    /// </summary>
+    public string WeaverCrownReport()
+    {
+        var e = ShadowWeaverBoss.CrownSpiral;
+        return System.FormattableString.Invariant($"{PatternMath.SpiralFitRadius(e.SpinDeg, e.Speed, e.Interval, BossAudit.BodyClearance):0.0},{PatternMath.SpiralArmSpacing(e.Count, e.SpinDeg, e.Speed, e.Interval):0.0}");
     }
 
     /// <summary>Kinds of a fan burst as letters (N normal, F fragile): FragileEdges marks the ends.</summary>
