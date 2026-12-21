@@ -2,6 +2,8 @@ extends SceneTree
 
 # Veil Sovereign (final boss): telegraphed sweeps, a parry during the warning staggers it and
 # cancels the sweep, it attacks, and its death plays slow motion then restores time.
+# The run seed is fixed: it decides the order of the moves. 4242 deals sweeps first and third; with some
+# seeds the second sweep comes too late for this test.
 
 var results := []
 
@@ -16,6 +18,9 @@ func finish():
 	print("TEST SUMMARY ", results.size() - fails, "/", results.size(), " passed")
 	quit(0 if fails == 0 else 1)
 
+var gm
+var warmup := 0
+var started := false
 var frame := 0
 var player
 var arena: Node2D
@@ -37,14 +42,20 @@ var max_speed := 0.0
 func _initialize():
 	if not OS.get_user_data_dir().contains("VeilboundTest"):
 		print("TEST ABORT not isolated"); quit(3); return
-	var scene = load("res://scenes/Game.tscn").instantiate()
-	root.add_child(scene)
-	current_scene = scene
+	gm = root.get_node("GameManager")
 
 func _on_health(_c, _m):
 	hits_taken += 1
 
 func _physics_process(_delta):
+	if not started:
+		warmup += 1
+		if warmup == 20:
+			gm.DebugSetNextSeed("4242")
+			gm.StartNewRun()
+		started = warmup > 20 and not paused and gm.DebugRunSeed() == "4242" and not get_nodes_in_group("player").is_empty()
+		if warmup > 600: ok("run_started", false); finish()
+		return false
 	frame += 1
 	if frame >= 1500:
 		ok("timeout", false); finish(); return false

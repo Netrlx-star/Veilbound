@@ -14,12 +14,13 @@ projectile rules, smoke tour of every hero and item, balance benchmark), plus `t
 (Worker API and game-against-server, local Worker only).
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Godot <Godot console exe> [-Filter name] [-Cloud] [-Report docs/test-results.md]
+powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Godot <Godot console exe> [-Filter name] [-Jobs 4] [-Cloud] [-Report docs/test-results.md]
 ```
 
-The runner builds, imports, regenerates `docs/balance.md`, then runs each suite in an isolated
-profile (`override.cfg` → `%APPDATA%\VeilboundTest`, deleted afterwards) with no server
-(`VEILBOUND_API_URL=http://127.0.0.1:1`). Every test script refuses to run outside that profile.
+The runner builds, imports, regenerates `docs/balance.md`, then runs each suite in its own
+isolated profile (a temporary `%APPDATA%` plus `override.cfg` → `VeilboundTest`, deleted
+afterwards) with no server (`VEILBOUND_API_URL=http://127.0.0.1:1`). `-Jobs` runs suites side by
+side. Every test script refuses to run outside that profile.
 
 ## Export
 ```powershell

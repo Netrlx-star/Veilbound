@@ -5,9 +5,9 @@
 
 .DESCRIPTION
     Safety, for every run:
-      - The game is pointed at a separate profile folder (%APPDATA%\VeilboundTest) through a temporary
-        override.cfg, so the player's own saves, settings and database are never touched. Each suite
-        starts from an empty folder, and the folder and override.cfg are removed afterwards.
+      - Every suite gets its own empty profile folder in %TEMP% (its own %APPDATA%, plus a temporary
+        override.cfg that names the folder VeilboundTest), so the player's saves, settings and database
+        are never touched. The folders and override.cfg are removed afterwards.
       - Game suites see VEILBOUND_API_URL=http://127.0.0.1:1, so they contact no server at all.
       - Every test script also refuses to run unless it sees the isolated folder.
       - -Cloud starts `wrangler dev --local` with a throw-away database in %TEMP%; test accounts
@@ -18,6 +18,11 @@
 
 .PARAMETER Filter
     Only run suites whose file name contains this text (e.g. "meta").
+
+.PARAMETER Jobs
+    How many game suites run side by side (default 1). They mostly wait for the game's clock, so 4 on a
+    machine with 8 or more cores is about twice as fast. Re-run a failed suite alone before trusting the
+    failure: suites measure real time, and an overloaded machine can miss their windows.
 
 .PARAMETER Cloud
     Also run the cloud tests against a local Worker (needs Node.js and `npm install` in backend/).
@@ -31,6 +36,7 @@
 param(
     [string]$Godot = $env:GODOT,
     [string]$Filter = "",
+    [ValidateRange(1, 16)][int]$Jobs = 1,
     [switch]$Cloud,
     [string]$Report = ""
 )
@@ -76,33 +82,74 @@ if ($Filter) { $suites = @($suites | Where-Object { $_.File -like "*$Filter*" })
 
 $scratch = Join-Path $env:TEMP "veilbound-tests"
 New-Item -ItemType Directory -Force $scratch | Out-Null
-$testDir = Join-Path $env:APPDATA "VeilboundTest"
+$profiles = Join-Path $scratch "profiles"
+$running = New-Object System.Collections.Generic.List[object]
 $results = New-Object System.Collections.Generic.List[object]
 $bench = New-Object System.Collections.Generic.List[string]
 
-function Invoke-Suite([string]$file, [string]$area, [int]$timeoutSec = 300) {
-    if (Test-Path $testDir) { Remove-Item $testDir -Recurse -Force }
-    $out = Join-Path $scratch "out.log"; $err = Join-Path $scratch "err.log"
-    $sw = [Diagnostics.Stopwatch]::StartNew()
-    $p = Start-Process -FilePath $Godot -ArgumentList @("--headless", "--path", ".", "-s", "res://$file") `
-        -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError $err
+# Starts Godot with its own %APPDATA%, which is where the game's user:// folder lives: processes that run
+# side by side never share a profile, and the player's real one is out of reach
+function Start-Godot([string[]]$GodotArgs, [string]$ProfileDir, [string]$Out, [string]$Err) {
+    if (Test-Path $ProfileDir) { Remove-Item $ProfileDir -Recurse -Force }
+    New-Item -ItemType Directory -Force $ProfileDir | Out-Null
+    $realAppData = $env:APPDATA
+    try {
+        $env:APPDATA = $ProfileDir
+        $p = Start-Process -FilePath $Godot -ArgumentList $GodotArgs -PassThru -NoNewWindow -RedirectStandardOutput $Out -RedirectStandardError $Err
+    } finally { $env:APPDATA = $realAppData }
     $null = $p.Handle   # keeps the exit code readable in Windows PowerShell 5
-    $timedOut = -not $p.WaitForExit($timeoutSec * 1000)
-    if ($timedOut) { Stop-Process -Id $p.Id -Force }
-    $sw.Stop()
-    $lines = @(Get-Content $out, $err -ErrorAction SilentlyContinue)
+    return $p
+}
+
+function Start-Suite($Suite) {
+    $name = [IO.Path]::GetFileNameWithoutExtension($Suite.File)
+    $run = [pscustomobject]@{
+        Suite = $Suite; Name = $name; Process = $null; Watch = [Diagnostics.Stopwatch]::StartNew()
+        Timeout = $(if ($Suite.Timeout) { $Suite.Timeout } else { 300 })
+        ProfileDir = Join-Path $profiles $name; Out = Join-Path $scratch "$name.log"; Err = Join-Path $scratch "$name.err"
+    }
+    $run.Process = Start-Godot @("--headless", "--path", ".", "-s", "res://$($Suite.File)") $run.ProfileDir $run.Out $run.Err
+    return $run
+}
+
+function Complete-Suite($Run, [bool]$TimedOut) {
+    $Run.Watch.Stop()
+    $lines = @(Get-Content $Run.Out, $Run.Err -ErrorAction SilentlyContinue)
     $passes = @($lines | Where-Object { $_ -match '^TEST PASS' }).Count
     $fails = @($lines | Where-Object { $_ -match '^TEST FAIL' })
     $errors = @($lines | Where-Object { $_ -match 'SCRIPT ERROR|^ERROR: |Unhandled exception|NullReferenceException' })
     $aborted = @($lines | Where-Object { $_ -match '^TEST (ABORT|TIMEOUT)' })
-    $ok = (-not $timedOut) -and $p.ExitCode -eq 0 -and $fails.Count -eq 0 -and $errors.Count -eq 0 -and $aborted.Count -eq 0
+    $ok = (-not $TimedOut) -and $Run.Process.ExitCode -eq 0 -and $fails.Count -eq 0 -and $errors.Count -eq 0 -and $aborted.Count -eq 0
     $checks = if ($passes + $fails.Count -gt 0) { "$passes/$($passes + $fails.Count)" } else { "runs clean" }
-    $name = [IO.Path]::GetFileNameWithoutExtension($file)
-    Write-Host ("{0,-28} {1,-5} {2,-10} {3,5}s" -f $name, $(if ($ok) { "PASS" } else { "FAIL" }), $checks, [int]$sw.Elapsed.TotalSeconds) `
+    $seconds = [int]$Run.Watch.Elapsed.TotalSeconds
+    Write-Host ("{0,-28} {1,-5} {2,-10} {3,5}s" -f $Run.Name, $(if ($ok) { "PASS" } else { "FAIL" }), $checks, $seconds) `
         -ForegroundColor $(if ($ok) { "Green" } else { "Red" })
+    if ($TimedOut) { Write-Host "    timed out after $($Run.Timeout) s" -ForegroundColor DarkYellow }
     foreach ($l in ($fails + $errors + $aborted | Select-Object -First 6)) { Write-Host "    $l" -ForegroundColor DarkYellow }
-    $results.Add([pscustomobject]@{ Suite = $name; Area = $area; Ok = $ok; Checks = $checks; Seconds = [int]$sw.Elapsed.TotalSeconds })
-    return $lines
+    Remove-Item $Run.ProfileDir -Recurse -Force -ErrorAction SilentlyContinue
+    return [pscustomobject]@{ Suite = $Run.Name; Area = $Run.Suite.Area; Ok = $ok; Checks = $checks; Seconds = $seconds; Lines = $lines }
+}
+
+# Runs suites, at most $MaxJobs at a time, and returns their results in the order of the list
+function Invoke-Suites($List, [int]$MaxJobs) {
+    $queue = New-Object System.Collections.Queue
+    # Side by side, the long suites (those with their own time limit) go first so the run doesn't end waiting for one
+    $order = if ($MaxJobs -gt 1) { @($List | Where-Object { $_.Timeout }) + @($List | Where-Object { -not $_.Timeout }) } else { $List }
+    foreach ($s in $order) { $queue.Enqueue($s) }
+    $done = @{}
+    while ($queue.Count -gt 0 -or $running.Count -gt 0) {
+        while ($queue.Count -gt 0 -and $running.Count -lt $MaxJobs) { $running.Add((Start-Suite $queue.Dequeue())) }
+        Start-Sleep -Milliseconds 200
+        foreach ($r in $running.ToArray()) {
+            $timedOut = (-not $r.Process.HasExited) -and $r.Watch.Elapsed.TotalSeconds -gt $r.Timeout
+            if (-not $r.Process.HasExited -and -not $timedOut) { continue }
+            if ($timedOut) { Stop-Process -Id $r.Process.Id -Force }
+            $r.Process.WaitForExit()
+            [void]$running.Remove($r)
+            $done[$r.Name] = Complete-Suite $r $timedOut
+        }
+    }
+    foreach ($s in $List) { $done[[IO.Path]::GetFileNameWithoutExtension($s.File)] }
 }
 
 Write-Host "Building C#..." -ForegroundColor Cyan
@@ -117,21 +164,16 @@ try {
 
     # Import first: a fresh clone has no .godot cache, and new scripts need their ids
     Write-Host "Importing the project..." -ForegroundColor Cyan
-    $ip = Start-Process -FilePath $Godot -ArgumentList @("--headless", "--path", ".", "--import") -PassThru -NoNewWindow `
-        -RedirectStandardOutput (Join-Path $scratch "import.log") -RedirectStandardError (Join-Path $scratch "import.err")
-    $null = $ip.Handle
+    $ip = Start-Godot @("--headless", "--path", ".", "--import") (Join-Path $profiles "import") (Join-Path $scratch "import.log") (Join-Path $scratch "import.err")
     if (-not $ip.WaitForExit(600000)) { Stop-Process -Id $ip.Id -Force; throw "The Godot import did not finish." }
 
     # The balance sheet is generated from the game's data, so it is refreshed on every run
-    if (Test-Path $testDir) { Remove-Item $testDir -Recurse -Force }
-    $bp = Start-Process -FilePath $Godot -ArgumentList @("--headless", "--path", ".", "-s", "res://tests/write_balance_sheet.gd") -PassThru -NoNewWindow `
-        -RedirectStandardOutput (Join-Path $scratch "balance.log") -RedirectStandardError (Join-Path $scratch "balance.err")
-    $null = $bp.Handle
+    $bp = Start-Godot @("--headless", "--path", ".", "-s", "res://tests/write_balance_sheet.gd") (Join-Path $profiles "balance") (Join-Path $scratch "balance.log") (Join-Path $scratch "balance.err")
     if ($bp.WaitForExit(120000) -and $bp.ExitCode -eq 0) { Write-Host "Balance sheet regenerated (docs/balance.md)." -ForegroundColor Cyan }
     else { Write-Host "Balance sheet could not be regenerated." -ForegroundColor DarkYellow }
-    foreach ($s in $suites) {
-        $lines = Invoke-Suite $s.File $s.Area $(if ($s.Timeout) { $s.Timeout } else { 300 })
-        foreach ($l in $lines) { if ($l -match "^BENCH ") { $bench.Add($l) } }
+    foreach ($r in @(Invoke-Suites $suites $Jobs)) {
+        $results.Add($r)
+        foreach ($l in $r.Lines) { if ($l -match "^BENCH ") { $bench.Add($l) } }
     }
 
     if ($Cloud) {
@@ -170,8 +212,9 @@ try {
         $daily = Invoke-RestMethod "http://127.0.0.1:8787/api/daily"
         $env:P5_DAILY = "$($daily.date)|$($daily.seed)|$($daily.heroClass)"
         $env:VEILBOUND_API_URL = "http://127.0.0.1:8787"
-        $lines = Invoke-Suite "tests/cloud/test_cloud_sync_game.gd" "Game against the local Worker: account, guest merge, sync, Daily Rite run"
-        $user = (($lines | Where-Object { $_ -match '^USER ' } | Select-Object -First 1) -replace '^USER ', '').Trim()
+        $sync = @(Invoke-Suites @(@{ File = "tests/cloud/test_cloud_sync_game.gd"; Area = "Game against the local Worker: account, guest merge, sync, Daily Rite run" }) 1)[0]
+        $results.Add($sync)
+        $user = (($sync.Lines | Where-Object { $_ -match '^USER ' } | Select-Object -First 1) -replace '^USER ', '').Trim()
         if ($user) {
             $v = @(node tests/cloud/verify_game_sync.mjs $user 2>&1 | ForEach-Object { "$_" })
             $vFail = @($v | Where-Object { $_ -cmatch ' FAIL' }); $vPass = @($v | Where-Object { $_ -cmatch ' PASS' }).Count
@@ -183,8 +226,9 @@ try {
 }
 finally {
     if ($wrangler) { & taskkill.exe /PID $wrangler.Id /T /F 2>&1 | Out-Null }
+    foreach ($r in $running.ToArray()) { if (-not $r.Process.HasExited) { Stop-Process -Id $r.Process.Id -Force; $r.Process.WaitForExit() } }   # interrupted
     Remove-Item "override.cfg" -Force -ErrorAction SilentlyContinue
-    if (Test-Path $testDir) { Remove-Item $testDir -Recurse -Force }
+    if (Test-Path $profiles) { Remove-Item $profiles -Recurse -Force -ErrorAction SilentlyContinue }
     $env:VEILBOUND_API_URL = $oldApi
     Remove-Item Env:P5_DAILY -ErrorAction SilentlyContinue
 }

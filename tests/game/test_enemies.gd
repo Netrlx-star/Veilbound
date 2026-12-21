@@ -53,6 +53,8 @@ func _physics_process(_delta):
 		ok("enemy_sprites", charger.get_node("Sprite2D").texture != null and turret.get_node("Sprite2D").texture != null)
 	if frame > 20 and frame < 600:
 		if is_instance_valid(charger):
+			# It wanders at random before its first charge and may drift off the hero's row: put it back
+			if not charger_alert_seen and frame % 60 == 0: charger.global_position.y = player.global_position.y
 			charger_top_speed = max(charger_top_speed, charger.velocity.length())
 			for c in charger.get_children():
 				if c is Label and c.text == "!": charger_alert_seen = true

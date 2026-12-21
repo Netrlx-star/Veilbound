@@ -16,19 +16,21 @@ powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Godot <path to God
 | Option | Effect |
 |---|---|
 | `-Filter meta` | run only suites whose file name contains "meta" |
+| `-Jobs 4` | run up to 4 game suites side by side (default 1). Suites measure real time, so re-run a failed one alone before trusting the failure |
 | `-Cloud` | also start a local Worker and run the cloud tests (needs Node.js and `npm install` in `backend/`) |
 | `-Report docs/test-results.md` | write the results table, including the balance benchmark |
 
 The runner builds the C# project, runs each suite in a fresh process, and fails a suite if it
 times out, exits non-zero, reports a failed check, or prints any script or engine error. A full
-run takes about 15 minutes, most of it the balance benchmark and the smoke tour.
+run takes about 15 minutes, most of it the balance benchmark and the smoke tour, or about half that
+with `-Jobs 4`. Each suite's output is kept in `%TEMP%\veilbound-tests\<suite>.log` and `.err`.
 
 ## Safety: tests never touch real data
 
-- **Separate profile.** The runner writes a temporary `override.cfg` that points the game at
-  `%APPDATA%\VeilboundTest`. Every suite starts from an empty folder; the folder and `override.cfg`
-  are removed afterwards, even if a run fails. Each test script also refuses to run unless it sees
-  that folder, so it cannot be run against a real profile by accident.
+- **Separate profile.** Every suite runs with its own empty `%APPDATA%` in `%TEMP%\veilbound-tests`,
+  and a temporary `override.cfg` names the game's folder in it `VeilboundTest`. The folders and
+  `override.cfg` are removed afterwards, even if a run fails. Each test script also refuses to run
+  unless it sees that folder name, so it cannot be run against a real profile by accident.
 - **No server.** Game suites run with `VEILBOUND_API_URL=http://127.0.0.1:1`, an address nothing
   listens on, so they cannot reach the live leaderboard.
 - **Cloud tests use a throw-away local server.** `-Cloud` runs `wrangler dev --local` with a new
