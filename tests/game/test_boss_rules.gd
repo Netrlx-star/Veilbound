@@ -10,6 +10,7 @@ extends SceneTree
 #   line is as wide as its body and as long as the charge.
 # - Determinism: a boss's decisions come from its own seeded streams: the same run seed gives the
 #   same attack order, and no boss code calls Godot's global GD.Rand* functions.
+# - The guard lets the same damage a second through on every difficulty.
 
 const GOLIATH := "res://scenes/bosses/BossEnemy.tscn"
 const WEAVER := "res://scenes/bosses/ShadowWeaverBoss.tscn"
@@ -249,8 +250,23 @@ func _process(_d):
 			var offenders = []
 			scan_dir("res://scripts/bosses", offenders)
 			ok("no_global_random_in_boss_code", offenders.is_empty(), str(offenders))
+			for path in [GOLIATH, WEAVER, SOVEREIGN]: check_guard(path)
 			finish()
 	return false
+
+# Hard and Nightmare give a boss more health, but its guard lets no more damage through
+func check_guard(path):
+	var health = []
+	var rate = []
+	for mode in 3:
+		gm.SelectedDifficulty = mode
+		var b = spawn(path)
+		health.append(b.MaxHealth)
+		rate.append(b.DebugGuardRate())
+		b.queue_free()
+	gm.SelectedDifficulty = 0
+	ok("guard_ignores_difficulty " + path.get_file(), rate[0] > 0.0 and health[2] > health[1] and health[1] > health[0]
+		and is_equal_approx(rate[0], rate[1]) and is_equal_approx(rate[0], rate[2]), "health %s, guard %s" % [str(health), str(rate)])
 
 func scan_dir(path, offenders):
 	var dir = DirAccess.open(path)

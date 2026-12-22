@@ -164,7 +164,7 @@ Room-clear drops (ordinary rooms): trinket 7%, Omen 10%. Every shop sells one Om
 
 Health on each boss's first floor. **Guard**: outside its openings a boss weakens damage that comes in faster than this many points a second, but never below 40% of it; Exposed (×1.25) and Broken (×1.5) bosses have no guard.
 
-| Boss | Floor | Base health | Normal | Hard | Nightmare | Guard, Normal (damage/s) |
+| Boss | Floor | Base health | Normal | Hard | Nightmare | Guard, every difficulty (damage/s) |
 |---|---|---|---|---|---|---|
 | VEIL GOLIATH | 1 | 330 | 330 | 446 | 578 | 11.0 |
 | THE SHADOW WEAVER | 2 | 260 | 317 | 428 | 555 | 11.3 |

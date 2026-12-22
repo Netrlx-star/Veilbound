@@ -99,6 +99,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     protected override void OnDifficultyScaled(int floor, Systems.DifficultyMode mode)
     {
         AttackTier = Systems.DifficultyScaler.GetBossAttackTier(floor, mode);
+        _difficultyHealth = Systems.DifficultyScaler.GetProfile(mode).HpMult;
         SpeedMult = Systems.DifficultyScaler.GetProjectileSpeedMultiplier(floor, mode);
         ProjectileDamage = Systems.DifficultyScaler.ScaleIntegerDamage(1.0f, floor, mode);
         Def = BuildDef(AttackTier);
@@ -259,7 +260,12 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
         return slack <= 0f ? 1f : Mathf.Clamp(2f - load / slack, GuardFloor, 1f);
     }
 
-    private float GuardRate => Def is { GuardSeconds: > 0f } ? MaxHealth / Def.GuardSeconds : 0f;
+    /// <summary>
+    /// The damage a second the guard lets through untouched. It follows the floor's share of the boss's health but
+    /// not the difficulty's: if it did, Hard and Nightmare would hand their extra health straight back to a blade.
+    /// </summary>
+    private float GuardRate => Def is { GuardSeconds: > 0f } ? MaxHealth / _difficultyHealth / Def.GuardSeconds : 0f;
+    private float _difficultyHealth = 1f;   // how much of MaxHealth's scaling came from the difficulty
 
     protected override float ModifyIncomingDamage(float damage)
     {
@@ -618,6 +624,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     }
 
     public float DebugBreak() => BreakMeter;
+    public float DebugGuardRate() => GuardRate;
     /// <summary>The running attack's time scale (debug/test helper; -1 with no attack).</summary>
     public float DebugRunnerScale() => _runner?.Scale ?? -1f;
     public void DebugAddBreak(float amount) => AddBreak(amount);

@@ -159,7 +159,7 @@ public static class BalanceSheet
         sb.AppendLine("Health on each boss's first floor. **Guard**: outside its openings a boss weakens damage that comes in faster than this many points a second, "
             + $"but never below {Bosses.SpineBoss.GuardFloor:P0} of it; Exposed (×{Bosses.SpineBoss.ExposedDamageMult}) and Broken (×{Bosses.SpineBoss.BrokenDamageMult}) bosses have no guard.");
         sb.AppendLine();
-        sb.AppendLine("| Boss | Floor | Base health | Normal | Hard | Nightmare | Guard, Normal (damage/s) |");
+        sb.AppendLine("| Boss | Floor | Base health | Normal | Hard | Nightmare | Guard, every difficulty (damage/s) |");
         sb.AppendLine("|---|---|---|---|---|---|---|");
         for (int i = 0; i < BossCatalog.All.Count; i++)
         {

@@ -77,8 +77,8 @@ default values are not available there.
   Soul Ash and the Reliquary, Trials, Daily Rite and cloud sync.
 - **Boss update, phases 0–7:** all three bosses rebuilt on the spine, with rigs, sounds, comfort settings, bots and
   balance.
-- **Tests:** 40 of 40 suites passed on 2026-12-22, including the cloud suites and `-Heavy`. Details are in
-  `docs/test-results.md`.
+- **Tests:** on 2026-12-22, after the guard change, all 37 game suites passed with `-Heavy` (`docs/test-results.md`),
+  and the cloud tests passed in a separate run.
 - **Build:** the Windows export from the same day starts headless with exit code 0 and no errors in its log.
 
 Boss fights on Normal, measured by bots (median of 5 seeds, no items):
@@ -91,8 +91,7 @@ Boss fights on Normal, measured by bots (median of 5 seeds, no items):
 
 The no-dash bots won and survived every one of these fights.
 
-**Not verified:** how the new boss balance feels to a person. The full test run has not been repeated since the
-boss-fight suite was extended; the 12 boss-fight suites were, and passed with the same fight times.
+**Not verified:** how the new boss balance feels to a person, including the tighter guard on Hard and Nightmare.
 
 **Measured on 2026-12-22:** all 8 heroes, Normal, Hard and Nightmare, floors 1-9 (1,680 fights, `-BossMatrix`).
 Table in `docs/boss-measurements.md`, reading of it in `docs/design.md`, section 8.
@@ -104,10 +103,12 @@ Table in `docs/boss-measurements.md`, reading of it in `docs/design.md`, section
   decide first. They have been asked and have not answered.
 - **Bladesmith fights are shorter than planned:** 0.37–0.45 of the Wanderer's time, against a planned 0.6–1.1. The
   Bladesmith can also stand still against the Weaver without being hurt. Waiting for a playtest.
-- **Hard and Nightmare hardly lengthen blade fights** (about 5-20%), because the boss guard's rate grows with the
-  boss's health (`SpineBoss.GuardRate`).
 - **The Stormcantor struggles against the Weaver on Normal:** the bot lived in 2 of 5 fights with the base kit. On
   Nightmare the Weaver kills most heroes who shoot; her Loom Lattice does the most damage.
+- **Some item effects use the real clock** (`Time.GetTicksMsec` in `scripts/items/ItemEffects.cs`: Bramble Mail,
+  Hourglass, Shadowstep), so they ignore slow motion and pauses, and the same seed can play out differently on a busy
+  PC. Seen in the bots: the Mummer with seed 4 against the Goliath finishes 0.5-2 s sooner when 12 suites run at once.
+  Bramble Mail is the likely cause there, not yet proven.
 - **Backend deploy not confirmed:** `backend/src/index.js` accepts Omen ids in the codex (`RE_CODEX`). Whether the live
   Worker has that version has not been checked.
 - **Vault:** the only broken link is `[[create a link]]` in the user's default `Welcome.md`.
@@ -120,8 +121,8 @@ named specific changes, so agree on the scope with them first.
 
 **What the files show is still open**
 - No playtest of the new balance is recorded. The user's impressions of the three fights should lead the choices.
-- Blade heroes' fights are much shorter than planned, on every difficulty, and standing still against the Weaver costs
-  them nothing on Normal.
+- Blade heroes' fights are still much shorter than the Wanderer's. The guard was tightened for Hard and Nightmare only;
+  Normal is unchanged and waits for a playtest. There, standing still against the Weaver costs blades nothing.
 - The Weaver is too hard for the Stormcantor on Normal and for most heroes who shoot on Nightmare.
 - Endless bosses don't take longer to kill than the first three.
 - The Crimson Prior, an optional mini-boss, is the only unbuilt phase (8) of the boss update. Its specification is in

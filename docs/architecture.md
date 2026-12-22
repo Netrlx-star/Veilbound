@@ -131,7 +131,8 @@ flowchart LR
 - **Phase lock:** HP stops at a phase threshold until the transition (invulnerable, bullets
   cleared, banner) has played; burst damage cannot skip a phase.
 - **Guard:** outside openings, damage above `MaxHealth / GuardSeconds` a second is weakened, but never below 40%
-  (`SpineBoss.GuardFactor`). Exposed and Broken bosses have no guard. `BaseHealth` and `GuardSeconds` are part
+  (`SpineBoss.GuardFactor`). The rate leaves out the difficulty's share of the health, so it is the same on every
+  difficulty. Exposed and Broken bosses have no guard. `BaseHealth` and `GuardSeconds` are part
   of `BossDef`, so the generated balance sheet shows them.
 - **Veil Break meter:** a parry adds 35, popping a fragile bullet 10, damage while Exposed 1 per 1%
   of max HP; full = 2.5 s Broken at +50% damage, then a 12 s lock. Blade and ranged heroes both

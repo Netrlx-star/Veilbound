@@ -108,7 +108,7 @@ public sealed record PhaseDef(
 /// <summary>
 /// A boss as data. <paramref name="BaseHealth"/> is before floor and difficulty scaling.
 /// <paramref name="GuardSeconds"/>: outside its openings the boss shrugs off part of any damage that comes in
-/// faster than its whole health in this many seconds (0 = no guard); see <see cref="SpineBoss.GuardFactor"/>.
+/// faster than its whole Normal health in this many seconds (0 = no guard); see <see cref="SpineBoss.GuardFactor"/>.
 /// </summary>
 public sealed record BossDef(string Id, string Name, IReadOnlyList<AttackDef> Attacks, IReadOnlyList<PhaseDef> Phases,
     float BaseHealth = 0f, float GuardSeconds = 0f)

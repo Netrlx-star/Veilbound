@@ -222,18 +222,20 @@ Median time with the base kit, Normal and Nightmare:
 
 | Boss | Wanderer | Stormcantor | Sundered | Pyre Acolyte | Bladesmith | Vow-Keeper | Tithe Warden |
 |---|---|---|---|---|---|---|---|
-| Veil Goliath | 50 / 84 s | 69 / 140 s | 33 / 37 s | 25 / 34 s | 18 / 20 s | 18 / 20 s | 19 / 22 s |
-| Shadow Weaver | 69 / 144 s | 96 / 171 s | 54 / 81 s | 26 / 39 s | 26 / 29 s | 22 / 25 s | 29 / 31 s |
-| Veil Sovereign | 109 / 176 s | 145 / 246 s | 54 / 158 s | 50 / 68 s | 49 / 53 s | 42 / 49 s | 49 / 57 s |
+| Veil Goliath | 50 / 84 s | 69 / 140 s | 33 / 40 s | 25 / 41 s | 18 / 25 s | 18 / 23 s | 19 / 30 s |
+| Shadow Weaver | 69 / 144 s | 96 / 171 s | 54 / 84 s | 26 / 48 s | 26 / 31 s | 22 / 32 s | 29 / 38 s |
+| Veil Sovereign | 109 / 176 s | 145 / 246 s | 54 / 162 s | 50 / 88 s | 49 / 59 s | 42 / 61 s | 49 / 77 s |
 
 The Mummer is left out: its weapon changes with the seed.
 
-- **Difficulty hardly lengthens a blade's fight.** Nightmare bosses have 1.75 times the health, but blade fights grow
-  by about 5 to 20%. The guard's steady rate is the boss's health divided by a fixed number of seconds, so more health
-  also lets more damage through, and a hero the guard holds back gets most of it back.
+- **The guard lets the same damage a second through on every difficulty.** At first its steady rate grew with all of
+  the boss's health, so Hard and Nightmare gave their extra health back to anyone the guard was holding: Nightmare has
+  1.75 times the health, but blade fights grew by only about 5 to 20%. Now they grow by about 20 to 60%. Normal fights
+  and the Wanderer's and Stormcantor's base-kit fights kept their times. The price is some more danger: the dodging bot
+  died in 22 instead of 15 of 480 Hard fights, and in 64 instead of 47 of 480 on Nightmare.
 - **The Stormcantor and the Weaver don't fit.** The dodging bot lived in 2 of 5 fights on Normal with the base kit.
 - **The Weaver on Nightmare is the hardest fight for heroes who shoot:** with the base kit the Wanderer and the
-  Stormcantor lived in 0 of 5, the Pyre Acolyte and the Sundered in 1 of 5. Her Loom Lattice does the most damage.
+  Stormcantor lived in 0 of 5, the Sundered in 0 and the Pyre Acolyte in 2. Her Loom Lattice does the most damage.
 - **Endless bosses don't get longer.** With 2 relics a floor, the Wanderer's Goliath fight takes 40 s on floor 1,
   27 s on floor 4 and 23 s on floor 7 at Normal.
 - **All three fixed blade heroes can stand still against the Weaver on Normal** and live, though they don't win.
