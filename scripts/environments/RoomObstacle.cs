@@ -63,7 +63,7 @@ public partial class RoomObstacle : StaticBody2D
     {
         if (_destroyed) return;
         _destroyed = true;
-        Systems.GameEvents.RaiseObstacleDestroyed();
+        Systems.GameEvents.RaiseObstacleDestroyed(this);
         Systems.AudioManager.Instance?.PlaySfx(Type == ObstacleType.Pot ? Systems.SfxType.PotBreak : Systems.SfxType.RockBreak);
         // 35% chance to drop a consumable (Hearts, Coins, Bombs, Keys)
         float dropRoll = DropRoll >= 0f ? DropRoll : GD.Randf();

@@ -77,7 +77,7 @@ public partial class ProgressionManager : Node
         GameEvents.SynergyActivated += OnSynergyActivated;
         GameEvents.ShopPurchase += (_, _) => Add("purchases");
         GameEvents.ProjectileDeflected += () => Add("deflects");
-        GameEvents.ObstacleDestroyed += () => Add("obstacles");
+        GameEvents.ObstacleDestroyed += _ => Add("obstacles");
         GameEvents.ActiveItemUsed += a => { if (a.Type == Items.ActiveItemType.BloodRitual) Add("dagger_uses"); };
         GameEvents.TrinketAcquired += t => SeeCodex("trinket:" + t.Id);
         GameEvents.OmenUsed += o => SeeCodex("omen:" + o.Id);

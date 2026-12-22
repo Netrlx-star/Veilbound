@@ -604,6 +604,7 @@ public partial class PlayerController : CharacterBody2D
                     {
                         ep.Deflect(-ep.Direction, 1.4f, new Color(0.6f, 0.9f, 1.0f));
                         Systems.GameEvents.RaiseProjectileDeflected();
+                        Systems.GameEvents.RaiseBulletReturned(ep.GlobalPosition, ep.Direction);
                     }
                 GetTree().CurrentScene?.AddChild(new Items.EffectRing { GlobalPosition = GlobalPosition, MaxRadius = 220f, RingColor = new Color(0.7f, 0.85f, 1f) });
                 break;
@@ -1236,6 +1237,7 @@ public partial class PlayerController : CharacterBody2D
     {
         Systems.HitstopManager.Hurt(this);
         Systems.CameraShaker.Kick(Vector2.Down, Systems.HitWeights.HurtKick);   // where the hit came from isn't known
+        Systems.GameEvents.RaiseHeroStruck(GlobalPosition);
     }
 
     public void OnSuccessfulAttackHit()

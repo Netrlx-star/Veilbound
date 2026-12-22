@@ -12,6 +12,9 @@ public partial class BombEntity : Node2D
     [Export] public float BlastRadius { get; set; } = 110.0f;
     [Export] public float Damage { get; set; } = 35.0f;
 
+    /// <summary>The hero is hurt inside this share of the blast.</summary>
+    public const float HeroShare = 0.75f;
+
     private Sprite2D _sprite;
     private double _timer = 0.0;
     private bool _exploded = false;
@@ -66,21 +69,7 @@ public partial class BombEntity : Node2D
         Systems.CameraShaker.Shake(0.65f);
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BombExplosion, 0.04f);
 
-        // Visual blast circle shockwave
-        var shockwave = new ColorRect
-        {
-            Color = new Color(1.0f, 0.6f, 0.2f, Mathf.Lerp(0.3f, 0.85f, Systems.SettingsManager.FlashStrength)),
-            Position = new Vector2(-BlastRadius, -BlastRadius),
-            Size = new Vector2(BlastRadius * 2, BlastRadius * 2),
-            ZIndex = 5
-        };
-        GetTree().CurrentScene.AddChild(shockwave);
-
-        var blastTween = shockwave.CreateTween();
-        blastTween.SetParallel(true);
-        blastTween.TweenProperty(shockwave, "scale", new Vector2(1.3f, 1.3f), 0.25);
-        blastTween.TweenProperty(shockwave, "modulate:a", 0.0f, 0.25);
-        blastTween.Chain().TweenCallback(Callable.From(shockwave.QueueFree));
+        Systems.GameEvents.RaiseBombExploded(GlobalPosition, BlastRadius);
 
         // Damage detection using spatial query
         var spaceState = GetWorld2D().DirectSpaceState;
@@ -112,7 +101,7 @@ public partial class BombEntity : Node2D
             else if (collider is Player.PlayerController player)
             {
                 var dist = GlobalPosition.DistanceTo(player.GlobalPosition);
-                if (dist < BlastRadius * 0.75f)
+                if (dist < BlastRadius * HeroShare)
                 {
                     player.TakeDamage(1);
                 }

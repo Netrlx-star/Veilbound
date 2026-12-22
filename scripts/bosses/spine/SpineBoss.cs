@@ -548,7 +548,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     }
 
     protected override bool ShowingWarning => _runner?.CurrentTelegraph != null;
-    protected override bool ShowingCueFlash => _cueTween?.IsRunning() == true;
+    public override bool ShowingCueFlash => _cueTween?.IsRunning() == true;
 
     public virtual void Emit(AttackRunner run, EmitterDef e, int burst)
     {

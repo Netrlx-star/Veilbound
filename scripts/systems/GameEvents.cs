@@ -43,6 +43,17 @@ public static class GameEvents
     /// Effects that deal damage must use hit.Chain(...) so the proc guard can stop loops.</summary>
     public static event Action<Enemies.BaseEnemy, Player.HitContext> EnemyHit;
 
+    /// <summary>(enemy, hit, damage, killed) for every hit that did damage: burn ticks, bombs and relics too.</summary>
+    public static event Action<Enemies.BaseEnemy, HitInfo, float, bool> HitLanded;
+    /// <summary>(place, direction, element or null, on a wall) when a hero's shot ends without a victim.</summary>
+    public static event Action<Godot.Vector2, Godot.Vector2, HeroElement, bool> ShotEnded;
+    /// <summary>(place, radius) of a bomb's blast.</summary>
+    public static event Action<Godot.Vector2, float> BombExploded;
+    /// <summary>(place, new direction) when the blade or the Mirror of Rebuke turns a bullet back.</summary>
+    public static event Action<Godot.Vector2, Godot.Vector2> BulletReturned;
+    /// <summary>(place) when a hit got through to the hero, whoever pays for it: health, a Ward or coins.</summary>
+    public static event Action<Godot.Vector2> HeroStruck;
+
     // ── Player actions ──
     /// <summary>(direction) each time the player attacks (a volley of tears, a slash, a fireball).</summary>
     public static event Action<Godot.Vector2> PlayerAttacked;
@@ -53,7 +64,7 @@ public static class GameEvents
     /// <summary>A sword slash knocked an enemy shot back.</summary>
     public static event Action ProjectileDeflected;
     /// <summary>A rock, pot or other obstacle was destroyed.</summary>
-    public static event Action ObstacleDestroyed;
+    public static event Action<Environments.RoomObstacle> ObstacleDestroyed;
 
     // ── Meta-progression ──
     public static event Action<AchievementDef> AchievementEarned;
@@ -88,7 +99,12 @@ public static class GameEvents
     public static void RaisePlayerDashed(Godot.Vector2 from, Godot.Vector2 to) => Each(PlayerDashed, h => h(from, to));
     public static void RaiseWardBroken() => Each(WardBroken, h => h());
     public static void RaiseProjectileDeflected() => Each(ProjectileDeflected, h => h());
-    public static void RaiseObstacleDestroyed() => Each(ObstacleDestroyed, h => h());
+    public static void RaiseObstacleDestroyed(Environments.RoomObstacle what) => Each(ObstacleDestroyed, h => h(what));
+    public static void RaiseHitLanded(Enemies.BaseEnemy enemy, HitInfo hit, float damage, bool killed) => Each(HitLanded, h => h(enemy, hit, damage, killed));
+    public static void RaiseShotEnded(Godot.Vector2 at, Godot.Vector2 dir, HeroElement element, bool wall) => Each(ShotEnded, h => h(at, dir, element, wall));
+    public static void RaiseBombExploded(Godot.Vector2 at, float radius) => Each(BombExploded, h => h(at, radius));
+    public static void RaiseBulletReturned(Godot.Vector2 at, Godot.Vector2 dir) => Each(BulletReturned, h => h(at, dir));
+    public static void RaiseHeroStruck(Godot.Vector2 at) => Each(HeroStruck, h => h(at));
     public static void RaiseAchievementEarned(AchievementDef a) => Each(AchievementEarned, h => h(a));
     public static void RaiseProgressSynced() => Each(ProgressSynced, h => h());
     public static void RaiseRelicAcquired(Items.ItemData item) => Each(RelicAcquired, h => h(item));

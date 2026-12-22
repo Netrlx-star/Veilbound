@@ -101,6 +101,7 @@ public partial class Projectile : Area2D
         if (_distanceTraveled >= MaxRange)
         {
             foreach (var b in Behaviours) b.OnExpire(this); // e.g. fireball / Comet Pyre bursts
+            Systems.GameEvents.RaiseShotEnded(GlobalPosition, Direction, ShownElement, false);
             DestroyProjectile();
         }
     }
@@ -144,6 +145,7 @@ public partial class Projectile : Area2D
                 if (b.OnHitWall(this, body)) return;
             EndedOnWall = true;
             Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.WallHit);
+            Systems.GameEvents.RaiseShotEnded(GlobalPosition, Direction, ShownElement, true);
             foreach (var b in Behaviours) b.OnExpire(this);
             DestroyProjectile();
             return;
@@ -164,7 +166,7 @@ public partial class Projectile : Area2D
                 ProcCoefficient = ProcCoefficient,
                 ProcDepth = ProcDepth,
                 Attack = Attack,
-                Element = Look is ProjectileLook.Moth or ProjectileLook.Mote ? null : Element
+                Element = ShownElement
             });
 
             bool survive = false;
@@ -190,6 +192,9 @@ public partial class Projectile : Area2D
         if (enemy != null && enemy.HasMethod("TakeDamage")) enemy.Call("TakeDamage", Damage);
         DestroyProjectile();
     }
+
+    /// <summary>The element of its pieces; a familiar's shot has none.</summary>
+    private Systems.HeroElement ShownElement => Look is ProjectileLook.Moth or ProjectileLook.Mote ? null : Element;
 
     /// <summary>Forgets which enemies were hit, so they can be hit again (returning shots).</summary>
     public void ClearHits() => _hitEnemies.Clear();

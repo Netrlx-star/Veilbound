@@ -387,8 +387,8 @@ public partial class BaseEnemy : CharacterBody2D
             if (HitstopOnHit) Systems.HitstopManager.Hit(this, Systems.HitWeights.Pause(hit, killed));
             Systems.CameraShaker.Kick(hit.Direction, KickFor(hit.Weight));
             FlashHit(heavy);
-            GetTree().CurrentScene?.AddChild(new Player.ElementBurst { Element = hit.Element, Position = GlobalPosition, Big = heavy });
         }
+        Systems.GameEvents.RaiseHitLanded(this, hit, damage, killed);
 
         if (killed) Die();
         else if (hit.Weight != Systems.HitWeight.Tick) _visual?.PlayOneShot("hurt");
@@ -404,6 +404,9 @@ public partial class BaseEnemy : CharacterBody2D
     /// <summary>The weights of the hits taken so far (debug/test helper).</summary>
     public Godot.Collections.Array<int> DebugHitWeights { get; } = new();
     public void DebugClearHits() => DebugHitWeights.Clear();
+
+    /// <summary>Half the width of its body.</summary>
+    public float HalfWidth => CollisionShape?.Shape?.GetRect().Size.X / 2f ?? 12f;
 
     /// <summary>The colour it has when nothing flashes: a status, else the champion's tint.</summary>
     private Color RestColour => StatusManager?.Tint ?? BaseSpriteTint;
@@ -475,7 +478,7 @@ public partial class BaseEnemy : CharacterBody2D
     protected virtual bool UsesShaderHitFlash => false;
 
     /// <summary>A flash the player must read is playing on the sprite: hits don't draw over it.</summary>
-    protected virtual bool ShowingCueFlash => false;
+    public virtual bool ShowingCueFlash => false;
 
     /// <summary>Whether hits and status ticks pop up numbers.</summary>
     public virtual bool ShowsDamageNumbers => true;

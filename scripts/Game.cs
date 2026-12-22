@@ -53,6 +53,9 @@ public partial class Game : Node2D
         _roomManager = new Systems.RoomManager();
         AddChild(_roomManager);
 
+        // Hits, kills and impacts: listens to GameEvents
+        AddChild(new Systems.HitEffects { Name = "HitEffects" });
+
         // Create HUD
         var hudScene = GD.Load<PackedScene>("res://scenes/ui/HUD.tscn");
         _hud = hudScene.Instantiate<UI.HUD>();

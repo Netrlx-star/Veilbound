@@ -132,8 +132,7 @@ public partial class SwordSlashArc : Area2D
             }
             projectile.Deflect(SlashDirection, 1.4f, new Color(0.4f, 1.0f, 0.9f)); // cyan reflected glow
 
-            // Micro-screenshake on projectile parry
-            Systems.CameraShaker.Shake(0.18f);
+            Systems.GameEvents.RaiseBulletReturned(projectile.GlobalPosition, SlashDirection);
             Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Parry);
         }
     }
