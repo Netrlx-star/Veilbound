@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "none: the bugs found with the vault are fixed and pushed"
-next_up: "Hit weight (repairs, sound, hits and kills): the user approves the design"
+active_step: "none: hit weight (repairs, sound, hits and kills) is built, reviewed and pushed"
+next_up: "The user plays for a while and names sounds that are fake; then phase 3 of the effects report"
 ---
 
 # Veilbound Vault Index
@@ -12,15 +12,13 @@ Top-down twin-stick roguelite (Godot 4.7.2 .NET, C#, Cloudflare Worker + D1, loc
 Read this note first. Paths are relative to the repo root.
 
 ## State (2026-12-22)
-- **Active step:** none. The three bugs found while writing these notes are fixed: lost offline runs, rooms that did not
-  follow the seed, and Tab with two jobs (the full map is on `M` now).
-- **Next up:** the "Boss Change" became better effects, sound and animation for the whole game, see [[04_Roadmap]]. The proposal is in
-  `reports/Veilbound effects and game feel.md`; the user chose "weight, then spectacle". The design of the first part waits for
-  approval: `docs/superpowers/specs/2026-12-22-hit-weight-design.md`. Nothing of it is built.
-- **Tests:** 45 of 45 suites, with `-Heavy` and `-Cloud` (`docs/test-results.md`).
-- **Build:** `build/windows/Veilbound.exe` (2026-12-22, 14:15) has everything up to `53b0d86`; the bug
-  fixes after it are not in the build yet.
-- **Not judged by a person yet:** boss balance, hero powers, the 18 hero sounds.
+- **Active step:** none. The hit weight is built: phases 0 to 2 of `reports/Veilbound effects and game feel.md`, design in
+  `docs/superpowers/specs/2026-12-22-hit-weight-design.md`. One stated weight per hit decides pause, camera kick, pieces and sound.
+- **Next up:** the user plays for a while and names the sounds that are fake (`build/sounds-before-and-now.html` plays old and new).
+  Then phase 3, see [[04_Roadmap]]. If fights feel weaker or harder, light hits get a 20 ms pause back.
+- **Tests:** 55 of 55 suites, with `-Heavy` and `-Cloud` (`docs/test-results.md`). Boss fights take as long as before.
+- **Build:** `build/windows/Veilbound.exe` (2026-12-22, 20:20) has everything up to `9b91636`.
+- **Not judged by a person yet:** boss balance, hero powers, the hero sounds, all of the hit weight.
 
 ## WIP
 Nothing uncommitted from finished or half-done work. The user's own changes stay out of commits: `scripts/ui/HUD.cs`,

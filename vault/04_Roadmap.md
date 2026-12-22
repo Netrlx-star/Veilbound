@@ -12,8 +12,8 @@ Done items carry the commit that finished them. Order in "Open" is priority.
 **Outcome:** better boss fights to play and watch, for every hero and difficulty, still fair, seeded and tested.
 **Scope (user, 2026-12-22):** effects, sounds, animation and everything around them, for the whole game and not only bosses.
 Research and a proposal in 8 phases: repo `reports/Veilbound effects and game feel.md`.
-**Direction (user):** "weight, then spectacle". **Waits on the user:** approval of the design for phases 0 to 2, repo
-`docs/superpowers/specs/2026-12-22-hit-weight-design.md`. After phase 2 comes a long play session by the user.
+**Direction (user):** "weight, then spectacle". Phases 0 to 2 are built (design: `docs/superpowers/specs/2026-12-22-hit-weight-design.md`).
+**Waits on the user:** a long play session, and which sounds are fake (`build/sounds-before-and-now.html`). Then phase 3.
 
 It is done when the agreed changes can be seen in play or in the measurements, every attack passes `BossAudit`, the same seed
 gives the same fight, nothing on Normal needs the dash, the Wanderer's times stay on target (or new targets are agreed), and
@@ -24,16 +24,14 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 ## Open: bugs and gaps
 - [ ] **A run can be stored twice in the cloud:** if the server saves it but the answer takes longer than 3 s, the game sends
   it again later. Needs a run id that the Worker checks, so the user has to deploy. Found by reading the code.
-- [ ] Burn and poison ticks replay the whole hit (slow motion, shake, sound). `StatusEffectManager.cs`, `BaseEnemy.TakeDamage`
-- [ ] A "crit" is only "6 damage or more", so the Bladesmith and Vow-Keeper crit on every plain hit. `BaseEnemy.TakeDamage`
-- [ ] A hit wipes the colour of a status effect, and the bomb blast is drawn as a square. `BaseEnemy.cs`, `BombEntity.cs`
-- [ ] The low-health pulse runs all the time for the Vow-Keeper and the Tithe Warden (limit: 2 health). `HUD.cs`, the user's file.
 - [ ] Hard, Nightmare and floors 4–9 were not measured again after the hero powers (`-BossMatrix`).
 - [ ] Rare .NET crash while Godot closes, cause unknown. See [[03_Pitfalls_And_Invariants]].
 - [ ] Out of date: `docs/architecture.md` section 7 (number of suites) and `README.md` section 3 (enemies and bosses).
 
 ## Open: waits on the user
 - [ ] Playtest: boss balance (also the guard on Hard and Nightmare), hero powers, and the 18 hero sounds, by ear.
+- [ ] Wave of eight after the hit weight: 2.3% longer in all; the Tithe Warden takes 1.0 more damage (0.8 to 1.8) and the Sundered needs
+  1.2 s more (9 trials each). Do they feel weaker? Then light hits get a 20 ms pause back.
 - [ ] Bladesmith boss fights take 0.28–0.47 of the Wanderer's time, planned was 0.6–1.1. Decide after a playtest.
 - [ ] Register the tester account `Netrlx` in the game, and decide whether its runs may be ranked.
 - [ ] Is the live Worker up to date? An old one drops Omen entries in the codex. Only the user deploys.
@@ -71,3 +69,7 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [x] Offline runs survive an expired sign-in (2026-12-22, `81e137d`)
 - [x] The same seed gives the same rooms, with a test for layouts too (2026-12-22, `bd44f42`)
 - [x] Tab opens the stats, `M` the full map (2026-12-22, `051f392`); menus survive fast presses (`dc51a6a`)
+- [x] Hit weight: ticks no longer disturb the game, status colours stay, low health for every hero (2026-12-22, `74730b4`, `d232fa5`)
+- [x] Hit sounds by weight and material, warnings never drowned, sounds for silent events (2026-12-22, `2a2d46f`, `05f80f5`)
+- [x] Pieces for hits, kills, walls and bombs; victims stop and jump (2026-12-22, `68d78e3`, `be055a2`), reviewed (`09895e4`, `b2db4f2`, `57a0325`)
+- [x] A floor whose rooms form a ring (about 1 in 4000) had no boss and no way on (2026-12-22, `9b91636`)

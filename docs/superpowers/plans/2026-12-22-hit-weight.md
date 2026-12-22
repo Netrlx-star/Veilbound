@@ -47,12 +47,12 @@ and `Hurt(Node)`; `CameraShaker.Kick(Vector2 direction, float units)`; `HitConte
 `HeroAttack.BaseDamage`; `enum NumberKind { Normal, Heavy, Burn, Poison, Named }`; `HudSkin.IsLowHealth(int, int)`;
 test doors `DebugTakeHit(float, int)`, `DebugLastWeight`, `HitstopManager` counts through `GameManager.DebugHitstop()`.
 
-- [ ] Write `test_hit_weight.gd`: a burning foe never slows time; colour survives ten hits; each hero's plain attack and power
+- [x] Write `test_hit_weight.gd`: a burning foe never slows time; colour survives ten hits; each hero's plain attack and power
   have the table's weight, also with a damage relic; five foes one pause; 35 ms, 55 ms with a blade kill, 60 ms heavy; heavy
   100 ms after medium adds about 25 ms; a plain shot and a boss hit don't pause; low health for every hero; numbers on or off
   leave Godot's generator alone. See it fail.
-- [ ] Implement, move all six direct callers to `TakeHit`, change the three old checks named in the spec, see all pass.
-- [ ] Commit: weights and pause/kick; ticks and colour; numbers; low health (with the one `HUD.cs` line).
+- [x] Implement, move all six direct callers to `TakeHit`, change the three old checks named in the spec, see all pass.
+- [x] Commit: weights and pause/kick; ticks and colour; numbers; low health (with the one `HUD.cs` line).
 
 ## Task 2: sound
 
@@ -60,27 +60,27 @@ test doors `DebugTakeHit(float, int)`, `DebugLastWeight`, `HitstopManager` count
 per `SfxType` (priority, bus, level); `AudioManager.PlayHit(HitWeight, HitMaterial, bool killed)`; new `SfxType` values for every
 silent or shared event of the spec; `BaseEnemy.Material`.
 
-- [ ] Write `test_sound_voices.gd` against `SoundLab`: 50 hits never stop a cue; only a cue stops a cue; a less important sound
+- [x] Write `test_sound_voices.gd` against `SoundLab`: 50 hits never stop a cue; only a cue stops a cue; a less important sound
   is dropped; eight hits in one frame are at most 4 voices; no variant twice in a row; all recordings differ; the duck lowers
   hits, not cues, and returns to 0 dB; volume sliders unchanged; 1000 sounds leave Godot's generator alone; every silent
   event is heard. See it fail.
-- [ ] Implement; measure start-up before and after (at most 300 ms more). See all pass, with the limits of `test_hero_elements`.
-- [ ] Commit: voices and mix; hit layers; silent events.
+- [x] Implement; measure start-up before and after (at most 300 ms more). See all pass, with the limits of `test_hero_elements`.
+- [x] Commit: voices and mix; hit layers; silent events.
 
 ## Task 3: hits, kills, impacts
 
 **Produces:** events `HitLanded(BaseEnemy, HitInfo, float damage, bool killed)`, `ShotEnded(Vector2, Vector2, HeroElement, bool wall)`,
 `BombExploded(Vector2, float radius)`, `ObstacleDestroyed(RoomObstacle)`; `SparkLayer.Add(...)`, `Count`; `HitEffects.Instance`.
 
-- [ ] Write `test_hit_effects.gd`: every table row makes its pieces; at most 200; all bright gone in 0.3 s; nothing after a
+- [x] Write `test_hit_effects.gd`: every table row makes its pieces; at most 200; all bright gone in 0.3 s; nothing after a
   room change; gold cue uncovered; the Charger's shudder survives; a held foe that dies ends its death; bomb 110 against body
   edges; drops where it died; Low graphics halves pieces and leaves no remains. See it fail.
-- [ ] Implement; see all pass. Take pictures before and after, look at each.
-- [ ] Commit: events and spark layer; victim hold; kills; bomb, walls, obstacles.
+- [x] Implement; see all pass. Take pictures before and after, look at each.
+- [x] Commit: events and spark layer; victim hold; kills; bomb, walls, obstacles.
 
 ## Task 4: review and whole run
 
-- [ ] One independent review of the whole difference; fix what is real, each with a test.
-- [ ] Full run with `-Heavy -Cloud`; boss medians within 5%; wave of eight before and after (game time within 5%, real time and
+- [x] One independent review of the whole difference; fix what is real, each with a test.
+- [x] Full run with `-Heavy -Cloud`; boss medians within 5%; wave of eight before and after (game time within 5%, real time and
   damage reported); frame time in a full room at most 1 ms more.
-- [ ] Vault, `docs/test-results.md`, push, new Windows build. Then the user's play session.
+- [x] Vault, `docs/test-results.md`, push, new Windows build. Then the user's play session.

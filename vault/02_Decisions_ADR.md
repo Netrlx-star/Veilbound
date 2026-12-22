@@ -14,7 +14,6 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **Cloud first, SQLite as fallback and queue** (2026-12-14, `c6a27a3`)
 - Context: scores are shared between PCs, but the game must work without the server.
 - Decision: the Worker with D1 is the main store; SQLite mirrors runs, allows offline sign-in and queues unsent runs.
-- Rejected: none recorded.
 
 **Stay on the Compatibility renderer** (2026-12-18, `171740e`)
 - Context: would another renderer make the pixel art look better?
@@ -46,7 +45,6 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **Effects chain at most two deep** (2026-12-19, `c61b005`; powers 2026-12-22, `9116f93`)
 - Context: items that deal damage on a hit could set each other off forever.
 - Decision: every hit has a proc coefficient and a depth. Hero powers use 0; a kill still counts as a kill.
-- Rejected: none recorded.
 
 **Named random streams** (2026-12-19, `c61b005`)
 - Context: the same seed must give the same run on every PC.
@@ -77,7 +75,6 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **Tab opens the stats, `M` the map** (2026-12-22, `051f392`)
 - Context: both were on Tab.
 - Decision: the stats keep Tab and the map gets its own key that can be changed. Who had moved the stats to `M` keeps Tab for the map.
-- Rejected: none recorded.
 
 ## Bosses
 
@@ -99,7 +96,6 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **Fairness is checked by code** (2026-12-20, `dabfee7`)
 - Context: an unfair attack is easily added while tuning numbers.
 - Decision: `BossAudit` steps through every attack at every tier. Its limits are this project's own, not a standard.
-- Rejected: none recorded.
 
 **Animation in code, rigid parts** (2026-12-20, `e3340ff`)
 - Context: there is no animator, and bent pixel art looks bad.
@@ -131,7 +127,6 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **Powers keep fight times, except the Stormcantor** (`52ccdc4`)
 - Context: powers could have undone the boss balance.
 - Decision: within 15% on Normal; the Stormcantor, the slowest hero, became 14–27% faster on purpose.
-- Rejected: none recorded.
 
 ## Project memory
 
@@ -144,3 +139,8 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - Context: common events (hits, shots, kills) have little feedback, big boss moments already have some.
 - Decision: every hit gets a weight first, big moments follow. Sounds start in code; CC0 recordings may replace what sounds fake.
 - Rejected: spectacle first; recordings and drawn effects first; tests on an old PC (the user is not worried about it).
+
+**Whoever deals a hit states its weight; light hits don't pause** (`74730b4`, `68d78e3`)
+- Context: "6 damage or more" was a crit, and burn ticks stopped the game. The weight now decides pause, kick, pieces and sound.
+- Decision: one pause per 200 ms, as long as its strongest hit. All short pieces are data in one layer: 208 draw calls, not 330.
+- Rejected: guessing from damage; a node per effect. If fights feel weaker in play, light hits get a 20 ms pause back.
