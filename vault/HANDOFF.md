@@ -81,8 +81,8 @@ default values are not available there.
   other rooms stay open. Key numbers are in `docs/design.md`, section 7.
 - **Tests:** 41 of 41 suites passed on 2026-12-22, including the cloud suites and `-Heavy`, after the shop change.
   Details are in `docs/test-results.md`.
-- **Build:** the Windows export in `build/` (2026-12-22, 08:59) is older than the guard, item timer and shop changes. It
-  started headless with exit code 0 and no errors in its log.
+- **Build:** the Windows export in `build/windows/` (2026-12-22, 11:47) has the guard, item timer and shop changes. It
+  starts headless with exit code 0 and no errors in its log.
 
 Boss fights on Normal, measured by bots (median of 5 seeds, no items):
 
