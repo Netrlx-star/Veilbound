@@ -230,7 +230,7 @@ func mummer() -> void:
 					n = 1
 					power = spark.Damage
 			made.append(n)
-		ok("wisp_every_3rd_" + name, made == [0, 0, 1, 0, 0, 1] and near(power, 12.0 if blade else dmg() * 0.4), "%s %s" % [made, power])
+		ok("wisp_every_3rd_" + name, made == [0, 0, 1, 0, 0, 1] and near(power, 10.0 if blade else dmg() * 0.3), "%s %s" % [made, power])
 		# A wisp whose foe is gone fades
 		for i in 3:
 			pl().DebugAttack(Vector2.RIGHT)
@@ -281,7 +281,7 @@ func sundered() -> void:
 	ok("body_element", pl().DebugSnapshot()["element"] == "shadow")
 	f.global_position = pl().global_position + Vector2(35, 0)
 	g = await extras(f, 5)
-	ok("body_spends_marks", near(g[0], 0.0) and near(g[1], 10.0) and near(g[2], 0.0) and near(g[3], 0.0) and near(g[4], 10.0), str(g))
+	ok("body_spends_marks", near(g[0], 0.0) and near(g[1], 12.0) and near(g[2], 0.0) and near(g[3], 0.0) and near(g[4], 12.0), str(g))
 
 func boss_not_chilled() -> void:
 	await start(VOW)

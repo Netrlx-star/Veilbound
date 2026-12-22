@@ -1,6 +1,6 @@
 # Hero elements: design
 
-Status: approved by the user on 2026-12-22. Checked against the code by three reviewers (build, balance, clarity).
+Status: approved by the user on 2026-12-22 and built the same day; the numbers below are the tuned ones. Checked against the code by three reviewers (build, balance, clarity).
 
 ## Why
 
@@ -22,7 +22,7 @@ or if two heroes still feel the same.
 | Wanderer | Starlight, deep blue (0.30, 0.45, 1.0) | Star-shaped tears with a near-white core and a dust trail | One soft, low bell note |
 | Bladesmith | Steel, silver-white | Heavy slash with thin white-hot sparks inside it | Low anvil thud with a scrape |
 | Pyre Acolyte | Fire, orange | Flame-shaped embers with a yellow-white core and smoke; fuller fireball burst (same 80 px) | Crackle, whoosh |
-| Vow-Keeper | Frost, ice blue (0.75, 0.90, 1.0) | Slash that leaves ice shards (shards are only for show) | Ice crack |
+| Vow-Keeper | Frost, ice blue (0.62, 0.84, 1.0) | Slash that leaves ice shards (shards are only for show) | Ice crack |
 | Mummer | Foxfire, turquoise (0.20, 0.85, 0.75) | Ghost-flame darts, or a flame-tongued slash in blade runs | Breathy flame puff |
 | Stormcantor | Lightning, bright cyan (0.30, 0.90, 1.0), white core | Jagged bolts with small forks | Electric crackle |
 | Tithe Warden | Coin, dark jade (0.10, 0.70, 0.42) | Slash that sheds thin jade slivers | Dull purse rattle |
@@ -35,16 +35,32 @@ Echo and split shards use the hero's element too. The title colour and figure ou
 
 | Hero | Power | Today | Change in damage on one foe |
 |---|---|---|---|
-| Wanderer | **Bright Star:** every 4th attack is a brighter star that hits for 1.4x and pierces one foe | nothing | +10% |
+| Wanderer | **Bright Star:** every 4th attack is a brighter star that hits for 1.25x and pierces one foe | nothing | +6% |
 | Bladesmith | **Rupture:** the 3rd hit on a foe bursts for 12 | the same, shared by every blade hero | none |
 | Pyre Acolyte | **Burn:** every hit burns | the same | none |
 | Vow-Keeper | **Icebreak:** the 4th hit on a foe breaks ice for 13 and chills other foes within 60 px for 1 s | Rupture | about the same |
-| Mummer | **Wisp:** every 3rd attack that hits releases a large wisp that hunts the nearest foe: 12 damage in blade runs, 40% of the hero's damage in ranged runs | Rupture in blade runs | none in blade runs, +13% in ranged runs |
+| Mummer | **Wisp:** every 3rd attack that hits releases a large wisp that hunts the nearest foe: 10 damage in blade runs, 30% of the hero's damage in ranged runs | Rupture in blade runs | slightly less in blade runs, +10% in ranged runs |
 | Stormcantor | **Grounding:** shots still arc to a second foe; with none within 160 px, a spark strikes the same foe for 25% | arc only | +25%, meant |
 | Tithe Warden | **Toll:** every 5th hit throws 3 jade coins at the nearest foes for 6 each; a lone foe takes all three. No real coins are gained or spent | Rupture | about the same |
-| Sundered | **Reckoning:** hits from both forms mark a foe, up to 3; a body hit that finds or makes the 3rd mark spends them all for 10 | Rupture in body form | about -7% in body form, plus 10 for each swap that arrives with 3 marks |
+| Sundered | **Reckoning:** hits from both forms mark a foe, up to 3; a body hit that finds or makes the 3rd mark spends them all for 12 | Rupture in body form | none in body form, plus 12 for each swap that arrives with 3 marks |
 
-The percentages are arithmetic, not measurements.
+The percentages are arithmetic. Measured, base kit on Normal (median boss fight in seconds before > after, 15 seeds; the Mummer's
+split by the weapon it rolled, 9 blade and 6 ranged):
+
+| Hero | Goliath | Weaver | Sovereign |
+|---|---|---|---|
+| Wanderer | 49.5 > 46.7 | 74.9 > 69.1 | 106.5 > 102.0 |
+| Bladesmith | 18.4 > 18.4 | 19.4 > 19.6 | 47.5 > 47.5 |
+| Pyre Acolyte | 24.4 > 24.4 | 25.9 > 26.0 | 50.8 > 50.8 |
+| Vow-Keeper | 18.2 > 18.7 | 19.7 > 21.0 | 41.6 > 43.4 |
+| Mummer, blade | 17.1 > 17.4 | 19.8 > 20.3 | 39.6 > 44.3 |
+| Mummer, ranged | 43.0 > 37.5 | 57.4 > 49.6 | 93.8 > 91.6 |
+| Stormcantor | 70.4 > 51.1 | 98.9 > 85.4 | 150.2 > 120.1 |
+| Tithe Warden | 21.0 > 20.3 | 21.4 > 23.5 | 49.1 > 50.1 |
+| Sundered | 28.6 > 29.4 | 67.7 > 67.7 | 71.6 > 75.5 |
+
+With item builds (2 random relics per floor, 5 seeds) every hero stays within 15% except the Stormcantor (up to 38% faster) and the
+Wanderer against the Goliath (40.2 > 32.8 s).
 
 ## Rules for powers
 

@@ -38,8 +38,8 @@ public sealed class HeroPowers
     public const float ChillTime = 1f;
     // Mummer: a flat hit in blade runs, a share of the hero's damage in ranged runs
     public const int WispEvery = 3;
-    public const float WispBlade = 12f;
-    public const float WispShare = 0.4f;
+    public const float WispBlade = 10f;
+    public const float WispShare = 0.3f;
     // Stormcantor
     public const float GroundShare = 0.25f;
     public const float ArcRange = 160f;
@@ -49,7 +49,7 @@ public sealed class HeroPowers
     public const float TollDamage = 6f;
     // The Sundered
     public const int MarkMax = 3;
-    public const float MarkDamage = 10f;
+    public const float MarkDamage = 12f;
     /// <summary>Counts on a foe fade this long after the last hit, in seconds.</summary>
     public const float CountTime = 4f;
     private const float HuntRange = 420f;
