@@ -34,7 +34,8 @@ public sealed class HeroElement
 /// <summary>Every element, by id.</summary>
 public static class ElementCatalog
 {
-    private const string ReckoningText = "both forms mark a foe; at 3 marks a body hit cuts for 10";
+    private static readonly string ReckoningText =
+        $"both forms mark a foe; at {Player.HeroPowers.MarkMax} marks a body hit cuts for {Player.HeroPowers.MarkDamage:0.#}";
 
     public static readonly IReadOnlyList<HeroElement> All = new List<HeroElement>
     {
@@ -44,7 +45,7 @@ public static class ElementCatalog
                 AttackSfx = SfxType.StarAttack, DashSfx = SfxType.StarDash },
         new() { Id = "steel", Name = "Steel", Color = new(0.78f, 0.81f, 0.86f), Core = new(1f, 1f, 1f),
                 Shape = ElementShape.Steel, Power = HeroPower.Rupture, PowerName = "Rupture",
-                PowerText = "the 3rd hit on a foe bursts for 12",
+                PowerText = $"the 3rd hit on a foe bursts for {Enemies.StatusEffectManager.RuptureDamage:0}",
                 AttackSfx = SfxType.SteelAttack, DashSfx = SfxType.SteelDash },
         new() { Id = "fire", Name = "Fire", Color = new(1.0f, 0.52f, 0.12f), Core = new(1.0f, 0.95f, 0.72f),
                 Shape = ElementShape.Flame, Power = HeroPower.Burn, PowerName = "Burn",
@@ -56,11 +57,11 @@ public static class ElementCatalog
                 AttackSfx = SfxType.FrostAttack, DashSfx = SfxType.FrostDash },
         new() { Id = "foxfire", Name = "Foxfire", Color = new(0.20f, 0.85f, 0.75f), Core = new(0.03f, 0.20f, 0.22f),
                 Shape = ElementShape.Foxfire, Power = HeroPower.Wisp, PowerName = "Wisp",
-                PowerText = $"every {Player.HeroPowers.WispEvery}rd attack that hits sends a hunting flame",
+                PowerText = $"every {Player.HeroPowers.WispEvery}rd attack that hits sends out a hunting flame",
                 AttackSfx = SfxType.FoxfireAttack, DashSfx = SfxType.FoxfireDash },
         new() { Id = "lightning", Name = "Lightning", Color = new(0.30f, 0.90f, 1.0f), Core = new(1f, 1f, 1f),
                 Shape = ElementShape.Bolt, Power = HeroPower.Grounding, PowerName = "Grounding",
-                PowerText = $"a lone foe takes the spark itself, for {Player.HeroPowers.GroundShare:P0}".Replace(" %", "%"),
+                PowerText = $"with no 2nd foe near, the same foe takes {Player.HeroPowers.GroundShare * 100:0}% more",
                 AttackSfx = SfxType.BoltAttack, DashSfx = SfxType.BoltDash },
         new() { Id = "coin", Name = "Coin", Color = new(0.10f, 0.70f, 0.42f), Core = new(0.72f, 0.96f, 0.82f),
                 Shape = ElementShape.Coin, Power = HeroPower.Toll, PowerName = "Toll",

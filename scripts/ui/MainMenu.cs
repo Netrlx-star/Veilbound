@@ -54,6 +54,7 @@ public partial class MainMenu : Control
     private Label _statSpeedLabel;
     private Label _statWeaponLabel;
     private Label _statSpecialLabel;
+    private Label _statPowerLabel;
     private Control _heroStage;
 
     private float _titleTimer = 0.0f;
@@ -80,6 +81,7 @@ public partial class MainMenu : Control
         _statSpeedLabel = GetNodeOrNull<Label>("%StatSpeedLabel");
         _statWeaponLabel = GetNodeOrNull<Label>("%StatWeaponLabel");
         _statSpecialLabel = GetNodeOrNull<Label>("%StatSpecialLabel");
+        _statPowerLabel = GetNodeOrNull<Label>("%StatPowerLabel");
         _heroStage = GetNodeOrNull<Control>("%HeroStage");
 
         _continueButton = GetNodeOrNull<Button>("%ContinueButton");
@@ -368,7 +370,7 @@ public partial class MainMenu : Control
 
         var host = new Sprite2D { Name = "AltarHero", Scale = Vector2.One * HeroScale, TextureFilter = TextureFilterEnum.Nearest };
         stage.AddChild(host);
-        var visual = Systems.ActorVisual.TryAttach(host, hero.ActorId);
+        var visual = Systems.ActorVisual.TryAttach(host, hero.ActorId, hero.OutlineColor);
         if (visual == null)
         {
             host.QueueFree();
@@ -455,7 +457,7 @@ public partial class MainMenu : Control
         if (_heroTitleLabel != null)
         {
             _heroTitleLabel.Text = hero.Title;
-            _heroTitleLabel.Modulate = hero.TitleColor;
+            _heroTitleLabel.AddThemeColorOverride("font_color", hero.TitleColor);
         }
         if (_heroSubtitleLabel != null) _heroSubtitleLabel.Text = hero.MenuSubtitle;
         int hearts = hero.MaxHealth / 2;
@@ -469,6 +471,11 @@ public partial class MainMenu : Control
             : $"⚡ Agility:    {hero.MoveSpeed:0} Movement Speed";
         if (_statWeaponLabel != null) _statWeaponLabel.Text = $"{hero.WeaponIcon} Weapon:     {hero.WeaponSummary}";
         if (_statSpecialLabel != null) _statSpecialLabel.Text = $"⭐ Special:    {hero.SpecialText}";
+        if (_statPowerLabel != null)
+        {
+            _statPowerLabel.Text = $"✦ {hero.Element.PowerName}:  {hero.Element.PowerText}";
+            _statPowerLabel.AddThemeColorOverride("font_color", hero.TitleColor.Lerp(Colors.White, 0.35f));
+        }
 
         ApplyHeroLock(hero);
         bool packHero = ShowPackHero(hero);
@@ -655,6 +662,7 @@ public partial class MainMenu : Control
         if (_statSpeedLabel != null) _statSpeedLabel.Text = "";
         if (_statWeaponLabel != null) _statWeaponLabel.Text = $"{hero.WeaponIcon} Weapon:     ???";
         if (_statSpecialLabel != null) _statSpecialLabel.Text = "⭐ Special:    ???";
+        if (_statPowerLabel != null) _statPowerLabel.Text = "✦ Power:      ???";
     }
 
     private void ShakeControl(Control c)

@@ -16,7 +16,22 @@ All values are first drafts for play-testing.
 | THE TITHE WARDEN | Blade | 0.5 | 5.5 | 0.34 | 2.9 | 16.2 | 205 | 300 | hearts locked, parry, Blade Echo, coins are health (starts 15), +50% coins, -25% prices | Hoarder |
 | THE SUNDERED | Tears | 3 | 3.0 | 0.40 | 2.5 | 7.5 | 205 | 300 | dash swaps tears/blade (85% stats) | Two Souls, One Road |
 
-Blade Echo: 40% damage; sword arc 120° +30° per extra shot (max 240°), reach 54 px × range/300 (0.8–1.6×). Fireball: ×3 damage after 0.8 s, pierces, bursts for 60% in 80 px. Base DPS leaves out statuses: the Bladesmith's Bleed bursts for 12 on every third hit, which takes it to about 35 against one target.
+Blade Echo: 40% damage; sword arc 120° +30° per extra shot (max 240°), reach 54 px × range/300 (0.8–1.6×). Fireball: ×3 damage after 0.8 s, pierces, bursts for 60% in 80 px. Base DPS leaves out powers and statuses: Rupture alone takes the Bladesmith to about 35 against one target.
+
+## Hero elements and powers
+
+| Hero | Element | Power | What it does |
+|---|---|---|---|
+| THE WANDERER | Starlight | Bright Star | every 4th attack hits for 1.25x and pierces a foe |
+| THE BLADESMITH | Steel | Rupture | the 3rd hit on a foe bursts for 12 |
+| THE PYRE ACOLYTE | Fire | Burn | every hit sets the foe on fire |
+| THE VOW-KEEPER | Frost | Icebreak | the 4th hit on a foe breaks ice for 13, chilling others near |
+| THE MUMMER | Foxfire | Wisp | every 3rd attack that hits sends out a hunting flame |
+| THE STORMCANTOR | Lightning | Grounding | with no 2nd foe near, the same foe takes 25% more |
+| THE TITHE WARDEN | Coin | Toll | every 5th hit throws 3 jade coins for 6 each |
+| THE SUNDERED | Spirit & Shadow | Reckoning | both forms mark a foe; at 3 marks a body hit cuts for 10 |
+
+Only the hero's own slash or tears count, once per foe and attack. Counts on a foe fade after 4 s. Power damage triggers no power and no relic. The wisp deals 12 in blade runs and 40% of the hero's damage in ranged runs. Icebreak chills other foes within 60 px for 1 s, never a boss.
 
 ## Item pools and rarity
 

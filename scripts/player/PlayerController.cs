@@ -131,7 +131,7 @@ public partial class PlayerController : CharacterBody2D
             Stats.CurrentHealth = Stats.MaxHealth;
         }
 
-        _visual = Systems.ActorVisual.TryAttach(_sprite, Hero.ActorId);
+        _visual = Systems.ActorVisual.TryAttach(_sprite, Hero.ActorId, Hero.OutlineColor);
         ApplySkin();
 
         _chargeOrb = new ChargeOrb { Name = "ChargeOrb", Position = new Vector2(0, -12) };
@@ -1287,7 +1287,7 @@ public partial class PlayerController : CharacterBody2D
         Hero = h;
         ApplyFormStats(src);
         var old = _visual;
-        _visual = Systems.ActorVisual.TryAttach(_sprite, Hero.ActorId);
+        _visual = Systems.ActorVisual.TryAttach(_sprite, Hero.ActorId, Hero.OutlineColor);
         if (old != null) _visual?.CopyFacing(old);
         old?.QueueFree();
         if (_visual == null && _sprite != null) _sprite.SelfModulate = Colors.White; // this form's pack is missing: show the procedural sprite

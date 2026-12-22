@@ -34,6 +34,8 @@ public sealed class CharacterDef
     public string MenuSubtitle { get; init; }     // main menu altar
     public string PauseSubtitle { get; init; }    // pause menu telemetry
     public Color TitleColor => Element?.Color ?? Colors.White;
+    /// <summary>The thin line around the figure: the element's colour.</summary>
+    public Color OutlineColor => new(TitleColor, 0.95f);
     /// <summary>The hero's element (<see cref="ElementCatalog"/>); a dual-form hero has another for the body.</summary>
     public string ElementId { get; init; }
     public string BodyElementId { get; init; }
@@ -118,7 +120,7 @@ public sealed class CharacterDef
 
     /// <summary>Weapon line for the menu, generated from the real numbers so it can't drift.</summary>
     public string WeaponSummary => RandomKit ? "Rolled anew each run"
-        : DualForm ? "Tears ⇄ blade on every dash"
+        : DualForm ? "Tears or blade, swapped by dashing"
         : Attack == AttackStyle.Blade ? $"{WeaponText} ({SwordSlashArcDegrees:0}° Slash Arc)"
         : Attack == AttackStyle.Charge ? $"{WeaponText} (hold to charge)"
         : $"{WeaponText} (Range: {ProjectileRange:0})";

@@ -31,8 +31,9 @@ public partial class ActorVisual : AnimatedSprite2D
 
     /// <summary>
     /// Adds the animated art under <paramref name="host"/> if the actor's sheets are installed.
+    /// A hero passes its element's colour as the outline; other actors get the shader's dark one.
     /// </summary>
-    public static ActorVisual TryAttach(Sprite2D host, string actorId)
+    public static ActorVisual TryAttach(Sprite2D host, string actorId, Color? outline = null)
     {
         if (host == null) return null;
         var frames = ArtLibrary.GetFrames(actorId);
@@ -54,8 +55,7 @@ public partial class ActorVisual : AnimatedSprite2D
         if (shader != null)
         {
             var mat = new ShaderMaterial { Shader = shader };
-            if (def?.OutlineColor is { Length: >= 3 } oc)
-                mat.SetShaderParameter("outline_color", new Color(oc[0], oc[1], oc[2], oc.Length >= 4 ? oc[3] : 1.0f));
+            if (outline is { } colour) mat.SetShaderParameter("outline_color", colour);
             visual.Material = mat;
         }
 

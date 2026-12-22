@@ -240,7 +240,7 @@ public partial class PauseMenu : Control
             Text = $"[ {className} ]",
             HorizontalAlignment = HorizontalAlignment.Center
         };
-        classLabel.AddThemeColorOverride("font_color", CyanAccentColor);
+        classLabel.AddThemeColorOverride("font_color", hero.TitleColor);
         classLabel.AddThemeFontSizeOverride("font_size", 14);
         _telemetryBox.AddChild(classLabel);
 
@@ -286,7 +286,8 @@ public partial class PauseMenu : Control
         var mods = new List<string>();
         foreach (var b in stats.Behaviours)
             mods.Add(b switch { "pierce" => "Piercing", "bounce" => "Bouncing", "split" => "Splitting", "homing" => "Homing", _ => b });
-        bool blade = Player.PlayerController.Instance?.Hero?.Attack == Systems.AttackStyle.Blade;
+        var played = Player.PlayerController.Instance?.Hero ?? hero;   // the Mummer's roll, the Sundered's form
+        bool blade = played.Attack == Systems.AttackStyle.Blade;
         string modText = mods.Count == 0 ? (blade ? "Standard Blade" : "Standard Tear")
             : (blade ? "Echo: " : "") + string.Join(" + ", mods);
         AddTelemetryRow("Weapon Mod", modText, mods.Count > 0 ? CyanAccentColor : DimTextColor);
@@ -294,7 +295,8 @@ public partial class PauseMenu : Control
         // Statuses stack too (Caustic Flame = poison + burn from its two relics)
         var statusNames = new List<string>();
         foreach (var s in stats.InflictedStatuses) statusNames.Add(s == Enemies.StatusEffectType.Slow ? "Frost" : s.ToString());
-        string statusText = statusNames.Count > 0 ? string.Join(" + ", statusNames) : (blade ? "Bleed" : "None");
+        string statusText = statusNames.Count > 0 ? string.Join(" + ", statusNames)
+            : played.Element.Power == Systems.HeroPower.Rupture ? "Bleed" : "None";
         Color statusColor = stats.InflictedStatus switch
         {
             Enemies.StatusEffectType.Poison => new Color(0.4f, 0.95f, 0.4f),
@@ -303,6 +305,11 @@ public partial class PauseMenu : Control
             _ => DimTextColor
         };
         AddTelemetryRow("Curse Afflicted", statusText, stats.HasCausticFlame ? new Color(0.75f, 0.95f, 0.25f) : statusColor);
+        AddTelemetryRow("Power", played.Element.PowerName, played.TitleColor);
+        var powerText = new Label { Text = played.Element.PowerText, AutowrapMode = TextServer.AutowrapMode.WordSmart, HorizontalAlignment = HorizontalAlignment.Right };
+        powerText.AddThemeColorOverride("font_color", DimTextColor);
+        powerText.AddThemeFontSizeOverride("font_size", 11);
+        _telemetryBox.AddChild(powerText);
 
         string dashKey = Systems.SettingsManager.Instance?.GetActionKeyName("dash") ?? "Shift";
         float dashCd = (float)Player.PlayerController.DashCooldown * stats.DashCooldownMultiplier;

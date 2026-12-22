@@ -133,6 +133,7 @@ func run() -> void:
 	await boss_not_chilled()
 	sounds()
 	await own_sounds()
+	await menu()
 	finish()
 
 func wanderer() -> void:
@@ -348,3 +349,22 @@ func own_sounds() -> void:
 			expected.sort()
 			if heard != expected: wrong.append("%d/%d: %s" % [hero, form, heard])
 	ok("own_attack_and_dash_sounds", wrong.is_empty(), str(wrong))
+
+# The main menu names every hero's power on one line, and keeps a locked hero's secret
+func power_line(hero: int) -> Label:
+	gm.SelectedClass = hero
+	change_scene_to_file("res://scenes/ui/MainMenu.tscn")
+	await ticks(20)
+	return current_scene.find_child("StatPowerLabel", true, false)
+
+func menu() -> void:
+	gm.EndRun(false)
+	var label: Label = await power_line(MUMMER)
+	ok("menu_hides_locked_power", label.text.contains("???") and not label.text.contains("Wisp"), label.text)
+	gm.DebugUnlockAll()
+	var names := ["Bright Star", "Rupture", "Burn", "Icebreak", "Wisp", "Grounding", "Toll", "Reckoning"]
+	var bad := []
+	for hero in names.size():
+		label = await power_line(hero)
+		if not label.text.contains(names[hero]) or label.get_line_count() != 1: bad.append(label.text)
+	ok("menu_names_every_power", bad.is_empty(), str(bad))

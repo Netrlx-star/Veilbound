@@ -97,6 +97,9 @@ public partial class StatusEffectManager : Node
         _originalSpeed = newBaseSpeed;
     }
 
+    /// <summary>What the 3rd stack of Bleed bursts for.</summary>
+    public const float RuptureDamage = 12f;
+
     public void ApplyEffect(StatusEffectType type, float duration, float damagePerTick = 1.0f)
     {
         if (_enemy == null || type == StatusEffectType.None) return;
@@ -111,7 +114,7 @@ public partial class StatusEffectManager : Node
                 if (existing.Stacks >= 3)
                 {
                     // Bleed rupture burst!
-                    float burst = _enemy.TakeDamage(12.0f, false);
+                    float burst = _enemy.TakeDamage(RuptureDamage, false);
                     ShowDamage(burst, new Color(0.95f, 0.2f, 0.3f), true, $"RUPTURE! {Mathf.Max(1, Mathf.RoundToInt(burst))}");
                     Systems.CameraShaker.Shake(0.22f);
                     _activeEffects.Remove(type);

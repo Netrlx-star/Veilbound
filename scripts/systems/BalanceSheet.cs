@@ -50,7 +50,17 @@ public static class BalanceSheet
             sb.AppendLine($"| {h.Title} | {h.Attack} | {h.MaxHealth / 2f:0.#} | {h.Damage:0.0} | {h.FireRate:0.00} | {aps:0.0} | {dps} | {h.MoveSpeed:0} | {h.ProjectileRange:0} | {string.Join(", ", rules)} | {Unlock("char:" + h.Id)} |");
         }
         sb.AppendLine();
-        sb.AppendLine($"Blade Echo: {Player.PlayerController.BladeEchoDamage:P0} damage; sword arc {CharacterDef.SwordSlashArcDegrees:0}° +30° per extra shot (max 240°), reach 54 px × range/300 (0.8–1.6×). Fireball: ×{Player.PlayerController.FireballDamage} damage after {Player.PlayerController.ChargeTime} s, pierces, bursts for 60% in 80 px. Base DPS leaves out statuses: the Bladesmith's Bleed bursts for 12 on every third hit, which takes it to about 35 against one target.");
+        sb.AppendLine($"Blade Echo: {Player.PlayerController.BladeEchoDamage:P0} damage; sword arc {CharacterDef.SwordSlashArcDegrees:0}° +30° per extra shot (max 240°), reach 54 px × range/300 (0.8–1.6×). Fireball: ×{Player.PlayerController.FireballDamage} damage after {Player.PlayerController.ChargeTime} s, pierces, bursts for 60% in 80 px. Base DPS leaves out powers and statuses: Rupture alone takes the Bladesmith to about 35 against one target.");
+        sb.AppendLine();
+
+        sb.AppendLine("## Hero elements and powers");
+        sb.AppendLine();
+        sb.AppendLine("| Hero | Element | Power | What it does |");
+        sb.AppendLine("|---|---|---|---|");
+        foreach (var h in CharacterCatalog.All)
+            sb.AppendLine($"| {h.Title} | {h.Element.Name} | {h.Element.PowerName} | {h.Element.PowerText} |");
+        sb.AppendLine();
+        sb.AppendLine($"Only the hero's own slash or tears count, once per foe and attack. Counts on a foe fade after {Player.HeroPowers.CountTime:0.#} s. Power damage triggers no power and no relic. The wisp deals {Player.HeroPowers.WispBlade:0.#} in blade runs and {Player.HeroPowers.WispShare * 100:0}% of the hero's damage in ranged runs. Icebreak chills other foes within {Player.HeroPowers.ChillRadius:0} px for {Player.HeroPowers.ChillTime:0.#} s, never a boss.");
         sb.AppendLine();
 
         // ── Pools ──
