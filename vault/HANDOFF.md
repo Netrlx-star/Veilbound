@@ -86,7 +86,7 @@ Boss fights on Normal, measured by bots (median of 5 seeds, no items):
 | Boss | Base health | Target (Wanderer) | Wanderer | Bladesmith | Pyre Acolyte |
 |---|---|---|---|---|---|
 | Veil Goliath (floor 1) | 330 | 45–60 s | 50 s | 18 s | 25 s |
-| Shadow Weaver (floor 2) | 260 | 60–80 s | 69 s | 26 s | 26 s |
+| Shadow Weaver (floor 2) | 260 | 60–80 s | 81 s | 26 s | 26 s |
 | Veil Sovereign (floor 3) | 480 | 90–120 s | 109 s | 49 s | 50 s |
 
 The no-dash bots won and survived every one of these fights.
@@ -103,8 +103,6 @@ Table in `docs/boss-measurements.md`, reading of it in `docs/design.md`, section
   decide first. They have been asked and have not answered.
 - **Bladesmith fights are shorter than planned:** 0.37–0.45 of the Wanderer's time, against a planned 0.6–1.1. The
   Bladesmith can also stand still against the Weaver without being hurt. Waiting for a playtest.
-- **The Stormcantor struggles against the Weaver on Normal:** the bot lived in 2 of 5 fights with the base kit. On
-  Nightmare the Weaver kills most heroes who shoot; her Loom Lattice does the most damage.
 - **Backend deploy not confirmed:** `backend/src/index.js` accepts Omen ids in the codex (`RE_CODEX`). Whether the live
   Worker has that version has not been checked.
 - **Vault:** the only broken link is `[[create a link]]` in the user's default `Welcome.md`.
@@ -119,7 +117,9 @@ named specific changes, so agree on the scope with them first.
 - No playtest of the new balance is recorded. The user's impressions of the three fights should lead the choices.
 - Blade heroes' fights are still much shorter than the Wanderer's. The guard was tightened for Hard and Nightmare only;
   Normal is unchanged and waits for a playtest. There, standing still against the Weaver costs blades nothing.
-- The Weaver is too hard for the Stormcantor on Normal and for most heroes who shoot on Nightmare.
+- The Weaver is not too hard: earlier numbers that said so came from a bot that ignored her flies and egg sacs. The
+  Wanderer's fight is now 81 s, just over the 60–80 s target; a playtest should decide whether that matters.
+- To see what causes damage in a fight, run the boss-fight suite with `FIGHT_TRACE=1` (one HIT line per hit).
 - Endless bosses don't take longer to kill than the first three.
 - The Crimson Prior, an optional mini-boss, is the only unbuilt phase (8) of the boss update. Its specification is in
   `reports/Veilbound boss update plan.md`, "An optional mini-boss that reuses the vampire art responsibly".

@@ -202,7 +202,7 @@ Median of 5 seeds, base kit, no items:
 | Boss | Target (Wanderer) | Wanderer before | Wanderer | Bladesmith | Pyre Acolyte |
 |---|---|---|---|---|---|
 | Veil Goliath | 45-60 s | 34 s | 50 s | 18 s | 25 s |
-| Shadow Weaver | 60-80 s | 71 s | 69 s | 26 s | 26 s |
+| Shadow Weaver | 60-80 s | 71 s | 81 s | 26 s | 26 s |
 | Veil Sovereign | 90-120 s | 60 s | 109 s | 49 s | 50 s |
 
 - Base health went from 220 to 330 (Goliath) and from 330 to 480 (Sovereign); the Weaver kept 260.
@@ -223,7 +223,7 @@ Median time with the base kit, Normal and Nightmare:
 | Boss | Wanderer | Stormcantor | Sundered | Pyre Acolyte | Bladesmith | Vow-Keeper | Tithe Warden |
 |---|---|---|---|---|---|---|---|
 | Veil Goliath | 50 / 84 s | 69 / 140 s | 33 / 40 s | 25 / 41 s | 18 / 25 s | 18 / 23 s | 19 / 30 s |
-| Shadow Weaver | 69 / 144 s | 96 / 171 s | 54 / 84 s | 26 / 48 s | 26 / 31 s | 22 / 32 s | 29 / 38 s |
+| Shadow Weaver | 81 / 133 s | 103 / 179 s | 68 / 97 s | 26 / 49 s | 26 / 33 s | 21 / 32 s | 29 / 40 s |
 | Veil Sovereign | 109 / 176 s | 145 / 246 s | 54 / 162 s | 50 / 88 s | 49 / 59 s | 42 / 61 s | 49 / 77 s |
 
 The Mummer is left out: its weapon changes with the seed.
@@ -231,11 +231,15 @@ The Mummer is left out: its weapon changes with the seed.
 - **The guard lets the same damage a second through on every difficulty.** At first its steady rate grew with all of
   the boss's health, so Hard and Nightmare gave their extra health back to anyone the guard was holding: Nightmare has
   1.75 times the health, but blade fights grew by only about 5 to 20%. Now they grow by about 20 to 60%. Normal fights
-  and the Wanderer's and Stormcantor's base-kit fights kept their times. The price is some more danger: the dodging bot
-  died in 22 instead of 15 of 480 Hard fights, and in 64 instead of 47 of 480 on Nightmare.
-- **The Stormcantor and the Weaver don't fit.** The dodging bot lived in 2 of 5 fights on Normal with the base kit.
-- **The Weaver on Nightmare is the hardest fight for heroes who shoot:** with the base kit the Wanderer and the
-  Stormcantor lived in 0 of 5, the Sundered in 0 and the Pyre Acolyte in 2. Her Loom Lattice does the most damage.
+  and the Wanderer's and Stormcantor's base-kit fights kept their times. The price is some more danger: against the
+  Goliath and the Sovereign the dodging bot died in 17 instead of 9 of 320 Hard fights, and in 24 instead of 17 of 320 on
+  Nightmare.
+- **The Weaver looked too hard, but the bot was playing her wrong.** At first the Stormcantor lived in 2 of 5 fights on
+  Normal, and the Wanderer in 0 of 5 on Nightmare. A trace of every hit showed that most of the damage to heroes who
+  shoot came from her flies: the bot only ever shot at the boss, and it crossed lattice threads just as they were
+  plucked. A bot that shoots flies and egg sacs first and waits for the pluck lives in 5 of 5 of those fights, so the
+  boss was left as she is. It times the pluck better than most people would, so a person will be hit more. Clearing
+  the brood takes time: the Wanderer now needs 81 s, just over the target.
 - **Endless bosses don't get longer.** With 2 relics a floor, the Wanderer's Goliath fight takes 40 s on floor 1,
   27 s on floor 4 and 23 s on floor 7 at Normal.
 - **All three fixed blade heroes can stand still against the Weaver on Normal** and live, though they don't win.

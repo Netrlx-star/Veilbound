@@ -5,7 +5,8 @@ extends SceneTree
 # every time below is game time (scaled physics seconds), so results don't depend on the machine.
 #   dodge   every 0.1 s it tries each walking direction (and the dash, if a hit looks certain) against
 #           the tears, warnings and bodies it can see 0.6 s ahead, takes the safest, and attacks. Anything
-#           new, and any change in how a body moves, goes unnoticed for 0.25 s, about a person's reaction time
+#           new, and any change in how a body moves, goes unnoticed for 0.25 s, about a person's reaction time.
+#           A fly closing in is shot first, and heroes who shoot also pop egg sacs before they hatch
 #   nodash  the same bot without the dash: nothing may need it on Normal
 #   idle    stands still and attacks along the axis nearest the boss: what ignoring the warnings costs.
 #           Stopped after 60 s, so its fights may end with the boss alive ("won" says so)
@@ -17,7 +18,7 @@ extends SceneTree
 # only the first loop at Normal has design targets: anywhere else the fights are measured, not judged.
 # Narrow with FIGHT_BOSSES=0,1,2 FIGHT_HEROES=0,1,2 (up to 7) FIGHT_BOTS=dodge FIGHT_KITS=kit FIGHT_SEEDS=5.
 # FIGHT_DIFFICULTIES=0,1,2 is Normal, Hard, Nightmare; FIGHT_LOOPS=0,1,2 is floors 1-3, 4-6, 7-9.
-# FIGHT_JUDGE=0 only measures, whatever the floor.
+# FIGHT_JUDGE=0 only measures, whatever the floor. FIGHT_TRACE=1 prints a HIT line for every hit: what was closest.
 
 const BOSSES := [["goliath", "res://scenes/bosses/BossEnemy.tscn"], ["weaver", "res://scenes/bosses/ShadowWeaverBoss.tscn"], ["sovereign", "res://scenes/bosses/VeilSovereignBoss.tscn"]]
 const HERO_NAMES := ["wanderer", "bladesmith", "pyre", "vowkeeper", "mummer", "stormcantor", "tithe", "sundered"]
@@ -42,6 +43,7 @@ var bot := "dodge"
 var melee := false
 var charging := false
 var charge_t := 0.0
+var aim                       # what the hero shoots at: the boss, or brood that needs dealing with first
 var speed := 200.0
 var reach_px := 300.0         # how far a shot really gets (boomerang shots turn back halfway)
 var dash_release := false
@@ -50,6 +52,7 @@ var seen := {}                # instance id -> when it appeared
 var was_at := {}              # tear id -> where it was last tick
 var moved := {}               # body id -> its velocities over the last REACTION seconds, oldest first
 var lanes := {}               # lane warning id -> [from, direction, half width, length, last seen]: the strike comes down it just after
+var trace := OS.get_environment("FIGHT_TRACE") == "1"
 var why := {}                 # what was near the hero when it was hurt
 
 func ok(label, cond, detail = ""):
@@ -134,7 +137,7 @@ func watch():
 			lanes[d.get_instance_id()] = [d.global_position, d.Direction, d.Width / 2.0 + 20.0, d.Length, clock]
 	for id in lanes.keys():
 		if clock - lanes[id][4] > 0.85: lanes.erase(id)
-	for group in ["boss_telegraphs", "boss_shockwaves", "boss_threads", "boss_lanes", "boss_webs"]:
+	for group in ["boss_telegraphs", "boss_shockwaves", "boss_threads", "boss_lanes", "boss_webs", "boss_sacs"]:
 		for n in live(group): there[n.get_instance_id()] = seen.get(n.get_instance_id(), clock)
 	var sweep = sweep_cone()
 	if sweep != null: there[sweep.get_instance_id()] = seen.get(sweep.get_instance_id(), clock)
@@ -196,7 +199,9 @@ func look() -> Dictionary:
 		var length = sweep.Radius + 18.0
 		now.zones.append([func(at): return cone(at, from, dir, wide, length), 1.0, strike_in(sweep, sweep.Progress)])
 	for l in noticed("boss_threads"):
-		now.zones.append([func(at): return maxf(0.0, 26.0 - l.DistanceTo(at)), 2.0 + l.Charge * 3.0])
+		# It hurts for 0.35 s once it is fully charged, 1.1 s after the whole lattice is up: don't be crossing it then
+		var when = (1.0 - l.Charge) * 1.1 if l.Charge > 0.0 else INF
+		now.zones.append([func(at): return maxf(0.0, 26.0 - l.DistanceTo(at)), 2.0 + l.Charge * 3.0, when, when + 0.35])
 	for l in noticed("boss_lanes"):
 		if l.HasPassed(me): continue
 		# Stand in the lane of the next wave to come by
@@ -231,10 +236,29 @@ func cone(at, from, dir, wide, length) -> float:
 
 func inside(at: Vector2) -> Vector2: return at.clamp(room.position, room.end)
 
-# Where the hero wants to be to hit the boss: lined up on an axis, at arm's length or at tear range
+# The boss, unless a fly is closing in or, for a hero who shoots, an egg sac is waiting to hatch
+func pick_aim():
+	var me = hero.global_position
+	var best = boss
+	var least = 90.0 if melee else 220.0
+	for e in live("enemies"):
+		if e == boss or e.Dead or moved.get(e.get_instance_id(), []).size() < int(REACTION * 60.0): continue
+		var d = e.global_position.distance_to(me)
+		if d < least: least = d; best = e
+	if best != boss or melee: return best
+	least = reach_px
+	for sac in noticed("boss_sacs"):
+		var d = sac.global_position.distance_to(me)
+		if not sac.IsDone and d < least: least = d; best = sac
+	return best
+
+func aim_at() -> Vector2:
+	return aim.global_position if is_instance_valid(aim) and not aim.is_queued_for_deletion() else boss.global_position
+
+# Where the hero wants to be to hit what it aims at: lined up on an axis, at arm's length or at tear range
 func wish(at: Vector2) -> float:
-	var d = boss.global_position - at
-	if melee: return absf(d.length() - 68.0) * 0.12
+	if melee: return absf(boss.global_position.distance_to(at) - 68.0) * 0.12
+	var d = aim_at() - at
 	var off = minf(absf(d.x), absf(d.y))
 	var cost = maxf(0.0, off - 14.0) * 0.12
 	var dist = d.length()
@@ -269,7 +293,7 @@ func walk(dir: Vector2):
 	press("move_down", dir.y > 0); press("move_up", dir.y < 0)
 
 func attack(dt: float):
-	var d = boss.global_position - hero.global_position
+	var d = aim_at() - hero.global_position
 	var want = ("shoot_right" if d.x > 0 else "shoot_left") if absf(d.x) > absf(d.y) else ("shoot_down" if d.y > 0 else "shoot_up")
 	if charging:
 		charge_t += dt
@@ -278,6 +302,7 @@ func attack(dt: float):
 	for a in ["shoot_up", "shoot_down", "shoot_left", "shoot_right"]: press(a, a == want)
 
 func think():
+	if not charging or charge_t < 0.1: aim = pick_aim()   # a held fireball keeps its target
 	var now = look()
 	var best = Vector2.ZERO
 	var least = INF
@@ -324,6 +349,7 @@ func fight(b: int, h: int, kit: String, run_seed: int, mode: int, floor_no: int)
 	speed = s["speed"]
 	reach_px = s["range"] * (0.5 if "boomerang" in s["behaviours"] else 1.0)
 	charge_t = 0.0
+	aim = null
 	boss = load(BOSSES[b][1]).instantiate()
 	boss.SpawnFloor = floor_no
 	rm().CurrentRoom.add_child(boss)
@@ -361,6 +387,7 @@ func fight(b: int, h: int, kit: String, run_seed: int, mode: int, floor_no: int)
 		was_broken = boss.IsBroken; was_reeling = boss.IsReeling
 		if boss.IsBroken or boss.IsExposed: rec.open += dt
 		var running = boss.DebugRunner()
+		var around = closest() if trace else ""
 		await physics_frame
 		if is_instance_valid(boss) and boss.Dead: killed = true
 		var after = hero.DebugSnapshot()
@@ -372,6 +399,7 @@ func fight(b: int, h: int, kit: String, run_seed: int, mode: int, floor_no: int)
 			rec.damage += lost
 			var key = running.split(":")[0] if running != "" else "between"
 			why[key] = why.get(key, 0) + lost
+			if trace: print("HIT %s %s %s seed=%d t=%.1f lost=%d during=%s %s" % [BOSSES[b][0], HERO_NAMES[h], MODES[mode], run_seed, rec.time, lost, running, around])
 			if rec.died_at < 0.0 and rec.damage >= health: rec.died_at = rec.time
 		if after["hp"] != POOL or after["max_hp"] != POOL: hero.DebugSetHealthPool(POOL)
 		wards = after["wards"]
@@ -388,6 +416,17 @@ func fight(b: int, h: int, kit: String, run_seed: int, mode: int, floor_no: int)
 	await ticks(30)
 	gm.EndRun(false)
 	await ticks(20)
+
+# What could have hurt the hero this tick: the distance to the nearest of each, for FIGHT_TRACE
+func closest() -> String:
+	var me = hero.global_position
+	var near = {"tear": 999.0, "thread": 999.0, "fly": 999.0, "boss": 999.0}
+	for p in live("enemy_projectiles"): if p.visible: near.tear = minf(near.tear, p.global_position.distance_to(me))
+	for l in live("boss_threads"): if l.Live: near.thread = minf(near.thread, l.DistanceTo(me))
+	for e in live("enemies"):
+		var what = "boss" if e == boss else "fly"
+		near[what] = minf(near[what], e.global_position.distance_to(me))
+	return "tear=%.0f thread=%.0f fly=%.0f boss=%.0f slowed=%s dash=%.2f at=%s" % [near.tear, near.thread, near.fly, near.boss, hero.IsSlowed, hero.DashReadyRatio, (me - room.position).round()]
 
 func median(list):
 	var l = list.duplicate(); l.sort()
