@@ -39,6 +39,7 @@ public partial class EnemyProjectile : Area2D
 
     public override void _Ready()
     {
+        ZIndex = 10;   // above every hero effect (at most 9), below the floor warnings (14 and up)
         _baseMask = CollisionMask;
         _baseLifetime = MaxLifetime;
 

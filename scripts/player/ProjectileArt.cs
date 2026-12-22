@@ -41,12 +41,6 @@ public static class ProjectileArt
         if (!Systems.GraphicsQuality.Low)
             p.AddChild(Systems.RoomLighting.CreateLight(new Color(1f, 0.6f, 0.25f), 90f, 0.7f, shadows: false));
     }
-
-    /// <summary>Embers look like orange tears (the Burn colour), so nothing extra is needed.</summary>
-    public static void AttachEmber(Projectile p)
-    {
-        if (p.GetNodeOrNull<Sprite2D>("Sprite2D") is Sprite2D s) s.Visible = true;
-    }
 }
 
 /// <summary>The Pyre Acolyte's charging flame, held at the hand; flares white when full.</summary>

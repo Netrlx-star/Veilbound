@@ -62,6 +62,9 @@ public partial class PlayerController : CharacterBody2D
     /// <summary>0 = just used, 1 = ready to dash again.</summary>
     public float DashReadyRatio => (float)Mathf.Clamp(1.0 - _dashCooldownTimer / _dashCooldownMax, 0.0, 1.0);
 
+    /// <summary>The power that goes with the hero's element.</summary>
+    public HeroPowers Powers { get; private set; }
+
     // ── References ──
     private Sprite2D _sprite;
     private AnimationPlayer _animationPlayer;
@@ -88,6 +91,7 @@ public partial class PlayerController : CharacterBody2D
     public override void _Ready()
     {
         Instance = this;
+        Powers = new HeroPowers(this);
         _projectileScene = GD.Load<PackedScene>("res://scenes/player/Projectile.tscn");
 
         _sprite = GetNode<Sprite2D>("Sprite2D");
@@ -132,6 +136,7 @@ public partial class PlayerController : CharacterBody2D
 
         _chargeOrb = new ChargeOrb { Name = "ChargeOrb", Position = new Vector2(0, -12) };
         AddChild(_chargeOrb);
+        AddChild(new PowerGlow { Name = "PowerGlow", Position = new Vector2(0, 14) });
 
         // A new run hands out the hero's starting items (a continued run has them in its save)
         var gm = Systems.GameManager.Instance;
@@ -209,7 +214,9 @@ public partial class PlayerController : CharacterBody2D
             ["bombs"] = Stats.Bombs,
             ["keys"] = Stats.Keys,
             ["form_body"] = InBodyForm,
-            ["dashing"] = IsDashing
+            ["dashing"] = IsDashing,
+            ["element"] = Hero?.Element?.Id ?? "",
+            ["power_ready"] = Powers.Ready
         };
     }
 
@@ -702,7 +709,7 @@ public partial class PlayerController : CharacterBody2D
         {
             if (_dashDirection.X != 0) _sprite.FlipH = _dashDirection.X < 0;
             _sprite.Visible = true;
-            _sprite.Modulate = new Color(0.75f, 0.92f, 1.0f, 0.6f);
+            _sprite.Modulate = new Color(Hero.Element.Color.Lerp(Colors.White, 0.5f), 0.6f);
             _sprite.Rotation = 0.0f;
             // Stretch along the dash axis for a quick burst of speed
             _sprite.Scale = Mathf.Abs(_dashDirection.X) >= Mathf.Abs(_dashDirection.Y)
@@ -710,7 +717,7 @@ public partial class PlayerController : CharacterBody2D
                 : new Vector2(0.82f, 1.25f);
         }
 
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Dash, 0.06f, -3.0f);
+        Systems.AudioManager.Instance?.PlaySfx(Hero.Element.DashSfx, 0.06f);
     }
 
     private void EndDash()
@@ -740,7 +747,7 @@ public partial class PlayerController : CharacterBody2D
                 Offset = _visual.Offset,
                 GlobalPosition = _visual.GlobalPosition,
                 GlobalScale = _visual.GlobalScale,
-                Modulate = new Color(0.45f, 0.80f, 1.0f, 0.45f),
+                Modulate = new Color(Hero.Element.Color, 0.45f),
                 ZIndex = ZIndex - 1
             };
         }
@@ -756,11 +763,13 @@ public partial class PlayerController : CharacterBody2D
                 Frame = _sprite.Frame,
                 GlobalPosition = _sprite.GlobalPosition,
                 GlobalScale = _sprite.GlobalScale,
-                Modulate = new Color(0.45f, 0.80f, 1.0f, 0.45f),
+                Modulate = new Color(Hero.Element.Color, 0.45f),
                 ZIndex = ZIndex - 1
             };
         }
         scene.AddChild(ghost);
+        if (!Systems.GraphicsQuality.Low)
+            scene.AddChild(new ElementBurst { Element = Hero.Element, Position = GlobalPosition + new Vector2(0, 6), Trail = true });
 
         var tween = ghost.CreateTween();
         tween.TweenProperty(ghost, "modulate:a", 0.0f, 0.22);
@@ -877,6 +886,7 @@ public partial class PlayerController : CharacterBody2D
         direction = direction.Normalized();
         var fb = _projectileScene.Instantiate<Projectile>();
         fb.Look = ProjectileLook.Fireball;
+        fb.Attack = Powers.Begin(Hero.Element);
         fb.Direction = direction;
         fb.Speed = Stats.ProjectileSpeed * 0.85f;
         fb.Damage = Stats.Damage * FireballDamage;
@@ -997,6 +1007,7 @@ public partial class PlayerController : CharacterBody2D
         // Projectile relics shape the blade too: extra shots widen the arc, range lengthens it
         var slash = new SwordSlashArc
         {
+            Attack = Powers.Begin(Hero.Element),
             SlashDirection = direction,
             Damage = Stats.Damage,
             KnockbackForce = Stats.KnockbackForce,
@@ -1026,7 +1037,7 @@ public partial class PlayerController : CharacterBody2D
 
         // Subtle thrust impulse forward with the swing
         Velocity += direction * 70.0f;
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Slash);
+        Systems.AudioManager.Instance?.PlaySfx(Hero.Element.AttackSfx);
         _visual?.PlayOneShot("attack", direction);
         Systems.GameEvents.RaisePlayerAttacked(direction);
     }
@@ -1072,21 +1083,22 @@ public partial class PlayerController : CharacterBody2D
         }
 
         var spawnPos = _projectileSpawnPoint?.GlobalPosition ?? GlobalPosition;
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Shoot, 0.08f, -2.5f);
+        Systems.AudioManager.Instance?.PlaySfx(Hero.Element.AttackSfx);
         _visual?.PlayOneShot("cast", direction); // only if the pack has a "cast" animation
         int count = Mathf.Max(1, Stats.Multishot);
+        var attack = Powers.Begin(Hero.Element);
         Systems.GameEvents.RaisePlayerAttacked(direction);
 
         if (count == 1)
         {
-            SpawnSingleProjectile(spawnPos, direction);
+            SpawnSingleProjectile(spawnPos, direction, attack);
         }
         else if (count == 2)
         {
             // Twin parallel shots offset along normal vector
             Vector2 normal = new Vector2(-direction.Y, direction.X).Normalized();
-            SpawnSingleProjectile(spawnPos + normal * 8.0f, direction);
-            SpawnSingleProjectile(spawnPos - normal * 8.0f, direction);
+            SpawnSingleProjectile(spawnPos + normal * 8.0f, direction, attack);
+            SpawnSingleProjectile(spawnPos - normal * 8.0f, direction, attack);
         }
         else
         {
@@ -1099,23 +1111,25 @@ public partial class PlayerController : CharacterBody2D
             {
                 float angle = startAngle + i * spreadStep;
                 Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                SpawnSingleProjectile(spawnPos + dir * 6.0f, dir);
+                SpawnSingleProjectile(spawnPos + dir * 6.0f, dir, attack);
             }
         }
     }
 
-    private Projectile SpawnSingleProjectile(Vector2 position, Vector2 direction)
+    private Projectile SpawnSingleProjectile(Vector2 position, Vector2 direction, HeroAttack attack = null)
     {
         var projectile = _projectileScene.Instantiate<Projectile>();
         projectile.Direction = direction;
         projectile.Speed = Stats.ProjectileSpeed;
-        projectile.Damage = Stats.Damage;
+        projectile.Attack = attack;
+        projectile.Damage = Stats.Damage * (attack?.Star == true ? HeroPowers.StarDamage : 1f);
         projectile.MaxRange = Stats.ProjectileRange;
         projectile.Source = HitSource.Tear;
         // Every status relic stacks (Caustic Flame's poison + burn come from its two relics);
         // Glacial Lance's shatter is applied by the hit pipeline
         projectile.Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses);
         projectile.Behaviours = ProjectileBehaviours.Create(Stats);
+        if (attack?.Star == true) projectile.Behaviours.Add(new PierceOnceBehaviour());
         projectile.GlobalPosition = position;
         GetTree().CurrentScene.AddChild(projectile);
         return projectile;

@@ -102,6 +102,17 @@ public sealed class PierceBehaviour : IProjectileBehaviour
     public bool OnHitEnemy(Projectile p, Enemies.BaseEnemy enemy) => true;
 }
 
+/// <summary>Passes through one enemy (the Wanderer's Bright Star).</summary>
+public sealed class PierceOnceBehaviour : IProjectileBehaviour
+{
+    private bool _used;
+    public bool OnHitEnemy(Projectile p, Enemies.BaseEnemy enemy)
+    {
+        if (_used) return false;
+        return _used = true;
+    }
+}
+
 /// <summary>Bounces off walls a few times, optionally growing stronger each bounce.</summary>
 public sealed class BounceBehaviour : IProjectileBehaviour
 {

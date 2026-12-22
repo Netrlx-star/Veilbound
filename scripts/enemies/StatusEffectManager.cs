@@ -20,6 +20,8 @@ public class ActiveStatus
     public float TickTimer;
     public float DamagePerTick;
     public int Stacks;
+    /// <summary>A power's chill, not a relic's: relics that look for slowed foes to freeze ignore it.</summary>
+    public bool Weak;
 }
 
 /// <summary>
@@ -56,6 +58,40 @@ public partial class StatusEffectManager : Node
 
     public bool HasEffect(StatusEffectType type) => _activeEffects.ContainsKey(type);
 
+    /// <summary>Slowed by a relic, not only by a hero power's chill.</summary>
+    public bool HasRelicSlow => _activeEffects.TryGetValue(StatusEffectType.Slow, out var slow) && !slow.Weak;
+
+    /// <summary>A short slow from a hero power. It never replaces or lengthens a relic's.</summary>
+    public void ApplyChill(float duration)
+    {
+        if (HasRelicSlow) return;
+        ApplyEffect(StatusEffectType.Slow, duration, 0f);
+        if (_activeEffects.TryGetValue(StatusEffectType.Slow, out var slow)) slow.Weak = true;
+    }
+
+    // ── What a hero's power has counted on this foe (Icebreak's hits, Reckoning's marks) ──
+    private float _countTimer;
+    private Systems.HeroElement _countElement;
+    /// <summary>Hits or marks counted so far; fades HeroPowers.CountTime after the last.</summary>
+    public int PowerCount { get; private set; }
+
+    /// <summary>Counts one more, up to a most, and returns the count.</summary>
+    public int AddPowerCount(Systems.HeroElement element, int max)
+    {
+        PowerCount = Mathf.Min(max, PowerCount + 1);
+        _countTimer = Player.HeroPowers.CountTime;
+        _countElement = element;
+        UpdateStatusBadges();
+        return PowerCount;
+    }
+
+    public void ClearPowerCount()
+    {
+        if (PowerCount == 0) return;
+        PowerCount = 0;
+        UpdateStatusBadges();
+    }
+
     public void RefreshBaseSpeed(float newBaseSpeed)
     {
         _originalSpeed = newBaseSpeed;
@@ -68,6 +104,7 @@ public partial class StatusEffectManager : Node
         if (_activeEffects.TryGetValue(type, out var existing))
         {
             existing.Duration = Mathf.Max(existing.Duration, duration);
+            existing.Weak = false;
             if (type == StatusEffectType.Bleed)
             {
                 existing.Stacks++;
@@ -107,9 +144,10 @@ public partial class StatusEffectManager : Node
 
     public override void _Process(double delta)
     {
-        if (_enemy == null || _activeEffects.Count == 0) return;
         // Paused while the enemy can't be hurt (a boss's phase change): no damage numbers for damage that isn't dealt
-        if (_enemy.IsInvulnerable) return;
+        if (_enemy == null || _enemy.IsInvulnerable) return;
+        if (PowerCount > 0 && (_countTimer -= (float)delta) <= 0f) ClearPowerCount();
+        if (_activeEffects.Count == 0) return;
 
         var expired = new List<StatusEffectType>();
 
@@ -203,6 +241,16 @@ public partial class StatusEffectManager : Node
         foreach (Node child in _statusTray.GetChildren())
         {
             child.QueueFree();
+        }
+
+        if (PowerCount > 0 && _countElement != null)
+        {
+            var count = new Label { Text = new string('◆', PowerCount) };
+            count.AddThemeFontSizeOverride("font_size", 9);
+            count.AddThemeColorOverride("font_color", _countElement.Color);
+            count.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.95f));
+            count.AddThemeConstantOverride("outline_size", 3);
+            _statusTray.AddChild(count);
         }
 
         foreach (var kvp in _activeEffects)

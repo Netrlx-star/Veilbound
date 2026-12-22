@@ -37,6 +37,13 @@ public class HitContext
     /// <summary>0 for a hit the player made; +1 for each effect in the chain that caused it.</summary>
     public int ProcDepth;
 
+    /// <summary>The hero's own attack that made this hit; null for echoes, shards, familiars and effects (see HeroPowers).</summary>
+    public HeroAttack Attack;
+    /// <summary>Colour and shape of the hit effect (null = the plain sparks).</summary>
+    public Systems.HeroElement Element;
+    /// <summary>Shown with the damage instead of a plain number ("ICEBREAK! 13").</summary>
+    public string Label;
+
     /// <summary>Set by a PreHit listener to stop the hit entirely.</summary>
     public bool Cancelled;
 
@@ -83,7 +90,12 @@ public static class CombatPipeline
                 new Color(0.6f, 0.9f, 1.0f), true, "SHATTER");
         }
 
-        enemy.TakeDamage(damage);
+        enemy.HitElement = ctx.Element ?? ctx.Attack?.Element;
+        float dealt = enemy.TakeDamage(damage, ctx.Label == null);
+        enemy.HitElement = null;
+        if (ctx.Label != null && dealt > 0f && enemy.ShowsDamageNumbers)
+            UI.FloatingCombatText.Spawn(enemy.GetTree().CurrentScene, enemy.GlobalPosition, dealt, ctx.Element?.Color ?? Colors.White, true,
+                $"{ctx.Label} {Mathf.Max(1, Mathf.RoundToInt(dealt))}");
         if (ctx.Knockback > 0f) enemy.ApplyKnockback(ctx.Direction, ctx.Knockback);
 
         foreach (var status in ctx.Statuses)
@@ -98,6 +110,7 @@ public static class CombatPipeline
 
         ctx.Damage = damage;
         if (ctx.CanProc) Systems.GameEvents.RaiseEnemyHit(enemy, ctx);
+        if (ctx.Attack != null) player?.Powers.OnHit(enemy, ctx);
         return damage;
     }
 }

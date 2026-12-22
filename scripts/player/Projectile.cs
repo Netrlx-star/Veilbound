@@ -23,6 +23,10 @@ public partial class Projectile : Area2D
     public bool IsSplitShard { get; set; }
     /// <summary>How it looks (and, for Fireball, how big it is).</summary>
     public ProjectileLook Look { get; set; } = ProjectileLook.Tear;
+    /// <summary>The hero attack it belongs to; null for echoes, shards, bell shots and familiars.</summary>
+    public HeroAttack Attack { get; set; }
+    /// <summary>What it looks like; the hero's current element unless the spawner knows better.</summary>
+    public Systems.HeroElement Element { get; set; }
     /// <summary>Proc guard values handed to every hit (see HitContext).</summary>
     public float ProcCoefficient { get; set; } = 1f;
     public int ProcDepth { get; set; }
@@ -42,39 +46,38 @@ public partial class Projectile : Area2D
     private readonly HashSet<Node2D> _hitEnemies = new();
     private bool _dead;
 
-    private static readonly Color EchoColor = new(0.55f, 0.92f, 1.0f, 0.95f);
+    private float _age;
+    private Color _trail;
+
+    /// <summary>The colour of a status a relic adds, or null.</summary>
+    public static Color? StatusColor(Enemies.StatusEffectType status) => status switch
+    {
+        Enemies.StatusEffectType.Poison => new Color(0.35f, 0.95f, 0.35f),
+        Enemies.StatusEffectType.Burn => new Color(1.0f, 0.55f, 0.15f),
+        Enemies.StatusEffectType.Slow => new Color(0.40f, 0.85f, 1.0f),
+        Enemies.StatusEffectType.Bleed => new Color(0.95f, 0.25f, 0.30f),
+        _ => null
+    };
 
     public override void _Ready()
     {
         BaseDamage = Damage;
-        Modulate = Systems.RoomLighting.EmissiveBoost(); // tears glow: unaffected by the room's darkness
         AddToGroup("player_projectiles");
         if (Source == HitSource.BladeEcho) AddToGroup("blade_echo");
         if (IsSplitShard) AddToGroup("split_shards");
 
         var sprite = GetNodeOrNull<Sprite2D>("Sprite2D");
         if (Source == HitSource.BladeEcho) Look = ProjectileLook.Echo;
-        if (Look != ProjectileLook.Tear)
-        {
-            // Drawn in _Draw (crescent, moth, mote) or animated (fireball) instead of the tear dot
-            if (sprite != null) sprite.Visible = false;
-            Rotation = Direction.Angle();
-            if (Look == ProjectileLook.Echo) Scale = new Vector2(1.6f, 1.6f);
-            if (Look == ProjectileLook.Fireball) { Scale = new Vector2(2.2f, 2.2f); ProjectileArt.AttachFireball(this); }
-            if (Look == ProjectileLook.Ember) ProjectileArt.AttachEmber(this);
-        }
-        else if (sprite != null && sprite.Texture == null)
-        {
-            Color tearColor = InflictedStatus switch
-            {
-                Enemies.StatusEffectType.Poison => new Color(0.35f, 0.95f, 0.35f),
-                Enemies.StatusEffectType.Burn => new Color(1.0f, 0.55f, 0.15f),
-                Enemies.StatusEffectType.Slow => new Color(0.40f, 0.85f, 1.0f),
-                Enemies.StatusEffectType.Bleed => new Color(0.95f, 0.25f, 0.30f),
-                _ => new Color(0.35f, 0.75f, 1.0f)
-            };
-            sprite.Texture = Systems.PlaceholderSprite.CreateCircleTexture(IsSplitShard ? 4 : 6, tearColor);
-        }
+        Element ??= Attack?.Element ?? PlayerController.Instance?.Hero?.Element ?? Systems.ElementCatalog.All[0];
+        // A status relic colours the trail; the shape stays the hero's
+        _trail = StatusColor(InflictedStatus) ?? Element.Color;
+        // Everything is drawn in _Draw, or animated (fireball), in its own colours whatever the light
+        if (sprite != null) sprite.Visible = false;
+        Rotation = Direction.Angle();
+        if (Look is ProjectileLook.Moth or ProjectileLook.Mote or ProjectileLook.Fireball) Modulate = Systems.RoomLighting.EmissiveBoost();
+        else Material = Systems.RoomLighting.Unlit;
+        if (Look == ProjectileLook.Echo) Scale = new Vector2(1.6f, 1.6f);
+        if (Look == ProjectileLook.Fireball) { Scale = new Vector2(2.2f, 2.2f); ProjectileArt.AttachFireball(this); }
 
         BodyEntered += OnBodyEntered;
         AreaEntered += OnAreaEntered;
@@ -85,7 +88,9 @@ public partial class Projectile : Area2D
         if (_dead) return;
         float dt = (float)delta;
         foreach (var b in Behaviours) b.OnTick(this, dt);
-        if (Look != ProjectileLook.Tear) Rotation = Direction.Angle();
+        Rotation = Direction.Angle();
+        _age += dt;
+        QueueRedraw();
 
         var movement = Direction * Speed * dt;
         GlobalPosition += movement;
@@ -101,10 +106,12 @@ public partial class Projectile : Area2D
     {
         switch (Look)
         {
+            case ProjectileLook.Tear:
+            case ProjectileLook.Ember:
+                ElementArt.DrawShot(this, Element, _age, Attack?.Star == true, IsSplitShard ? 0.65f : 1f, _trail);
+                break;
             case ProjectileLook.Echo:
-                // Crescent facing the travel direction (local +X), fading at the tips
-                DrawArc(Vector2.Zero, 9f, -1.25f, 1.25f, 14, EchoColor, 2.5f);
-                DrawArc(new Vector2(-2f, 0), 9f, -0.9f, 0.9f, 10, new Color(1, 1, 1, 0.8f), 1.2f);
+                ElementArt.DrawCrescent(this, Element, _age, _trail);
                 break;
             case ProjectileLook.Moth:
                 // Pale moth: two wing triangles and a dark body
@@ -148,7 +155,9 @@ public partial class Projectile : Area2D
                 Knockback = Knockback,
                 Statuses = new List<Enemies.StatusEffectType>(Statuses),
                 ProcCoefficient = ProcCoefficient,
-                ProcDepth = ProcDepth
+                ProcDepth = ProcDepth,
+                Attack = Attack,
+                Element = Look is ProjectileLook.Moth or ProjectileLook.Mote ? null : Element
             });
 
             bool survive = false;
@@ -199,6 +208,7 @@ public partial class Projectile : Area2D
         shard.Source = Source == HitSource.BladeEcho ? HitSource.Tear : Source;
         shard.Statuses = new List<Enemies.StatusEffectType>(Statuses);
         shard.IsSplitShard = true;
+        shard.Element = Element;
         shard.Behaviours = ProjectileBehaviours.Create(PlayerController.Instance?.Stats, isShard: true);
         shard.ProcCoefficient = ProcCoefficient;
         shard.ProcDepth = ProcDepth;

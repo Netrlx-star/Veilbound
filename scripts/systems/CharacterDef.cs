@@ -33,7 +33,12 @@ public sealed class CharacterDef
     public string ShortTitle => Title.StartsWith("THE ") ? Title[4..] : Title;
     public string MenuSubtitle { get; init; }     // main menu altar
     public string PauseSubtitle { get; init; }    // pause menu telemetry
-    public Color TitleColor { get; init; }
+    public Color TitleColor => Element?.Color ?? Colors.White;
+    /// <summary>The hero's element (<see cref="ElementCatalog"/>); a dual-form hero has another for the body.</summary>
+    public string ElementId { get; init; }
+    public string BodyElementId { get; init; }
+    /// <summary>The element of the form the hero is in now.</summary>
+    public HeroElement Element => ElementCatalog.Get(BodyElementId != null && Attack == AttackStyle.Blade ? BodyElementId : ElementId);
     public string WeaponText { get; init; }       // e.g. "Occult Tears"
     public string WeaponIcon { get; init; }       // glyph shown before the weapon line
     public string SpecialText { get; init; }
@@ -144,7 +149,7 @@ public static class CharacterCatalog
             Title = "THE WANDERER",
             MenuSubtitle = "Ranged Occult Mystic · Tear Sparks & Relics",
             PauseSubtitle = "Seeker of the Astral Shards",
-            TitleColor = new Color(1.0f, 0.88f, 0.45f),
+            ElementId = "starlight",
             WeaponText = "Occult Tears",
             WeaponIcon = "🔮",
             SpecialText = "Relics shape every tear",
@@ -166,7 +171,7 @@ public static class CharacterCatalog
             Title = "THE BLADESMITH",
             MenuSubtitle = "Melee Vanguard · Heavy Greatblade & Deflection",
             PauseSubtitle = "Vanguard of the Sanguine Forge",
-            TitleColor = new Color(1.0f, 0.42f, 0.42f),
+            ElementId = "steel",
             WeaponText = "Greatblade",
             WeaponIcon = "⚔️",
             SpecialText = "Parries & Deflects Projectiles",
@@ -186,7 +191,7 @@ public static class CharacterCatalog
             Title = "THE PYRE ACOLYTE",
             MenuSubtitle = "Fire Zealot · Embers & Charged Fireballs",
             PauseSubtitle = "Keeper of the Last Flame",
-            TitleColor = new Color(1.0f, 0.55f, 0.20f),
+            ElementId = "fire",
             WeaponText = "Ember Staff",
             WeaponIcon = "🔥",
             SpecialText = "Every hit burns · starts with Ember Censer",
@@ -207,7 +212,7 @@ public static class CharacterCatalog
             Title = "THE VOW-KEEPER",
             MenuSubtitle = "Oathbound Knight · One Heart, Two Wards",
             PauseSubtitle = "Sworn to Never Bleed",
-            TitleColor = new Color(0.75f, 0.85f, 1.0f),
+            ElementId = "frost",
             WeaponText = "Oath Blade",
             WeaponIcon = "⚔️",
             SpecialText = "2 Wards refill each room · hearts become Wards",
@@ -226,9 +231,9 @@ public static class CharacterCatalog
             Class = PlayerClass.Mummer,
             Id = "mummer",
             Title = "THE MUMMER",
-            MenuSubtitle = "Fox Trickster · New Powers Every Run",
+            MenuSubtitle = "Fox Trickster · New Weapon and Relics Every Run",
             PauseSubtitle = "Wearer of Borrowed Faces",
-            TitleColor = new Color(0.80f, 0.55f, 1.0f),
+            ElementId = "foxfire",
             WeaponText = "Borrowed Arms",
             WeaponIcon = "🎭",
             SpecialText = "Random attack, stats and 3 starting items",
@@ -246,7 +251,7 @@ public static class CharacterCatalog
             Title = "THE STORMCANTOR",
             MenuSubtitle = "Tempest Caller · Chain Lightning & Static Dash",
             PauseSubtitle = "Voice of the Breaking Sky",
-            TitleColor = new Color(0.55f, 0.80f, 1.0f),
+            ElementId = "lightning",
             WeaponText = "Storm Bolts",
             WeaponIcon = "⚡",
             SpecialText = "Shots arc to a 2nd foe · dashing stuns",
@@ -266,7 +271,7 @@ public static class CharacterCatalog
             Title = "THE TITHE WARDEN",
             MenuSubtitle = "Gilded Collector · Coins Are Life",
             PauseSubtitle = "Keeper of the Last Coin",
-            TitleColor = new Color(1.0f, 0.82f, 0.35f),
+            ElementId = "coin",
             WeaponText = "Tithe Blade",
             WeaponIcon = "🪙",
             SpecialText = "A hit costs 3 coins · more coins, cheaper shops",
@@ -287,7 +292,7 @@ public static class CharacterCatalog
             Title = "THE SUNDERED",
             MenuSubtitle = "Split Soul · Ranged Spirit & Melee Body",
             PauseSubtitle = "Two Halves of One Oath",
-            TitleColor = new Color(0.85f, 0.70f, 1.0f),
+            ElementId = "spirit", BodyElementId = "shadow",
             WeaponText = "Soul & Steel",
             WeaponIcon = "🔮",
             SpecialText = "Each dash swaps between tears and blade",

@@ -39,7 +39,17 @@ public enum SfxType
     AimLock,      // an aimed warning stops following
     PhaseShift,
     VeilBreak,
-    BossDeath
+    BossDeath,
+    // One attack and one dash sound per element (recipes in HeroSounds.cs)
+    StarAttack, StarDash,
+    SteelAttack, SteelDash,
+    FlameAttack, FlameDash,
+    FrostAttack, FrostDash,
+    FoxfireAttack, FoxfireDash,
+    BoltAttack, BoltDash,
+    CoinAttack, CoinDash,
+    SpiritAttack, SpiritDash,
+    ShadowAttack, ShadowDash
 }
 
 /// <summary>
@@ -76,6 +86,7 @@ public partial class AudioManager : Node
 
         BuildSfxLibrary();
         BuildBossSfx();
+        BuildHeroSfx();
         BuildPlayerPool();
         StartAmbientMusic();
     }

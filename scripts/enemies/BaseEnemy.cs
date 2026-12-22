@@ -45,6 +45,9 @@ public partial class BaseEnemy : CharacterBody2D
     public bool Dead => IsDead;
     /// <summary>Current health (read-only; for UI, items and tests).</summary>
     public float Health => CurrentHealth;
+
+    /// <summary>A target that lasts (debug/test helper).</summary>
+    public void DebugSetHealth(float hp) => MaxHealth = CurrentHealth = hp;
     private bool _championRolled = false;
 
     // ── Knockback ──
@@ -340,6 +343,9 @@ public partial class BaseEnemy : CharacterBody2D
     //  DAMAGE
     // ══════════════════════════════════════════════
 
+    /// <summary>The element of the hit being dealt right now: its effect replaces the plain sparks (set by CombatPipeline).</summary>
+    public Systems.HeroElement HitElement { get; set; }
+
     /// <summary>
     /// Called when this enemy takes damage (from projectiles, etc.). Returns the damage really dealt: a boss's
     /// guard, openings and phase lock change it, and whoever draws their own number must show that one.
@@ -398,7 +404,8 @@ public partial class BaseEnemy : CharacterBody2D
         }
 
         // 4. Directional Impact Hit Sparks
-        SpawnHitSparks(GlobalPosition, isCrit);
+        if (HitElement != null) GetTree().CurrentScene?.AddChild(new Player.ElementBurst { Element = HitElement, Position = GlobalPosition, Big = isCrit });
+        else SpawnHitSparks(GlobalPosition, isCrit);
         _visual?.Flash(isCrit ? 1.0f : 0.85f);
 
         if (CurrentHealth <= 0)

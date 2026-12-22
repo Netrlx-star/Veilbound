@@ -172,6 +172,15 @@ public static class ContentValidator
     {
         var ids = new HashSet<string>();
         var actors = new HashSet<string>();
+        var elements = new HashSet<string>();
+        foreach (var e in ElementCatalog.All)
+        {
+            if (string.IsNullOrEmpty(e.PowerName) || string.IsNullOrEmpty(e.PowerText)) problems.Add($"element '{e.Id}' does not say what its power does");
+            // Red, pink, gold and violet mean danger, parry and pop; orange belongs to fire alone
+            float hue = e.Color.H * 360f;
+            if (e.Color.S > 0.25f && (hue < 70f || hue > 245f) && e.Shape != ElementShape.Flame)
+                problems.Add($"element '{e.Id}' uses a colour that means something else in a fight (hue {hue:0})");
+        }
         foreach (PlayerClass cls in Enum.GetValues(typeof(PlayerClass)))
         {
             int count = 0;
@@ -191,6 +200,11 @@ public static class ContentValidator
             if (!string.IsNullOrEmpty(c.StartingActiveId) && Items.ActiveItemData.FindById(c.StartingActiveId) == null)
                 problems.Add($"hero '{c.Id}' starts with unknown active '{c.StartingActiveId}'");
             if (string.IsNullOrEmpty(c.Title)) problems.Add($"hero '{c.Id}' has no Title");
+            foreach (var id in c.BodyElementId == null ? new[] { c.ElementId } : new[] { c.ElementId, c.BodyElementId })
+            {
+                if (id == null || ElementCatalog.Get(id) == null) problems.Add($"hero '{c.Id}' has unknown element '{id}'");
+                else if (!elements.Add(id)) problems.Add($"hero '{c.Id}' shares the element '{id}' with another hero");
+            }
             if (c.MaxHealth <= 0 || c.Damage <= 0 || c.FireRate <= 0 || c.MoveSpeed <= 0)
                 problems.Add($"hero '{c.Id}' has a non-positive base stat");
         }

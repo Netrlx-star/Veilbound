@@ -93,7 +93,7 @@ public static class ItemEffects
             LightningArc(enemy.GlobalPosition, hit.Damage * 0.5f, enemy, hit.ProcDepth + 1);
 
         // Winter's Hymn: the 3rd hit on a slowed foe freezes it
-        if (s.HasRelic("winters_hymn") && enemy.StatusManager != null && enemy.StatusManager.HasEffect(StatusEffectType.Slow))
+        if (s.HasRelic("winters_hymn") && enemy.StatusManager?.HasRelicSlow == true)
         {
             int n = (int)enemy.GetMeta("hymn_hits", 0) + 1;
             if (n >= 3)
@@ -436,11 +436,15 @@ public static class ItemEffects
         }
     }
 
+    /// <summary>Only the picture of an area effect.</summary>
+    public static void Ring(Vector2 pos, float radius, Color color) =>
+        (Engine.GetMainLoop() as SceneTree)?.CurrentScene?.AddChild(new EffectRing { GlobalPosition = pos, MaxRadius = radius, RingColor = color });
+
     /// <summary>A lightning arc from a point to the nearest other foe (proc coefficient 0).</summary>
     public static void LightningArc(Vector2 from, float damage, BaseEnemy exclude, int depth)
     {
         if (depth > CombatPipeline.MaxProcDepth) return;
-        var target = Nearest(from, 160f, exclude);
+        var target = Nearest(from, HeroPowers.ArcRange, exclude);
         if (target == null) return;
         var tree = Engine.GetMainLoop() as SceneTree;
         tree?.CurrentScene?.AddChild(new LightningBolt(from, target.GlobalPosition));
@@ -517,6 +521,7 @@ public partial class EffectRing : Node2D
 public partial class LightningBolt : Line2D
 {
     private float _t;
+    private static readonly RandomNumberGenerator _rng = new();   // its own: a picture must never change the run's random numbers
     public LightningBolt() { }
     public LightningBolt(Vector2 from, Vector2 to)
     {
@@ -525,7 +530,7 @@ public partial class LightningBolt : Line2D
         var pts = new List<Vector2> { from };
         Vector2 n = (to - from).Orthogonal().Normalized();
         for (int i = 1; i < 6; i++)
-            pts.Add(from.Lerp(to, i / 6f) + n * (float)GD.RandRange(-9.0, 9.0));
+            pts.Add(from.Lerp(to, i / 6f) + n * _rng.RandfRange(-9f, 9f));
         pts.Add(to);
         Points = pts.ToArray();
         ZIndex = 6;
