@@ -139,3 +139,8 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - Context: the memory rules asked for the latest commit hash in the index.
 - Decision: leave it out. Committing the note makes a newer commit, so the hash would always be out of date; `git log` shows it.
 - Rejected: updating it in a second commit after every task.
+
+**Weight first, then spectacle; free recordings allowed** (user, 2026-12-22)
+- Context: common events (hits, shots, kills) have little feedback, big boss moments already have some.
+- Decision: every hit gets a weight first, big moments follow. Sounds start in code; CC0 recordings may replace what sounds fake.
+- Rejected: spectacle first; recordings and drawn effects first; tests on an old PC (the user is not worried about it).
