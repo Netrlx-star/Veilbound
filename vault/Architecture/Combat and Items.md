@@ -14,6 +14,14 @@ tags:
 - `Projectile` + `ProjectileBehaviours` — pierce, bounce, split, homing, spectral, swell,
   gravebloom, boomerang.
 
+- `HeroPowers` — the eight hero powers. Every attack makes one `HeroAttack` that its slash or tears carry, so a power counts
+  an attack once per foe and never counts echoes, shards or familiars. `HuntingSpark` is the Mummer's wisp and the Tithe
+  Warden's coin.
+- `ElementArt` — draws every element: shots, slashes, hit and dash puffs, the ready glow. Pictures only, no hit areas.
+
+**A new element** needs one entry in `ElementCatalog` (`scripts/systems/HeroElement.cs`), one shape in `ElementArt`, two sounds in
+`HeroSounds.cs` and, if its power is new, one case in `HeroPowers`. `ContentValidator` rejects reserved colours and shared elements.
+
 ## One hit pipeline (`CombatPipeline`)
 Every player hit (tear, blade, Blade Echo, item proc) goes through `HitEnemy(HitContext)`, so
 on-hit items and synergies work for melee and ranged heroes alike. A **proc guard** limits chains

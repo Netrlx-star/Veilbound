@@ -21,6 +21,26 @@ Two start unlocked; each unlock condition rehearses how the hero plays.
 | The Tithe Warden | Blade | coins are health (a hit costs 3); more coins, cheaper shops | **Hoarder** — hold 30 coins |
 | The Sundered | Both | each dash swaps a ranged soul form and a melee body form | **Two Souls, One Road** — win with both starting heroes |
 
+## Elements and powers
+
+Every hero has their own element: a colour, an attack look, a hit effect, a dash trail, two sounds and one power
+(`HeroElement.cs`, `HeroPowers.cs`).
+
+| Hero | Element | Power |
+|---|---|---|
+| The Wanderer | Starlight, deep blue | **Bright Star** — every 4th attack hits for 1.25x and pierces one foe |
+| The Bladesmith | Steel, silver | **Rupture** — the 3rd hit on a foe bursts for 12 |
+| The Pyre Acolyte | Fire, orange | **Burn** — every hit burns |
+| The Vow-Keeper | Frost, ice blue | **Icebreak** — the 4th hit on a foe breaks ice for 13 and chills others near |
+| The Mummer | Foxfire, turquoise | **Wisp** — every 3rd attack that hits sends out a hunting flame |
+| The Stormcantor | Lightning, cyan | **Grounding** — with no 2nd foe near, the same foe takes 25% more |
+| The Tithe Warden | Coin, jade | **Toll** — every 5th hit throws 3 jade coins, 6 each |
+| The Sundered | Spirit and shadow | **Reckoning** — both forms mark a foe; at 3 marks a body hit cuts for 12 |
+
+Only the hero's own attack counts, not echoes, shards or familiars. A glow at the feet shows that the next hit sets off
+Bright Star, Wisp or Toll; small ◆ marks on a foe show Icebreak's and Reckoning's count.
+Idea for later: elements from novels, such as Space and Time.
+
 Each hero has **completion marks** (Normal / Hard / Nightmare wins), shown above the altar;
 marks unlock themed items and skins. Melee heroes trade safety for damage (the Bladesmith's base
 DPS is about twice the Wanderer's).

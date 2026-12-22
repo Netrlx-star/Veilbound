@@ -50,6 +50,28 @@ are the patterns players report as frustrating ([RoR2 wiki](https://riskofrain2.
 second is about twice the Wanderer's, because it has to stand next to enemies and has a short
 reach. The balance benchmark (section 7) measures the result in actual fights.
 
+**Every hero has an element.** Colour, shot or slash shape, hit effect, dash trail, sounds and one power belong together, so a
+player can tell who is fighting without reading a name. Before this, five blade heroes shared one cyan slash and one bleed.
+
+| Hero | Element | Power |
+|---|---|---|
+| Wanderer | starlight, deep blue | **Bright Star**: every 4th attack hits for 1.25x and pierces one foe |
+| Bladesmith | steel, silver | **Rupture**: the 3rd hit on a foe bursts for 12 |
+| Pyre Acolyte | fire, orange | **Burn**: every hit burns |
+| Vow-Keeper | frost, ice blue | **Icebreak**: the 4th hit on a foe deals 13 more and chills other foes close by |
+| Mummer | foxfire, turquoise | **Wisp**: every 3rd attack that hits sends out a hunting flame |
+| Stormcantor | lightning, cyan | **Grounding**: with no 2nd foe to arc to, the same foe takes 25% more |
+| Tithe Warden | coin, jade | **Toll**: every 5th hit throws 3 jade coins at the nearest foes, 6 each |
+| The Sundered | spirit and shadow, mist and black | **Reckoning**: both forms mark a foe; at 3 marks a body hit cuts for 12 |
+
+- **Warning colours stay reserved.** Gold means "can be parried", violet "can be popped", red and pink mean danger, so no hero uses
+  them. Orange belongs to fire alone. Enemy bullets are drawn above every hero effect. The heroes also differ in greyscale.
+- **Hero sounds stay out of the way.** They last at most 0.12 s for an attack, are as loud as the old shot, never rise, and hold no
+  clear tone above 1 kHz, where the parry and the gold cue live. A test measures this.
+- **Powers count, they never roll dice**, so the same seed gives the same run. Their damage triggers no other power and no relic.
+- **Strength stayed put.** Median boss fights with the base kit on Normal are within 15% of the times before the powers (15 seeds
+  each). The Stormcantor, the slowest hero on every boss, was made 14 to 27% faster on purpose.
+
 ## 3. Items: kinds, pools and opt-in drawbacks
 
 **Counts.** 51 relics, 12 active items, 6 trinkets and 5 Omens. Large roguelites ship around 200
@@ -240,7 +262,8 @@ Median time with the base kit, Normal and Nightmare:
 | Shadow Weaver | 81 / 133 s | 103 / 179 s | 68 / 97 s | 26 / 49 s | 26 / 33 s | 21 / 32 s | 29 / 40 s |
 | Veil Sovereign | 109 / 176 s | 145 / 246 s | 54 / 162 s | 50 / 88 s | 49 / 59 s | 42 / 61 s | 49 / 77 s |
 
-The Mummer is left out: its weapon changes with the seed.
+The Mummer is left out: its weapon changes with the seed. These fights are from before the hero powers (section 2). The times on
+Normal since then are in `docs/superpowers/specs/2026-12-22-hero-elements-design.md`; Hard and Nightmare were not measured again.
 
 - **The guard lets the same damage a second through on every difficulty.** At first its steady rate grew with all of
   the boss's health, so Hard and Nightmare gave their extra health back to anyone the guard was holding: Nightmare has

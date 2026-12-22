@@ -293,7 +293,7 @@ Details and coverage: [testing.md](testing.md); latest results: [test-results.md
 | Folder | Contents |
 |---|---|
 | `scripts/systems` | GameManager, RoomManager, Database/Progression, GameEvents, RunRng, CharacterDef, validators |
-| `scripts/player` | PlayerController, PlayerStats + StatBlock, CombatPipeline, Projectile + behaviours |
+| `scripts/player` | PlayerController, PlayerStats + StatBlock, CombatPipeline, Projectile + behaviours, HeroPowers, ElementArt |
 | `scripts/items` | Item tables, ItemPool, ItemEffects (+ familiars), pedestals, pickups |
 | `scripts/enemies`, `scripts/bosses` | Enemies, status effects, bosses |
 | `scripts/ui` | Menus, HUD, windows, theme, pixel glyphs |
