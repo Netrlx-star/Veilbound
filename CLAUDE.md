@@ -2,7 +2,17 @@
 
 Top-down twin-stick roguelite for Windows, a 2026 diploma project.
 Godot 4.7.2 .NET, C#, Compatibility renderer. The repo root is the Godot project root.
-For current state, open bugs and the next task, read `vault/HANDOFF.md`.
+The Obsidian vault in `vault/` is the project's memory: state, decisions, pitfalls, roadmap, thesis evidence.
+
+## Session start
+- Read `vault/00_Vault_Index.md` first, then run `git status -s` and `git log -5 --oneline`. Don't scan the whole vault or repo.
+- If there are uncommitted changes that aren't mine, or commits that the index doesn't cover, say so and look at those files before acting.
+- Open only the one or two notes that the index's routing table names for the task.
+
+## What to trust
+- Code and git beat the vault: check file names, symbols, scene paths and behaviour in the code before citing or editing them.
+- For intent, rejected ideas, pitfalls and priorities, the vault beats what was said in older chats. What I say now beats both.
+- Read `vault/03_Pitfalls_And_Invariants.md` before changing input actions, enemy `_Ready`, HUD tooltips, audio or shutdown, or cloud and SQLite errors.
 
 ## Code
 - Game code is C#. GDScript is only for tests: use static typing there, and prefer signals to hardcoded `get_node()`.
@@ -30,5 +40,11 @@ For current state, open bugs and the next task, read `vault/HANDOFF.md`.
 - Don't work on the thesis text until I name a day for it.
 
 ## Vault (`vault/`)
-- Read `vault/index.md` before searching the vault, and update it when adding or deleting notes.
+- Update it when a task is finished, tested and committed. If a session ends in the middle, write the state under `WIP` in the index.
+  - `00_Vault_Index.md`: active step, next step, and any note added or removed.
+  - `04_Roadmap.md`: tick finished items with their short commit hash; add bugs that were found.
+  - `02_Decisions_ADR.md`: three lines for each trade-off that isn't obvious, also when an idea is rejected.
+  - `03_Pitfalls_And_Invariants.md`: each new Godot, .NET or D1 quirk as symptom, cause, rule.
+  - `05_Diploma_Thesis.md`: one `[Thesis-Evidence]` line (code, diagram, test) when a change matters for the thesis.
+- Index at most 60 lines, other core notes at most 150. Name files and commits; no code dumps. Old session logs go to `90_Archive/`.
 - Never touch `vault/.obsidian/`. Game code never refers to vault files.
