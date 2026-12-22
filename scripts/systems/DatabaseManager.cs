@@ -811,14 +811,18 @@ public partial class DatabaseManager : Node
             );
         }
 
-        if (IsCloudConfigured && !string.IsNullOrEmpty(CloudSessionToken))
+        // The player can sign out or switch accounts while the run is being sent: it stays with who played it
+        var player = CurrentUser;
+        string token = CloudSessionToken, rejected = null;
+        bool signInExpired = false;
+        if (IsCloudConfigured && !string.IsNullOrEmpty(token))
         {
             // Flush any queued offline runs first before recording this run
-            await FlushPendingOfflineRunsAsync(CurrentUser.Id);
+            await FlushPendingOfflineRunsAsync(player.Id);
 
             var cloudRes = await CloudApiClient.RecordRunAsync(
                 CloudBaseUrl,
-                CloudSessionToken,
+                token,
                 floorReached,
                 roomsCleared,
                 enemiesKilled,
@@ -841,12 +845,13 @@ public partial class DatabaseManager : Node
                 int rank = cloudRes.Payload.GlobalRank;
 
                 // Mirror synced run cleanly to local SQLite cache (Synced = 1)
-                SaveRunLocalInternal(CurrentUser.Id, finalScore, floorReached, roomsCleared, enemiesKilled,
+                SaveRunLocalInternal(player.Id, finalScore, floorReached, roomsCleared, enemiesKilled,
                     itemsCollected, difficulty, heroClass, victory, durationSeconds, synced: true, DateTime.UtcNow.ToString("o"));
 
                 if (cloudRes.Payload.User != null)
                 {
-                    CurrentUser = UpsertLocalCachedUser(cloudRes.Payload.User);
+                    var updated = UpsertLocalCachedUser(cloudRes.Payload.User);
+                    if (CurrentUser?.Id == player.Id) CurrentUser = updated;
                 }
 
                 EmitSignal(SignalName.AuthStateChanged);
@@ -855,12 +860,14 @@ public partial class DatabaseManager : Node
                 string msg = mode == "daily"
                     ? $"☁ Daily Rite {dailyDate} · Rank #{rank}"
                     : isBest
-                    ? $"☁ NEW PERSONAL BEST FOR {CurrentUser.Username.ToUpper()}! (Global Rank #{rank})"
+                    ? $"☁ NEW PERSONAL BEST FOR {player.Username.ToUpper()}! (Global Rank #{rank})"
                     : $"☁ Saved to Cloud Hall of Souls · Global Rank #{rank}";
 
                 return new RunRecordOutcome(finalScore, true, isBest, rank, msg);
             }
 
+            signInExpired = cloudRes.StatusCode == 401;
+            if (cloudRes.StatusCode == 400) rejected = cloudRes.ErrorMessage;   // for good: queueing it would promise an upload
             if (!cloudRes.IsClientError)
             {
                 SyncMode = CloudSyncMode.OfflineFallback;
@@ -868,14 +875,31 @@ public partial class DatabaseManager : Node
         }
 
         // Offline fallback (or local-only): persist in local SQLite with Synced = 0 if Cloud is enabled
-        bool queueForCloud = IsCloudConfigured && CurrentUser.CloudId.HasValue;
-        return RecordRunLocal(floorReached, roomsCleared, enemiesKilled, itemsCollected,
-            difficulty, heroClass, victory, durationSeconds, synced: !queueForCloud);
+        if (CurrentUser?.Id == player.Id) player = CurrentUser;   // sending the queue replaces the object: the menus read the new one
+        bool queueForCloud = IsCloudConfigured && player.CloudId.HasValue && rejected == null;
+        var saved = RecordRunLocal(floorReached, roomsCleared, enemiesKilled, itemsCollected,
+            difficulty, heroClass, victory, durationSeconds, synced: !queueForCloud, player);
+        if (rejected != null && saved.SavedToDatabase) return saved with { StatusMessage = $"💾 Saved on this PC only · {rejected}" };
+        return signInExpired && saved.SavedToDatabase
+            ? saved with { StatusMessage = "💾 Saved on this PC · Your sign-in expired: sign in again from the Main Menu to upload it" }
+            : saved;
+    }
+
+    /// <summary>Runs of the signed-in player that still wait for the cloud.</summary>
+    public int QueuedRunCount()
+    {
+        if (CurrentUser == null) return 0;
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(1) FROM RunScores WHERE UserId = @UserId AND Synced = 0;";
+        cmd.Parameters.AddWithValue("@UserId", CurrentUser.Id);
+        return Convert.ToInt32(cmd.ExecuteScalar());
     }
 
     private async Task FlushPendingOfflineRunsAsync(int localUserId)
     {
-        if (!IsCloudConfigured || string.IsNullOrEmpty(CloudSessionToken)) return;
+        string token = CloudSessionToken;
+        if (!IsCloudConfigured || string.IsNullOrEmpty(token)) return;
 
         var pending = new List<(int LocalId, int Floor, int Rooms, int Kills, int Items, string Class, string Diff, bool Victory, double Duration, string PlayedAt, string Mode, string Seed, string DailyDate)>();
         try
@@ -920,16 +944,19 @@ public partial class DatabaseManager : Node
 
         foreach (var run in pending)
         {
+            if (CloudSessionToken != token) return;   // signed out or another account meanwhile: the rest waits
             var res = await CloudApiClient.RecordRunAsync(
-                CloudBaseUrl, CloudSessionToken,
+                CloudBaseUrl, token,
                 run.Floor, run.Rooms, run.Kills, run.Items,
                 run.Diff, run.Class, run.Victory, run.Duration, run.PlayedAt,
                 run.Mode == "daily" ? "daily" : null, run.Seed, run.DailyDate);
 
             if (!res.Success)
             {
-                // A closed Daily Rite (or a run the server rejects) would block the queue forever: drop it from the queue
-                if (res.IsClientError)
+                // 400: the server rejects this run for good (a closed Daily Rite, an impossible score). It would
+                // block the queue forever, so it leaves the queue. Anything else (an expired sign-in, too many
+                // requests, no connection) says nothing about the run: it waits for the next try.
+                if (res.StatusCode == 400)
                 {
                     using var c2 = OpenConnection();
                     using var giveUp = c2.CreateCommand();
@@ -949,7 +976,8 @@ public partial class DatabaseManager : Node
 
             if (res.Payload?.User != null)
             {
-                CurrentUser = UpsertLocalCachedUser(res.Payload.User);
+                var updated = UpsertLocalCachedUser(res.Payload.User);
+                if (CurrentUser?.Id == localUserId) CurrentUser = updated;
             }
         }
     }
@@ -977,32 +1005,34 @@ public partial class DatabaseManager : Node
         PlayerClass heroClass,
         bool victory,
         double durationSeconds,
-        bool synced)
+        bool synced,
+        UserAccount player = null)
     {
+        player ??= CurrentUser;
         int score = CalculateRunScore(floorReached, roomsCleared, enemiesKilled, itemsCollected, difficulty, victory);
-        if (CurrentUser == null)
+        if (player == null)
         {
             return new RunRecordOutcome(score, false, false, 0, "Guest run — sign in from the Main Menu to save High Scores.");
         }
 
         try
         {
-            bool isNewBest = score > CurrentUser.BestScore;
-            int rank = SaveRunLocalInternal(CurrentUser.Id, score, floorReached, roomsCleared, enemiesKilled,
+            bool isNewBest = score > player.BestScore;
+            int rank = SaveRunLocalInternal(player.Id, score, floorReached, roomsCleared, enemiesKilled,
                 itemsCollected, difficulty, heroClass, victory, durationSeconds, synced, DateTime.UtcNow.ToString("o"));
 
-            CurrentUser.TotalRuns += 1;
-            CurrentUser.TotalKills += enemiesKilled;
-            if (score > CurrentUser.BestScore) CurrentUser.BestScore = score;
-            if (floorReached > CurrentUser.BestFloor) CurrentUser.BestFloor = floorReached;
+            player.TotalRuns += 1;
+            player.TotalKills += enemiesKilled;
+            if (score > player.BestScore) player.BestScore = score;
+            if (floorReached > player.BestFloor) player.BestFloor = floorReached;
 
             EmitSignal(SignalName.AuthStateChanged);
             EmitSignal(SignalName.LeaderboardUpdated);
 
             string prefix = !synced ? "💾 Offline (Queued for Cloud) · " : "💾 Local SQLite · ";
             string status = isNewBest
-                ? $"{prefix}★ NEW PERSONAL BEST FOR {CurrentUser.Username.ToUpper()}! (Rank #{rank})"
-                : $"{prefix}Recorded for {CurrentUser.Username} · Local Rank #{rank}";
+                ? $"{prefix}★ NEW PERSONAL BEST FOR {player.Username.ToUpper()}! (Rank #{rank})"
+                : $"{prefix}Recorded for {player.Username} · Local Rank #{rank}";
 
             return new RunRecordOutcome(score, true, isNewBest, rank, status);
         }

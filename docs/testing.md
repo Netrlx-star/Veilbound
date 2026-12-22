@@ -70,6 +70,7 @@ with `-Jobs 4`. Each suite's output is kept in `%TEMP%\veilbound-tests\<suite>.l
 | Meta-progression | `test_meta_progression` | Soul Ash earned and spent, vestments, skins, seals, consecration, all 6 Trials' rules, titles, persistence after reload |
 | Showcase demo profile | `test_showcase_demo` | unlock-all profile, fixed seed, demo runs never recorded |
 | Cloud API | `api_test` (with `-Cloud`) | accounts, score submission and validation, partitioned leaderboards, progress merge (union and max), Daily Rite validation |
+| Runs waiting for the cloud | `test_offline_queue` (with `-Cloud`) | after the sign-in has expired, runs stay in the queue and the player is told to sign in; the next sign-in uploads them; only a run the server itself rejects is dropped, and the player is told so; signing out while a run is being sent doesn't lose it |
 | Game and server together | `test_cloud_sync_game`, `verify_game_sync` (with `-Cloud`) | the game's Daily Rite values match the server's, guest progress merges into a new account, the server holds the synced progress and the Daily Rite run |
 | Balance | `test_balance_benchmark` | every hero clears a fixed wave; no hero is more than 2.5x slower than the median |
 

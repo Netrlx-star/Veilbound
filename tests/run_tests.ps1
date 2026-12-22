@@ -263,6 +263,7 @@ try {
         $env:VEILBOUND_API_URL = "http://127.0.0.1:8787"
         $sync = @(Invoke-Suites @(@{ File = "tests/cloud/test_cloud_sync_game.gd"; Area = "Game against the local Worker: account, guest merge, sync, Daily Rite run" }) 1)[0]
         $results.Add($sync)
+        foreach ($r in @(Invoke-Suites @(@{ File = "tests/cloud/test_offline_queue.gd"; Area = "Runs waiting for the cloud survive an expired sign-in" }) 1)) { $results.Add($r) }
         $user = (($sync.Lines | Where-Object { $_ -match '^USER ' } | Select-Object -First 1) -replace '^USER ', '').Trim()
         if ($user) {
             $v = @(node tests/cloud/verify_game_sync.mjs $user 2>&1 | ForEach-Object { "$_" })

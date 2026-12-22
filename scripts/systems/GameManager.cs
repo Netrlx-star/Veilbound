@@ -295,6 +295,33 @@ public partial class GameManager : Node
         await db.RegisterUserAsync(user, pass, pass);
     }
 
+    /// <summary>Signs in (debug/test helper; only used against a local test server).</summary>
+    public async void DebugLogin(string user, string pass)
+    {
+        var db = DatabaseManager.Instance;
+        if (db == null || !db.CloudBaseUrl.StartsWith("http://127.0.0.1")) return; // never the live server
+        await db.LoginUserAsync(user, pass);
+    }
+
+    /// <summary>Signs out (debug/test helper).</summary>
+    public void DebugSignOut() => DatabaseManager.Instance?.LogoutUser();
+
+    /// <summary>What the game-over screen said about the last run recorded by DebugRecordRun; "" while it is being sent.</summary>
+    public string DebugRunMessage { get; private set; } = "";
+
+    /// <summary>Records a finished Normal run of the Wanderer as Game does (debug/test helper; local test server only).</summary>
+    public async void DebugRecordRun(int floor, int kills, double seconds)
+    {
+        DebugRunMessage = "";
+        var db = DatabaseManager.Instance;
+        if (db == null || !db.CloudBaseUrl.StartsWith("http://127.0.0.1")) return; // never the live server
+        var outcome = await db.RecordCompletedRunAsync(floor, 1, kills, 0, DifficultyMode.Normal, PlayerClass.Wanderer, false, seconds);
+        DebugRunMessage = outcome.StatusMessage;
+    }
+
+    /// <summary>Runs of the signed-in player that still wait for the cloud (debug/test helper).</summary>
+    public int DebugQueuedRuns() => DatabaseManager.Instance?.QueuedRunCount() ?? -1;
+
     public bool DebugIsSignedIn() => DatabaseManager.Instance?.IsAuthenticated == true;
 
     /// <summary>"seed|heroSaveKey" of today's Daily Rite as the game computes it (debug/test helper).</summary>
