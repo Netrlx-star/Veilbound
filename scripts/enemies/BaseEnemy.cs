@@ -171,6 +171,7 @@ public partial class BaseEnemy : CharacterBody2D
     /// <summary>Plays the art's attack animation toward a direction (no-op without pack art).</summary>
     protected void PlayArtAttack(Vector2 direction)
     {
+        EndHold();   // an attack never waits for the victim's hold
         _visual?.PlayOneShot("attack", direction);
     }
 
@@ -390,8 +391,17 @@ public partial class BaseEnemy : CharacterBody2D
         }
         Systems.GameEvents.RaiseHitLanded(this, hit, damage, killed);
 
-        if (killed) Die();
-        else if (hit.Weight != Systems.HitWeight.Tick) _visual?.PlayOneShot("hurt");
+        if (killed)
+        {
+            EndHold();
+            _lastBlow = hit.Direction.Normalized();
+            Die();
+        }
+        else if (hit.Weight != Systems.HitWeight.Tick && !WindingUp)
+        {
+            _visual?.PlayOneShot("hurt");
+            if (HitstopOnHit) Hold(hit.Weight, hit.Direction.Normalized());
+        }
         return damage;
     }
 
@@ -404,6 +414,55 @@ public partial class BaseEnemy : CharacterBody2D
     /// <summary>The weights of the hits taken so far (debug/test helper).</summary>
     public Godot.Collections.Array<int> DebugHitWeights { get; } = new();
     public void DebugClearHits() => DebugHitWeights.Clear();
+
+    // ── The victim's hold: its picture stops for a moment and jumps along the blow; body and attack go on ──
+
+    private Vector2 _lastBlow;
+    private Tween _holdTween;
+    private Systems.HitWeight _holdWeight;
+    private float _holdGone;   // how long the hold had run when a stronger hit lengthened it
+
+    private void Hold(Systems.HitWeight weight, Vector2 way)
+    {
+        // Holds never add up: only a stronger hit lengthens one, to its own total
+        if (_holdTween?.IsRunning() == true)
+        {
+            if (weight <= _holdWeight) return;
+            _holdGone += (float)_holdTween.GetTotalElapsedTime();
+        }
+        else _holdGone = 0f;
+        _holdTween?.Kill();
+        _holdWeight = weight;
+        float total = weight switch { Systems.HitWeight.Heavy => 0.100f, Systems.HitWeight.Medium => 0.070f, _ => 0.050f };
+        float third = Mathf.Max(0.01f, total - _holdGone) / 3f;
+        _visual?.Hold(true);
+        Jump(way * 4f);
+        _holdTween = CreateTween();
+        _holdTween.TweenInterval(third);
+        _holdTween.TweenCallback(Callable.From(() => Jump(way * 2f)));
+        _holdTween.TweenInterval(third);
+        _holdTween.TweenCallback(Callable.From(() => Jump(Vector2.Zero)));
+        _holdTween.TweenInterval(third);
+        _holdTween.TweenCallback(Callable.From(EndHold));
+    }
+
+    private void EndHold()
+    {
+        _holdTween?.Kill();
+        _visual?.Hold(false);
+        Jump(Vector2.Zero);
+    }
+
+    // An offset nothing else uses: enemies shudder with Sprite.Position
+    private void Jump(Vector2 offset)
+    {
+        if (_visual != null) _visual.Position = offset;
+        else if (Sprite != null && HitstopOnHit) Sprite.Offset = offset;
+    }
+
+    /// <summary>How far the picture has jumped, and whether its hold runs (debug/test helpers).</summary>
+    public Vector2 DebugJump => _visual?.Position ?? Sprite?.Offset ?? Vector2.Zero;
+    public bool DebugHeld => _holdTween?.IsRunning() == true;
 
     /// <summary>Half the width of its body.</summary>
     public float HalfWidth => CollisionShape?.Shape?.GetRect().Size.X / 2f ?? 12f;
@@ -480,6 +539,9 @@ public partial class BaseEnemy : CharacterBody2D
     /// <summary>A flash the player must read is playing on the sprite: hits don't draw over it.</summary>
     public virtual bool ShowingCueFlash => false;
 
+    /// <summary>It announces an attack right now: hits must not blur that.</summary>
+    protected virtual bool WindingUp => false;
+
     /// <summary>Whether hits and status ticks pop up numbers.</summary>
     public virtual bool ShowsDamageNumbers => true;
 
@@ -534,6 +596,19 @@ public partial class BaseEnemy : CharacterBody2D
             SpawnCausticBurst(player.Stats.Damage * 1.5f);
         }
 
+        if (Material is Systems.HitMaterial.Slime or Systems.HitMaterial.Wings)
+        {
+            // Soft bodies burst: the pieces come from HitEffects
+            CollisionShape?.SetDeferred(CollisionShape2D.PropertyName.Disabled, true);
+            RemoveFromGroup("enemies");
+            var burst = CreateTween().SetParallel();
+            burst.TweenProperty(this, "scale", Scale * 1.45f, 0.13).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+            burst.TweenProperty(this, "modulate:a", 0.0f, 0.13);
+            burst.Chain().TweenCallback(Callable.From(QueueFree));
+            return;
+        }
+        if (HitstopOnHit) SlideAway();
+
         if (_visual != null && _visual.DeathDuration > 0.0f)
         {
             // Pack art: play the real death animation, leave the body a moment, then fade out.
@@ -574,6 +649,16 @@ public partial class BaseEnemy : CharacterBody2D
         tween.TweenProperty(this, "scale", Vector2.Zero, 0.3);
         tween.TweenProperty(this, "modulate:a", 0.0f, 0.3);
         tween.Chain().TweenCallback(Callable.From(QueueFree));
+    }
+
+    /// <summary>The body slides up to 10 units along the last blow, but not into a wall. What it drops stays where it died.</summary>
+    private void SlideAway()
+    {
+        if (_lastBlow == Vector2.Zero) return;
+        Vector2 path = _lastBlow * 10f;
+        if (MoveAndCollide(path, testOnly: true) is { } hit) path = hit.GetTravel();
+        CreateTween().TweenProperty(this, "global_position", GlobalPosition + path, 0.12)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
     }
 
     private const float CausticBurstRadius = 90.0f;

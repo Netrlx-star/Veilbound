@@ -98,6 +98,9 @@ public partial class ActorVisual : AnimatedSprite2D
         _locked = true;
     }
 
+    /// <summary>Stops or continues the animation (the short hold of a victim).</summary>
+    public void Hold(bool on) => SpeedScale = on ? 0f : 1f;
+
     private Tween _flashTween;
 
     /// <summary>Short white hit flash (shader based, keeps Modulate tints).</summary>

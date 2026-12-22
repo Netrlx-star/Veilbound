@@ -24,6 +24,8 @@ public partial class TurretEnemy : BaseEnemy
 
     protected override string ArtActorId => "enemy_turret";
 
+    protected override bool WindingUp => _glowing;
+
     protected override void EnemyReady()
     {
         MaxHealth = 22.0f;

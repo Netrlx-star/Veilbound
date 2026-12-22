@@ -23,6 +23,8 @@ public partial class SlimeEnemy : BaseEnemy
 
     protected override string ArtActorId => "enemy_slime";
 
+    protected override bool WindingUp => _state == SlimeState.Windup;
+
     protected override void EnemyReady()
     {
         MaxHealth = 12.0f;

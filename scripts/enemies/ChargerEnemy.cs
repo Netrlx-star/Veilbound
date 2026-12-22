@@ -30,6 +30,8 @@ public partial class ChargerEnemy : BaseEnemy
 
     protected override string ArtActorId => "enemy_charger";
 
+    protected override bool WindingUp => _state == ChargerState.Telegraph;
+
     protected override void EnemyReady()
     {
         MaxHealth = 18.0f;
