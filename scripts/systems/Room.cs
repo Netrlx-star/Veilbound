@@ -109,7 +109,7 @@ public partial class Room : Node2D
         {
             foreach (var body in door.GetOverlappingBodies())
             {
-                if (body.IsInGroup("player"))
+                if (body is Player.PlayerController player && TryUnlock(door, player))
                 {
                     _transitionCooldown = 0.5;
                     EmitSignal(SignalName.DoorEntered, (string)door.GetMeta("direction"));
@@ -117,6 +117,29 @@ public partial class Room : Node2D
                 }
             }
         }
+    }
+
+    private Tween _deniedTween;
+
+    /// <summary>True if the hero may go through: the door isn't key-locked, or they pay a key (none with the Keyring).</summary>
+    private bool TryUnlock(Area2D door, Player.PlayerController player)
+    {
+        if (!(bool)door.GetMeta("locked")) return true;
+        if (player.Stats.HasRelic("wardens_keyring") || player.UseKey())
+        {
+            door.SetMeta("locked", false);
+            AudioManager.Instance?.PlaySfx(SfxType.DoorUnlock);
+            return true;
+        }
+        // No key: the padlock flashes red for as long as the hero stands there
+        if (_deniedTween?.IsRunning() != true && door.GetNodeOrNull<Sprite2D>("LockIcon") is { } icon)
+        {
+            _deniedTween = icon.CreateTween();
+            _deniedTween.TweenProperty(icon, "modulate", new Color(1, 0.1f, 0.1f), 0.1);
+            _deniedTween.TweenProperty(icon, "modulate", Colors.White, 0.15);
+            _deniedTween.TweenInterval(0.6);
+        }
+        return false;
     }
 
     // ══════════════════════════════════════════════
@@ -651,60 +674,6 @@ public partial class Room : Node2D
         // Store direction as metadata
         door.SetMeta("direction", direction);
         door.SetMeta("locked", isLocked);
-
-        door.BodyEntered += (body) =>
-        {
-            if (body is Player.PlayerController player && IsCleared && _transitionCooldown <= 0)
-            {
-                bool doorIsLocked = door.HasMeta("locked") && (bool)door.GetMeta("locked");
-                if (doorIsLocked)
-                {
-                    // Check if player has a key
-                    if (player.Stats.Keys > 0)
-                    {
-                        // Consume key and unlock door
-                        player.UseKey();
-                        AudioManager.Instance?.PlaySfx(SfxType.DoorUnlock);
-                        door.SetMeta("locked", false);
-                        DoorLocked[direction] = false;
-
-                        // The wooden door rises
-                        visual.SetOpen(true);
-                        var lockNode = door.GetNodeOrNull<Sprite2D>("LockIcon");
-                        if (lockNode != null)
-                        {
-                            var lockTween = lockNode.CreateTween();
-                            lockTween.TweenProperty(lockNode, "scale", Vector2.One * 2.0f, 0.15);
-                            lockTween.Parallel().TweenProperty(lockNode, "modulate:a", 0.0f, 0.15);
-                            lockTween.Chain().TweenCallback(Callable.From(lockNode.QueueFree));
-                        }
-
-                        // Unlock target room in manager so returning is free
-                        RoomManager.Instance?.UnlockDoorConnection(this, direction);
-
-                        _transitionCooldown = 0.5;
-                        // Deferred: this runs inside a physics callback, and entering a room builds new collision shapes
-                        Callable.From(() => EmitSignal(SignalName.DoorEntered, direction)).CallDeferred();
-                    }
-                    else
-                    {
-                        // Flash lock red to indicate locked door needing key
-                        var lockNode = door.GetNodeOrNull<Sprite2D>("LockIcon");
-                        if (lockNode != null)
-                        {
-                            var deniedTween = lockNode.CreateTween();
-                            deniedTween.TweenProperty(lockNode, "modulate", new Color(1, 0.1f, 0.1f), 0.1);
-                            deniedTween.TweenProperty(lockNode, "modulate", Colors.White, 0.15);
-                        }
-                    }
-                    return;
-                }
-
-                _transitionCooldown = 0.5;
-                // Deferred: this runs inside a physics callback, and entering a room builds new collision shapes
-                Callable.From(() => EmitSignal(SignalName.DoorEntered, direction)).CallDeferred();
-            }
-        };
 
         _doorsContainer.AddChild(door);
         _doors.Add(door);

@@ -76,6 +76,7 @@ $suites = @(
     @{ File = "tests/game/test_projectile_rules.gd";    Area = "Proc-depth guard, bouncing shots, boomerang shots" },
     @{ File = "tests/game/test_save_continue.gd";      Area = "Auto-save and continue restores the loadout and synergies" },
     @{ File = "tests/game/test_floor_layout.gd";       Area = "40 generated floors: boss, treasure, shop and secret room on every floor" },
+    @{ File = "tests/game/test_shop_lock.gd";          Area = "Key-locked shop: shut without a key, one key opens it for good (also after continue), Warden's Keyring"; FixedFps = $true },
     @{ File = "tests/game/test_secret_room.gd";        Area = "Secret room generation, bomb reveal, loot" },
     @{ File = "tests/game/test_enemies.gd";            Area = "Charger telegraph and charge, stationary Turret" },
     @{ File = "tests/game/test_sovereign_boss.gd";     Area = "Veil Sovereign on the spine: rig, sweeps and parries, charge through the hero, Triple Verdict, fragile rings, Judgement Lances, Verdict Wall's safe lane, phase locks, Last Rite" },

@@ -33,7 +33,6 @@ public partial class RoomManager : Node2D
     private HashSet<Vector2I> _visitedRooms = new();
     private HashSet<Vector2I> _clearedRooms = new();
     private HashSet<Vector2I> _takenItemRooms = new();
-    private HashSet<Vector2I> _unlockedRooms = new(); // Stores rooms whose locked doors were already unlocked
 
     public static RoomManager Instance { get; private set; }
     public int[,] Grid => _grid;
@@ -1143,10 +1142,14 @@ public partial class RoomManager : Node2D
     {
         if (HasRoomAt(neighborPos))
         {
-            // If the neighbor room is a Shop (type 4) and has not been unlocked yet, lock the door
+            // A shop (type 4) is locked until the first visit; visited rooms are saved, so it stays open after a continue.
+            // Only a dead end is locked: a shop on the way to other rooms (1 floor in 7) could cut a hero without a key off from the boss.
+            int shopDoors = 0;
+            foreach (var d in new[] { Vector2I.Up, Vector2I.Down, Vector2I.Left, Vector2I.Right })
+                if (HasRoomAt(neighborPos + d)) shopDoors++;
             bool keyring = Player.PlayerController.Instance?.Stats.HasRelic("wardens_keyring") == true
                            || GameManager.Instance?.TrialIs("paupers_road") == true; // nothing behind it to lock
-            if (_grid[neighborPos.X, neighborPos.Y] == 4 && !_unlockedRooms.Contains(neighborPos) && !keyring)
+            if (_grid[neighborPos.X, neighborPos.Y] == 4 && shopDoors == 1 && !_visitedRooms.Contains(neighborPos) && !keyring)
             {
                 room.DoorLocked[direction] = true;
             }
@@ -1159,21 +1162,6 @@ public partial class RoomManager : Node2D
         {
             room.DoorTargetType[direction] = _grid[neighborPos.X, neighborPos.Y];
         }
-    }
-
-    public void UnlockDoorConnection(Room room, string direction)
-    {
-        Vector2I offset = direction switch
-        {
-            "top" => Vector2I.Up,
-            "bottom" => Vector2I.Down,
-            "left" => Vector2I.Left,
-            "right" => Vector2I.Right,
-            _ => Vector2I.Zero
-        };
-
-        var targetPos = _currentRoomPos + offset;
-        _unlockedRooms.Add(targetPos);
     }
 
     private void SpawnRoomContent(Room room, int roomType)

@@ -77,9 +77,12 @@ default values are not available there.
   Soul Ash and the Reliquary, Trials, Daily Rite and cloud sync.
 - **Boss update, phases 0–7:** all three bosses rebuilt on the spine, with rigs, sounds, comfort settings, bots and
   balance.
-- **Tests:** 40 of 40 suites passed on 2026-12-22, including the cloud suites and `-Heavy`, after the guard change and
-  the move of item timers to game time (`GameManager.GameTimeUsec`). Details are in `docs/test-results.md`.
-- **Build:** the Windows export from the same day starts headless with exit code 0 and no errors in its log.
+- **Shops need a key** (2026-12-22): one key opens a shop for good, also after save and continue. Shops on the way to
+  other rooms stay open. Key numbers are in `docs/design.md`, section 7.
+- **Tests:** 41 of 41 suites passed on 2026-12-22, including the cloud suites and `-Heavy`, after the shop change.
+  Details are in `docs/test-results.md`.
+- **Build:** the Windows export in `build/` (2026-12-22, 08:59) is older than the guard, item timer and shop changes. It
+  started headless with exit code 0 and no errors in its log.
 
 Boss fights on Normal, measured by bots (median of 5 seeds, no items):
 
@@ -98,9 +101,6 @@ Table in `docs/boss-measurements.md`, reading of it in `docs/design.md`, section
 
 ## Active Problems / Open Bugs
 
-- **Locked shops open without a key.** `Room._PhysicsProcess` (`scripts/systems/Room.cs`) moves the hero through any
-  door they overlap and never checks the door's `locked` flag. Fixing it changes the game's economy, so the user has to
-  decide first. They have been asked and have not answered.
 - **Bladesmith fights are shorter than planned:** 0.32–0.45 of the Wanderer's time, against a planned 0.6–1.1. Waiting
   for a playtest.
 - **Backend deploy not confirmed:** `backend/src/index.js` accepts Omen ids in the codex (`RE_CODEX`). Whether the live

@@ -150,11 +150,25 @@ Balance is checked four ways:
    more than 2.5 times slower than the median. The latest numbers are in
    [test-results.md](test-results.md).
 3. **Layout checks**: 40 generated floors must each have a boss room, a treasure room, a shop and
-   a secret room.
+   a secret room, and a key-locked shop must never be the only way to another room.
 4. **Boss bots** (`tests/game/test_boss_fights.gd`) fight all three bosses, with and without items (section 8).
 
 The benchmark measures the base kit against one wave on floor 1. It does not measure item builds,
 later floors, bosses or player skill, so it is a guard against outliers, not a full balance model.
+
+**Keys and shops.** A shop costs one key, once. Until December 2026 its door was only drawn locked and anyone could
+walk in, so keys had no use. How often a run is short of a key was measured on 40 seeds per difficulty, floors 1 to 3,
+clearing every ordinary room and picking up every key:
+
+| Shops missed, of 120 | Normal | Hard | Nightmare |
+|---|---|---|---|
+| Hero with the usual starting key | 4 | 4 | 0 |
+| The same, also breaking every pot | 0 | 1 | 0 |
+| "No key" vestment | 20 | 15 | 5 |
+
+So a normal hero can open almost every shop, and the "no key" vestments now have a real price. Nightmare drops the most
+keys because it has more enemies. A shop on the way to other rooms is never locked: that was so on 164 of 1,200
+generated floors, and on 101 of them a hero without a key would have been cut off from the boss.
 
 **What it changed.** The first benchmark run showed the Wanderer, the default hero, clearing the
 wave in about 25 seconds and losing about 4 hearts, against the Bladesmith's 10 seconds and 1

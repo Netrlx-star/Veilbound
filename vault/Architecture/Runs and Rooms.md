@@ -15,9 +15,10 @@ tags:
 
 ## Floors (`RoomManager`, `Room`)
 - 9×9 grid; rooms grow from the start room. Room types: **normal** (combat), **boss**,
-  **treasure**, **shop** (key-locked, Veil Broker), **secret** (hidden behind a faintly cracked wall; a bomb blows it open).
+  **treasure**, **shop** (Veil Broker; costs one key the first time), **secret** (hidden behind a faintly cracked wall; a bomb blows it open).
 - Every floor has a boss, treasure, shop and secret room (special rooms fall back to a quiet
-  ordinary room when dead ends run out).
+  ordinary room when dead ends run out). A shop is locked only at a dead end: on the way to other rooms it
+  stays open, or a hero without a key could be cut off from the boss (`RoomManager.CheckDoorLockState`).
 - Room state: visited/cleared rooms, pedestal items, room drops (trinkets, Omens, the secret
   room's cursed bargain) and items left on the floor — all saved with the run.
 - Boss room → trapdoor to the next floor; from floor 3 on, also a **Victory Portal** (win, +2,000 bonus).
