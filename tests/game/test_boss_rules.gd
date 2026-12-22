@@ -140,6 +140,8 @@ func _process(_d):
 		5:
 			if ms < 200: return false
 			memo["fly"].TakeDamage(1.0, false)
+			ok("light_hit_does_not_freeze", Engine.time_scale > 0.99, str(Engine.time_scale))
+			memo["fly"].DebugTakeHit(1.0, 2, true)
 			ok("normal_enemy_hit_still_freezes", Engine.time_scale < 0.5, str(Engine.time_scale))
 			next_stage()
 		6:

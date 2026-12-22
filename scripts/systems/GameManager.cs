@@ -96,6 +96,7 @@ public partial class GameManager : Node
     {
         UI.HudArt.ReleaseCache(); // free cached HUD textures before Godot's leak check at exit
         RunRng.Release();
+        HitstopManager.Release();
     }
 
     public override void _Notification(int what)

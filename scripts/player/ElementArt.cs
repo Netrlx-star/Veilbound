@@ -257,11 +257,13 @@ public static class ElementArt
 /// <summary>A puff of an element: where a hero's hit lands, or behind a dash. Gone within 0.3 s, never lies on the floor.</summary>
 public partial class ElementBurst : Node2D
 {
+    /// <summary>Null: plain sparks (a bomb, a returned bullet).</summary>
     public HeroElement Element;
     public bool Big;
     /// <summary>A dash trail: fewer, slower pieces.</summary>
     public bool Trail;
 
+    private static readonly Color Plain = new(0.95f, 0.30f, 0.35f), PlainBig = new(1.0f, 0.95f, 0.85f);
     private const float Life = 0.28f;
     private static readonly RandomNumberGenerator _rng = new();   // its own: a picture must never change the run's random numbers
     private float[] _angles, _speeds;
@@ -276,7 +278,7 @@ public partial class ElementBurst : Node2D
     {
         ZIndex = Trail ? -1 : 5;
         Material = RoomLighting.Unlit;
-        AddToGroup("element_bursts");
+        if (Element != null) AddToGroup("element_bursts");
         int n = Pieces(Big, Trail);
         _angles = new float[n];
         _speeds = new float[n];
@@ -296,10 +298,15 @@ public partial class ElementBurst : Node2D
 
     public override void _Draw()
     {
-        if (Element == null || _angles == null) return;
+        if (_angles == null) return;
         float k = _t / Life, outward = 1f - (1f - k) * (1f - k);
         for (int i = 0; i < _angles.Length; i++)
-            ElementArt.Piece(this, Element, Vector2.FromAngle(_angles[i]) * (5f + _speeds[i] * outward), _angles[i], (Big ? 4.5f : 3.5f) * (1f - 0.5f * k), 1f - k);
+        {
+            Vector2 way = Vector2.FromAngle(_angles[i]), at = way * (5f + _speeds[i] * outward);
+            float size = (Big ? 4.5f : 3.5f) * (1f - 0.5f * k);
+            if (Element != null) ElementArt.Piece(this, Element, at, _angles[i], size, 1f - k);
+            else DrawLine(at - way * size, at + way * size, (Big ? PlainBig : Plain) with { A = 1f - k }, 1.6f);
+        }
     }
 }
 

@@ -92,7 +92,7 @@ public partial class BombEntity : Node2D
             if (collider is Enemies.BaseEnemy enemy)
             {
                 var dir = (enemy.GlobalPosition - GlobalPosition).Normalized();
-                enemy.TakeDamage(Damage);
+                enemy.TakeHit(Damage, new(Systems.HitWeight.Heavy, dir));
                 enemy.ApplyKnockback(dir, 350.0f);
             }
             // Destroy Obstacles (Rocks / Pots)

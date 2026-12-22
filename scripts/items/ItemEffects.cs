@@ -100,8 +100,8 @@ public static class ItemEffects
             {
                 n = 0;
                 enemy.StatusManager.ApplyEffect(StatusEffectType.Freeze, 1.5f, 0f);
-                UI.FloatingCombatText.Spawn(enemy.GetTree().CurrentScene, enemy.GlobalPosition + new Vector2(0, -20), 0f,
-                    new Color(0.85f, 0.95f, 1f), true, "FROZEN");
+                UI.FloatingCombatText.Spawn(enemy.GetTree().CurrentScene, enemy.GlobalPosition + new Vector2(0, -20), "FROZEN",
+                    new Color(0.85f, 0.95f, 1f), true);
             }
             enemy.SetMeta("hymn_hits", n);
         }

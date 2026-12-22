@@ -67,7 +67,7 @@ func flash():
 func numbers():
 	var n = 0
 	for c in current_scene.get_children():
-		if c.get_script() != null and c.get_script().resource_path.ends_with("FloatingCombatText.cs") and not c.is_queued_for_deletion(): n += 1
+		if c.get_script() != null and c.get_script().resource_path.ends_with("FloatingCombatText.cs") and c.visible and not c.is_queued_for_deletion(): n += 1
 	return n
 
 # How long the game stays frozen from now, in real ms
@@ -195,7 +195,7 @@ func damage_numbers():
 	other.TakeDamage(0.5, true)
 	ok("boss_numbers_optional", on == 1 and seen == 0 and ruptured > 0.0 and ticked > 0.0, "%d on, %d off, rupture %.1f, poison %.1f" % [on, seen, ruptured, ticked])
 	ok("other_enemies_keep_theirs", numbers() == 1, str(numbers()))
-	# An ordinary enemy's white-then-red hit flash follows the flash setting too
+	# An ordinary enemy's white hit flash (never red) follows the flash setting too
 	var reds = []
 	for mode in [FULL, OFF]:
 		sm.SetScreenFlashes(mode)
@@ -210,7 +210,7 @@ func damage_numbers():
 			most = maxf(most, other.get_node("Sprite2D").modulate.g)
 		reds.append([least, most])
 	sm.SetScreenFlashes(FULL)
-	ok("enemy_flash_follows_the_setting", reds[0][0] < 0.6 and reds[1][0] > 0.98 and reds[1][1] < 1.02, str(reds))
+	ok("enemy_flash_follows_the_setting", reds[0][0] > 0.98 and reds[0][1] > 1.5 and reds[1][0] > 0.98 and reds[1][1] < 1.02, str(reds))
 	other.queue_free()
 	sm.SetBossDamageNumbers(true)
 	await secs(0.2)

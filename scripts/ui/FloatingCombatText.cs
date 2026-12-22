@@ -1,130 +1,121 @@
 using Godot;
+using System;
 
 namespace Veilbound.UI;
 
+/// <summary>What a damage number shows. Its source says so; it is never guessed from a colour.</summary>
+public enum NumberKind { Normal, Heavy, Burn, Poison }
+
 /// <summary>
-/// High-performance floating combat text (FCT) that pops up on damage hits,
-/// crits, and status effect ticks, drifting upward with bouncy arc physics.
+/// A number or a short word that pops up over the fight and drifts away. At most <see cref="Max"/> exist in a scene:
+/// one that has faded waits hidden and is used again, and when all are busy the oldest gives way.
 /// </summary>
 public partial class FloatingCombatText : Node2D
 {
+    public const int Max = 24;
+    private const string Group = "damage_numbers";
+    private const float Lifetime = 0.55f;
+
+    /// <summary>Heavy hits: pale and bigger. Not gold, which means "parry".</summary>
+    public static readonly Color HeavyColor = new(1.0f, 0.99f, 0.94f);
+
+    // Its own: the setting that hides numbers must never change what an enemy does
+    private static readonly Random _dice = new();
+    private static float Roll(float from, float to) => Mathf.Lerp(from, to, _dice.NextSingle());
+
     private Label _label;
     private Vector2 _velocity;
-    private float _lifetime = 0.55f;
-    private float _timer = 0.0f;
+    private float _timer;
+    private Tween _pop;
     private Color _boost = Colors.White; // cancels the room's dark ambient so numbers stay readable
 
-    public static void Spawn(Node parent, Vector2 worldPos, float amount, Color color, bool isCritical = false, string customText = "")
-    {
-        if (parent == null) return;
+    /// <summary>What it says (debug/test helper).</summary>
+    public string DebugText => _label?.Text ?? "";
 
-        var fct = new FloatingCombatText();
-        parent.AddChild(fct);
-        fct.Initialize(worldPos, amount, color, isCritical, customText);
+    /// <summary>The number of a hit or of a burn or poison tick.</summary>
+    public static void Spawn(Node parent, Vector2 worldPos, float amount, NumberKind kind)
+    {
+        var (text, size, color, pop) = kind switch
+        {
+            NumberKind.Heavy => ($"{amount:F1}", 17, HeavyColor, 1.35f),
+            NumberKind.Poison => ($"{amount:F1} 💧", 12, new Color(0.35f, 0.95f, 0.35f), 1f),
+            NumberKind.Burn => ($"{amount:F1} 🔥", 12, new Color(1.0f, 0.58f, 0.18f), 1f),
+            _ => ($"{amount:F1}", 12, new Color(1.0f, 0.95f, 0.9f), 1f)
+        };
+        Take(parent)?.Show(worldPos, text, size, color, pop);
     }
 
-    public void Initialize(Vector2 worldPos, float amount, Color color, bool isCritical, string customText)
-    {
-        GlobalPosition = worldPos + new Vector2((float)GD.RandRange(-8.0, 8.0), (float)GD.RandRange(-6.0, 4.0));
-        ZIndex = 25; // Render above room obstacles and enemies
-        _boost = Systems.RoomLighting.EmissiveBoost();
-        Modulate = _boost;
+    /// <summary>A word, or a power's name with its damage.</summary>
+    public static void Spawn(Node parent, Vector2 worldPos, string text, Color color, bool big = false) =>
+        Take(parent)?.Show(worldPos, text, big ? 15 : 12, color, big ? 1.35f : 1f);
 
+    private static FloatingCombatText Take(Node parent)
+    {
+        if (parent == null) return null;
+        int count = 0;
+        FloatingCombatText oldest = null;
+        foreach (Node n in parent.GetTree().GetNodesInGroup(Group))
+        {
+            if (n is not FloatingCombatText t || t.GetParent() != parent || t.IsQueuedForDeletion()) continue;
+            if (!t.Visible) return t;
+            count++;
+            if (oldest == null || t._timer > oldest._timer) oldest = t;
+        }
+        if (count >= Max) return oldest;
+        var fresh = new FloatingCombatText { ZIndex = 25 }; // above room obstacles and enemies
+        parent.AddChild(fresh);
+        return fresh;
+    }
+
+    public override void _Ready()
+    {
+        AddToGroup(Group);
         _label = new Label
         {
             HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center
+            VerticalAlignment = VerticalAlignment.Center,
+            Position = new Vector2(-50, -12),
+            Size = new Vector2(100, 24)
         };
-
-        string text;
-        int fontSize;
-
-        if (!string.IsNullOrEmpty(customText))
-        {
-            if (customText.Contains("RALLY"))
-            {
-                text = "✨ +RALLY";
-                fontSize = 13;
-                color = new Color(1.0f, 0.78f, 0.25f);
-            }
-            else if (customText.Contains("RUPTURE"))
-            {
-                text = $"💥 {customText}";
-                fontSize = 15;
-                color = new Color(0.98f, 0.25f, 0.35f);
-            }
-            else
-            {
-                text = customText;
-                fontSize = isCritical ? 15 : 12;
-            }
-        }
-        else if (isCritical)
-        {
-            text = $"★ {amount:F1}!";
-            fontSize = 15;
-            color = new Color(1.0f, 0.88f, 0.25f);
-        }
-        else if (color.G > 0.8f && color.R < 0.5f) // Poison DoT
-        {
-            text = $"{amount:F1} 💧";
-            fontSize = 12;
-            color = new Color(0.35f, 0.95f, 0.35f);
-        }
-        else if (color.R > 0.85f && color.G > 0.4f && color.B < 0.3f) // Burn DoT
-        {
-            text = $"{amount:F1} 🔥";
-            fontSize = 12;
-            color = new Color(1.0f, 0.58f, 0.18f);
-        }
-        else
-        {
-            text = $"{amount:F1}";
-            fontSize = 12;
-        }
-
-        _label.Text = text;
-        _label.AddThemeColorOverride("font_color", color);
         _label.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.95f));
         _label.AddThemeConstantOverride("shadow_offset_x", 1);
         _label.AddThemeConstantOverride("shadow_offset_y", 1);
         _label.AddThemeColorOverride("font_outline_color", new Color(0.04f, 0.02f, 0.06f, 0.95f));
         _label.AddThemeConstantOverride("outline_size", 2);
-        _label.AddThemeFontSizeOverride("font_size", fontSize);
-
         AddChild(_label);
+    }
 
-        // Center label offset
-        _label.Position = new Vector2(-50, -12);
-        _label.Size = new Vector2(100, 24);
+    private void Show(Vector2 worldPos, string text, int fontSize, Color color, float pop)
+    {
+        GlobalPosition = worldPos + new Vector2(Roll(-8f, 8f), Roll(-6f, 4f));
+        _timer = 0f;
+        _boost = Systems.RoomLighting.EmissiveBoost();
+        Modulate = _boost;
+        _label.Text = text;
+        _label.AddThemeColorOverride("font_color", color);
+        _label.AddThemeFontSizeOverride("font_size", fontSize);
+        Visible = true;
+        SetProcess(true);
 
-        // Initial pop-scale tween
         Scale = Vector2.Zero;
-        var popTween = CreateTween();
-        popTween.TweenProperty(this, "scale", isCritical ? new Vector2(1.35f, 1.35f) : Vector2.One, 0.12)
+        _pop?.Kill();
+        _pop = CreateTween();
+        _pop.TweenProperty(this, "scale", Vector2.One * pop, 0.12)
             .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
 
-        // Upward arc trajectory
-        float randomX = (float)GD.RandRange(-35.0, 35.0);
-        float upwardY = (float)GD.RandRange(-80.0, -110.0);
-        _velocity = new Vector2(randomX, upwardY);
+        _velocity = new Vector2(Roll(-35f, 35f), Roll(-110f, -80f)); // an arc upwards
     }
 
     public override void _Process(double delta)
     {
         _timer += (float)delta;
         GlobalPosition += _velocity * (float)delta;
-        _velocity.Y += 120.0f * (float)delta; // Gravity deceleration
+        _velocity.Y += 120.0f * (float)delta;
 
-        if (_timer >= _lifetime * 0.5f)
-        {
-            float fadeProgress = (_timer - _lifetime * 0.5f) / (_lifetime * 0.5f);
-            Modulate = new Color(_boost.R, _boost.G, _boost.B, Mathf.Clamp(1.0f - fadeProgress, 0.0f, 1.0f));
-        }
-
-        if (_timer >= _lifetime)
-        {
-            QueueFree();
-        }
+        float fade = Mathf.Clamp((_timer - Lifetime * 0.5f) / (Lifetime * 0.5f), 0f, 1f);
+        Modulate = new Color(_boost, 1f - fade);
+        if (_timer < Lifetime) return;
+        Visible = false;
+        SetProcess(false);
     }
 }

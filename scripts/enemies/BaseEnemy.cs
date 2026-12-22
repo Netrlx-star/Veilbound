@@ -356,14 +356,14 @@ public partial class BaseEnemy : CharacterBody2D
     //  DAMAGE
     // ══════════════════════════════════════════════
 
-    /// <summary>The element of the hit being dealt right now: its effect replaces the plain sparks (set by CombatPipeline).</summary>
+    /// <summary>The element of the hit being dealt right now: its effect replaces the plain sparks (set by CombatPipeline, read by the Rupture).</summary>
     public Systems.HeroElement HitElement { get; set; }
 
     /// <summary>
-    /// Called when this enemy takes damage (from projectiles, etc.). Returns the damage really dealt: a boss's
-    /// guard, openings and phase lock change it, and whoever draws their own number must show that one.
+    /// Every hit on an enemy ends here. Returns the damage really dealt: a boss's guard, openings and phase lock
+    /// change it, and whoever draws their own number must show that one.
     /// </summary>
-    public float TakeDamage(float damage, bool spawnFct = true)
+    public float TakeHit(float damage, Systems.HitInfo hit)
     {
         if (IsDead) return 0f;
         if (IsInvulnerable) { OnHitWhileInvulnerable(); return 0f; }
@@ -371,87 +371,77 @@ public partial class BaseEnemy : CharacterBody2D
         if (damage <= 0f) return 0f;
 
         CurrentHealth -= damage;
-        bool isCrit = damage >= 6.0f;
+        DebugHitWeights.Add((int)hit.Weight);
+        bool killed = CurrentHealth <= 0f, heavy = hit.Weight == Systems.HitWeight.Heavy;
 
-        if (spawnFct && ShowsDamageNumbers)
+        if (hit.ShowNumber && ShowsDamageNumbers)
+            UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition, damage, heavy ? UI.NumberKind.Heavy : UI.NumberKind.Normal);
+
+        // Burn and poison only hurt: a foe that burns must not make the game stutter
+        if (hit.Weight != Systems.HitWeight.Tick)
         {
-            Color numColor = isCrit ? new Color(1.0f, 0.85f, 0.2f) : new Color(1.0f, 0.95f, 0.9f);
-            UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition, damage, numColor, isCrit);
+            // Bosses never pause on hits (they freeze on big moments instead)
+            if (HitstopOnHit) Systems.HitstopManager.Hit(this, Systems.HitWeights.Pause(hit, killed));
+            Systems.CameraShaker.Kick(hit.Direction, KickFor(hit.Weight));
+            Systems.AudioManager.Instance?.PlaySfx(heavy ? Systems.SfxType.EnemyCrit : Systems.SfxType.EnemyHit);
+            FlashHit(heavy);
+            GetTree().CurrentScene?.AddChild(new Player.ElementBurst { Element = hit.Element, Position = GlobalPosition, Big = heavy });
         }
 
-        // 1. Kinetic Hitstop Freeze-Frame (2 frames normal, 4 frames crit). Bosses skip it on ordinary
-        // hits: at ~3 hits a second it stuttered the whole fight (they freeze on big moments instead)
-        if (HitstopOnHit) Systems.HitstopManager.Freeze(this, isCrit ? 0.065f : 0.035f);
-
-        // 2. Camera Trauma Shake & Hit SFX
-        Systems.CameraShaker.Shake(isCrit ? 0.26f : 0.12f);
-        Systems.AudioManager.Instance?.PlaySfx(isCrit ? Systems.SfxType.EnemyCrit : Systems.SfxType.EnemyHit);
-
-        // 3. Multi-frame White Specular Flash & Elastic Squash-and-Stretch. Bosses flash through
-        // their shader instead (crisp, and their attack tweens own Sprite.Scale)
-        if (Sprite != null && UsesShaderHitFlash && Sprite.Material is ShaderMaterial bossMat)
-        {
-            float flash = (isCrit ? 1.0f : 0.8f) * Systems.SettingsManager.FlashStrength;
-            if (flash > 0f && !ShowingCueFlash)
-            {
-                _shaderFlashTween?.Kill();
-                bossMat.SetShaderParameter("flash", flash);
-                _shaderFlashTween = CreateTween();
-                _shaderFlashTween.TweenMethod(Callable.From<float>(v => bossMat.SetShaderParameter("flash", v)), flash, 0.0f, 0.12);
-            }
-        }
-        else if (Sprite != null)
-        {
-            float strength = Systems.SettingsManager.FlashStrength;   // 0: stays in its own colour (sparks and squash still show the hit)
-            var flashTween = CreateTween();
-            flashTween.TweenProperty(Sprite, "modulate", BaseSpriteTint.Lerp(new Color(2.5f, 2.5f, 2.5f), strength), 0.03); // Instant bright white flash
-            flashTween.TweenProperty(Sprite, "modulate", BaseSpriteTint.Lerp(new Color(1.0f, 0.25f, 0.25f), strength), 0.08); // Blood red tint
-            flashTween.TweenProperty(Sprite, "modulate", BaseSpriteTint, 0.12);
-
-            // Always back to the resting scale: hits in quick succession must not add up
-            _stretchTween?.Kill();
-            _stretchTween = CreateTween();
-            _stretchTween.TweenProperty(Sprite, "scale", new Vector2(_restScale.X * 1.25f, _restScale.Y * 0.80f), 0.03);
-            _stretchTween.TweenProperty(Sprite, "scale", _restScale, 0.14)
-                .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-        }
-
-        // 4. Directional Impact Hit Sparks
-        if (HitElement != null) GetTree().CurrentScene?.AddChild(new Player.ElementBurst { Element = HitElement, Position = GlobalPosition, Big = isCrit });
-        else SpawnHitSparks(GlobalPosition, isCrit);
-        _visual?.Flash(isCrit ? 1.0f : 0.85f);
-
-        if (CurrentHealth <= 0)
-        {
-            Die();
-        }
-        else
-        {
-            _visual?.PlayOneShot("hurt");
-        }
+        if (killed) Die();
+        else if (hit.Weight != Systems.HitWeight.Tick) _visual?.PlayOneShot("hurt");
         return damage;
     }
 
-    private void SpawnHitSparks(Vector2 pos, bool isCrit)
+    /// <summary>A plain light hit, for tests (the game states a weight and calls <see cref="TakeHit"/>).</summary>
+    public float TakeDamage(float damage, bool spawnFct = true) => TakeHit(damage, new(Systems.HitWeight.Light, ShowNumber: spawnFct));
+
+    /// <summary>A hit of a given weight, from a blade or not (debug/test helper).</summary>
+    public float DebugTakeHit(float damage, int weight, bool blade) =>
+        TakeHit(damage, new((Systems.HitWeight)weight, Vector2.Right, Source: blade ? Player.HitSource.Blade : Player.HitSource.Tear));
+    /// <summary>The weights of the hits taken so far (debug/test helper).</summary>
+    public Godot.Collections.Array<int> DebugHitWeights { get; } = new();
+    public void DebugClearHits() => DebugHitWeights.Clear();
+
+    /// <summary>The colour it has when nothing flashes: a status, else the champion's tint.</summary>
+    private Color RestColour => StatusManager?.Tint ?? BaseSpriteTint;
+
+    /// <summary>A status began or ended. A running flash ends in the new colour by itself.</summary>
+    public void RefreshTint()
     {
-        var sparks = new CpuParticles2D
+        if (Sprite != null && _tintFlash?.IsRunning() != true) Sprite.Modulate = RestColour;
+    }
+
+    private void FlashHit(bool heavy)
+    {
+        _visual?.Flash(heavy ? 1.0f : 0.85f);
+        if (Sprite == null) return;
+        float strength = Systems.SettingsManager.FlashStrength;   // 0: stays in its own colour (pieces and squash still show the hit)
+
+        // Bosses flash through their shader (crisp, and their attack tweens own Sprite.Scale)
+        if (UsesShaderHitFlash && Sprite.Material is ShaderMaterial bossMat)
         {
-            GlobalPosition = pos,
-            Emitting = true,
-            OneShot = true,
-            Explosiveness = 0.95f,
-            Amount = isCrit ? 12 : 6,
-            Lifetime = 0.35,
-            Spread = 180.0f,
-            Gravity = new Vector2(0, 90),
-            InitialVelocityMin = 40.0f,
-            InitialVelocityMax = isCrit ? 110.0f : 75.0f,
-            ScaleAmountMin = 1.5f,
-            ScaleAmountMax = isCrit ? 3.0f : 2.2f,
-            Color = isCrit ? new Color(1.0f, 0.88f, 0.35f) : new Color(0.95f, 0.30f, 0.35f)
-        };
-        GetTree().CurrentScene?.AddChild(sparks);
-        sparks.GetTree()?.CreateTimer(0.5).Connect("timeout", Callable.From(sparks.QueueFree));
+            float flash = (heavy ? 1.0f : 0.8f) * strength;
+            if (flash <= 0f || ShowingCueFlash) return;
+            _shaderFlashTween?.Kill();
+            bossMat.SetShaderParameter("flash", flash);
+            _shaderFlashTween = CreateTween();
+            _shaderFlashTween.TweenMethod(Callable.From<float>(v => bossMat.SetShaderParameter("flash", v)), flash, 0.0f, 0.12);
+            return;
+        }
+
+        // White, then back to the resting colour of that moment
+        _tintFlash?.Kill();
+        _tintFlash = CreateTween();
+        var white = new Color(2.5f, 2.5f, 2.5f);
+        _tintFlash.TweenMethod(Callable.From<float>(v => Sprite.Modulate = RestColour.Lerp(white, v)), strength, 0.0f, 0.14);
+
+        // Always back to the resting scale: hits in quick succession must not add up
+        _stretchTween?.Kill();
+        _stretchTween = CreateTween();
+        _stretchTween.TweenProperty(Sprite, "scale", new Vector2(_restScale.X * 1.25f, _restScale.Y * 0.80f), 0.03);
+        _stretchTween.TweenProperty(Sprite, "scale", _restScale, 0.14)
+            .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
     }
 
     /// <summary>
@@ -497,7 +487,11 @@ public partial class BaseEnemy : CharacterBody2D
     /// <summary>False while the enemy should stand still and not act (a boss's intro).</summary>
     protected virtual bool CanAct => true;
 
+    /// <summary>How far a hit of this weight kicks the camera.</summary>
+    protected virtual float KickFor(Systems.HitWeight weight) => Systems.HitWeights.Kick(weight);
+
     private Tween _shaderFlashTween;
+    private Tween _tintFlash;
     private Tween _stretchTween;
     private Vector2 _restScale = Vector2.One;
 
@@ -612,7 +606,7 @@ public partial class BaseEnemy : CharacterBody2D
                 if (node is BaseEnemy other && IsInstanceValid(other) && !other.IsDead && other != this &&
                     other.GlobalPosition.DistanceTo(origin) <= CausticBurstRadius)
                 {
-                    other.TakeDamage(damage);
+                    other.TakeHit(damage, new(Systems.HitWeight.Light, other.GlobalPosition - origin));
                     other.StatusManager?.ApplyEffect(StatusEffectType.Poison, 2.5f, damage * 0.25f);
                 }
             }

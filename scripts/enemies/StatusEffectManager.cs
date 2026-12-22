@@ -114,9 +114,9 @@ public partial class StatusEffectManager : Node
                 if (existing.Stacks >= 3)
                 {
                     // Bleed rupture burst!
-                    float burst = _enemy.TakeDamage(RuptureDamage, false);
-                    ShowDamage(burst, new Color(0.95f, 0.2f, 0.3f), true, $"RUPTURE! {Mathf.Max(1, Mathf.RoundToInt(burst))}");
-                    Systems.CameraShaker.Shake(0.22f);
+                    float burst = _enemy.TakeHit(RuptureDamage, new(Systems.HitWeight.Heavy, Element: _enemy.HitElement, ShowNumber: false));
+                    if (burst > 0f && _enemy.ShowsDamageNumbers)
+                        UI.FloatingCombatText.Spawn(GetTree().CurrentScene, _enemy.GlobalPosition, $"💥 RUPTURE! {Mathf.Max(1, Mathf.RoundToInt(burst))}", new Color(0.98f, 0.25f, 0.35f), true);
                     _activeEffects.Remove(type);
                     UpdateModulation();
                     return;
@@ -138,11 +138,12 @@ public partial class StatusEffectManager : Node
         UpdateModulation();
     }
 
-    /// <summary>The number for damage that was really dealt; nothing when it was all held back.</summary>
-    private void ShowDamage(float dealt, Color color, bool crit = false, string text = "")
+    /// <summary>A tick hurts and shows its number, nothing more. The number is what was really dealt.</summary>
+    private void Tick(float damage, UI.NumberKind kind)
     {
+        float dealt = _enemy.TakeHit(damage, new(Systems.HitWeight.Tick, ShowNumber: false));
         if (dealt > 0f && _enemy.ShowsDamageNumbers)
-            UI.FloatingCombatText.Spawn(GetTree().CurrentScene, _enemy.GlobalPosition, dealt, color, crit, text);
+            UI.FloatingCombatText.Spawn(GetTree().CurrentScene, _enemy.GlobalPosition, dealt, kind);
     }
 
     public override void _Process(double delta)
@@ -170,11 +171,11 @@ public partial class StatusEffectManager : Node
                 // Deal DoT damage with themed floating text
                 if (effect.Type == StatusEffectType.Poison)
                 {
-                    ShowDamage(_enemy.TakeDamage(effect.DamagePerTick, false), new Color(0.35f, 0.95f, 0.35f));
+                    Tick(effect.DamagePerTick, UI.NumberKind.Poison);
                 }
                 else if (effect.Type == StatusEffectType.Burn)
                 {
-                    ShowDamage(_enemy.TakeDamage(effect.DamagePerTick, false), new Color(1.0f, 0.55f, 0.15f));
+                    Tick(effect.DamagePerTick, UI.NumberKind.Burn);
                 }
             }
 
@@ -204,35 +205,18 @@ public partial class StatusEffectManager : Node
             : _originalSpeed;
     }
 
+    /// <summary>The colour the strongest status gives the enemy; null without one.</summary>
+    public Color? Tint =>
+        HasEffect(StatusEffectType.Freeze) ? new Color(0.78f, 0.92f, 1.0f)      // Frozen pale ice
+        : HasEffect(StatusEffectType.Poison) ? new Color(0.4f, 1.0f, 0.4f)      // Sickly Green
+        : HasEffect(StatusEffectType.Burn) ? new Color(1.0f, 0.55f, 0.2f)       // Flaming Orange
+        : HasEffect(StatusEffectType.Slow) ? new Color(0.4f, 0.85f, 1.0f)       // Frost Cyan
+        : HasEffect(StatusEffectType.Bleed) ? new Color(0.95f, 0.25f, 0.35f)    // Crimson Bleed
+        : null;
+
     private void UpdateModulation()
     {
-        if (_sprite == null) return;
-
-        if (_activeEffects.ContainsKey(StatusEffectType.Freeze))
-        {
-            _sprite.Modulate = new Color(0.78f, 0.92f, 1.0f); // Frozen pale ice
-        }
-        else if (_activeEffects.ContainsKey(StatusEffectType.Poison))
-        {
-            _sprite.Modulate = new Color(0.4f, 1.0f, 0.4f); // Sickly Green
-        }
-        else if (_activeEffects.ContainsKey(StatusEffectType.Burn))
-        {
-            _sprite.Modulate = new Color(1.0f, 0.55f, 0.2f); // Flaming Orange
-        }
-        else if (_activeEffects.ContainsKey(StatusEffectType.Slow))
-        {
-            _sprite.Modulate = new Color(0.4f, 0.85f, 1.0f); // Frost Cyan
-        }
-        else if (_activeEffects.ContainsKey(StatusEffectType.Bleed))
-        {
-            _sprite.Modulate = new Color(0.95f, 0.25f, 0.35f); // Crimson Bleed
-        }
-        else
-        {
-            _sprite.Modulate = _enemy?.BaseSpriteTint ?? Colors.White;
-        }
-
+        _enemy?.RefreshTint();
         UpdateStatusBadges();
     }
 

@@ -283,6 +283,8 @@ public partial class PlayerController : CharacterBody2D
         else Shoot(direction.Normalized());
     }
 
+    public void DebugFireball(Vector2 direction) => ReleaseFireball(direction);
+
     /// <summary>Sword arc width and reach for the current stats (debug/test helper).</summary>
     public Vector2 DebugBladeShape() => new(BladeSweepDegrees(Stats.Multishot), BladeRadius(Stats.ProjectileRange));
 
@@ -509,8 +511,8 @@ public partial class PlayerController : CharacterBody2D
                 {
                     if (enemyNode is Enemies.BaseEnemy e)
                     {
-                        e.TakeDamage(10.0f);
                         Vector2 pushDir = (e.GlobalPosition - GlobalPosition).Normalized();
+                        e.TakeHit(10.0f, new(Systems.HitWeight.Heavy, pushDir));
                         e.ApplyKnockback(pushDir, 350.0f);
                     }
                 }
@@ -1150,9 +1152,9 @@ public partial class PlayerController : CharacterBody2D
             Stats.Coins -= pay;
             EmitSignal(SignalName.ConsumablesChanged, Stats.Coins, Stats.Bombs, Stats.Keys);
             _invincibilityTimer = InvincibilityDuration;
-            Systems.CameraShaker.Shake(0.3f);
+            FeelHurt();
             Systems.AudioManager.Instance?.PlayCoin();
-            UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -26), 0f, new Color(1f, 0.85f, 0.3f), false, $"-{pay}¢");
+            UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -26), $"-{pay}¢", new Color(1f, 0.85f, 0.3f));
             _visual?.Flash(0.6f);
             Systems.GameEvents.RaiseWardBroken();
             return;
@@ -1163,7 +1165,7 @@ public partial class PlayerController : CharacterBody2D
         {
             Stats.Wards--;
             _invincibilityTimer = InvincibilityDuration;
-            Systems.CameraShaker.Shake(0.25f);
+            FeelHurt();
             Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Parry, 0.0f, -2f);
             var ring = new Items.EffectRing { MaxRadius = 30f, RingColor = new Color(0.75f, 0.85f, 1f) };
             GetTree().CurrentScene?.AddChild(ring);
@@ -1179,14 +1181,14 @@ public partial class PlayerController : CharacterBody2D
         {
             Stats.GallowsUsedThisFloor = true;
             amount = Stats.CurrentHealth - 1;
-            UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -30), 0f, new Color(0.9f, 0.8f, 0.6f), true, "REPRIEVE");
+            UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -30), "REPRIEVE", new Color(0.9f, 0.8f, 0.6f), true);
         }
         else if (amount >= Stats.CurrentHealth && Stats.HasTrinket("gallows_reprieve") && !Stats.GallowsUsedThisFloor)
         {
             // At half a heart already: the noose holds once (no damage)
             Stats.GallowsUsedThisFloor = true;
             _invincibilityTimer = InvincibilityDuration;
-            UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -30), 0f, new Color(0.9f, 0.8f, 0.6f), true, "REPRIEVE");
+            UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -30), "REPRIEVE", new Color(0.9f, 0.8f, 0.6f), true);
             return;
         }
 
@@ -1194,8 +1196,7 @@ public partial class PlayerController : CharacterBody2D
         bool died = Stats.TakeDamage(amount);
         _invincibilityTimer = InvincibilityDuration;
 
-        // Visceral camera trauma on taking damage
-        Systems.CameraShaker.Shake(0.45f);
+        FeelHurt();
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.PlayerHurt);
 
         // Bloodbound Rally window (recoverable lost health)
@@ -1224,6 +1225,13 @@ public partial class PlayerController : CharacterBody2D
         }
     }
 
+    /// <summary>A hit got through (also when a Ward or coins pay for it): the strongest pause in the game.</summary>
+    private void FeelHurt()
+    {
+        Systems.HitstopManager.Hurt(this);
+        Systems.CameraShaker.Kick(Vector2.Down, Systems.HitWeights.HurtKick);   // where the hit came from isn't known
+    }
+
     public void OnSuccessfulAttackHit()
     {
         if (Stats.RallyHealth > 0)
@@ -1233,7 +1241,7 @@ public partial class PlayerController : CharacterBody2D
             Stats.RallyTimer = Stats.RallyWindow; // Refresh window
             EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
             EmitSignal(SignalName.RallyChanged, Stats.RallyHealth, Stats.RallyTimer);
-            UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition, 0.5f, new Color(1.0f, 0.75f, 0.20f), false, "+RALLY");
+            UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition, "✨ +RALLY", new Color(1.0f, 0.78f, 0.25f));
         }
     }
 

@@ -363,8 +363,8 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.VeilBreak, 0.0f);
         Systems.ScreenFlash.Pulse(this, 0.7f);
         BossWave.Spawn(this, GlobalPosition, new Color(0.55f, 0.95f, 1.0f), 200f);
-        UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -44), 0.0f,
-            new Color(0.55f, 0.95f, 1.0f), true, "VEIL BREAK!");
+        UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -44), "VEIL BREAK!",
+            new Color(0.55f, 0.95f, 1.0f), true);
         OnBreakStart();
     }
 
@@ -389,8 +389,8 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
         Systems.TimeScaleService.Push(this, 0.05f, 0.12f);
         Systems.CameraShaker.Shake(0.4f);
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Parry, 0.0f, 3.0f);
-        UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -40), 0.0f,
-            new Color(0.45f, 1.0f, 0.95f), true, "PARRIED!");
+        UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -40), "PARRIED!",
+            new Color(0.45f, 1.0f, 0.95f), true);
         Systems.GameEvents.RaiseProjectileDeflected(); // counts toward Deflector like a deflected shot
         OnParried(slashDirection);
         AddBreak(ParryBreak);
@@ -547,6 +547,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
         }
     }
 
+    protected override bool ShowingWarning => _runner?.CurrentTelegraph != null;
     protected override bool ShowingCueFlash => _cueTween?.IsRunning() == true;
 
     public virtual void Emit(AttackRunner run, EmitterDef e, int burst)

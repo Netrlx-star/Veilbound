@@ -13,6 +13,8 @@ namespace Veilbound.Player;
 public sealed class HeroAttack
 {
     public HeroElement Element { get; init; }
+    /// <summary>The hero's damage when the attack was made: what makes a hit heavy (HitWeights.Of).</summary>
+    public float BaseDamage { get; init; }
     /// <summary>This attack is the Wanderer's Bright Star.</summary>
     public bool Star { get; init; }
     /// <summary>True once it has hit anything (powers that count attacks count it once).</summary>
@@ -64,7 +66,7 @@ public sealed class HeroPowers
     public HeroAttack Begin(HeroElement element)
     {
         Counts.PowerAttacks++;
-        return new HeroAttack { Element = element, Star = element?.Power == HeroPower.BrightStar && Counts.PowerAttacks % StarEvery == 0 };
+        return new HeroAttack { Element = element, BaseDamage = Counts.Damage, Star = element?.Power == HeroPower.BrightStar && Counts.PowerAttacks % StarEvery == 0 };
     }
 
     /// <summary>The next attack (Bright Star) or hit (Wisp, Toll) sets off the power.</summary>
@@ -91,7 +93,7 @@ public sealed class HeroPowers
                 if (foe.StatusManager == null || foe.StatusManager.AddPowerCount(attack.Element, IceHits) < IceHits) break;
                 foe.StatusManager.ClearPowerCount();
                 Vector2 at = foe.GlobalPosition;
-                Strike(foe, IceDamage, attack.Element, "ICEBREAK!");
+                Strike(foe, IceDamage, attack.Element, "ICEBREAK!", HitWeight.Heavy, hit.Direction);
                 Items.ItemEffects.Ring(at, ChillRadius, attack.Element.Color);
                 foreach (Node n in _hero.GetTree().GetNodesInGroup("enemies"))
                     if (n is BaseEnemy e && e != foe && !e.Dead && e is not Bosses.BossBase && e.GlobalPosition.DistanceTo(at) <= ChillRadius)
@@ -101,7 +103,7 @@ public sealed class HeroPowers
             case HeroPower.Wisp:
                 if (!firstFoe || ++Counts.PowerHits % WispEvery != 0) break;
                 bool blade = _hero.Hero?.Attack == AttackStyle.Blade;
-                Hunt(attack.Element, blade ? WispBlade : _hero.Stats.Damage * WispShare, "WISP", 0f,
+                Hunt(attack.Element, blade ? WispBlade : _hero.Stats.Damage * WispShare, "WISP", HitWeight.Medium, 0f,
                      Items.ItemEffects.Nearest(_hero.GlobalPosition, HuntRange) ?? (foe.Dead ? null : foe));   // a long shot can land out of range
                 break;
 
@@ -109,14 +111,14 @@ public sealed class HeroPowers
                 // The arc to a second foe is the hero's ChainShots rule (ItemEffects); this is what a lone foe gets
                 if (foe.Dead || hit.Arced) break;
                 _hero.GetTree().CurrentScene?.AddChild(new Items.LightningBolt(foe.GlobalPosition + new Vector2(0, -46), foe.GlobalPosition));
-                Strike(foe, hit.Damage * GroundShare, attack.Element, null);
+                Strike(foe, hit.Damage * GroundShare, attack.Element, null, HitWeight.Light, hit.Direction);
                 break;
 
             case HeroPower.Toll:
                 if (++Counts.PowerHits % TollEvery != 0) break;
                 var foes = NearestFoes(TollCoins);
                 for (int i = 0; i < TollCoins && foes.Count > 0; i++)
-                    Hunt(attack.Element, TollDamage, "TOLL", (i - 1) * 0.7f, foes[i % foes.Count]);
+                    Hunt(attack.Element, TollDamage, "TOLL", HitWeight.Light, (i - 1) * 0.7f, foes[i % foes.Count]);
                 break;
 
             case HeroPower.Reckoning:
@@ -124,22 +126,23 @@ public sealed class HeroPowers
                 int marks = foe.StatusManager.AddPowerCount(attack.Element, MarkMax);
                 if (marks < MarkMax || hit.Source != HitSource.Blade) break;
                 foe.StatusManager.ClearPowerCount();
-                Strike(foe, MarkDamage, attack.Element, "RECKONING!");
+                Strike(foe, MarkDamage, attack.Element, "RECKONING!", HitWeight.Heavy, hit.Direction);
                 break;
         }
     }
 
     /// <summary>Damage from a power: no power and no on-hit relic reacts to it.</summary>
-    public static void Strike(BaseEnemy foe, float damage, HeroElement element, string label) =>
+    public static void Strike(BaseEnemy foe, float damage, HeroElement element, string label, HitWeight weight, Vector2 direction) =>
         CombatPipeline.HitEnemy(foe, new HitContext
         {
-            Damage = damage, Source = HitSource.Proc, ProcCoefficient = 0f, ProcDepth = 1, Element = element, Label = label
+            Damage = damage, Weight = weight, Direction = direction, Source = HitSource.Proc, ProcCoefficient = 0f, ProcDepth = 1,
+            Element = element, Label = label
         });
 
-    private void Hunt(HeroElement element, float damage, string label, float side, BaseEnemy target)
+    private void Hunt(HeroElement element, float damage, string label, HitWeight weight, float side, BaseEnemy target)
     {
         if (target == null) return;
-        var spark = new HuntingSpark { Element = element, Damage = damage, Label = label, Target = target, Side = side };
+        var spark = new HuntingSpark { Element = element, Damage = damage, Label = label, Weight = weight, Target = target, Side = side };
         _hero.GetTree().CurrentScene?.CallDeferred(Node.MethodName.AddChild, spark);
         spark.Position = _hero.GlobalPosition;
     }
@@ -165,6 +168,7 @@ public partial class HuntingSpark : Node2D
     public HeroElement Element;
     public float Damage;
     public string Label;
+    public HitWeight Weight;
     public BaseEnemy Target;
     /// <summary>Sets off at an angle, so three coins fan out (radians).</summary>
     public float Side;
@@ -195,7 +199,7 @@ public partial class HuntingSpark : Node2D
         _velocity = _velocity.Lerp(to.Normalized() * speed, Mathf.Min(1f, dt * (6f + 24f * _t)));
         if (!Target.IsInvulnerable && to.Length() <= Mathf.Max(12f, speed * dt))
         {
-            HeroPowers.Strike(Target, Damage, Element, Label);
+            HeroPowers.Strike(Target, Damage, Element, Label, Weight, _velocity);
             QueueFree();
             return;
         }

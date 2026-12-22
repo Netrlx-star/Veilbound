@@ -33,6 +33,21 @@ public partial class CameraShaker : Camera2D
         }
     }
 
+    // ── Kick: one short push along a blow. Kicks don't add up, the strongest wins ──
+    private const float KickTime = 0.1f;
+    private Vector2 _kick;
+    private float _kickLeft;
+
+    /// <summary>Strength of the running kick in world pixels, 0 when it is over (tests).</summary>
+    public float KickUnits => _kickLeft > 0f ? _kick.Length() * _kickLeft / KickTime : 0f;
+
+    public static void Kick(Vector2 direction, float units)
+    {
+        if (Instance is not { } cam || units <= 0f || units <= cam.KickUnits) return;
+        cam._kick = (direction == Vector2.Zero ? Vector2.Down : direction.Normalized()) * units;
+        cam._kickLeft = KickTime;
+    }
+
     public void AddTrauma(float amount)
     {
         _trauma = Mathf.Clamp(_trauma + amount, 0.0f, 1.0f);
@@ -40,6 +55,10 @@ public partial class CameraShaker : Camera2D
 
     public override void _Process(double delta)
     {
+        // In real time, so a hit pause doesn't hold the camera to the side
+        Vector2 kick = _kick * (KickUnits / Mathf.Max(0.001f, _kick.Length())) * (SettingsManager.Instance?.ScreenShake ?? 1f);
+        _kickLeft = Mathf.Max(0f, _kickLeft - (float)(delta / Engine.TimeScale));
+
         if (_trauma > 0)
         {
             _time += delta * 35.0;
@@ -50,12 +69,12 @@ public partial class CameraShaker : Camera2D
             Offset = new Vector2(
                 MaxOffset * shake * Sway(1),
                 MaxOffset * shake * Sway(2)
-            );
+            ) + kick;
             Rotation = MaxRoll * shake * Sway(3);
         }
         else
         {
-            Offset = Vector2.Zero;
+            Offset = kick;
             Rotation = 0.0f;
         }
     }

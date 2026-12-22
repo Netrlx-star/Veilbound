@@ -70,6 +70,7 @@ $suites = @(
     @{ File = "tests/game/test_combat_pipeline.gd";    Area = "Stat stack, statuses, hit pipeline, projectile behaviours, seeded item pools" },
     @{ File = "tests/game/test_heroes_wave1.gd";       Area = "Pyre Acolyte, Vow-Keeper, Mummer; Wards; charge types; wave 1 items and sets" },
     @{ File = "tests/game/test_hero_elements.gd";      Area = "Hero elements: every power fires on the right hit for the right damage and never chains, also with status relics; attack and dash sounds measured"; FixedFps = $true },
+    @{ File = "tests/game/test_hit_weight.gd";         Area = "Hit weight: every source has the weight of the design, pauses and camera kicks follow it, burn and poison never disturb the game, status colours survive hits, low health for every hero"; FixedFps = $true },
     @{ File = "tests/game/test_progression.gd";        Area = "Database migration, locked content, achievements, unlocks, difficulty ladder" },
     @{ File = "tests/game/test_showcase_demo.gd";      Area = "Showcase demo profile (unlock-all, fixed seed, nothing recorded)" },
     @{ File = "tests/game/test_content_wave2.gd";      Area = "Stormcantor, Tithe Warden, Sundered; trinkets and Omens; wave 2 items, sets, achievements" },

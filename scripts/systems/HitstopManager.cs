@@ -3,23 +3,46 @@ using Godot;
 namespace Veilbound.Systems;
 
 /// <summary>
-/// Manages micro freeze-frames (hitstop) on projectile impacts, critical strikes, and heavy hits.
-/// Brief temporal dampening gives physical inertia and kinetic weight to 2D pixel combat.
-/// The freeze is an entry in <see cref="TimeScaleService"/>, so it can never cancel a longer
-/// slow-down (a boss's death slow-motion) that started during it.
+/// The short pause of a hit. Within 200 ms (real time) there is one pause, as long as its strongest hit: a swing through
+/// five foes pauses once, and a stronger hit only adds what is missing. The pause is an entry in
+/// <see cref="TimeScaleService"/>, so it can never cancel a longer slow-down (a boss's death).
 /// </summary>
 public static class HitstopManager
 {
-    private static int _freeze;   // its entry in TimeScaleService, so no clock of its own can disagree with it
+    private const float Scale = 0.05f, Window = 0.2f;
+    private static int _freeze;                // the running pause in TimeScaleService
+    private static SceneTreeTimer _window;     // the same clock as the pauses, so the two can't disagree
+    private static float _granted;
 
-    /// <summary>
-    /// Freezes global simulation timescale for the specified duration (in wall-clock seconds).
-    /// Standard hit: ~0.035s (2 frames). Critical hit: ~0.065s (4 frames).
-    /// A freeze that starts while another is running is ignored (no stacking into long stalls).
-    /// </summary>
-    public static void Freeze(Node caller, float durationSeconds = 0.035f)
+    /// <summary>Pauses begun, seconds given in the current 200 ms, and seconds the last hit added (tests).</summary>
+    public static int Pauses { get; private set; }
+    public static float Granted => _granted;
+    public static float Added { get; private set; }
+
+    public static void Hit(Node caller, float seconds)
     {
-        if (caller == null || TimeScaleService.IsActive(_freeze)) return;
-        _freeze = TimeScaleService.Push(caller, 0.05f, durationSeconds);
+        var tree = caller?.GetTree();
+        if (tree == null || seconds <= 0f) return;
+        Added = 0f;
+        float left = _window == null ? 0f : (float)_window.TimeLeft;
+        if (left > 0f)
+        {
+            if (seconds <= _granted + 0.0005f) return;
+            Added = TimeScaleService.IsActive(_freeze) ? seconds - (Window - left) : seconds - _granted;
+        }
+        else
+        {
+            Pauses++;
+            Added = seconds;
+            _window = tree.CreateTimer(Window, processAlways: true, processInPhysics: false, ignoreTimeScale: true);
+        }
+        _granted = seconds;
+        _freeze = TimeScaleService.Push(caller, Scale, Added);
     }
+
+    /// <summary>The hero was hit: always felt, whatever paused just before.</summary>
+    public static void Hurt(Node caller) => TimeScaleService.Push(caller, Scale, HitWeights.HurtPause);
+
+    /// <summary>Lets go of the engine's timer before it checks for leaks at exit.</summary>
+    public static void Release() => _window = null;
 }

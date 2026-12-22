@@ -62,7 +62,7 @@ public partial class BossBase : Enemies.BaseEnemy
     public virtual void DebugKill()
     {
         DebugEndIntro();
-        TakeDamage(CurrentHealth + 999999f, false);
+        TakeHit(CurrentHealth + 999999f, new(Systems.HitWeight.Light, ShowNumber: false));
     }
 
     /// <summary>Skips the intro wait (debug/test helper).</summary>
@@ -85,6 +85,10 @@ public partial class BossBase : Enemies.BaseEnemy
     public override bool IsInvulnerable => InIntro;
     protected override float KnockbackResist => 0.85f;
     protected override bool HitstopOnHit => false;
+    /// <summary>A boss moves the camera itself, so only heavy hits do, and never during a warning.</summary>
+    protected override float KickFor(Systems.HitWeight weight) => weight == Systems.HitWeight.Heavy && !ShowingWarning ? 1f : 0f;
+    /// <summary>A warning the player must read is running.</summary>
+    protected virtual bool ShowingWarning => false;
     public override bool ShowsDamageNumbers => Systems.SettingsManager.Instance?.BossDamageNumbers ?? true;
     protected override bool UsesShaderHitFlash => true;
 
@@ -92,8 +96,8 @@ public partial class BossBase : Enemies.BaseEnemy
     {
         if (_lastImmuneText >= 0 && FightTime - _lastImmuneText < 0.5) return;
         _lastImmuneText = FightTime;
-        UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -28), 0.0f,
-            new Color(0.75f, 0.70f, 0.95f), false, "IMMUNE");
+        UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -28), "IMMUNE",
+            new Color(0.75f, 0.70f, 0.95f));
     }
 
     public override void _ExitTree()

@@ -149,7 +149,7 @@ public partial class EnemyProjectile : Area2D
         {
             if (body is BaseEnemy enemy)
             {
-                enemy.TakeDamage(Damage * 4.0f); // Heavy reflected damage
+                enemy.TakeHit(Damage * 4.0f, new(Systems.HitWeight.Heavy, Direction)); // Heavy reflected damage
                 enemy.ApplyKnockback(Direction, 250.0f);
                 Despawn();
             }

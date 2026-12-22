@@ -23,6 +23,8 @@ public enum HitSource
 public class HitContext
 {
     public float Damage;
+    /// <summary>Stated by powers and special sources; null: worked out from the attack (HitWeights.Of).</summary>
+    public Systems.HitWeight? Weight;
     public HitSource Source;
     public Vector2 Direction = Vector2.Right;
     public float Knockback;
@@ -78,7 +80,7 @@ public static class CombatPipeline
         if (ctx.Cancelled) return 0f;
 
         // A refused hit (a boss in its intro, a phase change, a veil) carries no statuses, knockback or healing
-        if (enemy.IsInvulnerable) { enemy.TakeDamage(ctx.Damage); return 0f; }
+        if (enemy.IsInvulnerable) { enemy.TakeHit(ctx.Damage, new(Systems.HitWeight.Light)); return 0f; }
 
         var player = PlayerController.Instance;
         float damage = ctx.Damage;
@@ -88,15 +90,15 @@ public static class CombatPipeline
             enemy.StatusManager != null && enemy.StatusManager.HasEffect(StatusEffectType.Slow))
         {
             damage *= 1.75f;
-            UI.FloatingCombatText.Spawn(enemy.GetTree().CurrentScene, enemy.GlobalPosition + new Vector2(0, -18), 0.0f,
-                new Color(0.6f, 0.9f, 1.0f), true, "SHATTER");
+            UI.FloatingCombatText.Spawn(enemy.GetTree().CurrentScene, enemy.GlobalPosition + new Vector2(0, -18), "SHATTER",
+                new Color(0.6f, 0.9f, 1.0f), true);
         }
 
         enemy.HitElement = ctx.Element ?? ctx.Attack?.Element;
-        float dealt = enemy.TakeDamage(damage, ctx.Label == null);
+        float dealt = enemy.TakeHit(damage, new(ctx.Weight ?? Systems.HitWeights.Of(ctx, damage), ctx.Direction, enemy.HitElement, ctx.Source, ctx.Label == null));
         if (ctx.Label != null && dealt > 0f && enemy.ShowsDamageNumbers)
-            UI.FloatingCombatText.Spawn(enemy.GetTree().CurrentScene, enemy.GlobalPosition, dealt, ctx.Element?.Color ?? Colors.White, true,
-                $"{ctx.Label} {Mathf.Max(1, Mathf.RoundToInt(dealt))}");
+            UI.FloatingCombatText.Spawn(enemy.GetTree().CurrentScene, enemy.GlobalPosition,
+                $"{ctx.Label} {Mathf.Max(1, Mathf.RoundToInt(dealt))}", ctx.Element?.Color ?? Colors.White, true);
         if (ctx.Knockback > 0f) enemy.ApplyKnockback(ctx.Direction, ctx.Knockback);
 
         foreach (var status in ctx.Statuses)
