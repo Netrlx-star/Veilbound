@@ -80,6 +80,26 @@ public partial class PlayerController : CharacterBody2D
     public string CurrentArtAnimation => _visual?.Animation.ToString() ?? "";
     private float _walkTimer = 0.0f;
 
+    // ── The picture's small moves ──
+    /// <summary>An attack's picture is over after this share of the time to the next one.</summary>
+    public const float SwingShare = 0.85f;
+    /// <summary>After this long without a swing the first one comes again.</summary>
+    public const float SwingMemory = 0.6f;
+    /// <summary>A tap is an ember: only a longer hold raises the hand.</summary>
+    public const float ChargePoseAfter = 0.15f;
+    private const float StepTime = 0.6f;   // every second footfall
+    private static readonly Vector2 Feet = new(0, 28);
+    private Systems.BodyMotion _motion;
+    private bool _backhand;
+    private float _sinceSwing = SwingMemory, _stepTimer;
+
+    /// <summary>What the picture shows: animation, column of the sheet, its own offset and scale (debug/test helper).</summary>
+    public Godot.Collections.Dictionary DebugPicture() => new()
+    {
+        ["anim"] = CurrentArtAnimation, ["column"] = _visual?.DebugColumn ?? -1, ["one_shot"] = _visual?.IsPlayingOneShot == true,
+        ["offset"] = _visual?.Position ?? _sprite.Offset, ["scale"] = _visual?.Scale ?? _sprite.Scale
+    };
+
     // ── Signals ──
     [Signal] public delegate void HealthChangedEventHandler(int currentHealth, int maxHealth);
     [Signal] public delegate void RallyChangedEventHandler(int rallyHealth, float timer);
@@ -132,6 +152,7 @@ public partial class PlayerController : CharacterBody2D
         }
 
         _visual = Systems.ActorVisual.TryAttach(_sprite, Hero.ActorId, Hero.OutlineColor);
+        _motion = new Systems.BodyMotion(_sprite, _visual);
         ApplySkin();
 
         _chargeOrb = new ChargeOrb { Name = "ChargeOrb", Position = new Vector2(0, -12) };
@@ -347,6 +368,7 @@ public partial class PlayerController : CharacterBody2D
     {
         HandleDash(delta);
         HandleMovement(delta);
+        _visual?.SetPose(IsDashing ? "dash" : _charge > ChargePoseAfter ? "charge" : null);
         HandleShooting(delta);
         HandleBombPlacement();
         HandleActiveItem();
@@ -709,6 +731,7 @@ public partial class PlayerController : CharacterBody2D
         _dashTimer = DashDuration;
         _dashIFrameTimer = DashIFrameDuration;
         Systems.GameEvents.RaisePlayerDashed(GlobalPosition, _dashDirection);
+        Systems.GameEvents.RaiseDustKicked(GlobalPosition + Feet, -_dashDirection, 6);
         if (Hero?.DualForm == true) SwapForm();
         _dashCooldownMax = DashCooldown * Stats.DashCooldownMultiplier; // Wind Walker synergy shortens it
         _dashCooldownTimer = _dashCooldownMax;
@@ -822,6 +845,22 @@ public partial class PlayerController : CharacterBody2D
 
         _visual?.SetMotion(Velocity, inputDir != Vector2.Zero ? inputDir : Vector2.Zero);
         AnimateWalk(delta, inputDir);
+
+        _stepTimer = inputDir != Vector2.Zero ? _stepTimer + (float)delta : StepTime * 0.5f;
+        if (_stepTimer >= StepTime)
+        {
+            _stepTimer = 0f;
+            Systems.GameEvents.RaiseDustKicked(GlobalPosition + Feet, -inputDir, Systems.HitEffects.StepPuffs);
+        }
+    }
+
+    /// <summary>The figure is pushed back by its own shot; the body stays where it is.</summary>
+    private void Recoil(Vector2 direction, float far)
+    {
+        _motion.Recoil(-direction.Normalized() * far);
+        var shape = Mathf.Abs(direction.X) >= Mathf.Abs(direction.Y) ? new Vector2(0.92f, 1.08f) : new Vector2(1.08f, 0.92f);
+        if (_visual != null) _motion.Spring(shape, 0.16f);
+        else if (_sprite != null) _sprite.Scale = shape;   // eases back with the walk
     }
 
     private void AnimateWalk(double delta, Vector2 inputDir)
@@ -911,13 +950,15 @@ public partial class PlayerController : CharacterBody2D
         if (direction.X != 0 && _sprite != null) _sprite.FlipH = direction.X < 0;
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Fireball);
         Systems.CameraShaker.Shake(0.15f);
-        _visual?.PlayOneShot("fireball", direction);
+        _visual?.PlayOneShot("fireball", direction, Stats.FireRate * SwingShare);
+        Recoil(direction, 4f);
         Systems.GameEvents.RaisePlayerAttacked(direction);
     }
 
     private void HandleShooting(double delta)
     {
         _shootCooldown -= delta;
+        _sinceSwing += (float)delta;
 
         var shootDir = GetShootDirection();
         if (Hero?.Attack == Systems.AttackStyle.Charge)
@@ -1013,11 +1054,15 @@ public partial class PlayerController : CharacterBody2D
             _sprite.FlipH = direction.X < 0;
         }
 
+        _backhand = _sinceSwing < SwingMemory && !_backhand;
+        _sinceSwing = 0f;
+
         // Projectile relics shape the blade too: extra shots widen the arc, range lengthens it
         var slash = new SwordSlashArc
         {
             Attack = Powers.Begin(Hero.Element),
             SlashDirection = direction,
+            Backhand = _backhand,
             Damage = Stats.Damage,
             KnockbackForce = Stats.KnockbackForce,
             Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses),
@@ -1047,7 +1092,7 @@ public partial class PlayerController : CharacterBody2D
         // Subtle thrust impulse forward with the swing
         Velocity += direction * 70.0f;
         Systems.AudioManager.Instance?.PlaySfx(Hero.Element.AttackSfx);
-        _visual?.PlayOneShot("attack", direction);
+        _visual?.PlayOneShot(_backhand && _visual.Has("attack2") ? "attack2" : "attack", direction, Stats.FireRate * SwingShare);
         Systems.GameEvents.RaisePlayerAttacked(direction);
     }
 
@@ -1093,7 +1138,8 @@ public partial class PlayerController : CharacterBody2D
 
         var spawnPos = _projectileSpawnPoint?.GlobalPosition ?? GlobalPosition;
         Systems.AudioManager.Instance?.PlaySfx(Hero.Element.AttackSfx);
-        _visual?.PlayOneShot("cast", direction); // only if the pack has a "cast" animation
+        _visual?.PlayOneShot("cast", direction, Stats.FireRate * SwingShare); // only if the pack has a "cast" animation
+        Recoil(direction, 3f);
         int count = Mathf.Max(1, Stats.Multishot);
         var attack = Powers.Begin(Hero.Element);
         Systems.GameEvents.RaisePlayerAttacked(direction);
@@ -1306,6 +1352,7 @@ public partial class PlayerController : CharacterBody2D
         _visual = Systems.ActorVisual.TryAttach(_sprite, Hero.ActorId, Hero.OutlineColor);
         if (old != null) _visual?.CopyFacing(old);
         old?.QueueFree();
+        _motion = new Systems.BodyMotion(_sprite, _visual);
         if (_visual == null && _sprite != null) _sprite.SelfModulate = Colors.White; // this form's pack is missing: show the procedural sprite
         ApplySkin();
         _charge = 0f;
@@ -1372,6 +1419,7 @@ public partial class PlayerController : CharacterBody2D
         SetPhysicsProcess(false);
         _collisionShape.SetDeferred("disabled", true);
 
+        _motion.Rest();
         // Flash and collapse animation (pack art plays its own death animation instead of squashing)
         if (_visual != null)
         {

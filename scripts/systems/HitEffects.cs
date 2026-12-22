@@ -18,7 +18,7 @@ public partial class HitEffects : Node2D
 
     private readonly RandomNumberGenerator _rng = new();
     private readonly Queue<float> _fullUntil = new();
-    private SparkLayer _sparks;
+    private SparkLayer _sparks, _dust;
     private FloorRemains _remains;
     private float _clock;
 
@@ -30,6 +30,7 @@ public partial class HitEffects : Node2D
         GameEvents.ObstacleDestroyed += OnObstacle;
         GameEvents.BulletReturned += OnBulletReturned;
         GameEvents.HeroStruck += OnHeroStruck;
+        GameEvents.DustKicked += OnDust;
         GameEvents.RoomEntered += OnRoomEntered;
     }
 
@@ -41,6 +42,7 @@ public partial class HitEffects : Node2D
         GameEvents.ObstacleDestroyed -= OnObstacle;
         GameEvents.BulletReturned -= OnBulletReturned;
         GameEvents.HeroStruck -= OnHeroStruck;
+        GameEvents.DustKicked -= OnDust;
         GameEvents.RoomEntered -= OnRoomEntered;
     }
 
@@ -48,6 +50,7 @@ public partial class HitEffects : Node2D
     {
         AddToGroup("hit_effects");
         AddChild(_remains = new FloorRemains());
+        AddChild(_dust = new SparkLayer { Ground = true });
         AddChild(_sparks = new SparkLayer());
     }
 
@@ -56,6 +59,7 @@ public partial class HitEffects : Node2D
     private void OnRoomEntered(int x, int y, int type)
     {
         _sparks.Clear();
+        _dust.Clear();
         _remains.Clear();
     }
 
@@ -162,6 +166,27 @@ public partial class HitEffects : Node2D
 
     private void OnHeroStruck(Vector2 at) => Fly(SparkShape.Line, at, 0f, Mathf.Pi, 8, 4f, 14f, 26f, Pale, 14f);
 
+    /// <summary>Dull puffs under the figures. Low graphics leaves out those of single steps.</summary>
+    private void OnDust(Vector2 at, Vector2 way, int puffs)
+    {
+        if (GraphicsQuality.Low && puffs <= StepPuffs) return;
+        bool round = way == Vector2.Zero;
+        puffs = Few(puffs);
+        for (int i = 0; i < puffs; i++)
+        {
+            float a = round ? (i + _rng.Randf()) / puffs * Mathf.Tau : way.Angle() + _rng.RandfRange(-0.7f, 0.7f);
+            var d = Vector2.FromAngle(a) * new Vector2(1f, 0.55f);   // flat on the floor, seen from above
+            _dust.Add(new Spark
+            {
+                Shape = SparkShape.Smoke, At = at + d * (round ? 12f : _rng.RandfRange(0f, 7f)), Way = d * _rng.RandfRange(8f, 20f) + new Vector2(0f, -4f),
+                Size = _rng.RandfRange(3f, 5.5f), Life = _rng.RandfRange(0.28f, 0.45f), Color = new Color(0.60f, 0.55f, 0.49f, 0.5f)
+            });
+        }
+    }
+
+    /// <summary>Puffs of one step.</summary>
+    public const int StepPuffs = 2;
+
     // ── Building ──
 
     private static int Few(int full) => GraphicsQuality.Low ? Mathf.Max(1, full / 2) : full;
@@ -186,7 +211,8 @@ public partial class HitEffects : Node2D
 
     public int DebugPieces() => _sparks.Count;
     public int DebugBright() => _sparks.Bright;
+    public int DebugDust() => _dust.Count;
     public int DebugRemains() => _remains.Count;
     public int DebugOf(string shape) => _sparks.Of(System.Enum.Parse<SparkShape>(shape));
-    public void DebugClear() { _sparks.Clear(); _remains.Clear(); _fullUntil.Clear(); }
+    public void DebugClear() { _sparks.Clear(); _dust.Clear(); _remains.Clear(); _fullUntil.Clear(); }
 }

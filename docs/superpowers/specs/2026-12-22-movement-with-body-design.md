@@ -1,6 +1,6 @@
 # Movement with body: design of phase 3
 
-Status: waiting for the user's approval. Nothing is built yet.
+Status: approved by the user on 2026-12-22, with step 3.
 Background: `reports/Veilbound effects and game feel.md` (phase 3). Phases 0 to 2 are built (`2026-12-22-hit-weight-design.md`).
 The numbers are starting points, to be tuned by eye.
 
@@ -43,8 +43,8 @@ the pictures look nervous after ten minutes.
 1. **Start on the strike.** Each attack begins on its strike frame, holds the end pose, then returns. The whole takes at most 85% of
    the hero's present attack interval, so fast relics never cut it off. Strike 50 ms, hold 100-150 ms, return 50 ms. The art
    manifest gets a length per frame (`hold`); it stays plain data.
-2. **Second swing.** Blade heroes alternate: Vow-Keeper a thrust (`Attack 3`), the Sundered's body a downward cut (`Attack_2`), the
-   Tithe Warden a wide swing (`Attack_1`). The Bladesmith has no spare sheet: his swing plays backwards as a backhand. The drawn
+2. **Second swing.** Blade heroes alternate: Vow-Keeper a thrust (`Attack 3`), the Sundered's body an upward cut (`Attack_3`), the
+   Tithe Warden a wide swing (`Attack_1`), the Mummer a push of foxfire (`Attack_2`). The Bladesmith has no spare sheet: his swing plays backwards as a backhand. The drawn
    slash runs the other way too. The area that hurts is the same. After 0.6 s without an attack the first swing comes again.
 3. **Recoil for ranged heroes.** The figure jumps 3 units against the shot and is back within 100 ms, squashed 0.92/1.08. Fireball: 4
    units. The body that collides doesn't move, and the shot starts where it does today.

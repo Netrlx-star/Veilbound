@@ -26,11 +26,14 @@ public static class ArtLibrary
         public int Row { get; set; }
         public int Column { get; set; }          // first frame column (default 0)
         public int Count { get; set; } = 1;
+        public int[] Frames { get; set; }        // optional: the columns to play, in this order (Column and Count are then ignored)
+        public float[] Hold { get; set; }        // optional: how long each of them stays, in frames of Fps
         public float Fps { get; set; } = 8.0f;
         public bool Loop { get; set; } = true;
         public bool PingPong { get; set; }       // loop back and forth (breathing idles)
         public int[] Frame { get; set; }         // optional: overrides the actor's frame size
         public float? OffsetX { get; set; }      // optional: overrides the actor's offset x (art pixels), for packs that draw the body at a different place in each sheet
+        public float? OffsetY { get; set; }      // optional: overrides the actor's offset y (leaps are drawn in the air)
         // optional: one sheet holding every direction, e.g. { "down": 0, "left": 1, "right": 2, "up": 3 };
         // creates "<name>_<direction>" animations from those rows (Row is then ignored)
         public Dictionary<string, int> Directions { get; set; }
@@ -291,14 +294,15 @@ public static class ArtLibrary
         frames.SetAnimationLoopMode(name, !anim.Loop
             ? SpriteFrames.LoopMode.None
             : anim.PingPong ? SpriteFrames.LoopMode.Pingpong : SpriteFrames.LoopMode.Linear);
-        for (int i = 0; i < anim.Count; i++)
+        int count = anim.Frames?.Length ?? anim.Count;
+        for (int i = 0; i < count; i++)
         {
             frames.AddFrame(name, new AtlasTexture
             {
                 Atlas = sheet,
-                Region = new Rect2((anim.Column + i) * fw + trim, row * fh, fw - 2 * trim, fh),
+                Region = new Rect2((anim.Frames?[i] ?? anim.Column + i) * fw + trim, row * fh, fw - 2 * trim, fh),
                 FilterClip = true // stops neighbouring frames bleeding in
-            });
+            }, anim.Hold != null && i < anim.Hold.Length ? anim.Hold[i] : 1f);
         }
     }
 }

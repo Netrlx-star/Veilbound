@@ -20,6 +20,8 @@ public partial class SwordSlashArc : Area2D
     public List<Enemies.StatusEffectType> Statuses { get; set; } = new();
     /// <summary>Arc width in degrees (wider with extra-shot relics).</summary>
     public float SweepDegrees { get; set; } = 120.0f;
+    /// <summary>The second swing is drawn the other way round. What it hits is the same.</summary>
+    public bool Backhand { get; set; }
 
     private readonly HashSet<Node2D> _hitTargets = new();
     private float _slashProgress = 0.0f; // 0.0 to 1.0
@@ -141,6 +143,6 @@ public partial class SwordSlashArc : Area2D
     {
         if (_slashProgress >= 1.0f) return;
 
-        ElementArt.DrawSlash(this, Attack?.Element ?? Systems.ElementCatalog.Get("steel"), _startAngle, _sweepAngle, SlashRadius, _slashProgress, _glow);
+        ElementArt.DrawSlash(this, Attack?.Element ?? Systems.ElementCatalog.Get("steel"), Backhand ? _startAngle + _sweepAngle : _startAngle, Backhand ? -_sweepAngle : _sweepAngle, SlashRadius, _slashProgress, _glow);
     }
 }

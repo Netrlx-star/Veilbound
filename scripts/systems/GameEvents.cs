@@ -53,6 +53,8 @@ public static class GameEvents
     public static event Action<Godot.Vector2, Godot.Vector2> BulletReturned;
     /// <summary>(place) when a hit got through to the hero, whoever pays for it: health, a Ward or coins.</summary>
     public static event Action<Godot.Vector2> HeroStruck;
+    /// <summary>Feet kick up dust: place, the way it flies (zero: to all sides), puffs.</summary>
+    public static event Action<Godot.Vector2, Godot.Vector2, int> DustKicked;
 
     // ── Player actions ──
     /// <summary>(direction) each time the player attacks (a volley of tears, a slash, a fireball).</summary>
@@ -104,6 +106,7 @@ public static class GameEvents
     public static void RaiseShotEnded(Godot.Vector2 at, Godot.Vector2 dir, HeroElement element, bool wall) => Each(ShotEnded, h => h(at, dir, element, wall));
     public static void RaiseBombExploded(Godot.Vector2 at, float radius) => Each(BombExploded, h => h(at, radius));
     public static void RaiseBulletReturned(Godot.Vector2 at, Godot.Vector2 dir) => Each(BulletReturned, h => h(at, dir));
+    public static void RaiseDustKicked(Godot.Vector2 at, Godot.Vector2 way, int puffs) => Each(DustKicked, h => h(at, way, puffs));
     public static void RaiseHeroStruck(Godot.Vector2 at) => Each(HeroStruck, h => h(at));
     public static void RaiseAchievementEarned(AchievementDef a) => Each(AchievementEarned, h => h(a));
     public static void RaiseProgressSynced() => Each(ProgressSynced, h => h());

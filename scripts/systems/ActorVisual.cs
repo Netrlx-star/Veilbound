@@ -22,7 +22,10 @@ public partial class ActorVisual : AnimatedSprite2D
     private Sprite2D _host;
     private string _state = "idle";
     private string _facing = "down";
+    private string _pose;             // held instead of idle/run (dash, charge)
     private string _oneShot;          // playing a non-looping state (hurt/attack/death)
+    private float _speed = 1f;        // faster than drawn when an attack must be over in time
+    private bool _held;
     private bool _locked;             // death: stay on the last frame
     private bool _facesLeft;          // last sideways direction; side-view sheets keep it while facing up or down
     private ArtLibrary.ActorDef _def;
@@ -78,14 +81,34 @@ public partial class ActorVisual : AnimatedSprite2D
         if (_oneShot == null) ApplyAnimation(restart: false);
     }
 
-    /// <summary>Plays a non-looping state (hurt, attack, cast) once, then returns to idle/run.</summary>
-    public void PlayOneShot(string state, Vector2? facing = null)
+    /// <summary>
+    /// Plays a non-looping state (hurt, attack, cast) once, then returns to idle/run. With <paramref name="within"/> it is
+    /// over after that many seconds at the latest, however fast the hero attacks.
+    /// </summary>
+    public void PlayOneShot(string state, Vector2? facing = null, float within = 0f)
     {
         if (_locked) return;
         if (facing is Vector2 f && f != Vector2.Zero) Face(f);
         if (ResolveAnimation(state, out _, out _) == null) return; // pack has no such animation
         _oneShot = state;
         ApplyAnimation(restart: true);
+        float length = Length(Animation);
+        SetSpeed(within > 0f && length > within ? length / within : 1f);
+    }
+
+    /// <summary>Whether the pack has a state (a second swing, a dash pose).</summary>
+    public bool Has(string state) => ResolveAnimation(state, out _, out _) != null;
+
+    /// <summary>
+    /// Holds a pose instead of idle/run until it is taken back with null. A dash breaks off a swing, but not the hurt picture.
+    /// </summary>
+    public void SetPose(string pose)
+    {
+        if (pose != null && !Has(pose)) pose = null;
+        if (_locked || pose == _pose) return;
+        _pose = pose;
+        if (pose == "dash" && _oneShot != "hurt") { _oneShot = null; SetSpeed(1f); }
+        if (_oneShot == null) ApplyAnimation(restart: true);
     }
 
     /// <summary>Plays the death animation and freezes on its last frame.</summary>
@@ -95,11 +118,26 @@ public partial class ActorVisual : AnimatedSprite2D
         if (ResolveAnimation("death", out _, out _) == null) return;
         _oneShot = "death";
         ApplyAnimation(restart: true);
+        SetSpeed(1f);
         _locked = true;
     }
 
     /// <summary>Stops or continues the animation (the short hold of a victim).</summary>
-    public void Hold(bool on) => SpeedScale = on ? 0f : 1f;
+    public void Hold(bool on) { _held = on; SetSpeed(_speed); }
+
+    private void SetSpeed(float speed)
+    {
+        _speed = speed;
+        SpeedScale = _held ? 0f : speed;
+    }
+
+    /// <summary>Seconds an animation takes at its drawn speed.</summary>
+    private float Length(string anim)
+    {
+        float fps = (float)SpriteFrames.GetAnimationSpeed(anim), sum = 0f;
+        for (int i = SpriteFrames.GetFrameCount(anim) - 1; i >= 0; i--) sum += SpriteFrames.GetFrameDuration(anim, i);
+        return fps > 0f ? sum / fps : 0f;
+    }
 
     private Tween _flashTween;
 
@@ -139,9 +177,7 @@ public partial class ActorVisual : AnimatedSprite2D
         get
         {
             string anim = ResolveAnimation("death", out _, out _);
-            if (anim == null) return 0.0f;
-            float fps = (float)SpriteFrames.GetAnimationSpeed(anim);
-            return fps > 0 ? SpriteFrames.GetFrameCount(anim) / fps : 0.0f;
+            return anim == null ? 0.0f : Length(anim);
         }
     }
 
@@ -149,16 +185,20 @@ public partial class ActorVisual : AnimatedSprite2D
     public Texture2D CurrentFrameTexture =>
         SpriteFrames != null && Animation != "" ? SpriteFrames.GetFrameTexture(Animation, Frame) : null;
 
+    /// <summary>Column of the sheet that is shown now, -1 without one (debug/test helper).</summary>
+    public int DebugColumn => CurrentFrameTexture is AtlasTexture a && _def != null ? (int)(a.Region.Position.X / _def.Frame[0]) : -1;
+
     private void OnAnimationFinished()
     {
         if (_locked) return; // death holds the last frame
         _oneShot = null;
+        SetSpeed(1f);
         ApplyAnimation(restart: true);
     }
 
     private void ApplyAnimation(bool restart)
     {
-        string state = _oneShot ?? _state;
+        string state = _oneShot ?? _pose ?? _state;
         string anim = ResolveAnimation(state, out bool flip, out _)
                       ?? ResolveAnimation("idle", out flip, out _);
         if (anim == null) return;
@@ -176,6 +216,7 @@ public partial class ActorVisual : AnimatedSprite2D
             SetFrameAndProgress(frame, progress);
             return;
         }
+        if (restart) Stop();   // Play alone goes on where the same animation is
         Play(anim);
     }
 
@@ -197,7 +238,11 @@ public partial class ActorVisual : AnimatedSprite2D
     private Vector2 OffsetFor(string anim, bool flip)
     {
         var offset = _def?.Offset is { Length: 2 } o ? new Vector2(o[0], o[1]) : Vector2.Zero;
-        if (_def != null && _def.Animations.TryGetValue(anim, out var a) && a.OffsetX is float x) offset.X = x;
+        if (_def != null && _def.Animations.TryGetValue(anim, out var a))
+        {
+            if (a.OffsetX is float x) offset.X = x;
+            if (a.OffsetY is float y) offset.Y = y;
+        }
         return flip ? new Vector2(-offset.X, offset.Y) : offset;
     }
 

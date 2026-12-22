@@ -35,7 +35,15 @@ public partial class SparkLayer : Node2D
     public int Bright => _sparks.Count(s => s.Shape != SparkShape.Smoke);
     public int Of(SparkShape shape) => _sparks.Count(s => s.Shape == shape);
 
-    public override void _Ready() { ZIndex = 6; Material = RoomLighting.Unlit; }
+    /// <summary>For dust: under the figures and lit like the floor.</summary>
+    public bool Ground { get; init; }
+
+    public override void _Ready()
+    {
+        if (Ground) { ZIndex = -1; return; }
+        ZIndex = 6;
+        Material = RoomLighting.Unlit;
+    }
 
     public void Add(Spark spark)
     {
