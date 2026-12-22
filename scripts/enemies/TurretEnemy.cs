@@ -57,11 +57,8 @@ public partial class TurretEnemy : BaseEnemy
         if (!_glowing && _fireTimer <= GlowTime)
         {
             _glowing = true;
-            if (Sprite != null)
-            {
-                var tween = CreateTween();
-                tween.TweenProperty(Sprite, "self_modulate", new Color(1.8f, 0.9f, 0.6f), GlowTime);
-            }
+            SquashTo(0.94f, (float)GlowTime);
+            Glow(new Color(1.8f, 0.9f, 0.6f), GlowTime);
         }
 
         if (_fireTimer <= 0)
@@ -69,12 +66,15 @@ public partial class TurretEnemy : BaseEnemy
             FireCross();
             _fireTimer = _fireInterval;
             _glowing = false;
-            if (Sprite != null)
-            {
-                var tween = CreateTween();
-                tween.TweenProperty(Sprite, "self_modulate", Colors.White, 0.2);
-            }
+            Spring(1.08f, 0.2f);
+            Glow(Colors.White, 0.2);
         }
+    }
+
+    /// <summary>The colour goes to what the player sees: the drawn sprite is hidden under the pack art.</summary>
+    private void Glow(Color colour, double time)
+    {
+        if (Picture != null) CreateTween().TweenProperty(Picture, "self_modulate", colour, time);
     }
 
     private void FireCross()

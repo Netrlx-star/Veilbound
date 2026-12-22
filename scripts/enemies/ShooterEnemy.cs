@@ -20,6 +20,7 @@ public partial class ShooterEnemy : BaseEnemy
     private int _projectileDamage = 1;
 
     protected override string ArtActorId => "enemy_shooter";
+    protected override float Lean => 3f;
 
     protected override void EnemyReady()
     {
@@ -100,5 +101,6 @@ public partial class ShooterEnemy : BaseEnemy
         GetTree().CurrentScene.AddChild(proj);
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Shoot, 0.05f, -4.0f);   // like the Turret's: "a bullet is coming"
         PlayArtAttack(direction);
+        Recoil(direction * -4f);
     }
 }

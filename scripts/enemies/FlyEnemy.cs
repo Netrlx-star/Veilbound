@@ -21,6 +21,7 @@ public partial class FlyEnemy : BaseEnemy
     private Node2D _player;
 
     protected override string ArtActorId => "enemy_fly";
+    protected override float Hover => 2f;
 
     protected override void EnemyReady()
     {

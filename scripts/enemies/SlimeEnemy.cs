@@ -100,6 +100,7 @@ public partial class SlimeEnemy : BaseEnemy
                     _state = SlimeState.Landing;
                     _stateTimer = 0.2; // Landing squish duration
                     Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.SlimeLand);
+                    KickDust(Vector2.Zero, 4);
 
                     // Land with impact squish
                     if (Sprite != null)

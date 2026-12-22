@@ -29,6 +29,8 @@ public partial class ChargerEnemy : BaseEnemy
     private Label _alert;
 
     protected override string ArtActorId => "enemy_charger";
+    protected override float Lean => _state == ChargerState.Charging ? 5f : 0f;
+    protected override float DustEvery => _state == ChargerState.Charging ? 0.05f : 0.35f;
 
     protected override bool WindingUp => _state == ChargerState.Telegraph;
 

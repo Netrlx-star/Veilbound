@@ -90,6 +90,13 @@ func run() -> void:
 	await hurt_wins()
 	await dust()
 	await facing()
+	await arriving()
+	await fly_and_chaser()
+	await charger()
+	await shooter()
+	await turret()
+	await slime()
+	await enemy_ends()
 	finish()
 
 # Frames until the picture of an attack is over
@@ -280,3 +287,127 @@ func facing() -> void:
 			rows.append(f.get_node("Sprite2D/ActorVisual").DebugRow)
 			f.queue_free()
 		ok("looks_at_the_hero_" + kind, rows == [0, 1, 2, 3], rows)
+
+func rest_of(f) -> Vector2: return Vector2(2, 2) if f.HasAnimatedArt else Vector2.ONE
+
+func arriving() -> void:
+	await clear()
+	for kind in ["Fly", "Turret"]:
+		seed(5)
+		var clean := randi()
+		seed(5)
+		var f = foe(Vector2(200, 0), kind, false)
+		var radius: float = f.HalfWidth
+		if art: ok("arrives_high_and_narrow_" + kind, f.DebugPicture()["scale"].is_equal_approx(rest_of(f) * Vector2(0.8, 1.2)), f.DebugPicture())
+		ok("fully_visible_" + kind, f.modulate.a == 1.0 and f.visible)
+		await ticks(2)
+		ok("arrival_dust_" + kind, fx.DebugDust() == 6, fx.DebugDust())
+		await ticks(13)
+		ok("arrived_" + kind, f.DebugPicture()["scale"].is_equal_approx(rest_of(f)), f.DebugPicture())
+		ok("body_same_" + kind, f.HalfWidth == radius)
+		if kind == "Turret": ok("no_draw_from_the_run", randi() == clean)
+		f.queue_free()
+		await frames(40)
+
+func fly_and_chaser() -> void:
+	var a = foe(Vector2(300, 0), "Fly")
+	var b = foe(Vector2(300, 100), "Fly")
+	var high := 0.0
+	var same := true
+	for i in 120:
+		await physics_frame
+		high = maxf(high, a.DebugPicture()["offset"].length())
+		if absf(a.DebugPicture()["offset"].y - b.DebugPicture()["offset"].y) > 0.2: same = false
+	ok("fly_hovers_at_most_two", high > 1.5 and high <= 2.001, high)
+	ok("each_its_own_rhythm", not same)
+	var status = a.get_children().filter(func(n): return n.has_method("ApplyChill"))[0]
+	status.ApplyEffect(5, 2.0, 0.0)
+	await ticks(2)
+	var there: Vector2 = a.DebugPicture()["offset"]
+	await ticks(20)
+	ok("frozen_does_not_bob", a.DebugPicture()["offset"] == there and there != Vector2.INF, status.HasEffect(5))
+	await clear()
+	for side in [1, -1]:
+		var c = foe(Vector2(300 * side, 0), "Chaser")
+		await ticks(50)
+		if art: ok("leans_into_its_walk_%d" % side, absf(c.DebugPicture()["tilt"] + 3.0 * side) < 0.2, c.DebugPicture()["tilt"])
+		c.global_position = pl().global_position + Vector2(40 * side, 0)
+		for i in 60:
+			await physics_frame
+			if c.DebugPicture()["anim"].begins_with("attack"): break
+		if art: ok("contact_swing_on_the_strike_%d" % side, c.DebugPicture()["column"] == 5, c.DebugPicture())
+		await clear()
+
+func charger() -> void:
+	var c = foe(Vector2(420, 0), "Charger")
+	var tilt := 0.0
+	var steps := 0
+	var trail := 0
+	for i in 400:
+		await physics_frame
+		if c.velocity.length() > 300.0:
+			tilt = minf(tilt, c.DebugPicture()["tilt"])
+			trail = maxi(trail, fx.DebugDust())
+		elif trail == 0 and i > 40: steps = maxi(steps, fx.DebugDust())
+	if art: ok("charge_leans_five", tilt < -4.5 and tilt >= -5.001, tilt)
+	ok("dust_of_steps", steps == 2 or steps == 4, steps)   # two steps may overlap
+	ok("dust_trail", trail > 6, trail)
+	await clear()
+
+func shooter() -> void:
+	var s = foe(Vector2(280, 0), "Shooter")
+	for i in 200:
+		await physics_frame
+		if not get_nodes_in_group("enemy_projectiles").is_empty(): break
+	var bullet = get_nodes_in_group("enemy_projectiles")[0]
+	ok("shot_leaves_the_body", bullet.global_position.distance_to(s.global_position) < 8.0, bullet.global_position - s.global_position)
+	var off: Vector2 = s.DebugPicture()["offset"]
+	ok("shooter_recoils", off.x > 2.5 and off.x <= 4.0, off)
+	if art: ok("shooter_strike", s.DebugPicture()["column"] == 5, s.DebugPicture())
+	await ticks(10)
+	ok("shooter_back", s.DebugPicture()["offset"].length() < 0.05, s.DebugPicture())
+	await clear()
+
+func turret() -> void:
+	var t = foe(Vector2(250, 0), "Turret")
+	var before := {}
+	for i in 200:
+		before = t.DebugPicture()
+		await physics_frame
+		if not get_nodes_in_group("enemy_projectiles").is_empty(): break
+	ok("glow_is_on_what_is_seen", before["glow"].r > 1.6, before["glow"])
+	ok("old_sprite_stays_hidden", not before["old_sprite"])
+	if art:
+		ok("shrinks_while_it_glows", absf(before["scale"].x - 1.88) < 0.02, before["scale"])
+		ok("springs_when_it_fires", t.DebugPicture()["scale"].x > 2.05, t.DebugPicture()["scale"])
+	await ticks(16)
+	ok("turret_at_rest", t.DebugPicture()["scale"].is_equal_approx(rest_of(t)) and t.DebugPicture()["glow"].is_equal_approx(Color.WHITE) and t.DebugPicture()["tilt"] == 0.0, t.DebugPicture())
+	await clear()
+
+func slime() -> void:
+	var s = foe(Vector2(300, 0), "Slime")
+	await ticks(45)
+	fx.DebugClear()
+	var most := 0
+	for i in 60:
+		await physics_frame
+		most = maxi(most, fx.DebugDust())
+		if i % 6 == 0: s.DebugTakeHit(1.0, 1, false)
+	ok("landing_dust", most == 4, most)
+	await ticks(200)
+	if art: ok("right_size_after_ten_hits", s.DebugPicture()["scale"].is_equal_approx(Vector2(2, 2)), s.DebugPicture())
+	ok("no_jump_left", s.DebugPicture()["offset"] == Vector2.ZERO, s.DebugPicture())
+	await clear()
+
+# A foe that dies while it hovers, leans or arrives is at rest at once
+func enemy_ends() -> void:
+	for kind in ["Fly", "Chaser", "Turret"]:
+		for wait in [1, 30]:
+			var f = foe(Vector2(300, 0), kind)
+			await ticks(wait)
+			f.DebugSetHealth(1.0)
+			f.DebugTakeHit(5.0, 3, false)
+			var p = f.DebugPicture()
+			ok("dies_at_rest_%s_%d" % [kind, wait], p["offset"] == Vector2.ZERO and p["tilt"] == 0.0 and (not art or p["scale"].is_equal_approx(Vector2(2, 2))), p)
+			await frames(5)
+	await clear()

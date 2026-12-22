@@ -69,6 +69,22 @@ public partial class BaseEnemy : CharacterBody2D
     /// <summary>Art manifest id for this enemy type ("enemy_slime", ...); null = procedural art only.</summary>
     protected virtual string ArtActorId => null;
     private Systems.ActorVisual _visual;
+    private Systems.BodyMotion _motion;   // bosses have none: their rigs move the picture
+    private bool _arrived;
+    private float _dustTimer;
+    /// <summary>The way an enemy appears: high and narrow, then normal. It is dangerous and fully visible from the first frame.</summary>
+    private const float ArriveTime = 0.2f;
+
+    /// <summary>What the player sees of this enemy: the pack art, or the drawn sprite without it.</summary>
+    protected Node2D Picture => _visual != null ? _visual : Sprite;
+    /// <summary>How far the picture leans into its walk, in degrees, and how high it hovers, in units.</summary>
+    protected virtual float Lean => 0f;
+    protected virtual float Hover => 0f;
+    /// <summary>Seconds between two puffs of dust while it walks; 0: none.</summary>
+    protected virtual float DustEvery => 0f;
+    private Vector2 Feet => GlobalPosition + new Vector2(0f, HalfWidth * 1.3f * Scale.Y);
+
+    protected void KickDust(Vector2 way, int puffs) => Systems.GameEvents.RaiseDustKicked(Feet, way, puffs);
     private Node2D _artTarget;
 
     /// <summary>True when animated pack art replaced the procedural sprite (debug/test helper).</summary>
@@ -95,6 +111,11 @@ public partial class BaseEnemy : CharacterBody2D
         CollisionShape = GetNodeOrNull<CollisionShape2D>("CollisionShape2D");
 
         AttachPackArt();
+        if (this is not Bosses.BossBase)
+        {
+            _motion = new Systems.BodyMotion(Sprite, _visual);
+            _motion.Spring(new Vector2(0.8f, 1.2f), ArriveTime);
+        }
 
         using var rng = new RandomNumberGenerator { Seed = SpawnSeed != 0 ? SpawnSeed : GD.Randi() };
         SpawnRng = rng;
@@ -167,6 +188,20 @@ public partial class BaseEnemy : CharacterBody2D
             CollisionShape.Shape = new CircleShape2D { Radius = radius };
         }
     }
+
+    /// <summary>The picture jumps back from a shot.</summary>
+    protected void Recoil(Vector2 offset) => _motion?.Recoil(offset);
+    /// <summary>The picture goes to a shape and keeps it, or springs back from one.</summary>
+    protected void SquashTo(float size, float time) => _motion?.SquashTo(Vector2.One * size, time);
+    protected void Spring(float size, float time) => _motion?.Spring(Vector2.One * size, time);
+
+    /// <summary>What the picture shows (debug/test helper).</summary>
+    public Godot.Collections.Dictionary DebugPicture() => new()
+    {
+        ["anim"] = CurrentArtAnimation, ["column"] = _visual?.DebugColumn ?? -1, ["one_shot"] = _visual?.IsPlayingOneShot == true,
+        ["offset"] = _visual?.Position ?? Sprite?.Offset ?? Vector2.Zero, ["scale"] = _visual?.Scale ?? Sprite?.Scale ?? Vector2.One,
+        ["tilt"] = Mathf.RadToDeg(_visual?.Rotation ?? 0f), ["glow"] = Picture?.SelfModulate ?? Colors.White, ["old_sprite"] = _visual != null && Sprite.SelfModulate.A > 0f
+    };
 
     /// <summary>Plays the art's attack animation toward a direction (no-op without pack art).</summary>
     protected void PlayArtAttack(Vector2 direction)
@@ -306,7 +341,29 @@ public partial class BaseEnemy : CharacterBody2D
         // Contact damage with player
         CheckPlayerContact();
 
+        MovePicture((float)delta);
         UpdateArtMotion();
+    }
+
+    /// <summary>Lean, hover and dust. A frozen or held enemy stays as it is.</summary>
+    private void MovePicture(float delta)
+    {
+        if (_motion == null) return;
+        if (!_arrived)
+        {
+            _arrived = true;
+            KickDust(Vector2.Zero, 6);
+        }
+        if (_holdTween?.IsRunning() == true || StatusManager?.HasEffect(StatusEffectType.Freeze) == true) return;
+
+        Vector2 walk = Velocity - _knockbackVelocity;
+        _motion.Move(delta, Mathf.DegToRad(Lean) * Mathf.Clamp(walk.X / Mathf.Max(1f, MoveSpeed), -1f, 1f), Hover);
+
+        if (DustEvery <= 0f || walk.LengthSquared() < 400f) return;
+        _dustTimer += delta;
+        if (_dustTimer < DustEvery) return;
+        _dustTimer = 0f;
+        KickDust(-walk, Systems.HitEffects.StepPuffs);
     }
 
     /// <summary>Pack art faces the player (falls back to the movement direction) and walks/idles.</summary>
@@ -454,15 +511,10 @@ public partial class BaseEnemy : CharacterBody2D
         Jump(Vector2.Zero);
     }
 
-    // An offset nothing else uses: enemies shudder with Sprite.Position
-    private void Jump(Vector2 offset)
-    {
-        if (_visual != null) _visual.Position = offset;
-        else if (Sprite != null && HitstopOnHit) Sprite.Offset = offset;
-    }
+    private void Jump(Vector2 offset) => _motion?.Jump(offset);
 
     /// <summary>How far the picture has jumped, and whether its hold runs (debug/test helpers).</summary>
-    public Vector2 DebugJump => _visual?.Position ?? Sprite?.Offset ?? Vector2.Zero;
+    public Vector2 DebugJump => _motion?.Jumped ?? Vector2.Zero;
     public bool DebugHeld => _holdTween?.IsRunning() == true;
 
     /// <summary>Half the width of its body.</summary>
@@ -572,6 +624,7 @@ public partial class BaseEnemy : CharacterBody2D
     protected virtual void Die()
     {
         IsDead = true;
+        _motion?.Rest();
         EmitSignal(SignalName.EnemyDied);
 
         var player = GetTree().GetFirstNodeInGroup("player") as Player.PlayerController;

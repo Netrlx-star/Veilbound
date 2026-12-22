@@ -55,6 +55,7 @@ public sealed class BodyMotion
 
     /// <summary>The offset of a victim's hold, on top of everything else.</summary>
     public void Jump(Vector2 offset) { _jump = offset; Apply(); }
+    public Vector2 Jumped => _jump;
 
     /// <summary>Every physics step: lean towards an angle, and hover up to a height.</summary>
     public void Move(float delta, float lean, float hover)

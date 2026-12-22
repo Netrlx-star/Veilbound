@@ -14,6 +14,7 @@ public partial class ChaserEnemy : BaseEnemy
     private bool _activated = false;
 
     protected override string ArtActorId => "enemy_chaser";
+    protected override float Lean => 3f;
 
     protected override void EnemyReady()
     {
