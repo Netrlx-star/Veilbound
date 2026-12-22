@@ -88,7 +88,8 @@ public partial class PlayerController : CharacterBody2D
     /// <summary>A tap is an ember: only a longer hold raises the hand.</summary>
     public const float ChargePoseAfter = 0.15f;
     private const float StepTime = 0.6f;   // every second footfall
-    private static readonly Vector2 Feet = new(0, 28);
+    private Vector2 Feet => new(0, _visual != null ? 28 : 15);   // the drawn sprite is smaller
+    private Vector2 _shotShape = Vector2.One;                    // of the drawn sprite, on top of its walk
     private Systems.BodyMotion _motion;
     private bool _backhand;
     private float _sinceSwing = SwingMemory, _stepTimer;
@@ -843,15 +844,22 @@ public partial class PlayerController : CharacterBody2D
             _sprite.FlipH = inputDir.X < 0;
         }
 
-        _visual?.SetMotion(Velocity, inputDir != Vector2.Zero ? inputDir : Vector2.Zero);
+        _visual?.SetMotion(Velocity, _charge > ChargePoseAfter ? _chargeDir : inputDir);   // a raised hand points at the target
         AnimateWalk(delta, inputDir);
 
-        _stepTimer = inputDir != Vector2.Zero ? _stepTimer + (float)delta : StepTime * 0.5f;
+        _stepTimer = inputDir != Vector2.Zero && Velocity.Length() > 12f ? _stepTimer + (float)delta : StepTime * 0.5f;
         if (_stepTimer >= StepTime)
         {
             _stepTimer = 0f;
             Systems.GameEvents.RaiseDustKicked(GlobalPosition + Feet, -inputDir, Systems.HitEffects.StepPuffs);
         }
+    }
+
+    /// <summary>The picture of an attack. A dash keeps its one pose, and being hurt is always seen.</summary>
+    private void ShowAttack(string state, Vector2 direction)
+    {
+        if (_visual == null || _visual.IsHurt || (IsDashing && _visual.Has("dash"))) return;
+        _visual.PlayOneShot(state, direction, Stats.FireRate * SwingShare);
     }
 
     /// <summary>The figure is pushed back by its own shot; the body stays where it is.</summary>
@@ -860,7 +868,7 @@ public partial class PlayerController : CharacterBody2D
         _motion.Recoil(-direction.Normalized() * far);
         var shape = Mathf.Abs(direction.X) >= Mathf.Abs(direction.Y) ? new Vector2(0.92f, 1.08f) : new Vector2(1.08f, 0.92f);
         if (_visual != null) _motion.Spring(shape, 0.16f);
-        else if (_sprite != null) _sprite.Scale = shape;   // eases back with the walk
+        else if (_sprite != null) _sprite.Scale = _shotShape = shape;   // eases back in AnimateWalk
     }
 
     private void AnimateWalk(double delta, Vector2 inputDir)
@@ -869,6 +877,7 @@ public partial class PlayerController : CharacterBody2D
 
         // Real run frames replace the procedural step sway: just ease back to neutral
         if (_visual != null) inputDir = Vector2.Zero;
+        _shotShape = _shotShape.Lerp(Vector2.One, (float)delta * 14.0f);
 
         if (inputDir != Vector2.Zero)
         {
@@ -885,7 +894,7 @@ public partial class PlayerController : CharacterBody2D
             // Subtle squash-and-stretch step compression
             float squashX = 1.0f + Mathf.Cos(_walkTimer * 2.0f) * 0.04f;
             float squashY = 1.0f - Mathf.Cos(_walkTimer * 2.0f) * 0.04f;
-            _sprite.Scale = new Vector2(squashX, squashY);
+            _sprite.Scale = new Vector2(squashX, squashY) * _shotShape;
         }
         else
         {
@@ -950,7 +959,7 @@ public partial class PlayerController : CharacterBody2D
         if (direction.X != 0 && _sprite != null) _sprite.FlipH = direction.X < 0;
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Fireball);
         Systems.CameraShaker.Shake(0.15f);
-        _visual?.PlayOneShot("fireball", direction, Stats.FireRate * SwingShare);
+        ShowAttack("fireball", direction);
         Recoil(direction, 4f);
         Systems.GameEvents.RaisePlayerAttacked(direction);
     }
@@ -1092,7 +1101,7 @@ public partial class PlayerController : CharacterBody2D
         // Subtle thrust impulse forward with the swing
         Velocity += direction * 70.0f;
         Systems.AudioManager.Instance?.PlaySfx(Hero.Element.AttackSfx);
-        _visual?.PlayOneShot(_backhand && _visual.Has("attack2") ? "attack2" : "attack", direction, Stats.FireRate * SwingShare);
+        ShowAttack(_backhand && _visual?.Has("attack2") == true ? "attack2" : "attack", direction);
         Systems.GameEvents.RaisePlayerAttacked(direction);
     }
 
@@ -1138,7 +1147,7 @@ public partial class PlayerController : CharacterBody2D
 
         var spawnPos = _projectileSpawnPoint?.GlobalPosition ?? GlobalPosition;
         Systems.AudioManager.Instance?.PlaySfx(Hero.Element.AttackSfx);
-        _visual?.PlayOneShot("cast", direction, Stats.FireRate * SwingShare); // only if the pack has a "cast" animation
+        ShowAttack("cast", direction); // only if the pack has a "cast" animation
         Recoil(direction, 3f);
         int count = Mathf.Max(1, Stats.Multishot);
         var attack = Powers.Begin(Hero.Element);

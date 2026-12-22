@@ -170,6 +170,7 @@ public partial class ActorVisual : AnimatedSprite2D
 
     /// <summary>True while a hurt/attack/cast/death animation is playing.</summary>
     public bool IsPlayingOneShot => _oneShot != null;
+    public bool IsHurt => _oneShot == "hurt";
 
     /// <summary>Seconds the death animation takes in the current facing (0 if the pack has none).</summary>
     public float DeathDuration
