@@ -33,12 +33,14 @@ public partial class EnemyProjectile : Area2D
     private Sprite2D _sprite;
     private Texture2D _defaultTexture;
     private uint _baseMask;
+    private float _baseLifetime;
 
     private static Texture2D _fragileTexture, _parryableTexture;
 
     public override void _Ready()
     {
         _baseMask = CollisionMask;
+        _baseLifetime = MaxLifetime;
 
         _sprite = GetNodeOrNull<Sprite2D>("Sprite2D");
         if (_sprite != null) _sprite.Material = Systems.RoomLighting.Unlit;   // the same colour in the dark and next to a light
@@ -69,6 +71,7 @@ public partial class EnemyProjectile : Area2D
         Shooter = shooter;
         IsDeflected = false;
         _lifetime = 0f;
+        MaxLifetime = _baseLifetime;   // a boss may have let its last flight run longer
         Modulate = Colors.White;   // a pooled bullet may have been deflected (tinted) before
         if (_sprite != null)
             _sprite.Texture = kind switch

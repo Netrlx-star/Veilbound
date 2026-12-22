@@ -52,7 +52,9 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     public bool BreakLocked => _breakLockLeft > 0f;
     public bool IsReeling => _reelLeft > 0f;
     public bool InTransition => _transitionLeft > 0f;
-    public bool IsExposed => _runner?.IsExposed == true;
+    public virtual bool IsExposed => _runner?.IsExposed == true;
+    /// <summary>How much more damage an Exposed boss takes.</summary>
+    protected virtual float ExposedMult => ExposedDamageMult;
     /// <summary>Reeling from a parry or Broken.</summary>
     public bool IsStaggered => IsReeling || IsBroken;
 
@@ -242,7 +244,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     protected override float ModifyIncomingDamage(float damage)
     {
         if (Def == null) return damage;
-        damage *= IsBroken ? BrokenDamageMult : IsExposed ? ExposedDamageMult : 1f;
+        damage *= IsBroken ? BrokenDamageMult : IsExposed ? ExposedMult : 1f;
 
         if (!_lockOff && PhaseIndex + 1 < PhaseCount)
         {
@@ -421,6 +423,17 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     // ══════════════════════════════════════════════
     //  ATTACK HOST: default telegraphs and emitters
     // ══════════════════════════════════════════════
+
+    /// <summary>One of an attack's random numbers (0.5 if it drew fewer).</summary>
+    protected static float P(float[] p, int i) => p != null && i < p.Length ? p[i] : 0.5f;
+
+    /// <summary>The room's floor in global coordinates, <paramref name="inset"/> px in from its outer edge.</summary>
+    protected Rect2 Arena(float inset)
+    {
+        Vector2 origin = (GetParent() as Node2D)?.GlobalPosition ?? Vector2.Zero;
+        return new Rect2(origin + new Vector2(inset, inset),
+            new Vector2(Systems.Room.RoomWidth - 2f * inset, Systems.Room.RoomHeight - 2f * inset));
+    }
 
     protected float AngleToPlayer() =>
         HasPlayer && Target.GlobalPosition != GlobalPosition ? (Target.GlobalPosition - GlobalPosition).Angle() : 0f;

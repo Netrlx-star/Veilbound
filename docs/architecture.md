@@ -188,6 +188,21 @@ Her fight is about the floor. What she leaves on it can always be removed or rea
   any point brings her back whole, and she doesn't touch a hero she arrives on until they step off.
 - A phase change and her death clear every web and sac.
 
+The Veil Sovereign (`SovereignPuppet`) has two IK arms, two blades taken from 32 pre-drawn directions (so
+they stay crisp at any angle), two `VerletChain` ribbons, crown shards that orbit faster while a move
+winds up, and a second set of textures for the eclipse at 40%. The sweep's cone (`SovereignSweep`) has no
+clock of its own: the boss sets its `Progress`, so Freeze slows warning and blades together.
+
+- **Blade Charge** goes through the hero, hurts once and doesn't push; only a wall in front stops it, which
+  leaves the boss Exposed for longer than a miss does.
+- **Verdict Wall** (`VerdictLanes`): feathers cross the whole room in two waves with one 110 px lane left free
+  in each. The lanes are on the floor from the moment it glides to the wall. No other attack starts until
+  the last wave has passed the hero, so nothing ever overlaps it.
+- **Last Rite** (last 10%): it kneels in the middle of the room, Exposed for +50% damage, and repeats one move.
+- Its tears are ember orange and the lance circles orange-red: gold is kept for "parry this", violet for "pop this".
+
+The looks the drawn parts of all three rigs copy from the body's shader (hit flash, dissolve) come from `ShaderLook`.
+
 ## 5. Runs are seeded
 
 ```mermaid

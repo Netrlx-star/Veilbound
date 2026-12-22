@@ -69,8 +69,7 @@ public partial class GoliathPuppet : Node2D
     private readonly SecondOrderDynamics _furnace = new(3f, 1f, 0f, 0f);
     private float _bendL = -1f, _bendR = 1f;
     private Vector2 _fistAtL = FistRestLeft, _fistAtR = FistRestRight;   // spring value, held within the arm's reach
-    private float _flash;
-    private Color _flashColor = Colors.White;
+    private ShaderLook _look;
     private Sprite2D _fistSpriteL, _fistSpriteR;
     private FaceFx _face;
     private GlowFx _glow;
@@ -146,30 +145,18 @@ public partial class GoliathPuppet : Node2D
 
         // The arms, maw and glow are drawn, not textured, so they copy what the body's shader is doing:
         // the hit flash and gold parry cue, and the death dissolve (the fists share the shader itself)
-        if (GetParent() is CanvasItem { Material: ShaderMaterial mat })
-        {
-            _flash = Mathf.Clamp(ShaderFloat(mat, "flash"), 0f, 1f);
-            var fc = mat.GetShaderParameter("flash_color");
-            _flashColor = fc.VariantType == Variant.Type.Color ? (Color)fc : Colors.White;
-            Modulate = new Color(1, 1, 1, 1f - ShaderFloat(mat, "dissolve"));
-            if (_face != null) _face.Modulate = Modulate;
-            if (_glow != null) _glow.Modulate = Modulate;
-        }
+        _look = ShaderLook.Of(GetParent() as CanvasItem);
+        Modulate = new Color(1, 1, 1, 1f - _look.Dissolve);
+        if (_face != null) _face.Modulate = Modulate;
+        if (_glow != null) _glow.Modulate = Modulate;
 
         QueueRedraw();
         _face?.QueueRedraw();
         _glow?.QueueRedraw();
     }
 
-    /// <summary>A shader parameter that may never have been set (0 then).</summary>
-    private static float ShaderFloat(ShaderMaterial mat, string name)
-    {
-        var v = mat.GetShaderParameter(name);
-        return v.VariantType == Variant.Type.Float ? (float)v : 0f;
-    }
-
     /// <summary>A part's colour under the body's current flash.</summary>
-    private Color Lit(Color c) => c.Lerp(new Color(_flashColor, c.A), _flash);
+    private Color Lit(Color c) => _look.Lit(c);
 
     /// <summary>Fists nearer to the middle than this (sprite-local px) are on the chest.</summary>
     private const float ChestEdge = 17f;

@@ -3,6 +3,7 @@ extends SceneTree
 # Secret rooms: every floor hides one next to 2+ rooms; a crack shows in the neighbour, a
 # bomb reveals it and opens a door, and the room holds a free relic, a cursed bargain
 # (2 pedestals), 5 coins and a bomb. Both pedestals are still there after leaving and coming back.
+# The seed is fixed: on a few layouts no free cell touches 2 rooms, and the secret then sits next to one.
 
 var results := []
 
@@ -17,6 +18,8 @@ func finish():
 	print("TEST SUMMARY ", results.size() - fails, "/", results.size(), " passed")
 	quit(0 if fails == 0 else 1)
 
+var warmup := 0
+var started := false
 var frame := 0
 var rm
 var secret := Vector2i(-1, -1)
@@ -26,9 +29,6 @@ var dir_from_neighbor := ""
 func _initialize():
 	if not OS.get_user_data_dir().contains("VeilboundTest"):
 		print("TEST ABORT not isolated"); quit(3); return
-	var scene = load("res://scenes/Game.tscn").instantiate()
-	root.add_child(scene)
-	current_scene = scene
 
 func count_pickups(room) -> Dictionary:
 	var res = {"pickups": 0, "pedestals": 0}
@@ -48,6 +48,15 @@ func current_room():
 	return null
 
 func _physics_process(_delta):
+	if not started:
+		var gm = root.get_node("GameManager")
+		warmup += 1
+		if warmup == 20:
+			gm.DebugSetNextSeed("4242")
+			gm.StartNewRun()
+		started = warmup > 20 and not paused and gm.DebugRunSeed() == "4242" and not get_nodes_in_group("player").is_empty()
+		if warmup > 600: ok("run_started", false); finish()
+		return false
 	frame += 1
 	if frame >= 900:
 		ok("timeout", false); finish(); return false

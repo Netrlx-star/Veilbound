@@ -82,8 +82,7 @@ public partial class WeaverPuppet : Node2D
     private Sprite2D _abdomen;
     private GlowFx _glow;
     private VerletChain _drag;
-    private float _flash;
-    private Color _flashColor = Colors.White;
+    private ShaderLook _look;
     private float _thread;                 // 0..1 the ceiling thread's opacity
     private Pose _pose = Pose.Normal;
     private float _poseTimer;
@@ -139,15 +138,6 @@ public partial class WeaverPuppet : Node2D
             body.CallDeferred(Node.MethodName.AddChild, _glow);
         }
         _drag = new VerletChain(ToGlobal(Spinneret), DragPoints, 4f, Vector2.Down) { Gravity = new Vector2(0f, 30f), Damping = 0.93f };
-    }
-
-    /// <summary>A part's colour under the body's current flash.</summary>
-    private Color Lit(Color c) => c.Lerp(new Color(_flashColor, c.A), _flash);
-
-    private static float ShaderFloat(ShaderMaterial mat, string name)
-    {
-        var v = mat.GetShaderParameter(name);
-        return v.VariantType == Variant.Type.Float ? (float)v : 0f;
     }
 
     /// <summary>The body only moves on the physics tick, so its speed is measured there (a per-frame
@@ -219,14 +209,8 @@ public partial class WeaverPuppet : Node2D
 
         // The legs, thread and glow are drawn, not textured, so they copy what the body's shader is doing:
         // the hit flash and gold cue, and the death dissolve (the abdomen shares the shader itself)
-        float gone = 0f;
-        if (GetParent() is CanvasItem { Material: ShaderMaterial mat })
-        {
-            gone = ShaderFloat(mat, "dissolve");
-            _flash = Mathf.Clamp(ShaderFloat(mat, "flash"), 0f, 1f);
-            var fc = mat.GetShaderParameter("flash_color");
-            _flashColor = fc.VariantType == Variant.Type.Color ? (Color)fc : Colors.White;
-        }
+        _look = ShaderLook.Of(GetParent() as CanvasItem);
+        float gone = _look.Dissolve;
         SelfModulate = new Color(Tint, (1f - gone) * (1f - Veil));
         if (_glow != null)
         {
@@ -294,11 +278,11 @@ public partial class WeaverPuppet : Node2D
         knee += new Vector2(0f, 3f * _crouch);   // crouch: knees drop a little
 
         // Rim first (4 px), then the leg (2 px), so each segment carries an outline like the body
-        Segment(hip, knee, Lit(Rim), 4);
-        Segment(knee, foot, Lit(Rim), 4);
-        Segment(hip, knee, Lit(LegDark), 2);
-        Segment(knee, foot, Lit(LegDark), 2);
-        DrawRect(new Rect2(knee.Round(), new Vector2(2, 2)), Lit(LegLight));
+        PixelSnap.Line(this, hip, knee, _look.Lit(Rim), 4);
+        PixelSnap.Line(this, knee, foot, _look.Lit(Rim), 4);
+        PixelSnap.Line(this, hip, knee, _look.Lit(LegDark), 2);
+        PixelSnap.Line(this, knee, foot, _look.Lit(LegDark), 2);
+        DrawRect(new Rect2(knee.Round(), new Vector2(2, 2)), _look.Lit(LegLight));
         DrawRect(new Rect2(foot.Round(), new Vector2(1, 1)), Claw);
     }
 
@@ -371,20 +355,6 @@ public partial class WeaverPuppet : Node2D
     {
         if (!left) x = 63f - x;      // mirror (the right hip sits at 36 = 63 - 27)
         return new Vector2(x - 32f, y - 32f);
-    }
-
-    /// <summary>A thick pixel line made of square blocks (like the generator's Line()).</summary>
-    private void Segment(Vector2 a, Vector2 b, Color c, int thickness)
-    {
-        a = a.Round(); b = b.Round();
-        int steps = (int)Mathf.Max(Mathf.Abs(b.X - a.X), Mathf.Abs(b.Y - a.Y));
-        var size = new Vector2(thickness, thickness);
-        var off = new Vector2((thickness - 2) / 2f, (thickness - 2) / 2f);
-        for (int s = 0; s <= steps; s++)
-        {
-            float t = steps == 0 ? 0f : (float)s / steps;
-            DrawRect(new Rect2(a.Lerp(b, t).Round() - off, size), c);
-        }
     }
 
     // ── Debug / test helpers ──

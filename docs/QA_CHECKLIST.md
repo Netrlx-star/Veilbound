@@ -74,7 +74,7 @@ Send me the ❌ rows (with what you saw) and I'll fix them.
 | F1 | Dodge dash (Shift) | Feels responsive; blue trail and cooldown bar under the feet look right; can dash through bullets | | |
 | F2 | Chapter banners & torches | Banner on each new floor; torches flicker in each terrain colour | | |
 | F3 | Shadow Weaver (Floor 2) | Reappearance ring readable, the rune shows which way spirals turn, webs and egg sacs break under blade and tears, Loom Lattice cells feel safe, gold needles can be parried, phases at 66% and 33% | | |
-| F4 | Veil Sovereign (Floor 3) | Red cone readable; Bladesmith slash during the cone shows PARRIED! and stuns; rings' gaps fair; charge telegraphed | | |
+| F4 | Veil Sovereign (Floor 3) | Red cone readable; Bladesmith slash during the cone shows PARRIED! and stuns; rings' gaps fair; charge lane clear and the boss stays open after hitting a wall; lance circles dodgeable by walking; Verdict Wall's lit lane feels safe and reachable; phases at 70, 40 and 10%, Last Rite is a fair finish | | |
 | F5 | Boss deaths | Slow-mo + burst, bullets vanish, game speed returns to normal | | |
 | F6 | Horned Charger / Stone Eye Turret | "!" before charges; turret glow before firing; difficulty fair | | |
 | F7 | Secret rooms | Cracked wall noticeable but subtle; bomb opens it; "?" on map; reward inside | | |

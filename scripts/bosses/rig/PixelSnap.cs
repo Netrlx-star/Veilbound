@@ -11,6 +11,17 @@ public static class PixelSnap
     /// <summary>Rounds to whole pixels.</summary>
     public static Vector2 Snap(Vector2 v) => v.Round();
 
+    /// <summary>A thick pixel line made of square blocks (like the art generator's), drawn on <paramref name="on"/>.</summary>
+    public static void Line(CanvasItem on, Vector2 a, Vector2 b, Color c, int thickness)
+    {
+        a = a.Round(); b = b.Round();
+        int steps = (int)Mathf.Max(Mathf.Abs(b.X - a.X), Mathf.Abs(b.Y - a.Y));
+        var size = new Vector2(thickness, thickness);
+        var off = new Vector2((thickness - 2) / 2f, (thickness - 2) / 2f);
+        for (int s = 0; s <= steps; s++)
+            on.DrawRect(new Rect2(a.Lerp(b, steps == 0 ? 0f : (float)s / steps).Round() - off, size), c);
+    }
+
     /// <summary>The nearest of <paramref name="steps"/> evenly spaced angles (radians).</summary>
     public static float QuantizeAngle(float angle, int steps)
     {

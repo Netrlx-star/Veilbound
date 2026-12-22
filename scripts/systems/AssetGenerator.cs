@@ -24,7 +24,7 @@ public static class AssetGenerator
 
     // Boss puppet parts (built on first use, in memory only): bodies without their legs/wings,
     // which Bosses.Puppets animate separately
-    private static Texture2D _weaverTorso, _weaverAbdomen, _sovereignBody, _sovereignWing;
+    private static Texture2D _weaverTorso, _weaverAbdomen;
     // The Weaver's rig parts, on the same 64x64 canvas: the hooded torso, and the abdomen that swings behind it
     public static Texture2D ShadowWeaverTorsoTexture => _weaverTorso ??= ImageTexture.CreateFromImage(BuildShadowWeaverSprite(64, 64, withLegs: false, withAbdomen: false));
     public static Texture2D ShadowWeaverAbdomenTexture => _weaverAbdomen ??= ImageTexture.CreateFromImage(BuildShadowWeaverSprite(64, 64, withLegs: false, withTorso: false));
@@ -33,24 +33,85 @@ public static class AssetGenerator
     public static Texture2D GoliathFistLeftTexture => _goliathFistL ??= ImageTexture.CreateFromImage(BuildGoliathPart(GoliathPart.FistLeft));
     public static Texture2D GoliathFistRightTexture => _goliathFistR ??= ImageTexture.CreateFromImage(BuildGoliathPart(GoliathPart.FistRight));
     private static Texture2D _goliathBody, _goliathFistL, _goliathFistR;
-    public static Texture2D VeilSovereignBodyTexture => _sovereignBody ??= ImageTexture.CreateFromImage(BuildVeilSovereignSprite(64, 64, withWings: false));
-    public static Texture2D SovereignWingTexture => _sovereignWing ??= ImageTexture.CreateFromImage(BuildSovereignWing());
+    // The Sovereign's rig parts, each in its two palettes (gilded, and eclipsed for phase 3 on): the body
+    // without wings, hands and blades; a wing; the whole figure (afterimages)
+    private static readonly Texture2D[] _sovereignBody = new Texture2D[2], _sovereignWing = new Texture2D[2];
+    private static Texture2D _sovereignWholeEclipsed;
+    public static Texture2D SovereignBodyTexture(bool eclipse) => _sovereignBody[eclipse ? 1 : 0] ??=
+        ImageTexture.CreateFromImage(BuildVeilSovereignSprite(64, 64, withWings: false, withBlades: false, eclipse: eclipse));
+    public static Texture2D SovereignWingTexture(bool eclipse) => _sovereignWing[eclipse ? 1 : 0] ??= ImageTexture.CreateFromImage(BuildSovereignWing(eclipse));
+    public static Texture2D SovereignWholeTexture(bool eclipse) => !eclipse ? VeilSovereignBossTexture :
+        _sovereignWholeEclipsed ??= ImageTexture.CreateFromImage(BuildVeilSovereignSprite(64, 64, eclipse: true));
+
+    /// <summary>A Verdict Wall feather, the same seen from both ends (it flies left or right).</summary>
+    public static Texture2D SovereignFeatherTexture => _sovereignFeather ??= ImageTexture.CreateFromImage(BuildSovereignFeather());
+    private static Texture2D _sovereignFeather;
+
+    private static Image BuildSovereignFeather()
+    {
+        const int w = 25, h = 13;
+        var img = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
+        img.Fill(Colors.Transparent);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float dx = (x - w / 2) / 12.5f, dy = (y - h / 2) / 6.5f, d = dx * dx + Mathf.Abs(dy);   // a leaf: pointed ends
+                if (d > 1f) continue;
+                img.SetPixel(x, y, y == h / 2 ? new Color(1.0f, 0.93f, 0.75f) : d > 0.72f ? new Color(0.42f, 0.10f, 0.08f) : new Color(1.0f, 0.50f, 0.22f));
+            }
+        return img;
+    }
+
+    /// <summary>Directions a Sovereign blade is drawn in: turning a finished sprite would break its pixels.</summary>
+    public const int SovereignBladeFrames = 32;
+    public const float SovereignBladeLength = 27f;
+    private static readonly Texture2D[] _sovereignBlades = new Texture2D[SovereignBladeFrames];
+    /// <summary>One of the Sovereign's blades pointing at frame × 360/32 degrees, its grip in the middle of the image.</summary>
+    public static Texture2D SovereignBladeTexture(int frame) => _sovereignBlades[frame] ??= ImageTexture.CreateFromImage(BuildSovereignBlade(frame));
+
+    private static Image BuildSovereignBlade(int frame)
+    {
+        const int size = 64;
+        var img = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
+        img.Fill(Colors.Transparent);
+        Color outline = new(0.10f, 0.07f, 0.04f), steel = new(0.80f, 0.95f, 1.0f), edge = new(1f, 1f, 1f),
+            shade = new(0.45f, 0.62f, 0.80f), gold = new(1.0f, 0.80f, 0.28f), goldDark = new(0.70f, 0.50f, 0.12f);
+        var dir = Vector2.FromAngle(frame * Mathf.Tau / SovereignBladeFrames);
+        var side = dir.Orthogonal();
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                var p = new Vector2(x - size / 2 + 0.5f, y - size / 2 + 0.5f);
+                float along = p.Dot(dir), off = p.Dot(side), wide = Mathf.Abs(off);
+                Color? c = null;
+                if (along >= 2f && along <= SovereignBladeLength)
+                {
+                    float half = Mathf.Min(2.4f, (SovereignBladeLength - along) * 0.45f);   // tapers to the point
+                    if (wide <= half) c = off > 0.8f ? edge : off < -0.8f ? shade : steel;
+                    else if (wide <= half + 1f) c = outline;
+                }
+                else if (along >= 0f && along < 2f && wide <= 4.5f) c = gold;       // cross-guard
+                else if (along >= -5f && along < 0f && wide <= 1.1f) c = goldDark;  // grip
+                if (c is Color col) img.SetPixel(x, y, col);
+            }
+        return img;
+    }
 
     /// <summary>
     /// The Veil Sovereign's left wing (the right one is the same image flipped): 32x30 px, the
     /// shoulder joint at the top-right corner. Five long primary feathers fanning out and down over
     /// two rows of short coverts, pale violet with gilded quills.
     /// </summary>
-    private static Image BuildSovereignWing()
+    private static Image BuildSovereignWing(bool eclipse)
     {
         const int w = 32, h = 30;
         var img = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
         img.Fill(Colors.Transparent);
         var outline = new Color(0.10f, 0.07f, 0.12f);
-        var dark = new Color(0.36f, 0.30f, 0.50f);
-        var mid = new Color(0.56f, 0.50f, 0.74f);
-        var light = new Color(0.80f, 0.76f, 0.94f);
-        var quill = new Color(1.0f, 0.82f, 0.36f);
+        var dark = eclipse ? new Color(0.20f, 0.10f, 0.20f) : new Color(0.36f, 0.30f, 0.50f);
+        var mid = eclipse ? new Color(0.38f, 0.16f, 0.28f) : new Color(0.56f, 0.50f, 0.74f);
+        var light = eclipse ? new Color(0.92f, 0.38f, 0.34f) : new Color(0.80f, 0.76f, 0.94f);
+        var quill = eclipse ? new Color(1.0f, 0.55f, 0.28f) : new Color(1.0f, 0.82f, 0.36f);
 
         void Plot(int x, int y, Color c) { if (x >= 0 && y >= 0 && x < w && y < h) img.SetPixel(x, y, c); }
 
@@ -432,7 +493,7 @@ public static class AssetGenerator
     // ══════════════════════════════════════════════
     //  BOSS: THE VEIL SOVEREIGN (winged dual-blade arch-phantom)
     // ══════════════════════════════════════════════
-    private static Image BuildVeilSovereignSprite(int w, int h, bool withWings = true)
+    private static Image BuildVeilSovereignSprite(int w, int h, bool withWings = true, bool withBlades = true, bool eclipse = false)
     {
         var img = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
         img.Fill(Colors.Transparent);
@@ -440,8 +501,8 @@ public static class AssetGenerator
         var outline = new Color(0.10f, 0.07f, 0.04f);
         var wingDark = new Color(0.32f, 0.26f, 0.42f, 0.95f);
         var wingLight = new Color(0.62f, 0.56f, 0.78f, 0.90f);
-        var robe = new Color(0.90f, 0.88f, 0.94f);
-        var robeShade = new Color(0.62f, 0.60f, 0.72f);
+        var robe = eclipse ? new Color(0.36f, 0.27f, 0.44f) : new Color(0.90f, 0.88f, 0.94f);
+        var robeShade = eclipse ? new Color(0.22f, 0.15f, 0.29f) : new Color(0.62f, 0.60f, 0.72f);
         var gold = new Color(1.0f, 0.80f, 0.28f);
         var goldDark = new Color(0.70f, 0.50f, 0.12f);
         var mask = new Color(0.96f, 0.94f, 0.86f);
@@ -504,6 +565,8 @@ public static class AssetGenerator
         {
             Plot(sx, 10, gold); Plot(sx, 9, gold); Plot(sx, 8, goldDark);
         }
+
+        if (!withBlades) return img;   // the rig has its own arms and blades
 
         // Twin blades held low and outward, below the wings so they read clearly
         var bladeShade = new Color(0.45f, 0.62f, 0.80f);

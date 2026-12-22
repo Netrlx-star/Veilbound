@@ -201,16 +201,6 @@ public partial class ShadowWeaverBoss : SpineBoss
             });
     }
 
-    private static float P(float[] p, int i) => p != null && i < p.Length ? p[i] : 0.5f;
-
-    /// <summary>The room's floor in global coordinates, <paramref name="inset"/> px in from its outer edge.</summary>
-    private Rect2 Arena(float inset)
-    {
-        Vector2 origin = (GetParent() as Node2D)?.GlobalPosition ?? Vector2.Zero;
-        return new Rect2(origin + new Vector2(inset, inset),
-            new Vector2(Systems.Room.RoomWidth - 2f * inset, Systems.Room.RoomHeight - 2f * inset));
-    }
-
     /// <summary>
     /// Where Veil Step comes out: the best of six spots from the params stream (far from the hero, and
     /// somewhere else than now); if the hero is too close to all of them, the farthest corner.

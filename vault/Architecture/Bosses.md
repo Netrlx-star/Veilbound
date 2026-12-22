@@ -18,7 +18,7 @@ Time scale is owned by `TimeScaleService` (hit-stop and slow motion can't cancel
 |---|---|---|
 | Veil Goliath (floor 1) | `BossEnemy.cs` (spine) + `GoliathShockwave` | rig (`GoliathPuppet`): IK arms, spring fists, squash, jaw, furnace glow, afterimages |
 | Shadow Weaver (floor 2) | `ShadowWeaverBoss.cs` (spine) + `WebZone`, `EggSac`, `LoomThread`, `SpinRune` | rig (`WeaverPuppet`): planted feet, IK knees, abdomen on a spring, eye and spinneret glow, silk threads |
-| Veil Sovereign (floor 3) | `VeilSovereignBoss.cs` + `SovereignSweep` | code-drawn wing puppet (`SovereignPuppet`) |
+| Veil Sovereign (floor 3) | `VeilSovereignBoss.cs` (spine) + `SovereignSweep`, `VerdictLanes`, `LightPillar` | rig (`SovereignPuppet`): IK arms, blades in 32 drawn directions, ribbons, crown shards, wing beat, eclipse palette, afterimages |
 
 Attack warnings use `TelegraphDecal` (circle, line, ring, cone floor decals).
 
@@ -29,7 +29,8 @@ telegraph → damage → recovery) played by `AttackRunner`, picked by a seeded 
 windows, parries and pooled bullets (`BossBulletPool`); `BossAudit` checks fairness rules at
 startup (debug builds and tests). The Sovereign was ported first; the Goliath was rebuilt on
 it in Phase 3 (5 moves, 2 phases, 220 base HP), the Weaver in Phase 4 (6 moves plus stronger
-versions, 3 phases, 260 base HP). Exposed and Broken show as a ring under the boss (`BossStateRing`); the
+versions, 3 phases, 260 base HP), the Sovereign in Phase 5 (7 moves, 3 phases plus Last Rite, 330 base
+HP). Exposed and Broken show as a ring under the boss (`BossStateRing`); the
 HUD boss bar gets phase ticks and a Break meter (`BossBarOverlay`).
 
 ## Things on the floor
@@ -43,8 +44,9 @@ Boss update Phase 2 (done): shared procedural animation helpers. Springs
 (`SecondOrderDynamics`), two-bone IK (`TwoBoneIk`), a rope (`VerletChain`), planted feet in
 alternating groups (`LegStepper`, `LegGait`), fading afterimages (`AfterimagePool`), pixel
 snapping and the Root → Attack → HitReact → Parts layer stack (`PixelSnap`, `RigLayers`).
-They drive looks only; attack timing stays in the attack data. The Weaver's legs use it first.
-Tests: `test_boss_rig`, `test_goliath_boss`, `test_weaver_boss`.
+They drive looks only; attack timing stays in the attack data. `ShaderLook` gives drawn parts the body's
+hit flash and dissolve. All three bosses use the toolkit.
+Tests: `test_boss_rig`, `test_goliath_boss`, `test_weaver_boss`, `test_sovereign_boss`, `test_sovereign_fight`.
 
 > [!info] Plan
 > Full design and roadmap: repo `reports/Veilbound boss update plan.md`.

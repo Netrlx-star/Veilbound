@@ -7,7 +7,7 @@ tags:
 # Veilbound Vault Map
 
 Veilbound is a top-down twin-stick roguelite (Godot 4.7.2 .NET, C#), diploma project 2026.
-These starter notes summarise what is **already built** (as of 2026-12-20). Deep detail lives in
+These starter notes summarise what is **already built** (as of 2026-12-22). Deep detail lives in
 the repo's `docs/` and `reports/` folders; the notes point there instead of repeating them.
 
 ## Game Design (`GDD/`)

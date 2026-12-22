@@ -304,6 +304,13 @@ public partial class BaseEnemy : CharacterBody2D
         _visual.SetMotion(Velocity - _knockbackVelocity, facing);
     }
 
+    /// <summary>Contact damage. Items can change it (Ember Covenant) and strike back (Bramble Mail).</summary>
+    protected void TouchPlayer(Player.PlayerController player)
+    {
+        player.TakeDamage(Mathf.Max(1, (int)(ContactDamage * Items.ItemEffects.ContactDamageMultiplier(this))));
+        Items.ItemEffects.OnEnemyContact(this);
+    }
+
     private void CheckPlayerContact()
     {
         for (int i = 0; i < GetSlideCollisionCount(); i++)
@@ -311,9 +318,7 @@ public partial class BaseEnemy : CharacterBody2D
             var collision = GetSlideCollision(i);
             if (collision.GetCollider() is Player.PlayerController player)
             {
-                // Items can change contact damage (Ember Covenant) and strike back (Bramble Mail)
-                player.TakeDamage(Mathf.Max(1, (int)(ContactDamage * Items.ItemEffects.ContactDamageMultiplier(this))));
-                Items.ItemEffects.OnEnemyContact(this);
+                TouchPlayer(player);
 
                 // Melee lunge animation on contact (don't restart it every physics frame)
                 if (_visual != null && !_visual.IsPlayingOneShot)

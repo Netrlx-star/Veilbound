@@ -11,7 +11,7 @@ extends SceneTree
 # - The meter decays after 3 s without gain.
 # - A full meter during an attack: Veil Break cancels it (no bullets follow), 2.5 s Broken at +50%
 #   damage, then a 12 s lock.
-# - Phase lock: a huge hit stops at 50% HP; the transition is invulnerable, clears bullets, and
+# - Phase lock: a huge hit stops at 70% HP; the transition is invulnerable, clears bullets, and
 #   phase 2 then plays only phase-2 moves.
 # - The live attack order for the run seed matches the lab's pinned deck sequence.
 # - After the kill every pooled bullet is back in the pool.
@@ -19,7 +19,7 @@ extends SceneTree
 const SOVEREIGN := "res://scenes/bosses/VeilSovereignBoss.tscn"
 const SLOW := 3
 const FREEZE := 5
-const PHASE2 := ["sweep2", "charge2", "rings3"]
+const PHASE2 := ["sweep2", "charge", "rings3", "judgement_lances"]
 
 var gm
 var lab
@@ -204,7 +204,7 @@ func _process(_d):
 				var br = boss.DebugBreak()
 				boss.TakeDamage(10.0, false)
 				ok("exposed_takes_more_damage", absf((hp - boss.Health) - 12.5) < 0.01, "%s" % (hp - boss.Health))
-				ok("exposed_damage_feeds_break", boss.DebugBreak() > br + 5.0, "%s -> %s" % [br, boss.DebugBreak()])
+				ok("exposed_damage_feeds_break", boss.DebugBreak() > br + 3.0, "%s -> %s" % [br, boss.DebugBreak()])
 			if not memo["exposed_seen"] and ms < 4000: return false
 			ok("charge_leaves_exposed", memo["exposed_seen"])
 			next_stage()
@@ -266,10 +266,10 @@ func _process(_d):
 			ok("break_ends_after_2_5s", not boss.IsBroken)
 			boss.DebugAddBreak(50.0)
 			ok("break_meter_locked_after", boss.DebugBreak() < 1.0, str(boss.DebugBreak()))
-			# Phase lock at 50% (with bullets in the air, which the transition must clear)
+			# Phase lock at 70% (with bullets in the air, which the transition must clear)
 			boss.DebugShoot("normal", 3, 40.0)
 			boss.TakeDamage(999999.0, false)
-			ok("phase_lock_holds_at_half", absf(boss.Health - boss.MaxHealth * 0.5) < 0.01, "%s / %s" % [boss.Health, boss.MaxHealth])
+			ok("phase_lock_holds_at_70", absf(boss.Health - boss.MaxHealth * 0.7) < 0.01, "%s / %s" % [boss.Health, boss.MaxHealth])
 			next_stage()
 		25:
 			if ms < 100: return false

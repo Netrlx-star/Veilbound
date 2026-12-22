@@ -85,6 +85,22 @@ func _initialize():
 	var crown = lab.WeaverCrownReport().split(",")
 	ok("crown_spiral_has_room", float(crown[0]) <= 180.0 and float(crown[1]) >= 80.0, ",".join(crown))
 
+	# The Veil Sovereign (floor 3): decks of the later phases, fragile rings and Verdict Wall's lanes
+	var s2 = lab.DeckSequence("VeilSovereignBoss", "12345", 3, 1, 12, "close").split("|")[0]
+	var s3 = lab.DeckSequence("VeilSovereignBoss", "12345", 3, 2, 14, "close").split("|")[0]
+	var s4 = lab.DeckSequence("VeilSovereignBoss", "12345", 3, 3, 3, "far").split("|")[0]
+	ok("sovereign_phase2_deck", s2.contains("judgement_lances") and s2.contains("sweep2") and s2.contains("rings3") and s2.contains("charge") and not s2.contains("verdict"), s2)
+	ok("sovereign_phase3_deck", s3.contains("verdict_wall") and s3.contains("triple_verdict") and s3.contains("judgement_lances"), s3)
+	ok("sovereign_last_stand_repeats_one_move", s4 == "last_rite,last_rite,last_rite", s4)
+	for tier in [0, 2]:
+		var kinds = lab.RingKinds("VeilSovereignBoss", "rings3", tier)
+		ok("rings_plus_four_fragile_t%d" % tier, kinds.count("F") == 4 and kinds.length() == (21 if tier == 2 else 17), kinds)
+	var wall = lab.SovereignLaneReport().split(",")
+	ok("verdict_lane_96_wide", float(wall[0]) >= 96.0 and int(wall[5]) == 0, ",".join(wall))
+	ok("verdict_lane_a_few_steps_away", float(wall[1]) <= 110.0, ",".join(wall))   # the lanes show 1.6 s ahead
+	ok("verdict_lane_moves_at_most_one_width", float(wall[2]) >= 40.0 and float(wall[3]) <= 110.1, ",".join(wall))
+	ok("verdict_no_way_round_the_lane", float(wall[4]) < 28.0, ",".join(wall))
+
 	var close = lab.DeckSequence("VeilSovereignBoss", "12345", 3, 0, 16, "close").split("|")
 	print("GOLDEN_CANDIDATE ", close[0])
 	ok("golden_sequence", close[0] == GOLDEN, close[0])

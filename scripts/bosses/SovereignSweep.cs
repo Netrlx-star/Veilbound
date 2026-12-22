@@ -11,7 +11,8 @@ public partial class SovereignSweep : Node2D
     public float Radius { get; set; } = 170.0f;
     public float HalfAngle { get; set; } = Mathf.DegToRad(75.0f);
     public float AimAngle { get; set; } = 0.0f;
-    public double WindupTime { get; set; } = 0.75;
+    /// <summary>0..1 how full the warning is. The boss sets it, so the cone slows down with the attack.</summary>
+    public float Progress { get; set; }
 
     private double _age = 0.0;
     private bool _struck = false;
@@ -21,6 +22,7 @@ public partial class SovereignSweep : Node2D
     public override void _Ready()
     {
         ZIndex = -1;
+        Material = Systems.RoomLighting.Unlit;
     }
 
     /// <summary>Switches from the warning to the strike flash.</summary>
@@ -61,7 +63,7 @@ public partial class SovereignSweep : Node2D
 
         if (!_struck)
         {
-            float fill = (float)Mathf.Clamp(_age / WindupTime, 0.0, 1.0);
+            float fill = Mathf.Clamp(Progress, 0f, 1f);
             float pulse = 0.5f + 0.5f * Mathf.Sin((float)_age * 18.0f);
 
             // Outer warning cone

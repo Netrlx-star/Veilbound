@@ -240,6 +240,53 @@ public partial class BossLab : RefCounted
         return System.FormattableString.Invariant($"{PatternMath.SpiralFitRadius(e.SpinDeg, e.Speed, e.Interval, BossAudit.BodyClearance):0.0},{PatternMath.SpiralArmSpacing(e.Count, e.SpinDeg, e.Speed, e.Interval):0.0}");
     }
 
+    /// <summary>
+    /// Verdict Wall over 2000 rolls, hero at any height: "narrowestLane,worstWalk,smallestShift,largestShift,widestPocket,outside".
+    /// worstWalk: farthest a hero has to go to stand whole in the first lane; widestPocket: the widest gap a
+    /// wave leaves anywhere but in its lane, walls included; outside: lanes or feathers that don't fit the room.
+    /// </summary>
+    public string SovereignLaneReport()
+    {
+        const float half = 14f;   // the hero is 28 px tall
+        var rnd = new System.Random(80);
+        int outside = 0;
+        float lane = float.MaxValue, walk = 0f, minShift = float.MaxValue, maxShift = 0f, pocket = 0f;
+        for (int roll = 0; roll < 2000; roll++)
+        {
+            float hero = WeaverRoom.Position.Y + half + (WeaverRoom.Size.Y - 2f * half) * (float)rnd.NextDouble();
+            var lanes = VeilSovereignBoss.SafeLanes(WeaverRoom, hero, Rolls(rnd, 4));
+            walk = Mathf.Max(walk, Mathf.Abs(lanes[0] - hero) - (VeilSovereignBoss.LaneWidth / 2f - half));
+            float shift = Mathf.Abs(lanes[1] - lanes[0]);
+            minShift = Mathf.Min(minShift, shift);
+            maxShift = Mathf.Max(maxShift, shift);
+            foreach (float y in lanes)
+            {
+                var edges = new List<float> { WeaverRoom.Position.Y - PatternMath.TearRadius, WeaverRoom.End.Y + PatternMath.TearRadius };
+                edges.AddRange(VeilSovereignBoss.FeatherRows(WeaverRoom, y));
+                edges.Sort();
+                if (edges[0] < WeaverRoom.Position.Y - PatternMath.TearRadius || edges[^1] > WeaverRoom.End.Y + PatternMath.TearRadius) outside++;
+                if (y - VeilSovereignBoss.LaneWidth / 2f < WeaverRoom.Position.Y - 0.1f || y + VeilSovereignBoss.LaneWidth / 2f > WeaverRoom.End.Y + 0.1f) outside++;
+                for (int i = 1; i < edges.Count; i++)
+                {
+                    float free = edges[i] - edges[i - 1] - 2f * PatternMath.TearRadius;
+                    if (edges[i - 1] < y && y < edges[i]) lane = Mathf.Min(lane, free);
+                    else pocket = Mathf.Max(pocket, free);
+                }
+            }
+        }
+        return System.FormattableString.Invariant($"{lane:0.0},{walk:0.0},{minShift:0.0},{maxShift:0.0},{pocket:0.0},{outside}");
+    }
+
+    /// <summary>Kinds of a ring burst as letters (N normal, F fragile) for one of a boss's attacks, gap at slot 0.</summary>
+    public string RingKinds(string bossClass, string attackId, int tier)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var step in BossCatalog.ForClass(bossClass)(tier).Attack(attackId).Steps)
+            if (step is EmitStep e)
+                foreach (var shot in PatternMath.Burst(e.Def, 0f, 0)) sb.Append(shot.Kind == BulletKind.Fragile ? 'F' : 'N');
+        return sb.ToString();
+    }
+
     /// <summary>Kinds of a fan burst as letters (N normal, F fragile): FragileEdges marks the ends.</summary>
     public string FanKinds(int count, int edges)
     {

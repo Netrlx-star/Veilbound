@@ -17,7 +17,7 @@ death). Enemies scale by floor and difficulty; statuses: Poison, Burn, Slow, Ble
 |---|---|---|
 | Veil Goliath | 1 | Crater Leap (landing circle follows, locks at takeoff; embers, then a shockwave after a 0.35 s warning; Exposed after); Ember Retch (aimed fan); Knuckle Sweep (parryable, close range); phase 2 at 55%: Cinder Rain, Twin Leap, Ember Retch+ with fragile embers |
 | Shadow Weaver | 2 | Veil Step (fades, a ring marks where she returns, aimed fan); Silk Snare (webs, breakable); Spindle Spiral (a rune shows the direction); phase 2 at 66%: Egg Clutch (pop the sacs or they hatch), Loom Lattice (stand between the threads); phase 3 at 33%: stronger versions and Widow's Crown (spiral plus parryable gold needles) |
-| Veil Sovereign | 3 | parryable blade sweep; charge down a warned lane; rings of tears with a drifting gap; phase 2 at 50% |
+| Veil Sovereign | 3 | Blade Sweep (parryable cone); Blade Charge (warned lane, passes through; Exposed, longer at a wall); Veil Rings (drifting gap); phase 2 at 70%: double sweep, rings with fragile tears, Judgement Lances (circles under the hero, keep walking); phase 3 at 40%: Verdict Wall (feathers, stand in the lit lane), Triple Verdict (three charges, then long Exposed); last 10%: Last Rite (kneels in the middle, rings, takes +50%) |
 
 Shared rules: a 2.4 s intro splash (no attacks, no damage), every attack warned on the floor,
 ~1 s death slow motion, bullets cleared on death, boss HP bar.
@@ -29,7 +29,7 @@ bullets), phases that can't be skipped, new moves and code-driven animation for 
 
 > [!todo] Status
 > Done: Phase 0 (fixes, seeding, warnings), Phase 1 (shared boss spine, Sovereign ported), Phase 2
-> (rig toolkit), Phase 3 (Veil Goliath) and Phase 4 (Shadow Weaver). Next: Phase 5, the Veil
-> Sovereign's redesign; until then its base HP (140) is below the other two (220 and 260). Roadmap: repo `reports/Veilbound boss update plan.md`.
+> (rig toolkit), Phase 3 (Veil Goliath), Phase 4 (Shadow Weaver) and Phase 5 (Veil Sovereign, 330 base
+> HP). Next: Phase 6, juice and accessibility. Roadmap: repo `reports/Veilbound boss update plan.md`.
 
 Related: [[Bosses]] · [[Game Overview]]
