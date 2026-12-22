@@ -1,0 +1,90 @@
+---
+title: Pitfalls and Invariants
+tags:
+  - pitfalls
+---
+
+# Pitfalls and Invariants
+
+Each entry: symptom → cause → **rule**, then where to look. Check the code before relying on a line here.
+
+## Input and settings
+- A new action works on a fresh profile but not with an old settings file → saved keys override `project.godot` → **add an
+  action in `project.godot`, `ConfigurableActions` and the fallback in `LoadSettings`; if it takes over an old default key,
+  add a migration.** `SettingsManager.cs`, `c1cfea8`
+- Two actions share a key without a warning → `ApplyKeybind` only looks at its own action → **don't assume keys are unique;
+  show keys with `GetActionKeyName`, never as fixed text.**
+- A saved volume returns to its default → the key was read with other capitals than it was written → **read exactly the key
+  `SetBusVolume` writes; test each setting with a save and a reload.** `ac6752e`
+- `AudioManager._Ready` seems to load the settings twice → its buses don't exist when `SettingsManager` loads first → **keep
+  `LoadSettings` after `EnsureAudioBuses`.** `519ecc0`
+
+## Enemies
+- Champion bonuses, scaling or speed are lost → `BaseEnemy._Ready` has a fixed order: `EnemyReady`, champion,
+  `ApplyFloorScaling`, `StatusManager` → **only base stats in `EnemyReady`, scaled values in `OnDifficultyScaled`; after a later
+  speed change call `StatusManager.RefreshBaseSpeed`.** `cd95e41`
+- A spawned enemy ignores its champion type, floor or summon flag → they are read once in `_Ready` → **set them before adding
+  it to the scene; boss brood is `IsSummon`.**
+- An enemy stays slow or frozen for good → nothing ran after the last effect ended → **give back what an effect changed in the
+  step that removes it.** `d49cb59`
+- An enemy keeps a wrong size after quick hits → a tween returned to a scale read in the middle of another tween → **tween back
+  to a stored resting value and kill the old tween.** `53b0d86`
+
+## HUD and UI
+- Two popups on one relic → the HUD draws its own card and Godot adds a tooltip → **never set `TooltipText` on a HUD control
+  that has the hover card.** `4b3c809`
+- Controls show Godot's default look → a `CanvasLayer` doesn't pass on the theme → **put UI under a Control directly on the
+  `CanvasLayer`.** `GameManager._Ready`, `cc88647`
+- `scripts/ui/HUD.cs` shows a huge diff → it is the user's own re-indent → **don't edit, revert or commit it; HUD parts go in
+  `HudSkin.cs`.**
+
+## Shutdown
+- Godot reports leaked resources on exit → C# wrappers in static fields outlive its cleanup → **prefer resources per node, or
+  release caches in `_ExitTree` (`HudArt.ReleaseCache`, `RunRng.Release`); `AudioManager` stops its players first.** `c61b005`
+- A suite passes every check but is marked FAIL → a rare .NET crash (0xc000001d) on exit, cause unknown → **read the log and
+  rerun it; don't write down a cause that isn't proven.**
+
+## Cloud and SQLite
+- A wrong password looks like "offline" → a 4xx answer is a real refusal, only timeouts and 5xx mean offline → **check
+  `IsClientError` before any local fallback.** The timeout is 3 s. `CloudApiClient.cs`, `c6a27a3`
+- Queued offline runs vanish → the flush drops a run on every 4xx, also on an expired session (401) → **open bug, see
+  [[04_Roadmap]].** `FlushPendingOfflineRunsAsync`
+- Signals or nodes touched off the main thread → `ConfigureAwait(false)` → **go back with `CallDeferred`.** `c6a27a3`
+- A lowered value comes back after a sync → the merge keeps the maximum → **anything that can be spent is two growing counters;
+  choices are `pref_*`, which never sync.** `0310e2b`
+- New progress entries never arrive, but the sync succeeds → the Worker silently drops ids that don't match its patterns →
+  **for a new id prefix change `backend/src/index.js` and ask the user to deploy; new DTO fields need lower-case JSON names.**
+- Daily Rite runs are refused → the hero of the day is a position in the hero list → **keep `backend/src/heroes.js` in the order
+  of `CharacterCatalog`, and have the Worker deployed before a new hero is released.** `034f8b2`
+- A database upgrade fails → migrations run once, on top of the old tables → **never edit a shipped migration, add a number;
+  don't add migrated columns to `InitializeSchema`.** `ProgressionStore.cs`, `07743a0`
+
+## Tests and builds
+- The build fails while tests run → Godot locks the DLL → **never build during a test run.**
+- A GDScript test can't call a C# method → default arguments don't exist there → **pass every argument.**
+- The runner refuses to start → a leftover `override.cfg` from a hard stop → **delete it only when no run is active; never
+  commit it.** `9afb23c`
+- A suite fails only with `-Jobs` → suites measure real time → **rerun it alone before believing it.**
+- A test passes even when the rule is broken → it never proved that the situation happened → **break the rule on purpose once and
+  see the test fail.** `53b0d86`
+- A test hits the wrong target → a shot from the step before is still in the air → **clear shots or wait before placing foes.**
+
+## Time and randomness
+- Slow motion ends early, or timers run in the pause → several writers of the time scale, or the PC's clock → **use
+  `TimeScaleService.Push`; count time with `GameManager.GameTimeUsec`.** `d794fdd`, `4e6fafc`
+- The same seed gives another floor after a small change → the layout uses Godot's global generator → **no new `GD.Rand` call
+  before or in `GenerateFloor`; sounds and pictures get their own generator; recheck `ShowcaseSeed`.** `c61b005`
+
+## Physics
+- "Can't change this state while flushing queries" → collision objects were added or changed inside a physics signal → **add
+  nodes with `CallDeferred`, switch shapes with `SetDeferred`.** `b6475c0`
+
+## Bosses
+- Under Freeze or Slow a warning and its strike drift apart → something runs on its own timer → **drive decals and poses from the
+  attack's progress (`TelegraphDecal.ExternalProgress`).** `dabfee7`
+- `BossAudit` misses a dangerous move → it can't see inside a `CustomStep` → **mark it `Damaging` and test its pattern.**
+
+## Heroes and art
+- An orange round shot looks like an enemy bullet → orange is also an enemy colour → **hero effects never use a plain round
+  dot, gold, violet, red or pink.** Design: `docs/superpowers/specs/2026-12-22-hero-elements-design.md`
+- A clone looks different → the art packs aren't in the repo → **not a bug; check that the drawn fallback still looks right.**

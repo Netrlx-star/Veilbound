@@ -1,0 +1,39 @@
+---
+title: Diploma Thesis Evidence
+tags:
+  - thesis
+---
+
+# Diploma Thesis Evidence
+
+> [!warning] No thesis text
+> The user names the day when work on the thesis text starts. Until then this note only collects evidence.
+
+One line per topic: code file + diagram + test case. Diagrams are sections of `docs/architecture.md`; "to draw" means that none
+exists yet. Suites are in `tests/game/`.
+
+## Architecture and content
+- [Thesis-Evidence] Data-driven content with permanent ids: `ContentValidator.cs` + "2. Data-driven content" + `test_content_foundation`
+- [Thesis-Evidence] Event hub: `GameEvents.cs` + "3. One event hub" + `test_progression`
+- [Thesis-Evidence] One hit pipeline and proc guard: `CombatPipeline.cs` + "4. Combat" + `test_combat_pipeline`, `test_projectile_rules`
+- [Thesis-Evidence] Hero powers that count instead of rolling dice: `HeroPowers.cs` + to draw + `test_hero_elements`
+
+## Algorithms
+- [Thesis-Evidence] Floor generation, shops never block the way: `RoomManager.cs` + to draw + `test_floor_layout`, `test_shop_lock`
+- [Thesis-Evidence] Named random streams (FNV-1a), proven for items: `RunRng.cs` + "5. Runs are seeded" + `test_combat_pipeline`
+- [Thesis-Evidence] Repeatable boss fights: `AttackSelector.cs`, `BossRng.cs` + "4b. Bosses" + `test_boss_patterns`, `test_boss_rules`
+- [Thesis-Evidence] Fairness audit of attacks: `BossAudit.cs` + "4b. Bosses" + `test_boss_patterns`
+- [Thesis-Evidence] Procedural animation: `scripts/bosses/rig/` + to draw + `test_boss_rig`
+
+## Persistence and cloud
+- [Thesis-Evidence] Versioned save with random streams: `SaveManager.cs` + "5. Runs are seeded" + `test_save_continue`
+- [Thesis-Evidence] SQLite migrations with a backup: `ProgressionStore.cs` + to draw + `test_progression`
+- [Thesis-Evidence] Merge by union and maximum: `backend/src/index.js` + to draw + `tests/cloud/api_test.mjs`, `test_cloud_sync_game`
+- [Thesis-Evidence] Daily Rite checked by the server: `DailyRite.cs`, `backend/src/daily.js` + to draw + `tests/cloud/api_test.mjs`
+
+## Quality
+- [Thesis-Evidence] End-to-end tests in an isolated profile: `tests/run_tests.ps1` + to draw + `docs/test-results.md`
+- [Thesis-Evidence] Balance measured by bots: `SpineBoss.cs` (`GuardFactor`) + to draw + `test_boss_fights`, `test_balance_benchmark`
+- [Thesis-Evidence] Comfort settings that keep the parry cue: `SettingsManager.cs` + to draw + `test_boss_juice`
+
+**Careful:** rooms are not fully seeded yet (see [[04_Roadmap]]), so don't claim that a whole run repeats exactly.

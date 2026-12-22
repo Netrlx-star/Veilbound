@@ -1,0 +1,68 @@
+---
+title: Roadmap
+tags:
+  - roadmap
+---
+
+# Roadmap
+
+Done items carry the commit that finished them. Order in "Open" is priority.
+
+## Next: Boss Change
+**Outcome:** better boss fights to play and watch, for every hero and difficulty, still fair, seeded and tested.
+**Waits on the user:** no changes are named yet, so agree on the scope first. Their impressions of the three fights lead.
+
+It is done when the agreed changes can be seen in play or in the measurements, every attack passes `BossAudit`, the same seed
+gives the same fight, nothing on Normal needs the dash, the Wanderer's times stay on target (or new targets are agreed), and
+the full run is green with `-Heavy` and `-Cloud`.
+
+Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
+
+## Open: bugs and gaps
+- [ ] **Offline runs can be lost:** when the cloud session has expired (401), the queue drops the waiting runs instead of
+  keeping them. `DatabaseManager.FlushPendingOfflineRunsAsync`. Found by reading the code.
+- [ ] **Rooms are not fully seeded:** enemy types, places and obstacle layouts use Godot's global generator, which damage
+  numbers also use. The same seed can give different rooms, also in the Daily Rite. `Room.SpawnEnemies`, `RoomManager.cs`.
+  Found by reading the code.
+- [ ] No test checks that the same seed gives the same floor layout, only the same items.
+- [ ] **Tab has two owners:** the stats drawer (`HUD.cs`) and the full map (`Game.cs`). Probably only one works; try it in the game.
+- [ ] Hard, Nightmare and floors 4–9 were not measured again after the hero powers (`-BossMatrix`).
+- [ ] Rare .NET crash while Godot closes, cause unknown. See [[03_Pitfalls_And_Invariants]].
+- [ ] Out of date: `docs/architecture.md` section 7 (number of suites) and `README.md` section 3 (enemies and bosses).
+
+## Open: waits on the user
+- [ ] Playtest: boss balance (also the guard on Hard and Nightmare), hero powers, and the 18 hero sounds, by ear.
+- [ ] Bladesmith boss fights take 0.28–0.47 of the Wanderer's time, planned was 0.6–1.1. Decide after a playtest.
+- [ ] Register the tester account `Netrlx` in the game, and decide whether its runs may be ranked.
+- [ ] Is the live Worker up to date? An old one drops Omen entries in the codex. Only the user deploys.
+- [ ] Fill in `docs/QA_CHECKLIST.md`, and try the build on a PC without Godot and .NET.
+- [ ] Endless bosses don't take longer than the first three. Is that wanted?
+
+## Ideas
+- [ ] The Crimson Prior, an optional mini-boss (phase 8 in `reports/Veilbound boss update plan.md`). First settle whether the
+  CraftPix licence allows recoloured art. `BalanceSheet.cs` takes a boss's place in `BossCatalog.All` as its floor.
+- [ ] More hero elements from novels, such as Space and Time.
+- [ ] A smaller hurtbox for bullets only (about 14×16).
+- [ ] Stacked modifiers above Nightmare.
+
+## Done
+- [x] First playable loop with the first boss (2026-10-22, `979e74b`)
+- [x] Obstacles, bombs, settings (2026-10-29, `d2d4064`)
+- [x] Bladesmith, minimap, save and continue (2026-11-05, `6b1ac16`)
+- [x] Shop, parry, statuses, champions, active items (2026-11-13, `ac87e2b`)
+- [x] UI and hit feel (2026-11-26, `af40e7a`)
+- [x] Hard, Nightmare, accounts, leaderboard (2026-12-03, `c7e92f4`)
+- [x] Runs can be won; Worker and D1 (2026-12-06, `5d416b9`)
+- [x] Cloud and SQLite sync with offline fallback (2026-12-14, `519ecc0`)
+- [x] Weaver, Sovereign, dash, secret rooms (2026-12-18, `0b3bc42`)
+- [x] Windows export and QA checklist (2026-12-18, `05b8c63`)
+- [x] Pixel art upgrade (2026-12-19, `08451f8`)
+- [x] Gothic UI (2026-12-19, `126e8c4`)
+- [x] Content phases 0–4 (2026-12-19, `c61b005`, `e36a681`)
+- [x] Content phases 5–8: Daily Rite, 8 heroes, Soul Ash, test suites (2026-12-20, `034f8b2`, `0310e2b`, `9afb23c`)
+- [x] Boss phases 0–2 (2026-12-20, `e3340ff`)
+- [x] Boss phases 3–7 (2026-12-22, `0899efb`, `44b8543`)
+- [x] Bosses measured in 1,680 fights; guard fixed (2026-12-22, `3400bc7`, `abbee26`)
+- [x] Shops need a key (2026-12-22, `3efc690`)
+- [x] Tester account and a figure for every hero (2026-12-22, `e56f15f`, `4f3df6e`)
+- [x] An element, power and sounds for every hero (2026-12-22, `53b0d86`)

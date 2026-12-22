@@ -1,0 +1,130 @@
+---
+title: Decisions (ADR)
+tags:
+  - decisions
+---
+
+# Decisions
+
+One entry per trade-off that is not obvious, newest last: context, decision, rejected. Add an entry when something is
+chosen **or rejected**. "None recorded" means that nobody wrote an alternative down.
+
+## Foundations
+
+**Cloud first, SQLite as fallback and queue** (2026-12-14, `c6a27a3`)
+- Context: scores are shared between PCs, but the game must work without the server.
+- Decision: the Worker with D1 is the main store; SQLite mirrors runs, allows offline sign-in and queues unsent runs.
+- Rejected: none recorded.
+
+**Stay on the Compatibility renderer** (2026-12-18, `171740e`)
+- Context: would another renderer make the pixel art look better?
+- Decision: no. It has the 2D lighting the game needs and runs on old school PCs. Price: no HDR 2D, no particle trails.
+- Rejected: Forward+ and Mobile. They need Vulkan or Direct3D 12, and a weak PC can silently fall back and look different.
+
+**1280×720 base, only the world art is scaled** (2026-12-18, `171740e`)
+- Context: pixel art needs one grid, but the HUD has fixed sizes in 1280×720.
+- Decision: one art pixel is two world units; UI and gameplay numbers stay. Other screen shapes get black bars.
+- Rejected: a 640×360 base (doubles the UI), 1:1 art (uneven on 1080p), the `expand` aspect (shows the void around rooms).
+
+**Licensed art is optional and has a drawn fallback** (2026-12-18, `f38318a`)
+- Context: the CraftPix licence allows use in the game but not sharing the files, and the repo would share them.
+- Decision: packs sit in the ignored `assets/licensed/`; a missing file means art drawn in code.
+- Rejected: committing the packs. A set that may be committed was only the backup plan.
+
+**Content is C# catalogs, not `.tres`** (2026-12-19, `f8ac851`)
+- Context: heroes and items needed a home that one developer with an AI assistant can change safely.
+- Decision: typed tables with permanent ids, checked by the compiler and `ContentValidator`.
+- Rejected: Godot resources. A renamed `[Export]` silently drops values, and edits can corrupt uids.
+
+## Combat, runs and progress
+
+**One hit pipeline** (2026-12-19, `c61b005`)
+- Context: many relics and 4 of 5 synergies did little or nothing for the Bladesmith.
+- Decision: every hit goes through `CombatPipeline.HitEnemy`; blades use projectile relics through the Blade Echo.
+- Rejected: separate damage paths with each effect checked by hand.
+
+**Effects chain at most two deep** (2026-12-19, `c61b005`; powers 2026-12-22, `9116f93`)
+- Context: items that deal damage on a hit could set each other off forever.
+- Decision: every hit has a proc coefficient and a depth. Hero powers use 0; a kill still counts as a kill.
+- Rejected: none recorded.
+
+**Named random streams** (2026-12-19, `c61b005`)
+- Context: the same seed must give the same run on every PC.
+- Decision: each system has its own stream (FNV-1a of seed and name), saved with the run.
+- Rejected: `string.GetHashCode`, because .NET changes it for every process.
+
+**Cloud progress merges by union and maximum** (2026-12-20, `034f8b2`)
+- Context: progress from several devices must merge in any order, even twice.
+- Decision: sets are joined and counters keep the larger value; Soul Ash is two growing totals (earned, spent).
+- Rejected: syncing the balance. Known price: counts made on two devices are not added together.
+
+**Soul Ash buys options, never strength** (2026-12-20, `0310e2b`)
+- Context: there is a ranked leaderboard.
+- Decision: it buys starting kits, skins and control over the item pool. The Daily Rite ignores kits and sealed items.
+- Rejected: permanent stat upgrades.
+
+**A shop costs a key, but only at a dead end** (2026-12-22, `3efc690`)
+- Context: shop doors were only drawn locked.
+- Decision: one key opens a shop for good; a shop with more than one neighbouring room is never locked.
+- Rejected: locking every shop. On 101 of 1,200 floors a hero without a key could not have reached the boss.
+
+## Bosses
+
+**One service slows time** (2026-12-20, `d794fdd`)
+- Context: a short hit-stop ended a boss's death slow motion after about 50 ms.
+- Decision: `TimeScaleService` keeps all active slow-downs and runs at the slowest.
+- Rejected: each effect setting the time scale itself.
+
+**Fights are seeded and ignore where the player stands** (2026-12-20, `d794fdd`, `dabfee7`)
+- Context: everyone should meet the same fight in the Daily Rite.
+- Decision: fresh streams per fight and a shuffle bag; a move out of range is skipped without using a random number.
+- Rejected: Godot's global random calls.
+
+**Attacks are data on the physics tick** (2026-12-20, `dabfee7`)
+- Context: each boss had hand-written states and no shared idea of a warning.
+- Decision: a `BossDef` holds steps (warning, damage, recovery), played by one `AttackRunner`.
+- Rejected: async/await with timers. It follows the wall clock and is not repeatable.
+
+**Fairness is checked by code** (2026-12-20, `dabfee7`)
+- Context: an unfair attack is easily added while tuning numbers.
+- Decision: `BossAudit` steps through every attack at every tier. Its limits are this project's own, not a standard.
+- Rejected: none recorded.
+
+**Animation in code, rigid parts** (2026-12-20, `e3340ff`)
+- Context: there is no animator, and bent pixel art looks bad.
+- Decision: springs, ropes and two-bone IK move rigid sprites and never decide when damage happens.
+- Rejected: Skeleton2D with its experimental 2D IK.
+
+**Pooled bullet nodes** (2026-12-20, `dabfee7`)
+- Context: patterns make many bullets, but the limit is about 120 at once.
+- Decision: normal nodes, reused from a pool per fight.
+- Rejected: an array drawn with a MultiMesh. It stays an option if profiling shows a need.
+
+**A guard instead of much more health** (2026-12-22, `44b8543`; `abbee26`)
+- Context: the Bladesmith killed the Goliath in about 9 s.
+- Decision: damage above a steady rate is weakened, never below 40%. The rate follows the floor, not the difficulty.
+- Rejected: only more health (the Wanderer's fights would drag); a rate that grows with difficulty (it gave Hard's extra health back).
+
+**Bots measure the balance, and the bot is doubted first** (2026-12-22, `44b8543`, `3400bc7`)
+- Context: the Weaver looked too hard only because the bot ignored her flies.
+- Decision: trace every hit before changing a boss.
+- Rejected: making the Weaver easier; forcing the Bladesmith to the planned time without a playtest.
+
+## Hero elements (2026-12-22)
+
+**Effects and sounds are made in code** (`9116f93`)
+- Context: eight heroes need looks and sounds that match and differ.
+- Decision: one element entry per hero, drawn and synthesised. Gold, violet, red and pink stay reserved for warnings.
+- Rejected: effect packs (eight matching ones are hard to find), and only recolouring the old effects.
+
+**Powers keep fight times, except the Stormcantor** (`52ccdc4`)
+- Context: powers could have undone the boss balance.
+- Decision: within 15% on Normal; the Stormcantor, the slowest hero, became 14–27% faster on purpose.
+- Rejected: none recorded.
+
+## Project memory
+
+**The index has no `last_commit`** (2026-12-22)
+- Context: the memory rules asked for the latest commit hash in the index.
+- Decision: leave it out. Committing the note makes a newer commit, so the hash would always be out of date; `git log` shows it.
+- Rejected: updating it in a second commit after every task.

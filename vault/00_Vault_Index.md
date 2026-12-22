@@ -1,0 +1,46 @@
+---
+title: Veilbound Vault Index
+tags:
+  - index
+active_step: "none: hero elements are finished and pushed"
+next_up: "Boss Change: agree the scope with the user first"
+---
+
+# Veilbound Vault Index
+
+Top-down twin-stick roguelite (Godot 4.7.2 .NET, C#, Cloudflare Worker + D1, local SQLite), diploma project 2026.
+Read this note first. Paths are relative to the repo root.
+
+## State (2026-12-22)
+- **Active step:** none. Every hero has an element, a power and sounds; all of it is on `main`.
+- **Next up:** "Boss Change", see [[04_Roadmap]]. The user has not named the changes yet, so agree on the scope first.
+- **Tests:** 42 of 42 suites, with `-Heavy` and `-Cloud` (`docs/test-results.md`).
+- **Build:** `build/windows/Veilbound.exe` (2026-12-22, 14:15) has everything up to `53b0d86` and starts without errors.
+- **Not judged by a person yet:** boss balance, hero powers, the 18 hero sounds.
+
+## WIP
+Nothing uncommitted from finished or half-done work. The user's own changes stay out of commits: `scripts/ui/HUD.cs`,
+`.gitignore`, `vault/Welcome.md`.
+
+## Routing table: open only what the task needs
+
+| Task | Read |
+|---|---|
+| Before editing input, enemies, HUD, audio, saves, cloud, tests or bosses | [[03_Pitfalls_And_Invariants]] |
+| Why something is built this way | [[02_Decisions_ADR]], repo `docs/design.md` |
+| What is done, open bugs, next work | [[04_Roadmap]] |
+| Thesis evidence (no thesis text) | [[05_Diploma_Thesis]] |
+| Folders, key files, autoloads, scene flow | [[Project Overview]] |
+| Hits, heroes' powers, items | [[Combat and Items]], [[Heroes]], [[Items and Synergies]] |
+| Bosses and enemies | [[Bosses]], [[Enemies and Bosses]] |
+| Floors, rooms, seeds | [[Runs and Rooms]] |
+| Saves, accounts, cloud | [[Persistence and Cloud]], [[Progression and Meta]] |
+| Menus and HUD | [[UI]] |
+| Tests, export, generated docs | [[Testing and Tools]] |
+| The game in general | [[Game Overview]] |
+| Old session logs | `90_Archive/` |
+
+## Working rules
+- **Commit at the end, one commit per change:** when the whole task is done, builds and passes its tests, make all its
+  commits in one go. Each change still gets its own commit: two heroes' changes are two commits, never one combined.
+- All other rules are in the repo's `CLAUDE.md`.

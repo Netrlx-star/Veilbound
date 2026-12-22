@@ -20,6 +20,25 @@ viewport, stretch mode `canvas_items`. Main scene: `scenes/ui/MainMenu.tscn`.
 | `tests/`, `tools/` | headless test suites and runner, Windows export script — see [[Testing and Tools]] |
 | `docs/`, `reports/` | architecture, design, balance sheet, testing; research reports |
 
+## Key files
+| Path | What it does |
+|---|---|
+| `scripts/Game.cs` | Wires the room manager, player and HUD for a run |
+| `scripts/systems/GameManager.cs` | Autoload: run state, hero and difficulty, scene changes, debug helpers for tests |
+| `scripts/systems/SettingsManager.cs`, `DatabaseManager.cs`, `AudioManager.cs` | The other autoloads: settings and keys; SQLite and cloud; synthesised sound |
+| `scripts/systems/RoomManager.cs`, `Room.cs` | Floor layout, room contents, doors and moving between rooms |
+| `scripts/systems/RunRng.cs`, `DailyRite.cs` | Seeded run streams; the daily seeded run |
+| `scripts/systems/SaveManager.cs`, `ProgressionManager.cs` | Save and continue; achievements and unlocks |
+| `scripts/systems/DifficultyScaler.cs`, `BalanceSheet.cs` | Floor and difficulty scaling; generates `docs/balance.md` |
+| `scripts/player/` | `PlayerController`, stats, projectiles, sword arc, the shared hit pipeline (`CombatPipeline.cs`), hero powers (`HeroPowers.cs`) and their drawings (`ElementArt.cs`) |
+| `scripts/items/` | Item, trinket and synergy catalogs, item effects and seeded pools |
+| `scripts/enemies/` | `BaseEnemy`, six enemies, statuses, enemy bullets |
+| `scripts/bosses/` | `BossBase.cs` and the three bosses: `BossEnemy.cs` (Goliath), `ShadowWeaverBoss.cs`, `VeilSovereignBoss.cs` |
+| `scripts/bosses/spine/` | `BossData.cs` (records), `SpineBoss.cs` (phases, guard, Break), `AttackRunner`, `AttackSelector`, `BossAudit`, `BossCatalog`, `BossBulletPool` |
+| `scripts/bosses/rig/`, `puppets/` | Procedural animation helpers; one rig per boss |
+| `scripts/rooms/` | Doors and gates, secret wall, trapdoor, shopkeeper, victory portal |
+| `scripts/ui/` | HUD, menus, windows |
+
 ## Autoloads
 `GameManager` (run state, hero/difficulty selection, debug helpers), `SettingsManager`
 (settings, key bindings), `DatabaseManager` (SQLite + cloud), `AudioManager`.
