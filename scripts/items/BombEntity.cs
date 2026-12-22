@@ -61,7 +61,7 @@ public partial class BombEntity : Node2D
         // Visual blast circle shockwave
         var shockwave = new ColorRect
         {
-            Color = new Color(1.0f, 0.6f, 0.2f, 0.85f),
+            Color = new Color(1.0f, 0.6f, 0.2f, Mathf.Lerp(0.3f, 0.85f, Systems.SettingsManager.FlashStrength)),
             Position = new Vector2(-BlastRadius, -BlastRadius),
             Size = new Vector2(BlastRadius * 2, BlastRadius * 2),
             ZIndex = 5

@@ -101,7 +101,8 @@ public partial class ActorVisual : AnimatedSprite2D
     /// <summary>Short white hit flash (shader based, keeps Modulate tints).</summary>
     public void Flash(float strength = 1.0f, double duration = 0.12)
     {
-        if (Material is not ShaderMaterial mat) return;
+        strength *= SettingsManager.FlashStrength;
+        if (strength <= 0f || Material is not ShaderMaterial mat) return;
         _flashTween?.Kill();
         mat.SetShaderParameter("flash", strength);
         _flashTween = CreateTween();

@@ -16,6 +16,9 @@ public partial class CameraShaker : Camera2D
     private const float MaxRoll = 0.04f; // Radians
 
     private double _time = 0.0;
+    // Smooth noise rather than a new random spot every frame: the camera swings instead of jittering
+    private readonly FastNoiseLite _noise = new() { NoiseType = FastNoiseLite.NoiseTypeEnum.Simplex, FractalType = FastNoiseLite.FractalTypeEnum.None, Frequency = 0.4f };
+    private float Sway(int row) => _noise.GetNoise2D((float)_time, row * 100f);
 
     public override void _Ready()
     {
@@ -43,12 +46,12 @@ public partial class CameraShaker : Camera2D
             _trauma = Mathf.Max(_trauma - (float)delta * TraumaDecay, 0.0f);
 
             // Polynomial trauma curve (trauma^2) for smooth visceral shake
-            float shake = _trauma * _trauma;
+            float shake = _trauma * _trauma * (SettingsManager.Instance?.ScreenShake ?? 1f);
             Offset = new Vector2(
-                MaxOffset * shake * (float)GD.RandRange(-1.0, 1.0),
-                MaxOffset * shake * (float)GD.RandRange(-1.0, 1.0)
+                MaxOffset * shake * Sway(1),
+                MaxOffset * shake * Sway(2)
             );
-            Rotation = MaxRoll * shake * (float)GD.RandRange(-1.0, 1.0);
+            Rotation = MaxRoll * shake * Sway(3);
         }
         else
         {

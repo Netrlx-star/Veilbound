@@ -75,7 +75,7 @@ public partial class StatusEffectManager : Node
                 {
                     // Bleed rupture burst!
                     _enemy.TakeDamage(12.0f, false);
-                    UI.FloatingCombatText.Spawn(GetTree().CurrentScene, _enemy.GlobalPosition, 12.0f, new Color(0.95f, 0.2f, 0.3f), true, "RUPTURE! 12");
+                    if (_enemy.ShowsDamageNumbers) UI.FloatingCombatText.Spawn(GetTree().CurrentScene, _enemy.GlobalPosition, 12.0f, new Color(0.95f, 0.2f, 0.3f), true, "RUPTURE! 12");
                     Systems.CameraShaker.Shake(0.22f);
                     _activeEffects.Remove(type);
                     UpdateModulation();
@@ -123,12 +123,12 @@ public partial class StatusEffectManager : Node
                 if (effect.Type == StatusEffectType.Poison)
                 {
                     _enemy.TakeDamage(effect.DamagePerTick, false);
-                    UI.FloatingCombatText.Spawn(GetTree().CurrentScene, _enemy.GlobalPosition, effect.DamagePerTick, new Color(0.35f, 0.95f, 0.35f));
+                    if (_enemy.ShowsDamageNumbers) UI.FloatingCombatText.Spawn(GetTree().CurrentScene, _enemy.GlobalPosition, effect.DamagePerTick, new Color(0.35f, 0.95f, 0.35f));
                 }
                 else if (effect.Type == StatusEffectType.Burn)
                 {
                     _enemy.TakeDamage(effect.DamagePerTick, false);
-                    UI.FloatingCombatText.Spawn(GetTree().CurrentScene, _enemy.GlobalPosition, effect.DamagePerTick, new Color(1.0f, 0.55f, 0.15f));
+                    if (_enemy.ShowsDamageNumbers) UI.FloatingCombatText.Spawn(GetTree().CurrentScene, _enemy.GlobalPosition, effect.DamagePerTick, new Color(1.0f, 0.55f, 0.15f));
                 }
             }
 

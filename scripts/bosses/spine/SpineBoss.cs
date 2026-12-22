@@ -84,7 +84,8 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     private float _freezeTime, _freezeImmune;
     private TelegraphDecal _decal;
     private BossStateRing _stateRing;
-    private bool _goldCueShown;
+    private bool _goldCueShown, _lockCueShown;
+    private Tween _cueTween;
 
     /// <summary>The boss's moves and phases at a given attack tier (0-2).</summary>
     protected abstract BossDef BuildDef(int tier);
@@ -186,7 +187,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
 
         TickStepOff(dt);
         LateTick(dt);
-        _stateRing?.Show(IsBroken ? BossStateRing.Mode.Broken : IsExposed ? BossStateRing.Mode.Exposed : BossStateRing.Mode.None);
+        _stateRing?.Show(InTransition ? BossStateRing.Mode.Veiled : IsBroken ? BossStateRing.Mode.Broken : IsExposed ? BossStateRing.Mode.Exposed : BossStateRing.Mode.None);
         EmitBossHealth();
     }
 
@@ -274,11 +275,14 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
         PhaseIndex++;
         _transitionLeft = Phase.TransitionTime;
         EnemyProjectile.ClearAll(GetTree()); // a phase change clears the board
+        Systems.TimeScaleService.Push(this, 0.05f, 0.15f);
         Systems.CameraShaker.Shake(0.4f);
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossIntro, 0.0f, -3.0f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.PhaseShift, 0.0f);
+        Systems.ScreenFlash.Pulse(this);
         if (!string.IsNullOrEmpty(Phase.Banner))
             UI.HUD.Instance?.ShowEscalationBanner(Phase.Banner, Phase.BannerSub, AuraTint);
         OnPhaseStart(PhaseIndex);
+        BossWave.Spawn(this, GlobalPosition, AuraTint, 320f);
     }
 
     private void EndTransition()
@@ -326,7 +330,9 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
         _breakLockLeft = BreakLockTime;
         Systems.TimeScaleService.Push(this, 0.05f, 0.12f);   // a big moment gets a short freeze
         Systems.CameraShaker.Shake(0.5f);
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Parry, 0.0f, 4.0f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.VeilBreak, 0.0f);
+        Systems.ScreenFlash.Pulse(this, 0.7f);
+        BossWave.Spawn(this, GlobalPosition, new Color(0.55f, 0.95f, 1.0f), 200f);
         UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -44), 0.0f,
             new Color(0.55f, 0.95f, 1.0f), true, "VEIL BREAK!");
         OnBreakStart();
@@ -350,6 +356,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
         CancelAttack();
         _reelLeft = ReelTime;
         ApplyKnockback(slashDirection, 260f);
+        Systems.TimeScaleService.Push(this, 0.05f, 0.12f);
         Systems.CameraShaker.Shake(0.4f);
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Parry, 0.0f, 3.0f);
         UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -40), 0.0f,
@@ -441,7 +448,8 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     public virtual void TelegraphBegin(AttackRunner run, TelegraphDef t)
     {
         run.Aim = AngleToPlayer();
-        _goldCueShown = false;
+        _goldCueShown = _lockCueShown = false;
+        if (t.Cue is Systems.SfxType cue) Systems.AudioManager.Instance?.PlaySfx(cue, 0.0f, -3.0f);
         FinishDecal();
         TelegraphDecal.Shape? shape = t.Shape switch
         {
@@ -469,6 +477,13 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
             if (_decal != null && IsInstanceValid(_decal)) _decal.Direction = Vector2.FromAngle(run.Aim);
         }
         if (_decal != null && IsInstanceValid(_decal) && t.Duration > 0f) _decal.ExternalProgress = 1f - remaining / t.Duration;
+        // The aim (or landing spot) stops following: the decal's edge turns white with a tick
+        if (locked && !_lockCueShown && t.Aimed)
+        {
+            _lockCueShown = true;
+            if (CurrentDecal is TelegraphDecal d) d.Locked = true;
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.AimLock, 0.0f, -6.0f);
+        }
         // Parryable: gold flash and a high "ting" just before the strike
         if (t.Parryable && !_goldCueShown && remaining <= t.GoldCueLead)
         {
@@ -491,15 +506,18 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     /// <summary>The parry cue: a gold flash on the boss and a high "ting".</summary>
     protected virtual void ShowGoldCue()
     {
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Parry, 0.0f, -4.0f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.GoldCue, 0.0f);
         if (Sprite?.Material is ShaderMaterial mat)
         {
             mat.SetShaderParameter("flash_color", new Color(1.0f, 0.85f, 0.35f));
-            var tw = CreateTween();
+            _cueTween?.Kill();
+            var tw = _cueTween = CreateTween();
             tw.TweenMethod(Callable.From<float>(v => mat.SetShaderParameter("flash", v)), 0.9f, 0.0f, 0.22);
             tw.TweenCallback(Callable.From(() => mat.SetShaderParameter("flash_color", Colors.White)));
         }
     }
+
+    protected override bool ShowingCueFlash => _cueTween?.IsRunning() == true;
 
     public virtual void Emit(AttackRunner run, EmitterDef e, int burst)
     {

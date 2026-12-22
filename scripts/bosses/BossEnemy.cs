@@ -123,13 +123,13 @@ public partial class BossEnemy : SpineBoss
         // The landing circle follows the hero while it crouches and locks at takeoff; the flight is the
         // locked part of the warning, so the spot is shown for the whole crouch plus flight
         TelegraphStep LeapWarning(float crouch) => new(new TelegraphDef(TelegraphShape.Circle, crouch + LeapFlight,
-            LockBefore: LeapFlight, Radius: LandingRadius, Aimed: true));
+            LockBefore: LeapFlight, Radius: LandingRadius, Aimed: true, Cue: Systems.SfxType.WarnSlam));
         AttackStep Land() => new CustomStep("land", 0.05f, Damaging: true);
         AttackStep Embers() => new EmitStep(new EmitterDef(embers, 360f, AimMode.Absolute, EmberSpeed));
 
         AttackDef Retch(string id, int tears, int fragileEdges) => new(id, new AttackStep[]
         {
-            new TelegraphStep(new TelegraphDef(TelegraphShape.Cone, RetchWindup, LockBefore: RetchAimLock, Length: 220f, Aimed: true)),
+            new TelegraphStep(new TelegraphDef(TelegraphShape.Cone, RetchWindup, LockBefore: RetchAimLock, Length: 220f, Aimed: true, Cue: Systems.SfxType.WarnVolley)),
             new EmitStep(new EmitterDef(tears, (tears - 1) * RetchStepDeg, AimMode.Player, RetchSpeed, FragileEdges: fragileEdges)),
         }, Recovery: 0.6f, ParamDraws: 1);
 
@@ -143,12 +143,12 @@ public partial class BossEnemy : SpineBoss
                 {
                     // Aimed when it starts, parryable for the whole windup
                     new TelegraphStep(new TelegraphDef(TelegraphShape.Cone, SweepWindup, LockBefore: SweepWindup,
-                        Length: SweepRadius, Parryable: true, GoldCueLead: 0.25f)),
+                        Length: SweepRadius, Parryable: true, GoldCueLead: 0.25f, Cue: Systems.SfxType.WarnBlade)),
                     new CustomStep("knuckle", 0.1f, Damaging: true),
                 }, Recovery: 0.7f, MaxRange: SweepRange, Melee: true, ParamDraws: 1),
                 new AttackDef("cinder_rain", new AttackStep[]
                 {
-                    new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, CinderSlam)),   // chest slam and roar
+                    new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, CinderSlam, Cue: Systems.SfxType.WarnSky)),   // chest slam and roar
                     // Each blast has its own 0.9 s marker; the step runs until the last one lands
                     new CustomStep("cinder", CinderStagger * (CinderCount - 1) + CinderLead + 0.2f, Damaging: true,
                         NominalSeconds: CinderStagger * (CinderCount - 1) + CinderLead),

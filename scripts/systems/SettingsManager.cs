@@ -18,6 +18,9 @@ public enum HudCornerMode
     AlwaysTranslucent = 2 // always slightly see-through
 }
 
+/// <summary>How bright hit flashes and full-screen flashes are.</summary>
+public enum ScreenFlashMode { Off = 0, Reduced = 1, Full = 2 }
+
 /// <summary>
 /// Global Settings and Keybindings manager singleton.
 /// Handles audio volume (dB math), video modes (Fullscreen/VSync),
@@ -68,7 +71,7 @@ public partial class SettingsManager : Node
 
         // Audio
         SetBusVolume("Master", (float)_config.GetValue("Audio", "MasterVolume", 0.8f));
-        SetBusVolume("SFX", (float)_config.GetValue("Audio", "SfxVolume", 0.8f));
+        SetBusVolume("SFX", (float)_config.GetValue("Audio", "SFXVolume", 0.8f));
         SetBusVolume("Music", (float)_config.GetValue("Audio", "MusicVolume", 0.7f));
 
         // Video
@@ -82,6 +85,11 @@ public partial class SettingsManager : Node
         SetTextSize((UI.UiFonts.TextSize)(long)_config.GetValue("Video", "TextSize", (long)UI.UiFonts.TextSize.Normal));
         SetFontChoice((UI.UiFonts.FontChoice)(long)_config.GetValue("Video", "Font", (long)UI.UiFonts.FontChoice.Pixel));
         SetHudCorners((HudCornerMode)(long)_config.GetValue("Video", "HudCorners", (long)HudCornerMode.FadeWhenCovered));
+
+        // Comfort
+        ScreenShake = Mathf.Clamp((float)_config.GetValue("Comfort", "ScreenShake", 1.0f), 0f, 1f);
+        ScreenFlashes = (ScreenFlashMode)Mathf.Clamp((int)_config.GetValue("Comfort", "ScreenFlashes", (int)ScreenFlashMode.Full), 0, 2);
+        BossDamageNumbers = (bool)_config.GetValue("Comfort", "BossDamageNumbers", true);
 
         // Keybindings
         foreach (var action in ConfigurableActions)
@@ -264,6 +272,42 @@ public partial class SettingsManager : Node
     {
         HudCorners = mode;
         _config.SetValue("Video", "HudCorners", (int)mode);
+    }
+
+    // ── Comfort: camera shake, flashes, damage numbers ──
+
+    /// <summary>Camera shake, 0 (off) to 1 (full).</summary>
+    public float ScreenShake { get; private set; } = 1f;
+    public ScreenFlashMode ScreenFlashes { get; private set; } = ScreenFlashMode.Full;
+    public bool BossDamageNumbers { get; private set; } = true;
+
+    /// <summary>
+    /// How strong flashes made for impact are, 0 to 1. Cues the player needs (the gold flash before a
+    /// parryable strike, floor warnings) never use it.
+    /// </summary>
+    public static float FlashStrength => Instance?.ScreenFlashes switch
+    {
+        ScreenFlashMode.Off => 0f,
+        ScreenFlashMode.Reduced => 0.4f,
+        _ => 1f
+    };
+
+    public void SetScreenShake(float amount)
+    {
+        ScreenShake = Mathf.Clamp(amount, 0f, 1f);
+        _config.SetValue("Comfort", "ScreenShake", ScreenShake);
+    }
+
+    public void SetScreenFlashes(ScreenFlashMode mode)
+    {
+        ScreenFlashes = mode;
+        _config.SetValue("Comfort", "ScreenFlashes", (int)mode);
+    }
+
+    public void SetBossDamageNumbers(bool show)
+    {
+        BossDamageNumbers = show;
+        _config.SetValue("Comfort", "BossDamageNumbers", show);
     }
 
     // ── Keybindings ──

@@ -31,8 +31,14 @@ func _initialize():
 	var bad = lab.AuditBadExample()
 	for rule in ["under the 0.35 s floor", "aim locks", "first damage", "deals damage before any warning",
 			"following the drifting gap", "signature move leaves", "unknown attack", "ring gap leaves",
-			"parry cue", "bullets reach 60 px", "overlap into a band", "spiral arms are a wall", "spiral arms pass"]:
+			"parry cue", "bullets reach 60 px", "overlap into a band", "spiral arms are a wall", "spiral arms pass", "warning has no sound"]:
 		ok("audit_catches: " + rule, bad.contains(rule), "")
+
+	# Fights can be learnt by ear: moves of one family share a sound across bosses
+	var cues = {}
+	for line in lab.CueReport().split("\n"): cues[line.split(":")[0]] = line.split(":")[1].split("+")
+	ok("one_sound_per_family", cues["knuckle_sweep"][0] == "WarnBlade" and cues["sweep"][0] == "WarnBlade" and cues["sweep2"] == PackedStringArray(["WarnBlade", "WarnBlade"])
+		and cues["ember_retch"][0] == cues["veil_step"][1] and cues["cinder_rain"][0] == cues["judgement_lances"][0] and cues["charge"][0] == cues["triple_verdict"][2], str(cues))
 
 	var report = lab.PatternReport()
 	ok("pattern_report", report.split("\n").size() >= 2, report.replace("\n", " | "))

@@ -89,6 +89,8 @@ public partial class SovereignSweep : Node2D
 
         // Strike flash: bright gold arc band that fades out
         float alpha = 1.0f - (float)(_strikeAge / FlashTime);
+        float glow = alpha * Systems.SettingsManager.FlashStrength;
+        float rim = Mathf.Lerp(0.35f * alpha, alpha, Systems.SettingsManager.FlashStrength);   // stays, faintly: it shows the reach
         for (int i = 0; i < steps; i++)
         {
             float a0 = start + 2.0f * HalfAngle * i / steps;
@@ -96,8 +98,8 @@ public partial class SovereignSweep : Node2D
             var d0 = new Vector2(Mathf.Cos(a0), Mathf.Sin(a0));
             var d1 = new Vector2(Mathf.Cos(a1), Mathf.Sin(a1));
             var band = new[] { d0 * Radius * 0.45f, d0 * Radius, d1 * Radius, d1 * Radius * 0.45f };
-            DrawColoredPolygon(band, new Color(1.0f, 0.85f, 0.35f, 0.55f * alpha));
-            DrawLine(d0 * Radius * 0.97f, d1 * Radius * 0.97f, new Color(1.0f, 1.0f, 0.9f, alpha), 3.0f);
+            DrawColoredPolygon(band, new Color(1.0f, 0.85f, 0.35f, 0.55f * glow));
+            DrawLine(d0 * Radius * 0.97f, d1 * Radius * 0.97f, new Color(1.0f, 1.0f, 0.9f, rim), 3.0f);
         }
     }
 }

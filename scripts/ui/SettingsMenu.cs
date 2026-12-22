@@ -93,6 +93,14 @@ public partial class SettingsMenu : Control
             (int)(sm?.HudCorners ?? HudCornerMode.FadeWhenCovered),
             i => sm?.SetHudCorners((HudCornerMode)i),
             "How the top-left status panel and the minimap sit over the game.");
+        AddShakeRow(content, at++, sm);
+        AddOptionRow(content, at++, "Screen Flashes", new[] { "Off", "Reduced", "Full" },
+            (int)(sm?.ScreenFlashes ?? ScreenFlashMode.Full),
+            i => sm?.SetScreenFlashes((ScreenFlashMode)i),
+            "Hit flashes and full-screen flashes. The gold flash before a strike you can parry always stays.");
+        AddOptionRow(content, at++, "Boss Damage Numbers", new[] { "Off", "On" },
+            sm?.BossDamageNumbers == false ? 0 : 1,
+            i => sm?.SetBossDamageNumbers(i == 1));
         _backButton.Pressed += OnBackPressed;
 
         BuildKeybindUI();
@@ -113,6 +121,25 @@ public partial class SettingsMenu : Control
         parent.AddChild(row);
         parent.MoveChild(row, Mathf.Min(index, parent.GetChildCount() - 1));
         return option;
+    }
+
+    /// <summary>The camera shake slider, with its value in the label.</summary>
+    private static void AddShakeRow(Node parent, int index, SettingsManager sm)
+    {
+        float shake = sm?.ScreenShake ?? 1f;
+        string Text(double v) => v <= 0 ? "Screen Shake: Off" : $"Screen Shake: {v * 100:0}%";
+        var row = new HBoxContainer { Name = "ScreenShakeRow" };
+        var label = new Label { Text = Text(shake), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var slider = new HSlider
+        {
+            Name = "ScreenShakeSlider", MaxValue = 1, Step = 0.05, Value = shake,
+            CustomMinimumSize = new Vector2(160, 20), SizeFlagsVertical = SizeFlags.ShrinkCenter
+        };
+        slider.ValueChanged += v => { sm?.SetScreenShake((float)v); label.Text = Text(v); };
+        row.AddChild(label);
+        row.AddChild(slider);
+        parent.AddChild(row);
+        parent.MoveChild(row, Mathf.Min(index, parent.GetChildCount() - 1));
     }
 
     public void Open()

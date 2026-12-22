@@ -137,7 +137,7 @@ public partial class VeilSovereignBoss : SpineBoss
             foreach (float w in windups)
             {
                 // Aimed when it starts (the cone doesn't follow), parryable the whole windup
-                steps.Add(new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, w, LockBefore: w, Parryable: true, GoldCueLead: 0.25f)));
+                steps.Add(new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, w, LockBefore: w, Parryable: true, GoldCueLead: 0.25f, Cue: Systems.SfxType.WarnBlade)));
                 steps.Add(new CustomStep("sweep_strike", 0.1f, Damaging: true));
             }
             return new AttackDef(id, steps, recovery, MaxRange: SweepRadius + 40f, Melee: true, ParamDraws: 1);
@@ -149,17 +149,17 @@ public partial class VeilSovereignBoss : SpineBoss
             for (int i = 0; i < charges; i++)
             {
                 steps.Add(new TelegraphStep(new TelegraphDef(TelegraphShape.Line, windup, LockBefore: aimLock,
-                    Width: bodyRadius * 2f, Length: ChargeSpeed * ChargeTime + bodyRadius, Aimed: true)));
+                    Width: bodyRadius * 2f, Length: ChargeSpeed * ChargeTime + bodyRadius, Aimed: true, Cue: Systems.SfxType.WarnCharge)));
                 steps.Add(new CustomStep("charge", ChargeTime + 0.05f, Damaging: true, NominalSeconds: ChargeTime));
             }
-            steps.Add(new TelegraphStep(new TelegraphDef(TelegraphShape.Ring, ImpactRingDelay, Radius: 40f)));
+            steps.Add(new TelegraphStep(new TelegraphDef(TelegraphShape.Ring, ImpactRingDelay, Radius: 40f, Cue: Systems.SfxType.WarnRing)));
             steps.Add(new EmitStep(new EmitterDef(10, 360f, AimMode.Absolute, 170f, GapWidth: 2, Gap: GapMode.FacingPlayer)));
             return new AttackDef(id, steps, Recovery: exposed, ExposedTime: exposed, Signature: true, ParamDraws: 1);
         }
 
         AttackDef Rings(string id, int rings, int fragileEvery) => new(id, new AttackStep[]
         {
-            new TelegraphStep(new TelegraphDef(TelegraphShape.Ring, RingsWindup, Radius: 52f)),
+            new TelegraphStep(new TelegraphDef(TelegraphShape.Ring, RingsWindup, Radius: 52f, Cue: Systems.SfxType.WarnRing)),
             new EmitStep(new EmitterDef(ringCount, 360f, AimMode.Absolute, 150f, Repeat: rings, Interval: 0.6f,
                 GapWidth: 3, Gap: GapMode.Drift, MaxGapDrift: MaxRingGapDrift, FragileEvery: fragileEvery)),
         }, Recovery: 1.0f, ParamDraws: 4);
@@ -176,18 +176,18 @@ public partial class VeilSovereignBoss : SpineBoss
                 Rings("rings3", 3, (ringCount - 3) / 4),   // four fragile tears in each ring
                 new AttackDef("judgement_lances", new AttackStep[]
                 {
-                    new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, LanceWindup)),
+                    new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, LanceWindup, Cue: Systems.SfxType.WarnSky)),
                     new CustomStep("lances", lances + 0.1f, Damaging: true, NominalSeconds: lances),   // every lance has its own circle
                 }, Recovery: 0.8f, ParamDraws: 1),
                 new AttackDef("verdict_wall", new AttackStep[]
                 {
                     new CustomStep("wall_glide", VerdictGlide + 0.1f, NominalSeconds: VerdictGlide),   // the lanes show from here on
-                    new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, VerdictWindup)),
+                    new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, VerdictWindup, Cue: Systems.SfxType.WarnWall)),
                     new CustomStep("feathers", WaveEvery + 0.1f, Damaging: true, NominalSeconds: WaveEvery),
                 }, Recovery: 1.4f, ExposedTime: 1.4f, Signature: true, ParamDraws: 4),
                 new AttackDef("last_rite", new AttackStep[]
                 {
-                    new TelegraphStep(new TelegraphDef(TelegraphShape.Ring, RingsWindup, Radius: 52f)),
+                    new TelegraphStep(new TelegraphDef(TelegraphShape.Ring, RingsWindup, Radius: 52f, Cue: Systems.SfxType.WarnRing)),
                     new EmitStep(new EmitterDef(16, 360f, AimMode.Absolute, 120f, Repeat: 5, Interval: 1.1f,
                         GapWidth: 4, Gap: GapMode.Drift, MaxGapDrift: 1)),
                 }, Recovery: 0.5f, ParamDraws: 5),

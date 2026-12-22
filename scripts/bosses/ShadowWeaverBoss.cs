@@ -144,21 +144,21 @@ public partial class ShadowWeaverBoss : SpineBoss
 
         AttackDef Step(string id, int tears) => new(id, new AttackStep[]
         {
-            new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, VeilFade)),   // she fades, a ring marks where to
+            new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, VeilFade, Cue: Systems.SfxType.WarnVanish)),   // she fades, a ring marks where to
             new CustomStep("veil", VeiledTime + 0.1f, NominalSeconds: VeiledTime),
-            new TelegraphStep(new TelegraphDef(TelegraphShape.Cone, FanWindup, LockBefore: 0.25f, Length: 220f, Aimed: true)),
+            new TelegraphStep(new TelegraphDef(TelegraphShape.Cone, FanWindup, LockBefore: 0.25f, Length: 220f, Aimed: true, Cue: Systems.SfxType.WarnVolley)),
             new EmitStep(new EmitterDef(tears, (tears - 1) * FanStepDeg, AimMode.Player, FanSpeed)),
         }, Recovery: 0.8f, ParamDraws: 12);
 
         AttackDef Snare(string id) => new(id, new AttackStep[]
         {
-            new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, SnareWindup)),
+            new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, SnareWindup, Cue: Systems.SfxType.WarnSilk)),
             new CustomStep("webs", 0.05f),   // every web shows its own ring for 0.55 s before it holds
         }, Recovery: 1.0f, ParamDraws: 6);
 
         AttackDef Spiral(string id, int arms, float seconds) => new(id, new AttackStep[]
         {
-            new TelegraphStep(new TelegraphDef(TelegraphShape.Ring, SpiralWindup, Radius: 44f)),
+            new TelegraphStep(new TelegraphDef(TelegraphShape.Ring, SpiralWindup, Radius: 44f, Cue: Systems.SfxType.WarnSpin)),
             // Bursts land on whole physics ticks, so 0.09 s plays as 0.1 s
             new EmitStep(new EmitterDef(arms, 360f, AimMode.Absolute, SpiralSpeed,
                 Repeat: 1 + Mathf.FloorToInt(seconds / (Mathf.Ceil(interval * 60f - 0.001f) / 60f)), Interval: interval, SpinDeg: spin)),
@@ -167,7 +167,7 @@ public partial class ShadowWeaverBoss : SpineBoss
         AttackDef Lattice(string id, int threads) => new(id, new AttackStep[]
         {
             new CustomStep("glide", GlideTime + 0.1f, NominalSeconds: GlideTime),
-            new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, threads * ThreadStagger + ThreadHold)),
+            new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, threads * ThreadStagger + ThreadHold, Cue: Systems.SfxType.WarnSilk)),
             new CustomStep("pluck", PluckTime + 0.1f, Damaging: true, NominalSeconds: PluckTime),
         }, Recovery: 1.3f, ExposedTime: 1.3f, Signature: true, ParamDraws: 4);
 
@@ -178,14 +178,14 @@ public partial class ShadowWeaverBoss : SpineBoss
                 Step("veil_step2", 7),
                 new AttackDef("egg_clutch", new AttackStep[]
                 {
-                    new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, EggWindup)),
+                    new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, EggWindup, Cue: Systems.SfxType.WarnSilk)),
                     new CustomStep("eggs", 0.05f),
                 }, Recovery: 0.6f, ParamDraws: 1 + 2 * EggCount),
                 Lattice("loom_lattice", 4),
                 Snare("silk_snare2"), Spiral("spindle_spiral2", 3, 2.0f), Lattice("loom_lattice2", 6),
                 new AttackDef("widows_crown", new AttackStep[]
                 {
-                    new TelegraphStep(new TelegraphDef(TelegraphShape.Ring, CrownWindup, Radius: 52f)),
+                    new TelegraphStep(new TelegraphDef(TelegraphShape.Ring, CrownWindup, Radius: 52f, Cue: Systems.SfxType.WarnSpin)),
                     // The spiral and the needle volleys overlap, so they share one step; every volley has its own warning
                     new CustomStep("crown", CrownTime + 0.2f, Damaging: true, NominalSeconds: CrownTime),
                 }, Recovery: 1.4f, ExposedTime: 1.4f, Signature: true, ParamDraws: 2),

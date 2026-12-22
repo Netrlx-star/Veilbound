@@ -22,7 +22,8 @@ public enum GapMode { None, FacingPlayer, Drift }
 /// <summary>
 /// A warning. <see cref="LockBefore"/>: the aim stops following the player this long before the
 /// telegraph ends. <see cref="Parryable"/>: blade heroes can parry during it; a gold flash and "ting"
-/// come <see cref="GoldCueLead"/> before the strike.
+/// come <see cref="GoldCueLead"/> before the strike. <see cref="Cue"/>: the sound of its attack family,
+/// the same every time, so a fight can be learnt by ear (the audit wants one on every warning).
 /// </summary>
 public sealed record TelegraphDef(
     TelegraphShape Shape,
@@ -33,7 +34,8 @@ public sealed record TelegraphDef(
     float Width = 0f,
     bool Parryable = false,
     float GoldCueLead = 0.25f,
-    bool Aimed = false);
+    bool Aimed = false,
+    Systems.SfxType? Cue = null);
 
 /// <summary>
 /// One emitter: <see cref="Count"/> bullets per burst spread over <see cref="SpreadDeg"/> (360 = ring),

@@ -203,6 +203,22 @@ clock of its own: the boss sets its `Progress`, so Freeze slows warning and blad
 
 The looks the drawn parts of all three rigs copy from the body's shader (hit flash, dissolve) come from `ShaderLook`.
 
+### Impact, sound and comfort settings
+
+- **Freezes** go through `TimeScaleService` (real seconds): parry 0.12 s, phase change 0.15 s, kill 0.2 s and
+  then 1 s at 0.35 speed. Ordinary hits on a boss never freeze the game.
+- **Big moments** also send out a ring (`BossWave`) and one pale full-screen pulse (`ScreenFlash`): at most
+  0.18 alpha, never red, never two within half a second.
+- **A sound per attack family.** Every `TelegraphDef` names its `Cue`; sweeps, charges, leaps, fans, rings,
+  spirals, falling things, silk, teleports and the Verdict Wall each have their own, played without pitch
+  variance. `BossAudit` rejects a warning without one. When an aimed warning stops following, it ticks and
+  its edge turns white.
+- **States have shapes:** a turning broken ring while a phase change makes the boss untouchable, a ring while
+  Exposed, a wide double ring while Broken.
+- **Settings:** Screen Shake (0-100%, read by `CameraShaker`), Screen Flashes (off, reduced, full, through
+  `SettingsManager.FlashStrength`) and Boss Damage Numbers. The gold flash before a parryable strike is
+  information, so no setting dims it and hit flashes don't draw over it.
+
 ## 5. Runs are seeded
 
 ```mermaid

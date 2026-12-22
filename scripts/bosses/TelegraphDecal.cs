@@ -42,6 +42,8 @@ public partial class TelegraphDecal : Node2D
     public float? ExternalProgress { get; set; }
     public float Progress => ExternalProgress is float p ? Mathf.Clamp(p, 0f, 1f)
         : Duration <= 0f ? 1f : Mathf.Clamp(Elapsed / Duration, 0f, 1f);
+    /// <summary>The spot or direction is final: the edge turns white.</summary>
+    public bool Locked { get; set; }
     private bool _finishing;
 
     /// <summary>Spawns a decal in the current scene at a global position.</summary>
@@ -82,7 +84,7 @@ public partial class TelegraphDecal : Node2D
     public override void _Draw()
     {
         float p = Progress;
-        var edge = new Color(Tint, 0.95f);
+        var edge = new Color(Locked ? new Color(1f, 0.96f, 0.9f) : Tint, 0.95f);
         var fill = new Color(Tint, 0.18f + 0.32f * p);
         switch (Kind)
         {
@@ -116,8 +118,8 @@ public partial class TelegraphDecal : Node2D
                 pts[0] = Vector2.Zero;
                 for (int i = 0; i < 17; i++) pts[i + 1] = Vector2.FromAngle(-a + 2f * a * i / 16f) * Length;
                 DrawColoredPolygon(pts, new Color(Tint, 0.06f + 0.14f * p));
-                DrawLine(Vector2.Zero, Vector2.FromAngle(-a) * Length, new Color(Tint, 0.5f), 1f);
-                DrawLine(Vector2.Zero, Vector2.FromAngle(a) * Length, new Color(Tint, 0.5f), 1f);
+                DrawLine(Vector2.Zero, Vector2.FromAngle(-a) * Length, new Color(edge, Locked ? 0.9f : 0.5f), Locked ? 2f : 1f);
+                DrawLine(Vector2.Zero, Vector2.FromAngle(a) * Length, new Color(edge, Locked ? 0.9f : 0.5f), Locked ? 2f : 1f);
                 break;
             }
         }

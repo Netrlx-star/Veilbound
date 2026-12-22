@@ -350,7 +350,7 @@ public partial class BaseEnemy : CharacterBody2D
         CurrentHealth -= damage;
         bool isCrit = damage >= 6.0f;
 
-        if (spawnFct)
+        if (spawnFct && ShowsDamageNumbers)
         {
             Color numColor = isCrit ? new Color(1.0f, 0.85f, 0.2f) : new Color(1.0f, 0.95f, 0.9f);
             UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition, damage, numColor, isCrit);
@@ -368,16 +368,21 @@ public partial class BaseEnemy : CharacterBody2D
         // their shader instead (crisp, and their attack tweens own Sprite.Scale)
         if (Sprite != null && UsesShaderHitFlash && Sprite.Material is ShaderMaterial bossMat)
         {
-            _shaderFlashTween?.Kill();
-            bossMat.SetShaderParameter("flash", isCrit ? 1.0f : 0.8f);
-            _shaderFlashTween = CreateTween();
-            _shaderFlashTween.TweenMethod(Callable.From<float>(v => bossMat.SetShaderParameter("flash", v)), isCrit ? 1.0f : 0.8f, 0.0f, 0.12);
+            float flash = (isCrit ? 1.0f : 0.8f) * Systems.SettingsManager.FlashStrength;
+            if (flash > 0f && !ShowingCueFlash)
+            {
+                _shaderFlashTween?.Kill();
+                bossMat.SetShaderParameter("flash", flash);
+                _shaderFlashTween = CreateTween();
+                _shaderFlashTween.TweenMethod(Callable.From<float>(v => bossMat.SetShaderParameter("flash", v)), flash, 0.0f, 0.12);
+            }
         }
         else if (Sprite != null)
         {
+            float strength = Systems.SettingsManager.FlashStrength;   // 0: stays in its own colour (sparks and squash still show the hit)
             var flashTween = CreateTween();
-            flashTween.TweenProperty(Sprite, "modulate", new Color(2.5f, 2.5f, 2.5f, 1.0f), 0.03); // Instant bright white flash
-            flashTween.TweenProperty(Sprite, "modulate", new Color(1.0f, 0.25f, 0.25f, 1.0f), 0.08); // Blood red tint
+            flashTween.TweenProperty(Sprite, "modulate", BaseSpriteTint.Lerp(new Color(2.5f, 2.5f, 2.5f), strength), 0.03); // Instant bright white flash
+            flashTween.TweenProperty(Sprite, "modulate", BaseSpriteTint.Lerp(new Color(1.0f, 0.25f, 0.25f), strength), 0.08); // Blood red tint
             flashTween.TweenProperty(Sprite, "modulate", BaseSpriteTint, 0.12);
 
             var baseScale = Sprite.Scale;
@@ -448,6 +453,12 @@ public partial class BaseEnemy : CharacterBody2D
 
     /// <summary>Flash through the sprite's shader "flash" uniform instead of a modulate tween + squash.</summary>
     protected virtual bool UsesShaderHitFlash => false;
+
+    /// <summary>A flash the player must read is playing on the sprite: hits don't draw over it.</summary>
+    protected virtual bool ShowingCueFlash => false;
+
+    /// <summary>Whether hits and status ticks pop up numbers.</summary>
+    public virtual bool ShowsDamageNumbers => true;
 
     /// <summary>Adjusts a hit before it lands (bosses: Exposed/Broken multipliers, phase HP lock).</summary>
     protected virtual float ModifyIncomingDamage(float damage) => damage;

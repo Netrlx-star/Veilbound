@@ -33,6 +33,12 @@ versions, 3 phases, 260 base HP), the Sovereign in Phase 5 (7 moves, 3 phases pl
 HP). Exposed and Broken show as a ring under the boss (`BossStateRing`); the
 HUD boss bar gets phase ticks and a Break meter (`BossBarOverlay`).
 
+## Impact and sound
+Boss update Phase 6 (done): freezes on parry, phase change and kill; a ring (`BossWave`) and one faint
+screen pulse (`ScreenFlash`) on big moments; a warning sound per attack family (`TelegraphDef.Cue`,
+required by `BossAudit`); a tick and a white edge when an aimed warning locks; a turning broken ring while a
+phase change makes the boss untouchable. Comfort settings: see [[UI]].
+
 ## Things on the floor
 `IBreakable` marks what a slash or explosion can break (webs, egg sacs); `Breakables.BreakNear` is the
 hook for bombs and bursts. Flies from sacs are `BaseEnemy.IsSummon`: no drops, no champion, no kill
@@ -46,7 +52,8 @@ alternating groups (`LegStepper`, `LegGait`), fading afterimages (`AfterimagePoo
 snapping and the Root → Attack → HitReact → Parts layer stack (`PixelSnap`, `RigLayers`).
 They drive looks only; attack timing stays in the attack data. `ShaderLook` gives drawn parts the body's
 hit flash and dissolve. All three bosses use the toolkit.
-Tests: `test_boss_rig`, `test_goliath_boss`, `test_weaver_boss`, `test_sovereign_boss`, `test_sovereign_fight`.
+Tests: `test_boss_rig`, `test_goliath_boss`, `test_weaver_boss`, `test_sovereign_boss`, `test_sovereign_fight`,
+`test_boss_juice`.
 
 > [!info] Plan
 > Full design and roadmap: repo `reports/Veilbound boss update plan.md`.

@@ -118,6 +118,7 @@ public static class BossAudit
                     teleBegin = time;
                     teleEnd = null;
                     if (t.Duration < floor) problems.Add(Inv($"{who}/{a.Id}: warning {t.Duration:0.00} s is under the {floor:0.00} s floor"));
+                    if (t.Cue == null) problems.Add(Inv($"{who}/{a.Id}: warning has no sound"));
                     if (t.Aimed && t.LockBefore < MinAimLock) problems.Add(Inv($"{who}/{a.Id}: aim locks {t.LockBefore:0.00} s before firing (needs {MinAimLock:0.00} s)"));
                     if (t.Parryable && (t.GoldCueLead < MinGoldCue || t.GoldCueLead > t.Duration))
                         problems.Add(Inv($"{who}/{a.Id}: parry cue {t.GoldCueLead:0.00} s ahead (needs {MinGoldCue:0.00} s, within the warning)"));

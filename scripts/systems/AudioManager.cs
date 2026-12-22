@@ -23,7 +23,23 @@ public enum SfxType
     Victory,
     UiClick,
     UiHover,
-    Dash
+    Dash,
+    // Boss warnings: one per attack family, always the same, so fights can be learnt by ear
+    WarnBlade,    // sweeps
+    WarnCharge,   // charges
+    WarnSlam,     // leaps
+    WarnVolley,   // aimed fans
+    WarnRing,     // rings of tears
+    WarnSpin,     // spirals
+    WarnSky,      // things that fall on you
+    WarnSilk,     // webs, eggs, threads
+    WarnVanish,   // teleports
+    WarnWall,     // Verdict Wall
+    GoldCue,      // the "ting" before a strike that can be parried
+    AimLock,      // an aimed warning stops following
+    PhaseShift,
+    VeilBreak,
+    BossDeath
 }
 
 /// <summary>
@@ -59,6 +75,7 @@ public partial class AudioManager : Node
         SettingsManager.Instance?.LoadSettings();
 
         BuildSfxLibrary();
+        BuildBossSfx();
         BuildPlayerPool();
         StartAmbientMusic();
     }
@@ -193,6 +210,52 @@ public partial class AudioManager : Node
         );
     }
 
+    /// <summary>Boss warnings and big moments. Rising pitch means "coming"; each family has its own voice.</summary>
+    private void BuildBossSfx()
+    {
+        _sfxLibrary[SfxType.WarnBlade] = SynthesizeLayered(
+            (WaveType.Triangle, 320f, 980f, 0.32f, 0.24f, 2.5f),
+            (WaveType.Noise, 0f, 0f, 0.30f, 0.05f, 3f));
+        _sfxLibrary[SfxType.WarnCharge] = SynthesizeLayered(
+            (WaveType.Square, 70f, 210f, 0.50f, 0.13f, 1.5f),
+            (WaveType.Triangle, 140f, 420f, 0.50f, 0.18f, 1.5f));
+        _sfxLibrary[SfxType.WarnSlam] = SynthesizeLayered(
+            (WaveType.Sine, 150f, 48f, 0.45f, 0.42f, 3f),
+            (WaveType.Square, 75f, 40f, 0.40f, 0.10f, 4f));
+        _sfxLibrary[SfxType.WarnVolley] = SynthesizeSequence(WaveType.Triangle, new[] { (440f, 0.07f), (587.33f, 0.07f), (783.99f, 0.12f) }, 0.24f);
+        _sfxLibrary[SfxType.WarnRing] = SynthesizeLayered(
+            (WaveType.Sine, 294f, 587f, 0.42f, 0.24f, 2f),
+            (WaveType.Sine, 441f, 880f, 0.42f, 0.12f, 2f));
+        _sfxLibrary[SfxType.WarnSpin] = SynthesizeSequence(WaveType.Triangle, new[]
+        {
+            (392f, 0.05f), (466.16f, 0.05f), (392f, 0.05f), (466.16f, 0.05f), (392f, 0.05f), (466.16f, 0.09f)
+        }, 0.22f);
+        _sfxLibrary[SfxType.WarnSky] = SynthesizeSequence(WaveType.Sine, new[] { (1174.66f, 0.10f), (880f, 0.10f), (659.25f, 0.16f) }, 0.26f);
+        _sfxLibrary[SfxType.WarnSilk] = SynthesizeSequence(WaveType.Square, new[] { (1318.51f, 0.03f), (1567.98f, 0.03f), (1864.66f, 0.06f) }, 0.09f);
+        _sfxLibrary[SfxType.WarnVanish] = SynthesizeLayered(
+            (WaveType.Sine, 880f, 165f, 0.35f, 0.24f, 3f),
+            (WaveType.Noise, 0f, 0f, 0.30f, 0.07f, 4f));
+        _sfxLibrary[SfxType.WarnWall] = SynthesizeLayered(
+            (WaveType.Triangle, 98f, 196f, 0.75f, 0.30f, 1f),
+            (WaveType.Triangle, 146.83f, 293.66f, 0.75f, 0.18f, 1f));
+        _sfxLibrary[SfxType.GoldCue] = SynthesizeLayered(
+            (WaveType.Sine, 2093f, 2093f, 0.24f, 0.26f, 10f),
+            (WaveType.Sine, 3136f, 3136f, 0.18f, 0.14f, 14f));
+        _sfxLibrary[SfxType.AimLock] = SynthesizeSweep(WaveType.Square, 1400f, 1400f, 0.03f, 0.16f, expDecay: 40f);
+        _sfxLibrary[SfxType.PhaseShift] = SynthesizeLayered(
+            (WaveType.Triangle, 82.4f, 164.8f, 0.90f, 0.36f, 1.5f),
+            (WaveType.Sine, 247f, 494f, 0.90f, 0.14f, 2f),
+            (WaveType.Noise, 0f, 0f, 0.40f, 0.14f, 6f));
+        _sfxLibrary[SfxType.VeilBreak] = SynthesizeLayered(
+            (WaveType.Sine, 1760f, 440f, 0.45f, 0.24f, 5f),
+            (WaveType.Noise, 0f, 0f, 0.35f, 0.24f, 9f),
+            (WaveType.Triangle, 110f, 55f, 0.45f, 0.30f, 4f));
+        _sfxLibrary[SfxType.BossDeath] = SynthesizeLayered(
+            (WaveType.Sine, 110f, 27f, 1.10f, 0.44f, 2f),
+            (WaveType.Triangle, 220f, 55f, 1.00f, 0.20f, 2.5f),
+            (WaveType.Noise, 0f, 0f, 0.80f, 0.18f, 4f));
+    }
+
     private void StartAmbientMusic()
     {
         if (_musicPlayer == null) return;
@@ -213,12 +276,31 @@ public partial class AudioManager : Node
         if (_lastPlayedTime.TryGetValue(type, out double last) && (now - last) < minIntervalSec)
             return;
         _lastPlayedTime[type] = now;
+        _played[type] = _played.GetValueOrDefault(type) + 1;
 
         float pitch = pitchVariance > 0.0f
             ? (float)GD.RandRange(1.0 - pitchVariance, 1.0 + pitchVariance)
             : 1.0f;
 
         PlayStreamInternal(stream, pitch, volumeDb);
+    }
+
+    private readonly Dictionary<SfxType, int> _played = new();
+
+    /// <summary>How often a sound has played, by its name (debug/test helper).</summary>
+    public int DebugPlayed(string type) => Enum.TryParse<SfxType>(type, out var t) ? _played.GetValueOrDefault(t) : 0;
+
+    /// <summary>Two sounds that are the same recording, or a type without one; "" when all differ (debug/test helper).</summary>
+    public string DebugSoundProblems()
+    {
+        var seen = new Dictionary<string, SfxType>();
+        foreach (var type in Enum.GetValues<SfxType>())
+        {
+            if (!_sfxLibrary.TryGetValue(type, out var wav)) return $"{type} has no sound";
+            string key = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(wav.Data));
+            if (!seen.TryAdd(key, type)) return $"{type} sounds like {seen[key]}";
+        }
+        return "";
     }
 
     public void PlayCoin()

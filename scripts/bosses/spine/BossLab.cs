@@ -277,6 +277,20 @@ public partial class BossLab : RefCounted
         return System.FormattableString.Invariant($"{lane:0.0},{walk:0.0},{minShift:0.0},{maxShift:0.0},{pocket:0.0},{outside}");
     }
 
+    /// <summary>The warning sounds of each move, "attack:Sound+Sound" per line, for every spine boss.</summary>
+    public string CueReport()
+    {
+        var lines = new List<string>();
+        foreach (var (_, build) in BossCatalog.All)
+            foreach (var a in build(0).Attacks)
+            {
+                var cues = new List<string>();
+                foreach (var step in a.Steps) if (step is TelegraphStep t) cues.Add(t.Def.Cue?.ToString() ?? "none");
+                lines.Add($"{a.Id}:{string.Join("+", cues)}");
+            }
+        return string.Join("\n", lines);
+    }
+
     /// <summary>Kinds of a ring burst as letters (N normal, F fragile) for one of a boss's attacks, gap at slot 0.</summary>
     public string RingKinds(string bossClass, string attackId, int tier)
     {

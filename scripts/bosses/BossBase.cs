@@ -85,6 +85,7 @@ public partial class BossBase : Enemies.BaseEnemy
     public override bool IsInvulnerable => InIntro;
     protected override float KnockbackResist => 0.85f;
     protected override bool HitstopOnHit => false;
+    public override bool ShowsDamageNumbers => Systems.SettingsManager.Instance?.BossDamageNumbers ?? true;
     protected override bool UsesShaderHitFlash => true;
 
     protected override void OnHitWhileInvulnerable()
@@ -277,10 +278,15 @@ public partial class BossBase : Enemies.BaseEnemy
 
         Systems.CameraShaker.Shake(0.75f);
 
-        // The kill: a short freeze, then 1 s of slow motion (real time). Both are time-scale entries,
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossDeath, 0.0f);
+        Systems.ScreenFlash.Pulse(this);
+        BossWave.Spawn(this, GlobalPosition, DeathColor, 420f);
+        BossWave.Spawn(this, GlobalPosition, DeathColor, 260f, 0.25f);
+
+        // The kill: a 0.2 s freeze, then 1 s of slow motion (real time). Both are time-scale entries,
         // so the killing blow's hit-stop can no longer cut the slow motion short.
-        Systems.TimeScaleService.Push(this, 0.05f, 0.15f);
-        Systems.TimeScaleService.Push(this, 0.35f, 1.0f);
+        Systems.TimeScaleService.Push(this, 0.05f, 0.2f);
+        Systems.TimeScaleService.Push(this, 0.35f, 1.2f);
 
         base.Die();
     }

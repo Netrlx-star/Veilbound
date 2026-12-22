@@ -74,6 +74,7 @@ $suites = @(
     @{ File = "tests/game/test_boss_spine.gd";         Area = "Boss spine live: blade deflects, parry, fragile and parryable bullets, Exposed, Freeze, Veil Break, phase lock and transition, bullet pool" },
     @{ File = "tests/game/test_goliath_boss.gd";       Area = "Veil Goliath on the spine: rig, Crater Leap (follow, lock, flight, landing, shockwave, Exposed), Ember Retch, Knuckle Sweep, phase 2 Cinder Rain, Retch+, Twin Leap" },
     @{ File = "tests/game/test_weaver_boss.gd";        Area = "Shadow Weaver on the spine: Veil Step, breakable webs and egg sacs, brood cap, Loom Lattice, phase locks, Widow's Crown needles, clean death" },
+    @{ File = "tests/game/test_boss_juice.gd";        Area = "Comfort settings (screen shake, flashes, boss damage numbers) saved and obeyed, parry cue kept at every setting, freezes and pale pulses on parry, Break, phase change and kill, a sound for every warning" },
     @{ File = "tests/game/test_boss_rig.gd";           Area = "Rig toolkit (springs, IK, chain, gait, snapping, afterimages) and the Weaver's planted feet" },
     @{ File = "tests/game/test_boss_rules.gd";         Area = "Boss intro gate, no hit-stop on boss hits, knockback resistance, attack warnings, seeded boss decisions" },
     @{ File = "tests/game/test_boss_deaths.gd";        Area = "All 3 bosses: death dissolve, cleanup, time restored" },
