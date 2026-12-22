@@ -7,6 +7,7 @@ const WANDERER := 0
 const BLADESMITH := 1
 const PYRE := 2
 const VOW := 3
+const MUMMER := 4
 const STORM := 5
 const TITHE := 6
 const SUNDERED := 7
@@ -161,11 +162,26 @@ func sources() -> void:
 	ok("sundered_body_is_medium", got[0] == MEDIUM, str(got))
 	# A swing that is still going when a dash changes the form keeps its weight
 	await clear()
+	var swung: Vector2 = pl().global_position
 	pl().DebugAttack(Vector2.RIGHT)
 	Input.action_press("dash"); await frames(2); Input.action_release("dash")
-	f = foe(Vector2(35, 0))
+	f = foe(Vector2.ZERO)
+	f.global_position = swung + Vector2(35, 0)
 	await frames(12)
-	ok("swing_before_dash_stays_medium", not Array(f.DebugHitWeights).has(HEAVY), str(f.DebugHitWeights))
+	ok("swing_before_dash_stays_medium", Array(f.DebugHitWeights) == [MEDIUM], str(f.DebugHitWeights))
+	# Reckoning: soul tears mark, the body's swing collects
+	await start(SUNDERED)
+	f = foe(Vector2(35, 0))
+	for i in 3: await weights(f)
+	Input.action_press("dash"); await frames(2); Input.action_release("dash"); await frames(60)
+	f.global_position = pl().global_position + Vector2(35, 0)
+	got = await weights(f)
+	ok("sundered_reckoning_is_heavy", got == [MEDIUM, HEAVY] and is_equal_approx(lab.PauseGranted(), 0.060), "%s %s" % [got, lab.PauseGranted()])
+	await start(MUMMER)
+	f = foe(Vector2(70, 0))
+	got = []
+	for i in 3: got.append(await weights(f, 70))
+	ok("mummer_wisp_is_medium", got[0].count(MEDIUM) == got[1].count(MEDIUM) and got[2].count(MEDIUM) == got[0].count(MEDIUM) + 1 and not got[2].has(HEAVY), str(got))
 
 func relics() -> void:
 	# A damage relic makes the hero stronger, not the hits heavy; a relic that makes one hit strong does
@@ -190,6 +206,27 @@ func relics() -> void:
 	bomb(f.global_position + Vector2(40, 0))
 	await frames(10)
 	ok("bomb_is_heavy", Array(f.DebugHitWeights) == [HEAVY], str(f.DebugHitWeights))
+	for row in [["astral_burst", HEAVY], ["bellshatter", LIGHT], ["ember_censer", LIGHT]]:
+		await clear()
+		f = foe(Vector2(60, 0))
+		pl().GrantActiveItem(row[0], -1)
+		pl().DebugUseActive()
+		await frames(90)
+		var felt := Array(f.DebugHitWeights).filter(func(w): return w != TICK)
+		ok("weight_of_" + row[0], felt.size() >= 1 and felt.min() == row[1] and felt.max() == row[1], str(f.DebugHitWeights))
+	# What companions, echoes and shards deal has no attack behind it: light, however strong
+	f.DebugClearHits()
+	pl().DebugHitAtProcDepth(f, 1)
+	ok("procs_are_light", Array(f.DebugHitWeights) == [LIGHT], str(f.DebugHitWeights))
+	# The blast of Caustic Flame
+	await clear()
+	pl().GrantRelic("viper_fang"); pl().GrantRelic("solar_core")
+	var dying = foe(Vector2(60, 0), 1.0)
+	f = foe(Vector2(90, 0))
+	dying.StatusManager.ApplyEffect(BURN, 5.0, 0.0)
+	dying.DebugTakeHit(9.0, LIGHT, false)
+	await frames(5)
+	ok("caustic_burst_is_light", Array(f.DebugHitWeights) == [LIGHT], str(f.DebugHitWeights))
 
 func bomb(at: Vector2):
 	var b = load("res://scenes/items/BombEntity.tscn").instantiate()
@@ -214,6 +251,14 @@ func pauses() -> void:
 	ok("strongest_kick_wins", lab.KickUnits() > 2.0, lab.KickUnits())
 	await frames(12)
 	ok("kick_ends_in_100_ms", lab.KickUnits() == 0.0, lab.KickUnits())
+	# Most hits land in the physics step, and start the pause in the middle of a frame: the kick still fades over 100 ms
+	for w in [MEDIUM, HEAVY]:
+		await frames(20)
+		await physics_frame
+		f.DebugTakeHit(3.0, w, true)
+		var full: float = lab.KickUnits()
+		await frames(4)   # at the start of the 4th frame 3 are over
+		ok("kick_fades_not_snaps_%d" % w, lab.KickUnits() > full * 0.3 and lab.KickUnits() < full * 0.8, "%s of %s" % [lab.KickUnits(), full])
 
 	# Five foes in one swing: one pause
 	var crowd := []
@@ -238,13 +283,24 @@ func pauses() -> void:
 	ok("first_pause_is_over", Engine.time_scale == 1.0)
 	f.DebugTakeHit(3.0, HEAVY, true)
 	ok("later_heavy_adds_25", is_equal_approx(lab.PauseGranted(), 0.060) and is_equal_approx(lab.PauseAdded(), 0.025) and Engine.time_scale < 0.5, "%s %s" % [lab.PauseGranted(), lab.PauseAdded()])
+	# ... and a blade that kills during that second pause makes it 20 ms longer
+	await frames(1)
+	crowd[3].DebugSetHealth(1.0)
+	crowd[3].DebugTakeHit(3.0, HEAVY, true)
+	ok("third_hit_lengthens_the_pause", is_equal_approx(lab.PauseGranted(), 0.080) and lab.PauseAdded() > 0.021 and lab.PauseAdded() < 0.046, "%s %s" % [lab.PauseGranted(), lab.PauseAdded()])
 	await frames(20)
 	# The real 3rd swing of the Bladesmith: medium, then Rupture, one pause of a heavy hit
 	await clear()
 	f = foe(Vector2(35, 0))
 	for i in 2: await weights(f)
 	before = lab.Pauses()
-	await weights(f)
+	f.DebugClearHits()
+	pl().DebugAttack(Vector2.RIGHT)
+	var jump := Vector2.ZERO
+	for i in 40:
+		await process_frame
+		if Array(f.DebugHitWeights).has(HEAVY) and jump == Vector2.ZERO: jump = f.DebugJump
+	ok("rupture_jumps_along_the_blow", jump.x > 0.5, jump)
 	ok("rupture_swing_pauses_60", is_equal_approx(lab.PauseGranted(), 0.060) and lab.Pauses() == before + 1, lab.PauseGranted())
 
 func hits_heard(audio) -> int:
@@ -287,12 +343,14 @@ func colours() -> void:
 	after = f.get_node("Sprite2D").modulate
 	ok("ended_status_leaves_no_colour", after.is_equal_approx(f.BaseSpriteTint), after)
 	var reddest := 0.0
+	var brightest := 0.0
 	f.DebugTakeHit(1.0, LIGHT, false)
 	for i in 20:
 		await process_frame
 		var c: Color = f.get_node("Sprite2D").modulate
 		reddest = maxf(reddest, c.r - c.g)
-	ok("flash_is_white_not_red", reddest < 0.05, reddest)
+		brightest = maxf(brightest, c.b)
+	ok("flash_is_white_not_red", reddest < 0.05 and brightest > 1.5, "%s %s" % [reddest, brightest])
 
 func hurt() -> void:
 	await start(BLADESMITH)
@@ -320,6 +378,25 @@ func numbers() -> void:
 		draws.append(randi())
 	sm.SetScreenFlashes(2)
 	ok("looks_never_touch_the_shared_dice", draws == [clean, clean], "%s %s" % [draws, clean])
+	# Hidden numbers draw no less than shown ones: only a boss's can be hidden
+	var boss = load("res://scenes/bosses/VeilSovereignBoss.tscn").instantiate()
+	rm().CurrentRoom.add_child(boss)
+	boss.global_position = pl().global_position + Vector2(240, 0)
+	boss.DebugHoldAttacks = true
+	await frames(10)
+	boss.DebugEndIntro()
+	await frames(80)
+	draws = []
+	for show in [true, false]:
+		sm.SetBossDamageNumbers(show)
+		boss.DebugClearHits()
+		seed(4711)
+		for i in 40: boss.DebugTakeHit(0.1, LIGHT + i % 3, false)
+		draws.append(randi())
+		draws.append(boss.DebugHitWeights.size())
+	sm.SetBossDamageNumbers(true)
+	ok("hidden_numbers_never_touch_the_shared_dice", draws == [clean, 40, clean, 40], "%s %s" % [draws, clean])
+	boss.queue_free()
 	await frames(60)
 	f.DebugTakeHit(9.0, LIGHT, false)
 	f.DebugTakeHit(2.0, HEAVY, false)

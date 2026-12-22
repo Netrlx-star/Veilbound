@@ -37,9 +37,6 @@ public static class TimeScaleService
         return id;
     }
 
-    /// <summary>Whether an entry is still slowing the game.</summary>
-    public static bool IsActive(int id) => _entries.ContainsKey(id);
-
     /// <summary>Ends an entry early (safe to call twice or with a stale token).</summary>
     public static void Pop(int id)
     {

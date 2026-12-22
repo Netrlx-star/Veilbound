@@ -114,7 +114,7 @@ public partial class StatusEffectManager : Node
                 if (existing.Stacks >= 3)
                 {
                     // Bleed rupture burst!
-                    float burst = _enemy.TakeHit(RuptureDamage, new(Systems.HitWeight.Heavy, Element: _enemy.HitElement, ShowNumber: false));
+                    float burst = _enemy.TakeHit(RuptureDamage, new(Systems.HitWeight.Heavy, _enemy.LastBlow, _enemy.HitElement, ShowNumber: false));
                     if (burst > 0f && _enemy.ShowsDamageNumbers)
                         UI.FloatingCombatText.Spawn(GetTree().CurrentScene, _enemy.GlobalPosition, $"💥 RUPTURE! {Mathf.Max(1, Mathf.RoundToInt(burst))}", new Color(0.98f, 0.25f, 0.35f), true);
                     _activeEffects.Remove(type);

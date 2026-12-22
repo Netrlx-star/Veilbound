@@ -25,6 +25,12 @@ public partial class CameraShaker : Camera2D
         Instance = this;
     }
 
+    public override void _ExitTree()
+    {
+        _kickTimer = null;
+        if (Instance == this) Instance = null;
+    }
+
     public static void Shake(float amount)
     {
         if (Instance != null)
@@ -36,16 +42,17 @@ public partial class CameraShaker : Camera2D
     // ── Kick: one short push along a blow. Kicks don't add up, the strongest wins ──
     private const float KickTime = 0.1f;
     private Vector2 _kick;
-    private float _kickLeft;
+    // Real time on the engine's own clock: a hit in the physics step changes the time scale after this frame's delta was made
+    private SceneTreeTimer _kickTimer;
 
     /// <summary>Strength of the running kick in world pixels, 0 when it is over (tests).</summary>
-    public float KickUnits => _kickLeft > 0f ? _kick.Length() * _kickLeft / KickTime : 0f;
+    public float KickUnits => _kickTimer == null ? 0f : _kick.Length() * Mathf.Max(0f, (float)_kickTimer.TimeLeft) / KickTime;
 
     public static void Kick(Vector2 direction, float units)
     {
         if (Instance is not { } cam || units <= 0f || units <= cam.KickUnits) return;
         cam._kick = (direction == Vector2.Zero ? Vector2.Down : direction.Normalized()) * units;
-        cam._kickLeft = KickTime;
+        cam._kickTimer = cam.GetTree().CreateTimer(KickTime, processAlways: true, processInPhysics: false, ignoreTimeScale: true);
     }
 
     public void AddTrauma(float amount)
@@ -55,9 +62,7 @@ public partial class CameraShaker : Camera2D
 
     public override void _Process(double delta)
     {
-        // In real time, so a hit pause doesn't hold the camera to the side
         Vector2 kick = _kick * (KickUnits / Mathf.Max(0.001f, _kick.Length())) * (SettingsManager.Instance?.ScreenShake ?? 1f);
-        _kickLeft = Mathf.Max(0f, _kickLeft - (float)(delta / Engine.TimeScale));
 
         if (_trauma > 0)
         {

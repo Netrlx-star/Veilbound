@@ -374,6 +374,7 @@ public partial class BaseEnemy : CharacterBody2D
         CurrentHealth -= damage;
         DebugHitWeights.Add((int)hit.Weight);
         bool killed = CurrentHealth <= 0f, heavy = hit.Weight == Systems.HitWeight.Heavy;
+        if (killed || hit.Weight != Systems.HitWeight.Tick) LastBlow = hit.Direction.Normalized();
 
         if (hit.ShowNumber && ShowsDamageNumbers)
             UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition, damage, heavy ? UI.NumberKind.Heavy : UI.NumberKind.Normal);
@@ -394,7 +395,6 @@ public partial class BaseEnemy : CharacterBody2D
         if (killed)
         {
             EndHold();
-            _lastBlow = hit.Direction.Normalized();
             Die();
         }
         else if (hit.Weight != Systems.HitWeight.Tick && !WindingUp)
@@ -417,7 +417,8 @@ public partial class BaseEnemy : CharacterBody2D
 
     // ── The victim's hold: its picture stops for a moment and jumps along the blow; body and attack go on ──
 
-    private Vector2 _lastBlow;
+    /// <summary>The way of the last hit (not of a burn or poison tick): the Rupture it sets off goes the same way.</summary>
+    public Vector2 LastBlow { get; private set; }
     private Tween _holdTween;
     private Systems.HitWeight _holdWeight;
     private float _holdGone;   // how long the hold had run when a stronger hit lengthened it
@@ -654,8 +655,8 @@ public partial class BaseEnemy : CharacterBody2D
     /// <summary>The body slides up to 10 units along the last blow, but not into a wall. What it drops stays where it died.</summary>
     private void SlideAway()
     {
-        if (_lastBlow == Vector2.Zero) return;
-        Vector2 path = _lastBlow * 10f;
+        if (LastBlow == Vector2.Zero) return;
+        Vector2 path = LastBlow * 10f;
         if (MoveAndCollide(path, testOnly: true) is { } hit) path = hit.GetTravel();
         CreateTween().TweenProperty(this, "global_position", GlobalPosition + path, 0.12)
             .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
