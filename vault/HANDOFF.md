@@ -37,7 +37,7 @@ to the repo root, the folder that contains `project.godot`.
 | `scripts/systems/RunRng.cs`, `DailyRite.cs` | Seeded run streams; the daily seeded run |
 | `scripts/systems/SaveManager.cs`, `ProgressionManager.cs` | Save and continue; achievements and unlocks |
 | `scripts/systems/DifficultyScaler.cs`, `BalanceSheet.cs` | Floor and difficulty scaling; generates `docs/balance.md` |
-| `scripts/player/` | `PlayerController`, stats, projectiles, sword arc and the shared hit pipeline (`CombatPipeline.cs`) |
+| `scripts/player/` | `PlayerController`, stats, projectiles, sword arc, the shared hit pipeline (`CombatPipeline.cs`), hero powers (`HeroPowers.cs`) and their drawings (`ElementArt.cs`) |
 | `scripts/items/` | Item, trinket and synergy catalogs, item effects and seeded pools |
 | `scripts/enemies/` | `BaseEnemy`, six enemies, statuses, enemy bullets |
 | `scripts/bosses/` | `BossBase.cs` and the three bosses: `BossEnemy.cs` (Goliath), `ShadowWeaverBoss.cs`, `VeilSovereignBoss.cs` |
@@ -86,31 +86,36 @@ default values are not available there.
   These sheets are side views, so the heroes face only left or right. `trim` and `offsetX` in `assets/art_manifest.json`
   cut spilled frame edges and centre the body. The outline shader reads only its own frame.
   Unused figures in the same packs: kunoichi, samurai archer and commander, two tengu, two more knights.
+- **Every hero has an element** (2026-12-22): own colour, attack look, hit effect, dash trail, two sounds and one power,
+  shown in the menu and the pause menu. Table in [[Heroes]]; how to add one is in [[Combat and Items]]; the design, its
+  rules and the measured boss times are in `docs/superpowers/specs/2026-12-22-hero-elements-design.md`.
 - **Tester account** (2026-12-22): signing in as `Netrlx` unlocks every hero, item and difficulty. The user registers
   the account in the game; the name is set in `ProgressionManager.cs`.
-- **Tests:** 41 of 41 suites passed on 2026-12-22, including the cloud suites and `-Heavy`, after the hero figures.
+- **Tests:** 42 of 42 suites passed on 2026-12-22, including the cloud suites and `-Heavy`, after the hero elements.
   Details are in `docs/test-results.md`.
-- **Build:** the Windows export in `build/windows/` (2026-12-22) has everything above, including the hero figures. It
+- **Build:** the Windows export in `build/windows/` (2026-12-22) has everything above, including the hero elements. It
   starts headless with exit code 0 and no errors in its log.
 
-Boss fights on Normal, measured by bots (median of 5 seeds, no items):
+Boss fights on Normal with the hero powers, measured by bots (median of 15 seeds, no items):
 
 | Boss | Base health | Target (Wanderer) | Wanderer | Bladesmith | Pyre Acolyte |
 |---|---|---|---|---|---|
-| Veil Goliath (floor 1) | 330 | 45–60 s | 50 s | 18 s | 25 s |
-| Shadow Weaver (floor 2) | 260 | 60–80 s | 81 s | 26 s | 26 s |
-| Veil Sovereign (floor 3) | 480 | 90–120 s | 109 s | 49 s | 50 s |
+| Veil Goliath (floor 1) | 330 | 45–60 s | 47 s | 18 s | 24 s |
+| Shadow Weaver (floor 2) | 260 | 60–80 s | 69 s | 20 s | 26 s |
+| Veil Sovereign (floor 3) | 480 | 90–120 s | 102 s | 48 s | 51 s |
 
-The no-dash bots won and survived every one of these fights.
+The no-dash bots of the test suite won and survived their fights (Wanderer, Bladesmith, Pyre Acolyte).
 
-**Not verified:** how the new boss balance feels to a person, including the tighter guard on Hard and Nightmare.
+**Not verified:** how the new boss balance feels to a person, including the tighter guard on Hard and Nightmare. How the
+hero sounds and effects feel: the sounds are only measured (length, loudness, pitch), nobody has listened to them yet.
+Hard and Nightmare were not measured again with the hero powers.
 
-**Measured on 2026-12-22:** all 8 heroes, Normal, Hard and Nightmare, floors 1-9 (1,680 fights, `-BossMatrix`).
+**Measured on 2026-12-22, before the hero powers:** all 8 heroes, Normal, Hard and Nightmare, floors 1-9 (1,680 fights, `-BossMatrix`).
 Table in `docs/boss-measurements.md`, reading of it in `docs/design.md`, section 8.
 
 ## Active Problems / Open Bugs
 
-- **Bladesmith fights are shorter than planned:** 0.32–0.45 of the Wanderer's time, against a planned 0.6–1.1. Waiting
+- **Bladesmith fights are shorter than planned:** 0.28–0.47 of the Wanderer's time, against a planned 0.6–1.1. Waiting
   for a playtest.
 - **Backend deploy not confirmed:** `backend/src/index.js` accepts Omen ids in the codex (`RE_CODEX`). Whether the live
   Worker has that version has not been checked.
@@ -131,7 +136,7 @@ named specific changes, so agree on the scope with them first.
   Normal is unchanged and waits for a playtest. Standing still against the Weaver
   is safe for blades but wins nothing (at most 26% of her health in 5 minutes), so it needs no fix.
 - The Weaver is not too hard: earlier numbers that said so came from a bot that ignored her flies and egg sacs. The
-  Wanderer's fight is now 81 s, just over the 60–80 s target; a playtest should decide whether that matters.
+  Wanderer's fight takes 69 s, inside the 60–80 s target.
 - To see what causes damage in a fight, run the boss-fight suite with `FIGHT_TRACE=1` (one HIT line per hit).
 - Endless bosses don't take longer to kill than the first three.
 - The Crimson Prior, an optional mini-boss, is the only unbuilt phase (8) of the boss update. Its specification is in
