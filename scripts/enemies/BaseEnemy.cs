@@ -34,6 +34,8 @@ public partial class BaseEnemy : CharacterBody2D
     /// <summary>Set by the room before adding the enemy to the scene: champion, start values and drop come
     /// from it, so the same run seed gives the same enemy. 0: not seeded.</summary>
     public ulong SpawnSeed { get; set; } = 0;
+    /// <summary>Seconds in which its touch doesn't hurt yet. The room sets it: enemies stand anywhere when the hero comes in.</summary>
+    public float HarmlessFor { get; set; }
     /// <summary>The enemy's own generator. Only valid during _Ready (use it in EnemyReady).</summary>
     protected RandomNumberGenerator SpawnRng { get; private set; }
     private float _dropRoll, _coinRoll;
@@ -345,7 +347,8 @@ public partial class BaseEnemy : CharacterBody2D
         MoveAndSlide();
 
         // Contact damage with player
-        CheckPlayerContact();
+        if (HarmlessFor > 0f) HarmlessFor -= (float)delta;
+        else CheckPlayerContact();
 
         MovePicture((float)delta);
         UpdateArtMotion();

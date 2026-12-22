@@ -716,6 +716,9 @@ public partial class Room : Node2D
         _atmosphereContainer.AddChild(cursedEmbers);
     }
 
+    /// <summary>For this long after the hero comes in, enemies can't hurt by touch. None of them shoots before 0.6 s.</summary>
+    public const float HarmlessEntry = 0.5f;
+
     /// <summary>
     /// Spawn enemies in the room. Call this after room is built. The room's generator decides who stands
     /// where and gives each enemy its own seed.
@@ -738,6 +741,7 @@ public partial class Room : Node2D
             if (floor > 0) enemy.SpawnFloor = floor;
             if (difficulty.HasValue) enemy.SpawnDifficulty = difficulty.Value;
             if (guaranteeChampion && i == 0) enemy.ForceChampion = true;
+            enemy.HarmlessFor = HarmlessEntry;
 
             // Random position within playable area
             float margin = WallThickness + 40.0f;

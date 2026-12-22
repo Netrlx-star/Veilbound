@@ -98,6 +98,7 @@ func run() -> void:
 	await turret()
 	await slime()
 	await enemy_ends()
+	await room_entry()
 	finish()
 
 # Frames until the picture of an attack is over
@@ -446,3 +447,45 @@ func shooter_warns() -> void:
 	await ticks(20)
 	ok("glow_gone", s.DebugPicture()["glow"].is_equal_approx(Color.WHITE), s.DebugPicture())
 	await clear()
+
+# Physics steps until a touch hurts: the hero sticks to an enemy
+func until_hurt(f) -> int:
+	var p = pl()
+	p.DebugInvincible = false
+	p.DebugSetHealthPool(50)
+	var n := 0
+	while p.DebugSnapshot()["hp"] == 50 and n < 120:
+		if is_instance_valid(f): p.global_position = f.global_position + Vector2(f.HalfWidth + 9.0, 0)
+		await physics_frame
+		n += 1
+	p.DebugInvincible = true
+	return n
+
+func room_entry() -> void:
+	await start(0)
+	# An enemy that isn't part of a room entry (a boss's brood) hurts at once
+	var f = foe(Vector2(100, 0), "Chaser")
+	var n: int = await until_hurt(f)
+	ok("others_hurt_at_once", n < 10, n)
+	await clear()
+	await frames(80)
+	rm().EnterRoom(rm().DebugFindRoom(1), "left")
+	var foes := get_nodes_in_group("enemies").filter(func(e): return not e.is_queued_for_deletion())
+	ok("room_has_enemies", foes.size() > 0, foes.size())
+	for e in foes.slice(1): e.queue_free()
+	f = foes[0]
+	f.DebugSetHealth(5000.0)
+	n = await until_hurt(f)
+	ok("harmless_for_half_a_second", n >= 30 and n < 45, n)
+	await clear()
+	# Nobody shoots in that time, however deep the floor
+	for kind in ["Shooter", "Turret"]:
+		for i in 6:
+			var s = load("res://scenes/enemies/%sEnemy.tscn" % kind).instantiate()
+			s.SpawnSeed = 100 + i
+			s.SpawnFloor = 40
+			rm().CurrentRoom.add_child(s)
+			s.global_position = pl().global_position + Vector2(300, 60 * i - 150)
+		await ticks(31)
+		ok("no_early_shot_" + kind, get_nodes_in_group("enemy_projectiles").is_empty())
+		await clear()
