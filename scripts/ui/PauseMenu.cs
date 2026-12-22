@@ -166,6 +166,8 @@ public partial class PauseMenu : Control
     private bool _hasTitleBase;
     private Vector2 _titleLastWritten;
 
+    private Tween _fade;
+
     public void Open()
     {
         // The HUD adds banners/toasts as later children with raised z-index (up to 50);
@@ -193,7 +195,8 @@ public partial class PauseMenu : Control
         }
 
         Modulate = new Color(1, 1, 1, 0);
-        var tween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetParallel(true);
+        _fade?.Kill();   // a fade-out still running would hide it again and leave the game paused
+        var tween = _fade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetParallel(true);
         tween.TweenProperty(this, "modulate:a", 1.0f, 0.20);
 
         if (_pausePanel != null)
@@ -210,7 +213,8 @@ public partial class PauseMenu : Control
         _isOpen = false;
         GetTree().Paused = false;
 
-        var tween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
+        _fade?.Kill();
+        var tween = _fade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
         tween.TweenProperty(this, "modulate:a", 0.0f, 0.15);
         tween.TweenCallback(Callable.From(() => Visible = false));
     }
@@ -617,6 +621,14 @@ public partial class PauseMenu : Control
     }
 
     private void OnResumePressed() => Close();
+
+    /// <summary>Escape resumes (Game opened this menu, but is paused now and gets no input).</summary>
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (!_isOpen || _settingsMenu?.Visible == true || !@event.IsActionPressed("ui_cancel")) return;
+        Close();
+        GetViewport().SetInputAsHandled();
+    }
 
     private void OnSettingsPressed() => _settingsMenu?.Open();
 

@@ -200,7 +200,9 @@ public partial class SettingsMenu : Control
         button.Text = "Press key...";
     }
 
-    public override void _UnhandledInput(InputEvent @event)
+    /// <summary>Catches the new key before the game does: this window can be open while the game runs, and
+    /// then the map, stats and pause keys would act instead of being bound.</summary>
+    public override void _Input(InputEvent @event)
     {
         if (_actionAwaitingKey == null) return;
 
@@ -246,6 +248,12 @@ public partial class SettingsMenu : Control
 
     private void OnBackPressed()
     {
+        if (_actionAwaitingKey != null)   // leaving without choosing a key keeps the old one
+        {
+            _activeRemapButton.Text = SettingsManager.Instance?.GetActionKeyName(_actionAwaitingKey) ?? "";
+            _actionAwaitingKey = null;
+            _activeRemapButton = null;
+        }
         SettingsManager.Instance?.SaveSettings();
         Visible = false;
         EmitSignal(SignalName.Closed);
