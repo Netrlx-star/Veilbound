@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Phase 3: database migration, locked-by-default content, achievements from game events, unlocks
-# that apply from the next run, wins/deaths/marks, persistence, unlock-all.
+# that apply from the next run, wins/deaths/marks, persistence, unlock-all, the tester account.
 const WANDERER := 0
 const BLADESMITH := 1
 const BURN := 2
@@ -131,5 +131,20 @@ func _process(_d):
 			ok("unlock_all", gm.DebugIsUnlocked("char:mummer") and gm.DebugIsUnlocked("char:vow_keeper") and gm.DebugIsUnlocked("item:gargoyle_pup")
 				and not gm.DebugHasAchievement("slayer"))
 			gm.SelectedDifficulty = 0
+			gm.DebugRegister("SomePlayer", "Local-Test-Only-3")   # no server in this suite: a local account
+			next_stage()
+		6:
+			if not gm.DebugIsSignedIn() or ms < 500: return false
+			ok("ordinary_account_starts_locked", not gm.DebugIsUnlocked("char:mummer") and not gm.DebugIsUnlocked("mode:hard"))
+			gm.DebugRegister("netrlx", "Local-Test-Only-4")   # names ignore upper and lower case
+			next_stage()
+		7:
+			if not gm.DebugIsUnlocked("char:mummer") and ms < 15000: return false
+			var locked = []
+			for id in ["char:pyre_acolyte", "char:vow_keeper", "char:mummer", "char:stormcantor", "char:tithe_warden", "char:sundered",
+					"mode:hard", "mode:nightmare", "item:gargoyle_pup"]:
+				if not gm.DebugIsUnlocked(id): locked.append(id)
+			ok("tester_account_has_everything", locked.is_empty(), str(locked))
+			ok("tester_account_earned_nothing", not gm.DebugHasAchievement("kindling") and gm.DebugCounter("wins") == 0)
 			finish()
 	return false

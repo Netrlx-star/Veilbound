@@ -29,6 +29,8 @@ Every run earns Soul Ash: 2 per floor, 3 per boss, 10 for a win, ×1.5 Hard / ×
   Oath of Steel, Ember Rite.
 - **Daily Rite**: one seeded run per UTC day, fixed hero, full item pool, own leaderboard.
 - **Showcase demo profile** (`Ctrl+Shift+D`): unlock-all, fixed seed, runs not recorded.
+- **Tester account** (`Netrlx`): signing in unlocks every hero, item and difficulty, but no achievements. Its runs are
+  normal runs: they are recorded and can reach the leaderboards.
 
 ## Leaderboards
 Cloud boards (standard and per-day Daily Rite) with accounts; guest progress can merge into an

@@ -242,6 +242,9 @@ public partial class ProgressionManager : Node
     /// <summary>Reloads the profile from the database (after a sign-in, or in tests).</summary>
     public void ReloadProfile() { Flush(); LoadProfile(); }
 
+    /// <summary>The developer's testing account: signing in to it unlocks every hero, item and difficulty.</summary>
+    private const string TesterAccount = "Netrlx";
+
     private void LoadProfile()
     {
         Profile = ProgressionStore.Load(CurrentProfileKey());
@@ -249,6 +252,8 @@ public partial class ProgressionManager : Node
         // Rewards can change between versions: earned achievements always grant their current rewards
         foreach (var id in new List<string>(Profile.Achievements.Keys))
             if (AchievementCatalog.Find(id) is { } a) foreach (var r in a.Rewards) Unlock(r);
+        if (!DemoMode && TesterAccount.Equals(DatabaseManager.Instance?.CurrentUser?.Username, System.StringComparison.OrdinalIgnoreCase))
+            UnlockEverything();
         Flush();
     }
 
@@ -611,7 +616,7 @@ public partial class ProgressionManager : Node
         if (Profile.Unlocks.Add(unlockId)) _dirtyUnlocks.Add(unlockId);
     }
 
-    /// <summary>Unlocks every hero, item and difficulty without awarding achievements (demo/jury profile).</summary>
+    /// <summary>Unlocks every hero, item and difficulty without awarding achievements (demo/jury profile, tester account).</summary>
     public void UnlockEverything()
     {
         foreach (var u in LockedByDefault) Unlock(u);
