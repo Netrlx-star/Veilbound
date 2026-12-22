@@ -215,8 +215,12 @@ public partial class BaseEnemy : CharacterBody2D
     /// <summary>The colour goes to what the player sees: the drawn sprite is hidden under the pack art.</summary>
     protected void Glow(Color colour, double time)
     {
-        if (Picture != null) CreateTween().TweenProperty(Picture, "self_modulate", colour, time);
+        if (Picture == null) return;
+        _glowTween?.Kill();
+        _glowTween = CreateTween();
+        _glowTween.TweenProperty(Picture, "self_modulate", colour, time);
     }
+    private Tween _glowTween;
 
     public void ApplyChampionVariant(ChampionType type, ChampionType secondary = ChampionType.None)
     {
@@ -634,6 +638,11 @@ public partial class BaseEnemy : CharacterBody2D
     {
         IsDead = true;
         _motion?.Rest();
+        if (_glowTween != null)
+        {
+            _glowTween.Kill();
+            Picture.SelfModulate = Colors.White;   // the dead warn of nothing
+        }
         EmitSignal(SignalName.EnemyDied);
 
         var player = GetTree().GetFirstNodeInGroup("player") as Player.PlayerController;
