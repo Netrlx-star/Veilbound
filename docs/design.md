@@ -242,7 +242,9 @@ The Mummer is left out: its weapon changes with the seed.
   the brood takes time: the Wanderer now needs 81 s, just over the target.
 - **Endless bosses don't get longer.** With 2 relics a floor, the Wanderer's Goliath fight takes 40 s on floor 1,
   27 s on floor 4 and 23 s on floor 7 at Normal.
-- **All three fixed blade heroes can stand still against the Weaver on Normal** and live, though they don't win.
+- **Standing still against the Weaver is a dead end for blade heroes, not a trick.** On Normal the three fixed blade
+  heroes live, because their blades turn her tears away. But in 5 minutes they take only 8 to 26% of her health, and
+  at 66% phase 2 brings the Loom Lattice, which always crosses the hero and can't be blocked. So she was left as she is.
 
 ## 9. What changed from the plan
 

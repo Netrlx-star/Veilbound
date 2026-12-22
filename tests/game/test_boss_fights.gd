@@ -409,8 +409,8 @@ func fight(b: int, h: int, kit: String, run_seed: int, mode: int, floor_no: int)
 	rec.left = 0.0 if killed or not is_instance_valid(boss) else boss.CurrentHealth / boss.MaxHealth
 	if not killed and not is_instance_valid(boss): ok("the boss stayed in its room", false, str(run_seed))
 	var key = "%s %s %s %s %s f%d" % [BOSSES[b][0], HERO_NAMES[h], bot, kit, MODES[mode], floor_no]
-	print("FIGHT %s seed=%d style=%d boss_hp=%d time=%.1f damage=%.1f hearts=%.1f survived=%s breaks=%d parries=%d open=%.0f%% peak_tears=%d won=%s from=%s" % [key, run_seed, s["attack"], boss_hp, rec.time,
-		rec.damage / 2.0, health / 2.0, rec.died_at < 0.0, rec.breaks, rec.parries, 100.0 * rec.open / maxf(1.0, rec.time), rec.peak, rec.won, str(why)])
+	print("FIGHT %s seed=%d style=%d boss_hp=%d time=%.1f damage=%.1f hearts=%.1f survived=%s breaks=%d parries=%d open=%.0f%% peak_tears=%d won=%s left=%.0f%% from=%s" % [key, run_seed, s["attack"], boss_hp, rec.time,
+		rec.damage / 2.0, health / 2.0, rec.died_at < 0.0, rec.breaks, rec.parries, 100.0 * rec.open / maxf(1.0, rec.time), rec.peak, rec.won, rec.left * 100.0, str(why)])
 	if not fights.has(key): fights[key] = []
 	fights[key].append(rec)
 	await ticks(30)
