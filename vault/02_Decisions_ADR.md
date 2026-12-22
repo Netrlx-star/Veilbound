@@ -68,6 +68,17 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - Decision: one key opens a shop for good; a shop with more than one neighbouring room is never locked.
 - Rejected: locking every shop. On 101 of 1,200 floors a hero without a key could not have reached the boss.
 
+**One generator per room** (2026-12-22, `bd44f42`)
+- Context: the same seed gave different rooms, because rooms used the global generator that effects also use.
+- Decision: a fresh generator from seed, floor and cell for each room, so the walking order doesn't matter either.
+- Rejected: one saved stream for all rooms, because the order of the visits would change them. A trinket or curse still appears
+  once a run, so one that was already found is replaced.
+
+**Tab opens the stats, `M` the map** (2026-12-22, `051f392`)
+- Context: both were on Tab.
+- Decision: the stats keep Tab and the map gets its own key that can be changed. Who had moved the stats to `M` keeps Tab for the map.
+- Rejected: none recorded.
+
 ## Bosses
 
 **One service slows time** (2026-12-20, `d794fdd`)

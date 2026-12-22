@@ -21,11 +21,13 @@ exists yet. Suites are in `tests/game/`.
 ## Algorithms
 - [Thesis-Evidence] Floor generation, shops never block the way: `RoomManager.cs` + to draw + `test_floor_layout`, `test_shop_lock`
 - [Thesis-Evidence] Named random streams (FNV-1a), proven for items: `RunRng.cs` + "5. Runs are seeded" + `test_combat_pipeline`
+- [Thesis-Evidence] Seeded rooms, independent of the walking order: `RunRng.cs` (`ForRoom`), `RoomManager.cs` + "5. Runs are seeded" + `test_seeded_rooms`
 - [Thesis-Evidence] Repeatable boss fights: `AttackSelector.cs`, `BossRng.cs` + "4b. Bosses" + `test_boss_patterns`, `test_boss_rules`
 - [Thesis-Evidence] Fairness audit of attacks: `BossAudit.cs` + "4b. Bosses" + `test_boss_patterns`
 - [Thesis-Evidence] Procedural animation: `scripts/bosses/rig/` + to draw + `test_boss_rig`
 
 ## Persistence and cloud
+- [Thesis-Evidence] Offline queue that survives an expired sign-in: `DatabaseManager.cs` + to draw + `test_offline_queue`
 - [Thesis-Evidence] Versioned save with random streams: `SaveManager.cs` + "5. Runs are seeded" + `test_save_continue`
 - [Thesis-Evidence] SQLite migrations with a backup: `ProgressionStore.cs` + to draw + `test_progression`
 - [Thesis-Evidence] Merge by union and maximum: `backend/src/index.js` + to draw + `tests/cloud/api_test.mjs`, `test_cloud_sync_game`
@@ -36,4 +38,5 @@ exists yet. Suites are in `tests/game/`.
 - [Thesis-Evidence] Balance measured by bots: `SpineBoss.cs` (`GuardFactor`) + to draw + `test_boss_fights`, `test_balance_benchmark`
 - [Thesis-Evidence] Comfort settings that keep the parry cue: `SettingsManager.cs` + to draw + `test_boss_juice`
 
-**Careful:** rooms are not fully seeded yet (see [[04_Roadmap]]), so don't claim that a whole run repeats exactly.
+**Careful:** the seed fixes floors, rooms, items and boss patterns. How enemies wander and luck-based relics still differ, so don't
+claim that a whole run repeats exactly.

@@ -2,7 +2,7 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "none: hero elements are finished and pushed"
+active_step: "none: the bugs found with the vault are fixed and pushed"
 next_up: "Boss Change: agree the scope with the user first"
 ---
 
@@ -12,10 +12,12 @@ Top-down twin-stick roguelite (Godot 4.7.2 .NET, C#, Cloudflare Worker + D1, loc
 Read this note first. Paths are relative to the repo root.
 
 ## State (2026-12-22)
-- **Active step:** none. Every hero has an element, a power and sounds; all of it is on `main`.
+- **Active step:** none. The three bugs found while writing these notes are fixed: lost offline runs, rooms that did not
+  follow the seed, and Tab with two jobs (the full map is on `M` now).
 - **Next up:** "Boss Change", see [[04_Roadmap]]. The user has not named the changes yet, so agree on the scope first.
-- **Tests:** 42 of 42 suites, with `-Heavy` and `-Cloud` (`docs/test-results.md`).
-- **Build:** `build/windows/Veilbound.exe` (2026-12-22, 14:15) has everything up to `53b0d86` and starts without errors.
+- **Tests:** 45 of 45 suites, with `-Heavy` and `-Cloud` (`docs/test-results.md`).
+- **Build:** `build/windows/Veilbound.exe` (2026-12-22, 14:15) has everything up to `53b0d86`; the bug
+  fixes after it are not in the build yet.
 - **Not judged by a person yet:** boss balance, hero powers, the 18 hero sounds.
 
 ## WIP

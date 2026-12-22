@@ -38,6 +38,12 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - `scripts/ui/HUD.cs` shows a huge diff → it is the user's own re-indent → **don't edit, revert or commit it; HUD parts go in
   `HudSkin.cs`.**
 
+- An overlay opens but its key doesn't close it → `Game` is paused then and gets no input → **an open overlay closes itself
+  (`ProcessMode` Always).** `TacticalMapOverlay`, `PauseMenu`, `051f392`
+- The game stays paused behind a hidden menu after fast presses → the old fade-out hid it after it was opened again → **keep the
+  fade tween in a field and kill it in `Open` and `Close`.** `dc51a6a`
+- A label keeps its old text on screen, but `.Text` is new → it was changed inside its `Draw` signal → **use `SetDeferred`.** `051f392`
+
 ## Shutdown
 - Godot reports leaked resources on exit → C# wrappers in static fields outlive its cleanup → **prefer resources per node, or
   release caches in `_ExitTree` (`HudArt.ReleaseCache`, `RunRng.Release`); `AudioManager` stops its players first.** `c61b005`
@@ -47,8 +53,10 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 ## Cloud and SQLite
 - A wrong password looks like "offline" → a 4xx answer is a real refusal, only timeouts and 5xx mean offline → **check
   `IsClientError` before any local fallback.** The timeout is 3 s. `CloudApiClient.cs`, `c6a27a3`
-- Queued offline runs vanish → the flush drops a run on every 4xx, also on an expired session (401) → **open bug, see
-  [[04_Roadmap]].** `FlushPendingOfflineRunsAsync`
+- Queued offline runs vanish → the flush dropped a run on every 4xx, also on an expired session (401) → **only a 400 says
+  something about the run; every other answer keeps the queue.** `FlushPendingOfflineRunsAsync`, `81e137d`
+- A run lands on the wrong account → `CurrentUser` was read again after an `await` → **copy the player and the token before
+  the first `await` and use the copies.** `81e137d`
 - Signals or nodes touched off the main thread → `ConfigureAwait(false)` → **go back with `CallDeferred`.** `c6a27a3`
 - A lowered value comes back after a sync → the merge keeps the maximum → **anything that can be spent is two growing counters;
   choices are `pref_*`, which never sync.** `0310e2b`
@@ -72,8 +80,11 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 ## Time and randomness
 - Slow motion ends early, or timers run in the pause → several writers of the time scale, or the PC's clock → **use
   `TimeScaleService.Push`; count time with `GameManager.GameTimeUsec`.** `d794fdd`, `4e6fafc`
-- The same seed gives another floor after a small change → the layout uses Godot's global generator → **no new `GD.Rand` call
-  before or in `GenerateFloor`; sounds and pictures get their own generator; recheck `ShowcaseSeed`.** `c61b005`
+- The same seed gives other rooms → effects and damage numbers also use Godot's global generator, so its state depends on play →
+  **everything that decides a run takes a `RunRng.ForRoom` or a floor generator as a parameter; `GD.Rand*` only for looks.** `bd44f42`
+- A later draw changes with what was found before → found items were filtered out before drawing → **draw from the whole list
+  and redraw until one is free (`ItemPool.DrawExact`).** `bd44f42`
+- Something in a room is new on every visit → it was drawn again on entering → **draw once, remember it per cell, and save it.** `bd44f42`
 
 ## Physics
 - "Can't change this state while flushing queries" → collision objects were added or changed inside a physics signal → **add

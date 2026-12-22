@@ -19,13 +19,8 @@ the full run is green with `-Heavy` and `-Cloud`.
 Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 
 ## Open: bugs and gaps
-- [ ] **Offline runs can be lost:** when the cloud session has expired (401), the queue drops the waiting runs instead of
-  keeping them. `DatabaseManager.FlushPendingOfflineRunsAsync`. Found by reading the code.
-- [ ] **Rooms are not fully seeded:** enemy types, places and obstacle layouts use Godot's global generator, which damage
-  numbers also use. The same seed can give different rooms, also in the Daily Rite. `Room.SpawnEnemies`, `RoomManager.cs`.
-  Found by reading the code.
-- [ ] No test checks that the same seed gives the same floor layout, only the same items.
-- [ ] **Tab has two owners:** the stats drawer (`HUD.cs`) and the full map (`Game.cs`). Probably only one works; try it in the game.
+- [ ] **A run can be stored twice in the cloud:** if the server saves it but the answer takes longer than 3 s, the game sends
+  it again later. Needs a run id that the Worker checks, so the user has to deploy. Found by reading the code.
 - [ ] Hard, Nightmare and floors 4–9 were not measured again after the hero powers (`-BossMatrix`).
 - [ ] Rare .NET crash while Godot closes, cause unknown. See [[03_Pitfalls_And_Invariants]].
 - [ ] Out of date: `docs/architecture.md` section 7 (number of suites) and `README.md` section 3 (enemies and bosses).
@@ -66,3 +61,6 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [x] Shops need a key (2026-12-22, `3efc690`)
 - [x] Tester account and a figure for every hero (2026-12-22, `e56f15f`, `4f3df6e`)
 - [x] An element, power and sounds for every hero (2026-12-22, `53b0d86`)
+- [x] Offline runs survive an expired sign-in (2026-12-22, `81e137d`)
+- [x] The same seed gives the same rooms, with a test for layouts too (2026-12-22, `bd44f42`)
+- [x] Tab opens the stats, `M` the full map (2026-12-22, `051f392`); menus survive fast presses (`dc51a6a`)
