@@ -105,11 +105,14 @@ public partial class Room : Node2D
         if (!IsCleared) return;
 
         // Active overlap check so player never gets stuck in doorways
+        bool atShutDoor = false;
         foreach (var door in _doors)
         {
             foreach (var body in door.GetOverlappingBodies())
             {
-                if (body is Player.PlayerController player && TryUnlock(door, player))
+                if (body is not Player.PlayerController player) continue;
+                atShutDoor = true;
+                if (TryUnlock(door, player))
                 {
                     _transitionCooldown = 0.5;
                     EmitSignal(SignalName.DoorEntered, (string)door.GetMeta("direction"));
@@ -117,9 +120,11 @@ public partial class Room : Node2D
                 }
             }
         }
+        if (!atShutDoor) _refused = false;
     }
 
     private Tween _deniedTween;
+    private bool _refused;   // the hero stands at a shut door and has heard so
 
     /// <summary>True if the hero may go through: the door isn't key-locked, or they pay a key (none with the Keyring).</summary>
     private bool TryUnlock(Area2D door, Player.PlayerController player)
@@ -134,7 +139,8 @@ public partial class Room : Node2D
         // No key: the padlock flashes red for as long as the hero stands there
         if (_deniedTween?.IsRunning() != true && door.GetNodeOrNull<Sprite2D>("LockIcon") is { } icon)
         {
-            AudioManager.Instance?.PlaySfx(SfxType.NotPossible, 0.0f, 0.0f, 0.3);
+            if (!_refused) AudioManager.Instance?.PlaySfx(SfxType.NotPossible, 0.0f, 0.0f, 0.3);
+            _refused = true;
             _deniedTween = icon.CreateTween();
             _deniedTween.TweenProperty(icon, "modulate", new Color(1, 0.1f, 0.1f), 0.1);
             _deniedTween.TweenProperty(icon, "modulate", Colors.White, 0.15);
@@ -609,7 +615,7 @@ public partial class Room : Node2D
             },
             ZIndex = 1 // pillars stand over the wall ends
         };
-        visual.SetOpen(IsCleared && !isLocked, instant: true);
+        visual.SetOpen(!isLocked, instant: true);   // a fight shuts it behind the hero, seen and heard
         visual.Modulate = ArtLibrary.GetWalls(ThemeId, out _)?.TintColor ?? Colors.White; // stone matches this area's walls
         door.AddChild(visual);
 
@@ -840,7 +846,7 @@ public partial class Room : Node2D
     public void SetCleared()
     {
         IsCleared = true;
-        UpdateDoorVisuals(locked: false);
+        UpdateDoorVisuals(locked: false, audible: true);   // silent unless a gate moves: after a boss
     }
 
     private void UpdateDoorVisuals(bool locked, bool audible = false)

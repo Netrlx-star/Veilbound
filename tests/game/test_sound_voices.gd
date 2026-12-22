@@ -54,11 +54,11 @@ func rm():
 		if c.has_method("DebugRoomItems"): return c
 	return null
 
-func start(hero: int) -> void:
+func start(hero: int, run_seed := "77") -> void:
 	gm.EndRun(false)
 	gm.SelectedClass = hero
 	gm.SelectedDifficulty = 0
-	gm.DebugSetNextSeed("77")
+	gm.DebugSetNextSeed(run_seed)
 	gm.StartNewRun()
 	await ticks(5)
 	while pl() == null or rm() == null or rm().CurrentRoom == null: await physics_frame
@@ -96,6 +96,8 @@ func run() -> void:
 	recordings()
 	await mixing()
 	await events()
+	await doors()
+	await refusals()
 	finish()
 
 func voices() -> void:
@@ -283,3 +285,81 @@ func events() -> void:
 	pl().DebugSetHealth(1)
 	ok("hears_defeat", await heard("Defeat", func(): pl().TakeDamage(1), 1.0))
 	await secs(0.5)
+
+# Walking into a fight shuts the doors behind the hero, winning opens them
+func doors() -> void:
+	await start(0)
+	for row in [[1, "room"], [2, "boss_room"]]:
+		var cell: Vector2i = rm().DebugFindRoom(row[0])
+		ok("hears_doors_close_" + row[1], await heard("DoorClose", func(): rm().EnterRoom(cell, "center")))
+		await secs(0.4)
+		ok("doors_are_shut_" + row[1], not rm().CurrentRoom.IsCleared and gates() == [0.0], str(gates()))
+		if row[0] == 2: await secs(0.5)
+		ok("hears_doors_open_" + row[1], await heard("DoorOpen", func():
+			for e in get_nodes_in_group("enemies"):
+				if e.has_method("DebugKill"): e.DebugKill()
+				else: e.TakeDamage(99999.0, false), 4.0))
+		await secs(0.7 if row[0] == 1 else 2.5)   # a boss dies in slow motion
+		ok("doors_are_open_" + row[1], gates().has(1.0), str(gates()))
+
+# How far the gates of this room stand open, each value once
+func gates() -> Array:
+	var seen := []
+	for d in ["top", "bottom", "left", "right"]:
+		var door = rm().CurrentRoom.find_child("Door_" + d, true, false)
+		if door != null and not seen.has(door.get_node("Visual").Openness): seen.append(door.get_node("Visual").Openness)
+	return seen
+
+func refused() -> int: return audio.DebugPlayed("NotPossible")
+
+# "Not possible" is heard once each time the hero steps up to it, not for as long as they stand there
+func refusals() -> void:
+	await start(0, "4242")   # its shop has a lock
+	var shop: Vector2i = rm().DebugFindRoom(4)
+	# The locked shop, from the room in front of it
+	var dirs := {"top": Vector2i(0, -1), "bottom": Vector2i(0, 1), "left": Vector2i(-1, 0), "right": Vector2i(1, 0)}
+	var door = null
+	for d in dirs:
+		if door != null or not rm().IsRoomAt(shop - dirs[d]) or shop - dirs[d] == rm().SecretRoomCell: continue
+		rm().EnterRoom(shop - dirs[d], "center")
+		clear()
+		await ticks(5)
+		rm().CurrentRoom.SetCleared()
+		door = rm().CurrentRoom.find_child("Door_" + d, true, false)
+	ok("shop_is_locked", door != null and door.get_meta("locked"))
+	while pl().UseKey(): pass
+	await ticks(60)
+	var home: Vector2 = pl().global_position
+	var before := refused()
+	pl().global_position = door.global_position
+	await secs(2.4)
+	ok("refusal_once_locked_door", refused() == before + 1, refused() - before)
+	pl().global_position = home
+	await secs(0.4)
+	pl().global_position = door.global_position
+	await secs(0.4)
+	ok("refusal_again_locked_door", refused() == before + 2, refused() - before)
+	# Wares without the money (only now: going into a shop opens its lock for good)
+	rm().EnterRoom(shop, "center")
+	await ticks(60)
+	pl().DebugSetCoins(0)
+	home = pl().global_position
+	for kind in ["ItemPedestal", "ConsumablePickup"]:
+		var ware = load("res://scenes/items/ItemPedestal.tscn").instantiate() if kind == "ItemPedestal" else load("res://scripts/items/ConsumablePickup.cs").new()
+		if kind == "ItemPedestal": ware.SetRelic("veil_tear")
+		ware.Price = 15
+		rm().CurrentRoom.add_child(ware)
+		ware.global_position = home + Vector2(0, -170)
+		await ticks(90)
+		before = refused()
+		pl().global_position = ware.global_position
+		await secs(1.6)
+		ok("refusal_once_" + kind, refused() == before + 1, refused() - before)
+		pl().global_position = home
+		await secs(0.6)
+		pl().global_position = ware.global_position
+		await secs(0.6)
+		ok("refusal_again_" + kind, refused() == before + 2, refused() - before)
+		pl().global_position = home
+		ware.queue_free()
+		await ticks(5)

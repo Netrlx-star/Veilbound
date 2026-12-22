@@ -28,6 +28,7 @@ public partial class ConsumablePickup : Area2D
     private Label _appraisalLabel;
     private float _bobTimer = 0.0f;
     private float _flashCooldown = 0.0f;
+    private bool _refused;   // the hero stands here without the money and has heard so
     private Vector2 _basePosition;
 
     /// <summary>Moves the pickup (and the point it bobs around) — used by pickup magnets.</summary>
@@ -294,16 +295,19 @@ public partial class ConsumablePickup : Area2D
 
         // Continuous overlap check ensures instant collection upon contact
         var bodies = GetOverlappingBodies();
+        bool heroHere = false;
         foreach (var body in bodies)
         {
             if (body is Player.PlayerController player)
             {
+                heroHere = true;
                 if (TryCollect(player))
                 {
                     break;
                 }
             }
         }
+        if (!heroHere) _refused = false;
     }
 
     private void OnBodyEntered(Node2D body)
@@ -326,7 +330,8 @@ public partial class ConsumablePickup : Area2D
                 if (_priceLabel != null && _flashCooldown <= 0.0f)
                 {
                     _flashCooldown = 0.35f;
-                    Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.NotPossible, 0.0f, 0.0f, 0.3);
+                    if (!_refused) Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.NotPossible, 0.0f, 0.0f, 0.3);
+                    _refused = true;
                     var flashTween = CreateTween();
                     flashTween.TweenProperty(_priceLabel, "modulate", new Color(1.0f, 0.2f, 0.2f), 0.1);
                     flashTween.TweenProperty(_priceLabel, "modulate", Colors.White, 0.15);

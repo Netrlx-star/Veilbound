@@ -41,6 +41,7 @@ public partial class ItemPedestal : Node2D
     private Label _appraisalLabel;
     private float _floatTimer = 0.0f;
     private float _flashCooldown = 0.0f;
+    private bool _refused;   // the hero stands here without the money and has heard so
     private bool _collected = false;
     private Label _synergyBadge;
 
@@ -342,16 +343,19 @@ public partial class ItemPedestal : Node2D
             if (!playerOn) RequiresPlayerExit = false;
             return;
         }
+        bool heroHere = false;
         foreach (var body in bodies)
         {
             if (body is Player.PlayerController player)
             {
+                heroHere = true;
                 if (TryCollect(player))
                 {
                     break;
                 }
             }
         }
+        if (!heroHere) _refused = false;
     }
 
     private void OnBodyEntered(Node2D body)
@@ -377,7 +381,8 @@ public partial class ItemPedestal : Node2D
                 if (_priceLabel != null && _flashCooldown <= 0.0f)
                 {
                     _flashCooldown = 0.35f;
-                    Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.NotPossible, 0.0f, 0.0f, 0.3);
+                    if (!_refused) Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.NotPossible, 0.0f, 0.0f, 0.3);
+                    _refused = true;
                     var flashTween = CreateTween();
                     flashTween.TweenProperty(_priceLabel, "modulate", new Color(1, 0.2f, 0.2f), 0.1);
                     flashTween.TweenProperty(_priceLabel, "modulate", Colors.White, 0.15);
