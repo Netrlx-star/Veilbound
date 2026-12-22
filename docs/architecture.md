@@ -233,10 +233,15 @@ flowchart LR
     FNV --> F[floors stream → layout]
     FNV --> I[items stream → pedestal items]
     FNV --> M[mummer stream → random hero kit]
+    SEED --> R["one generator per room (floor + cell)<br/>enemies · obstacles · drops · shop · curse"]
     F & I & M --> SAVE[(Save file v3:<br/>seed + stream states +<br/>removed items + room items)]
 ```
 
-The same seed gives the same floors and items. Unlocks are read when a run starts, so earning
+The same seed gives the same floors, rooms and items. What is in a room comes from its own generator
+(`RunRng.ForRoom`), seeded with the run seed, the floor and the cell, so the order in which the hero
+walks doesn't matter; each enemy gets its own seed for its champion roll, start values and drop. A trinket or curse
+appears once a run, so one that was already found is replaced by another.
+Only moment-to-moment behaviour (wandering, luck-based relics) and looks use Godot's global generator. Unlocks are read when a run starts, so earning
 something mid-run never changes that run. The showcase demo (Ctrl+Shift+D) uses a fixed seed and
 planned floor-1 items.
 

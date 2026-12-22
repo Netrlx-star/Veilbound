@@ -31,6 +31,12 @@ public partial class BaseEnemy : CharacterBody2D
     /// or loot.
     /// </summary>
     public bool IsSummon { get; set; } = false;
+    /// <summary>Set by the room before adding the enemy to the scene: champion, start values and drop come
+    /// from it, so the same run seed gives the same enemy. 0: not seeded.</summary>
+    public ulong SpawnSeed { get; set; } = 0;
+    /// <summary>The enemy's own generator. Only valid during _Ready (use it in EnemyReady).</summary>
+    protected RandomNumberGenerator SpawnRng { get; private set; }
+    private float _dropRoll, _coinRoll;
     public int SpawnFloor { get; set; } = 0;
     public Systems.DifficultyMode? SpawnDifficulty { get; set; } = null;
     public Color BaseSpriteTint { get; private set; } = Colors.White;
@@ -90,6 +96,10 @@ public partial class BaseEnemy : CharacterBody2D
 
         AttachPackArt();
 
+        using var rng = new RandomNumberGenerator { Seed = SpawnSeed != 0 ? SpawnSeed : GD.Randi() };
+        SpawnRng = rng;
+        _dropRoll = rng.Randf();
+
         // 1. Subclass sets baseline enemy stats first so Champions & Scaling never get overwritten
         EnemyReady();
         CurrentHealth = MaxHealth;
@@ -104,7 +114,7 @@ public partial class BaseEnemy : CharacterBody2D
             {
                 ApplyChampionVariant(Champion, SecondaryChampion);
             }
-            else if (ForceChampion || GD.Randf() < Systems.DifficultyScaler.GetChampionChance(floor, mode))
+            else if (ForceChampion || rng.Randf() < Systems.DifficultyScaler.GetChampionChance(floor, mode))
             {
                 var champions = new ChampionType[] {
                     ChampionType.Crimson,
@@ -112,10 +122,10 @@ public partial class BaseEnemy : CharacterBody2D
                     ChampionType.Plague,
                     ChampionType.Volatile
                 };
-                var primary = champions[GD.RandRange(0, champions.Length - 1)];
+                var primary = champions[rng.RandiRange(0, champions.Length - 1)];
                 var secondary = ChampionType.None;
 
-                if (GD.Randf() < Systems.DifficultyScaler.GetEliteDualModChance(floor, mode))
+                if (rng.Randf() < Systems.DifficultyScaler.GetEliteDualModChance(floor, mode))
                 {
                     var secondPool = new ChampionType[champions.Length - 1];
                     int idx = 0;
@@ -123,7 +133,7 @@ public partial class BaseEnemy : CharacterBody2D
                     {
                         if (c != primary) secondPool[idx++] = c;
                     }
-                    secondary = secondPool[GD.RandRange(0, secondPool.Length - 1)];
+                    secondary = secondPool[rng.RandiRange(0, secondPool.Length - 1)];
                 }
 
                 ApplyChampionVariant(primary, secondary);
@@ -137,6 +147,8 @@ public partial class BaseEnemy : CharacterBody2D
         StatusManager = new StatusEffectManager();
         AddChild(StatusManager);
         if (Sprite != null) _restScale = Sprite.Scale;
+        _coinRoll = rng.Randf();
+        SpawnRng = null;
     }
 
     /// <summary>
@@ -651,7 +663,7 @@ public partial class BaseEnemy : CharacterBody2D
             return;
         }
 
-        float roll = GD.Randf();
+        float roll = _dropRoll;
 
         // 1. Heart drop scaled by Difficulty (Hard -25%, Nightmare -50%)
         float baseHeartChance = (player != null && player.Stats.CurrentHealth < player.Stats.MaxHealth) ? 0.45f : 0.30f;
@@ -666,7 +678,7 @@ public partial class BaseEnemy : CharacterBody2D
         // 2. Coin drop: 25% chance
         if (roll < heartChance + 0.25f)
         {
-            SpawnConsumableDrop(targetParent, Items.ConsumableType.Coin, Items.ItemEffects.CoinDropValue(1), Vector2.Zero);
+            SpawnConsumableDrop(targetParent, Items.ConsumableType.Coin, Items.ItemEffects.CoinDropValue(1, _coinRoll), Vector2.Zero);
             return;
         }
 

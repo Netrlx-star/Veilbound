@@ -13,6 +13,10 @@ public partial class RoomObstacle : StaticBody2D
 {
     [Export] public ObstacleType Type { get; set; } = ObstacleType.Rock;
 
+    /// <summary>Decides what is inside (0 to 1), set by the room so the same seed hides the same things.
+    /// Below 0: rolled when it breaks.</summary>
+    public float DropRoll { get; set; } = -1f;
+
     private Sprite2D _sprite;
 
     public override void _Ready()
@@ -61,7 +65,7 @@ public partial class RoomObstacle : StaticBody2D
         _destroyed = true;
         Systems.GameEvents.RaiseObstacleDestroyed();
         // 35% chance to drop a consumable (Hearts, Coins, Bombs, Keys)
-        float dropRoll = GD.Randf();
+        float dropRoll = DropRoll >= 0f ? DropRoll : GD.Randf();
         var targetParent = GetParent() ?? (Node)GetTree().CurrentScene;
 
         if (dropRoll < 0.12f)

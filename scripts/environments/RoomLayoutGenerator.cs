@@ -24,7 +24,7 @@ public static class RoomLayoutGenerator
     public const float OriginX = 120.0f;
     public const float OriginY = 90.0f;
 
-    public static void GenerateLayout(Node2D roomNode, RoomLayoutType type)
+    public static void GenerateLayout(Node2D roomNode, RoomLayoutType type, RandomNumberGenerator rng)
     {
         char[,] grid = new char[Rows, Cols];
         for (int r = 0; r < Rows; r++)
@@ -82,7 +82,7 @@ public static class RoomLayoutGenerator
                 break;
         }
 
-        InstantiateObstacles(roomNode, grid);
+        InstantiateObstacles(roomNode, grid, rng);
     }
 
     private static void PlaceBlock(char[,] grid, int row, int col, char ch)
@@ -106,7 +106,7 @@ public static class RoomLayoutGenerator
         }
     }
 
-    private static void InstantiateObstacles(Node2D roomNode, char[,] grid)
+    private static void InstantiateObstacles(Node2D roomNode, char[,] grid, RandomNumberGenerator rng)
     {
         var obstaclesContainer = new Node2D { Name = "Obstacles" };
         roomNode.AddChild(obstaclesContainer);
@@ -123,6 +123,7 @@ public static class RoomLayoutGenerator
 
                 var obs = obstacleScene.Instantiate<RoomObstacle>();
                 obs.Type = (tile == 'P') ? ObstacleType.Pot : ObstacleType.Rock;
+                obs.DropRoll = rng.Randf();
                 obs.Position = new Vector2(
                     OriginX + c * TileSize,
                     OriginY + r * TileSize

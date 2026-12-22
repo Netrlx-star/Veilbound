@@ -37,7 +37,7 @@ public partial class RoomManager : Node2D
     public static RoomManager Instance { get; private set; }
     public int[,] Grid => _grid;
 
-    /// <summary>The grid as the minimap and Tab map may show it: the secret room stays hidden until it is found.</summary>
+    /// <summary>The grid as the minimap and the full map may show it: the secret room stays hidden until it is found.</summary>
     public int[,] MapGrid
     {
         get
@@ -126,8 +126,9 @@ public partial class RoomManager : Node2D
         else
         {
             // The run's seed decides this floor's layout and its pedestal items
-            GD.Seed(RunRng.Stream("floors").Randi());
-            GenerateFloor();
+            uint floorSeed = RunRng.Stream("floors").Randi();
+            using (var rng = new RandomNumberGenerator { Seed = floorSeed }) GenerateFloor(rng);
+            GD.Seed(floorSeed);   // only for looks and moment-to-moment behaviour; what is in a room has its own seed
             PreDrawRoomItems();
             EnterRoom(_currentRoomPos, "center");
         }
@@ -244,7 +245,7 @@ public partial class RoomManager : Node2D
     //  FLOOR GENERATION
     // ══════════════════════════════════════════════
 
-    private void GenerateFloor()
+    private void GenerateFloor(RandomNumberGenerator rng)
     {
         _grid = new int[GridSize, GridSize];
         _roomThemes.Clear();
@@ -257,14 +258,14 @@ public partial class RoomManager : Node2D
         roomPositions.Add(start);
         _currentRoomPos = start;
 
-        int targetRooms = (int)GD.RandRange(MinRooms, MaxRooms);
+        int targetRooms = rng.RandiRange(MinRooms, MaxRooms);
         var candidates = new List<Vector2I>();
         AddNeighborCandidates(start, candidates, roomPositions);
 
         // Grow rooms from candidates
         while (roomPositions.Count < targetRooms && candidates.Count > 0)
         {
-            int idx = (int)GD.RandRange(0, candidates.Count - 1);
+            int idx = rng.RandiRange(0, candidates.Count - 1);
             var pos = candidates[idx];
             candidates.RemoveAt(idx);
 
@@ -288,7 +289,7 @@ public partial class RoomManager : Node2D
                 };
                 int themeIdx = (roomPositions.Count <= floorWeightedThemes.Length)
                     ? roomPositions.Count - 1
-                    : GD.RandRange(0, floorWeightedThemes.Length - 1);
+                    : rng.RandiRange(0, floorWeightedThemes.Length - 1);
                 _roomThemes[pos] = floorWeightedThemes[themeIdx];
 
                 roomPositions.Add(pos);
@@ -329,7 +330,7 @@ public partial class RoomManager : Node2D
             _roomThemes[shopPos] = RoomThemeType.Dungeon;
         }
 
-        PlaceSecretRoom(roomPositions);
+        PlaceSecretRoom(roomPositions, rng);
 
         GD.Print($"Floor generated with {roomPositions.Count} rooms" + (_secretRoomPos.HasValue ? " + 1 secret room" : ""));
     }
@@ -338,7 +339,7 @@ public partial class RoomManager : Node2D
     /// Hides one secret room per floor in an empty cell next to ordinary rooms
     /// (never next to the boss room or the locked shop), preferring cells with the most neighbours.
     /// </summary>
-    private void PlaceSecretRoom(List<Vector2I> roomPositions)
+    private void PlaceSecretRoom(List<Vector2I> roomPositions, RandomNumberGenerator rng)
     {
         _secretRoomPos = null;
         _secretRevealed = false;
@@ -382,7 +383,7 @@ public partial class RoomManager : Node2D
 
         if (best.Count == 0) return;
 
-        var pos = best[GD.RandRange(0, best.Count - 1)];
+        var pos = best[rng.RandiRange(0, best.Count - 1)];
         _grid[pos.X, pos.Y] = SecretRoomType;
         _roomThemes[pos] = ChapterAccentTheme(DifficultyScaler.CurrentFloor);
         _secretRoomPos = pos;
@@ -418,7 +419,7 @@ public partial class RoomManager : Node2D
         CameraShaker.Shake(0.35f);
         UI.HUD.Instance?.ShowEscalationBanner("SECRET CHAMBER REVEALED", "The veil cracks open · Hidden riches await", new Color(0.78f, 0.55f, 1.0f));
 
-        // Refresh the minimap / Tab map so the "?" room appears
+        // Refresh the minimap / full map so the "?" room appears
         EmitSignal(SignalName.RoomEntered, _currentRoomPos);
     }
 
@@ -557,7 +558,8 @@ public partial class RoomManager : Node2D
         }
 
         // Rooms cleared earlier may still hold a trinket/Omen drop that wasn't picked up
-        if (_roomDrops.TryGetValue(gridPos, out var drop) && !_takenDrops.Contains(gridPos))
+        // (the shop puts its own on the counter, with a price)
+        if (_grid[gridPos.X, gridPos.Y] != 4 && _roomDrops.TryGetValue(gridPos, out var drop) && !_takenDrops.Contains(gridPos))
         {
             SpawnRoomDrop(room, gridPos, drop);
         }
@@ -611,6 +613,20 @@ public partial class RoomManager : Node2D
         return new Vector2I(-1, -1);
     }
 
+    /// <summary>The floor's grid, secret room included, one digit per cell (debug/test helper).</summary>
+    public string DebugLayout()
+    {
+        var sb = new System.Text.StringBuilder();
+        for (int y = 0; y < GridSize; y++) for (int x = 0; x < GridSize; x++) sb.Append(_grid[x, y]);
+        return sb.ToString();
+    }
+
+    /// <summary>Enemies and obstacles of the current room (debug/test helper).</summary>
+    public string DebugRoomContent() => _currentRoom?.DebugContent() ?? "";
+
+    /// <summary>The trinket, Omen or bargain rolled for a room, "" if none (debug/test helper).</summary>
+    public string DebugRoomDrop(int x, int y) => _roomDrops.TryGetValue(new Vector2I(x, y), out var d) ? d : "";
+
     public string DebugMapState()
     {
         int total = 0;
@@ -651,16 +667,16 @@ public partial class RoomManager : Node2D
         return string.Join(";", parts);
     }
 
-    // ── Trinket and Omen drops from cleared rooms (seeded "drops" stream) ──
+    // ── Trinket and Omen drops from cleared rooms (seeded per room) ──
     public const float TrinketDropChance = 0.07f, OmenDropChance = 0.10f;
-    private readonly Dictionary<Vector2I, string> _roomDrops = new();   // "trinket|id" / "omen|id"
+    private readonly Dictionary<Vector2I, string> _roomDrops = new();   // "trinket|id" / "omen|id" / "curse|id"; in the shop, the trinket for sale
     private readonly HashSet<Vector2I> _takenDrops = new();
 
     private void RollRoomDrop(Room room, Vector2I gridPos)
     {
         int type = _grid[gridPos.X, gridPos.Y];
         if (type != 1 || _roomDrops.ContainsKey(gridPos)) return; // ordinary combat rooms only
-        var rng = RunRng.Stream("drops");
+        using var rng = RunRng.ForRoom("drop", DifficultyScaler.CurrentFloor, gridPos);
         float r = rng.Randf();
         string drop = null;
         if (r < TrinketDropChance) { var t = DrawTrinket(rng); if (t != null) drop = "trinket|" + t.Id; }
@@ -675,9 +691,13 @@ public partial class RoomManager : Node2D
     {
         var pool = GameManager.Instance?.ItemPool;
         var held = Player.PlayerController.Instance?.Stats.HeldTrinket?.Id;
-        var list = Items.TrinketData.Catalog.FindAll(t => t.Id != held && ItemUnlocks.IsAvailable(t.Id) && (pool == null || !pool.IsRemoved(t.Id)));
-        if (list.Count == 0) return null;
-        var pick = list[rng.RandiRange(0, list.Count - 1)];
+        bool Free(Items.TrinketData t) => t.Id != held && (pool == null || !pool.IsRemoved(t.Id));
+        var list = Items.TrinketData.Catalog.FindAll(t => ItemUnlocks.IsAvailable(t.Id));
+        if (!list.Exists(Free)) return null;
+        // Drawn from the whole list until one is free, so a trinket found earlier only changes this draw
+        // when it is the very one that would have come up
+        Items.TrinketData pick;
+        do pick = list[rng.RandiRange(0, list.Count - 1)]; while (!Free(pick));
         pool?.Remove(pick.Id);
         return pick;
     }
@@ -706,7 +726,7 @@ public partial class RoomManager : Node2D
         room.CallDeferred(Node.MethodName.AddChild, ped);
     }
 
-    /// <summary>Asks the minimap and Tab map to redraw (e.g. after the secret room got marked).</summary>
+    /// <summary>Asks the minimap and the full map to redraw (e.g. after the secret room got marked).</summary>
     public void RefreshMaps() => EmitSignal(SignalName.RoomEntered, _currentRoomPos);
 
     /// <summary>Rite Candle: every free item pedestal in this room gets a new item from the room's pool.</summary>
@@ -957,8 +977,9 @@ public partial class RoomManager : Node2D
         // Dark bargain: a cursed relic on a blood-red pedestal beside it — power with a price, opt-in.
         // Kept as the room's drop, so it is still there when the player comes back (or continues a save):
         // EnterRoom spawns waiting drops right after the room's content.
+        using var curseRng = RunRng.ForRoom("curse", DifficultyScaler.CurrentFloor, gridPos);
         if (!_roomDrops.ContainsKey(gridPos)
-            && GameManager.Instance?.ItemPool.DrawExact(Items.ItemPools.Shrine, RunRng.Stream("items")) is { } curse)
+            && GameManager.Instance?.ItemPool.DrawExact(Items.ItemPools.Shrine, curseRng) is { } curse)
             _roomDrops[gridPos] = "curse|" + curse.Id;
 
         // Ring of coins around the pedestal, plus a bomb to refund the one used to get in
@@ -1000,6 +1021,7 @@ public partial class RoomManager : Node2D
         float centerY = Room.RoomHeight / 2.0f;
         var mode = DifficultyScaler.CurrentMode;
         int missingSlots = DifficultyScaler.GetShopMissingSlots(mode);
+        using var shopRng = RunRng.ForRoom("shop", DifficultyScaler.CurrentFloor, gridPos);
 
         // 1-3. Select active consumable wares (Hard drops 1 slot, Nightmare drops 2 slots)
         var consumableSlots = new List<(Items.ConsumableType Type, int BasePrice, float PosX)>
@@ -1013,7 +1035,7 @@ public partial class RoomManager : Node2D
         int toRemove = Mathf.Clamp(missingSlots, 0, consumableSlots.Count);
         for (int r = 0; r < toRemove; r++)
         {
-            int removeIdx = GD.RandRange(0, consumableSlots.Count - 1);
+            int removeIdx = shopRng.RandiRange(0, consumableSlots.Count - 1);
             consumableSlots.RemoveAt(removeIdx);
         }
 
@@ -1039,7 +1061,6 @@ public partial class RoomManager : Node2D
             if (!_takenItemRooms.Contains(gridPos)) room.AddChild(pedestal); else pedestal.QueueFree();
 
             // An Omen for sale below the counter, and with Pilgrim's Token a trinket too
-            var shopRng = RunRng.Stream("drops");
             var omen = DrawOmen(shopRng);
             if (omen != null)
             {
@@ -1049,18 +1070,20 @@ public partial class RoomManager : Node2D
                 omenPed.Position = new Vector2(centerX + 60, centerY + 120);
                 room.AddChild(omenPed);
             }
-            if ((_player as Player.PlayerController)?.Stats.HasTrinket("pilgrims_token") == true
-                || (GetTree().GetFirstNodeInGroup("player") as Player.PlayerController)?.Stats.HasTrinket("pilgrims_token") == true)
+            // The trinket is drawn once and remembered: drawing takes it out of the run's pool, so a new draw
+            // on every visit would show another one each time and leave none for the rooms
+            bool hasToken = (_player as Player.PlayerController)?.Stats.HasTrinket("pilgrims_token") == true
+                || (GetTree().GetFirstNodeInGroup("player") as Player.PlayerController)?.Stats.HasTrinket("pilgrims_token") == true;
+            if (hasToken && !_roomDrops.ContainsKey(gridPos) && DrawTrinket(shopRng) is { } drawn) _roomDrops[gridPos] = "trinket|" + drawn.Id;
+            if (_roomDrops.TryGetValue(gridPos, out var ware) && !_takenDrops.Contains(gridPos)
+                && Items.TrinketData.FindById(ware.Split('|')[1]) is { } trinket)
             {
-                var trinket = DrawTrinket(shopRng);
-                if (trinket != null)
-                {
-                    var tPed = pedestalScene.Instantiate<Items.ItemPedestal>();
-                    tPed.Trinket = trinket;
-                    tPed.Price = DifficultyScaler.GetShopPrice(12, mode);
-                    tPed.Position = new Vector2(centerX - 60, centerY + 120);
-                    room.AddChild(tPed);
-                }
+                var tPed = pedestalScene.Instantiate<Items.ItemPedestal>();
+                tPed.Trinket = trinket;
+                tPed.Price = DifficultyScaler.GetShopPrice(12, mode);
+                tPed.Position = new Vector2(centerX - 60, centerY + 120);
+                tPed.Collected += () => _takenDrops.Add(gridPos);
+                room.AddChild(tPed);
             }
         }
 
@@ -1177,21 +1200,24 @@ public partial class RoomManager : Node2D
                 var enemyScenes = DifficultyScaler.GetAvailableEnemyPool(
                     floor, mode, _slimeEnemyScene, _flyEnemyScene, _chaserEnemyScene, _shooterEnemyScene,
                     _chargerEnemyScene, _turretEnemyScene);
-                bool isCursed = DifficultyScaler.RollCursedRoom(floor, mode);
-                int enemyCount = DifficultyScaler.GetEnemyCount(floor, mode, isCursed);
-
-                if (isCursed)
+                using (var rng = RunRng.ForRoom("content", floor, _currentRoomPos))
                 {
-                    room.SetCursed(true);
-                    UI.HUD.Instance?.ShowEscalationBanner("☠ CURSED CHAMBER ☠", "Elite ambush awaits · Vanquish all to escape", new Color(0.95f, 0.25f, 0.40f));
+                    bool isCursed = DifficultyScaler.RollCursedRoom(floor, mode, rng);
+                    int enemyCount = DifficultyScaler.GetEnemyCount(floor, mode, isCursed, rng);
+
+                    if (isCursed)
+                    {
+                        room.SetCursed(true);
+                        UI.HUD.Instance?.ShowEscalationBanner("☠ CURSED CHAMBER ☠", "Elite ambush awaits · Vanquish all to escape", new Color(0.95f, 0.25f, 0.40f));
+                    }
+
+                    room.SpawnEnemies(enemyScenes, enemyCount, rng, floor, mode, guaranteeChampion: isCursed);
+
+                    // Varied Isaac-style room obstacle layout
+                    var layouts = (Environments.RoomLayoutType[])System.Enum.GetValues(typeof(Environments.RoomLayoutType));
+                    var randomLayout = layouts[rng.RandiRange(0, layouts.Length - 1)];
+                    room.SetObstacleLayout(randomLayout, rng);
                 }
-
-                room.SpawnEnemies(enemyScenes, enemyCount, floor, mode, guaranteeChampion: isCursed);
-
-                // Varied Isaac-style room obstacle layout
-                var layouts = (Environments.RoomLayoutType[])System.Enum.GetValues(typeof(Environments.RoomLayoutType));
-                var randomLayout = layouts[GD.RandRange(0, layouts.Length - 1)];
-                room.SetObstacleLayout(randomLayout);
                 break;
 
             case 2: // Boss room
@@ -1256,6 +1282,7 @@ public partial class RoomManager : Node2D
 
         var boss = bossScene.Instantiate<Bosses.BossBase>();
         boss.Position = new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f);
+        using (var bossRng = RunRng.ForRoom("boss", floor, gridPos)) boss.SpawnSeed = bossRng.Randi() + 1ul;   // decides its drop
         boss.SpawnFloor = floor;
         boss.SpawnDifficulty = mode;
         room.LockRoom();

@@ -25,8 +25,10 @@ tags:
 - `RoomLayoutGenerator`, `RoomObstacle` (destructible), `DoorArch` (solid while its gate is down), `SecretWallCrack`, `Trapdoor`.
 
 ## Seeds (`RunRng`)
-- One run seed (shareable base-36 code); named FNV-1a-hashed streams (`floors`, `items`, `drops`…)
+- One run seed (shareable base-36 code); named FNV-1a-hashed streams (`floors`, `items`…)
   so systems don't disturb each other. Stream states are saved for Continue.
+- What is in a room (enemies, champions, obstacles, drops, shop wares, the secret room's curse) comes from
+  `RunRng.ForRoom`: seed + floor + cell, so the walking order doesn't matter. Each enemy has a `SpawnSeed`.
 - Bosses have their own per-fight streams (`BossRng`) — see [[Bosses]].
 - **Daily Rite:** seed = hash of the UTC date, hero of the day rotates; server checks it.
 

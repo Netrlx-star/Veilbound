@@ -682,9 +682,9 @@ public partial class Room : Node2D
     /// <summary>
     /// Applies an Isaac-style obstacle layout pattern (Rocks and Pots).
     /// </summary>
-    public void SetObstacleLayout(Environments.RoomLayoutType type)
+    public void SetObstacleLayout(Environments.RoomLayoutType type, RandomNumberGenerator rng)
     {
-        Environments.RoomLayoutGenerator.GenerateLayout(this, type);
+        Environments.RoomLayoutGenerator.GenerateLayout(this, type, rng);
     }
 
     // ══════════════════════════════════════════════
@@ -710,9 +710,10 @@ public partial class Room : Node2D
     }
 
     /// <summary>
-    /// Spawn enemies in the room. Call this after room is built.
+    /// Spawn enemies in the room. Call this after room is built. The room's generator decides who stands
+    /// where and gives each enemy its own seed.
     /// </summary>
-    public void SpawnEnemies(PackedScene[] enemyScenes, int count, int floor = 0, DifficultyMode? difficulty = null, bool guaranteeChampion = false)
+    public void SpawnEnemies(PackedScene[] enemyScenes, int count, RandomNumberGenerator rng, int floor = 0, DifficultyMode? difficulty = null, bool guaranteeChampion = false)
     {
         if (enemyScenes == null || enemyScenes.Length == 0 || count <= 0)
         {
@@ -724,8 +725,9 @@ public partial class Room : Node2D
 
         for (int i = 0; i < count; i++)
         {
-            var scene = enemyScenes[GD.RandRange(0, enemyScenes.Length - 1)];
+            var scene = enemyScenes[rng.RandiRange(0, enemyScenes.Length - 1)];
             var enemy = scene.Instantiate<BaseEnemy>();
+            enemy.SpawnSeed = rng.Randi() + 1ul;   // never 0, which means "none"
             if (floor > 0) enemy.SpawnFloor = floor;
             if (difficulty.HasValue) enemy.SpawnDifficulty = difficulty.Value;
             if (guaranteeChampion && i == 0) enemy.ForceChampion = true;
@@ -733,8 +735,8 @@ public partial class Room : Node2D
             // Random position within playable area
             float margin = WallThickness + 40.0f;
             enemy.GlobalPosition = new Vector2(
-                (float)GD.RandRange(margin, RoomWidth - margin),
-                (float)GD.RandRange(margin, RoomHeight - margin)
+                rng.RandfRange(margin, RoomWidth - margin),
+                rng.RandfRange(margin, RoomHeight - margin)
             );
 
             enemy.EnemyDied += OnEnemyDied;
@@ -744,6 +746,18 @@ public partial class Room : Node2D
 
         // Lock doors when enemies are present
         UpdateDoorVisuals(locked: true);
+    }
+
+    /// <summary>What the room was filled with, one line, before anything has moved (debug/test helper).</summary>
+    public string DebugContent()
+    {
+        var parts = new List<string>();
+        foreach (var e in _enemies)
+            if (IsInstanceValid(e)) parts.Add($"{e.GetType().Name}@{e.Position.X:0.0},{e.Position.Y:0.0}/{e.Champion}+{e.SecondaryChampion}");
+        if (GetNodeOrNull("Obstacles") is { } obstacles)
+            foreach (var n in obstacles.GetChildren())
+                if (n is Environments.RoomObstacle o) parts.Add($"{o.Type}@{o.Position.X:0},{o.Position.Y:0}");
+        return (IsCursed ? "cursed " : "") + string.Join(" ", parts);
     }
 
     private void OnEnemyDied()

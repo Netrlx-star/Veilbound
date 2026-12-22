@@ -29,8 +29,8 @@ public partial class FlyEnemy : BaseEnemy
 
         // Randomize initial wander direction
         _wanderDirection = new Vector2(
-            (float)GD.RandRange(-1.0, 1.0),
-            (float)GD.RandRange(-1.0, 1.0)
+            SpawnRng.RandfRange(-1.0f, 1.0f),
+            SpawnRng.RandfRange(-1.0f, 1.0f)
         ).Normalized();
     }
 

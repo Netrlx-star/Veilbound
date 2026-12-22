@@ -98,9 +98,11 @@ public class ItemPool
     /// used for the secret room's dark bargain (curses).</summary>
     public ItemData DrawExact(ItemPools pool, RandomNumberGenerator rng)
     {
-        var candidates = ItemData.ItemCatalog.FindAll(i => (i.Pools & pool) != 0 && !_removed.Contains(i.Id) && Systems.ItemUnlocks.IsAvailable(i.Id));
-        if (candidates.Count == 0) return null;
-        var pick = candidates[rng.RandiRange(0, candidates.Count - 1)];
+        var candidates = ItemData.ItemCatalog.FindAll(i => (i.Pools & pool) != 0 && Systems.ItemUnlocks.IsAvailable(i.Id));
+        if (candidates.TrueForAll(i => _removed.Contains(i.Id))) return null;
+        // Drawn from the whole pool until one is still there, so an earlier find doesn't shift this draw
+        ItemData pick;
+        do pick = candidates[rng.RandiRange(0, candidates.Count - 1)]; while (_removed.Contains(pick.Id));
         Remove(pick.Id);
         return pick;
     }

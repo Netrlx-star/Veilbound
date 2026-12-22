@@ -77,6 +77,7 @@ $suites = @(
     @{ File = "tests/game/test_projectile_rules.gd";    Area = "Proc-depth guard, bouncing shots, boomerang shots" },
     @{ File = "tests/game/test_save_continue.gd";      Area = "Auto-save and continue restores the loadout and synergies" },
     @{ File = "tests/game/test_floor_layout.gd";       Area = "40 generated floors: boss, treasure, shop and secret room on every floor" },
+    @{ File = "tests/game/test_seeded_rooms.gd";       Area = "The same seed gives the same rooms, enemies, obstacles, drops and shop wares in any walking order, Normal and Nightmare"; FixedFps = $true },
     @{ File = "tests/game/test_shop_lock.gd";          Area = "Key-locked shop: shut without a key, one key opens it for good (also after continue), Warden's Keyring"; FixedFps = $true },
     @{ File = "tests/game/test_secret_room.gd";        Area = "Secret room generation, bomb reveal, loot" },
     @{ File = "tests/game/test_enemies.gd";            Area = "Charger telegraph and charge, stationary Turret" },

@@ -31,8 +31,8 @@ public partial class TurretEnemy : BaseEnemy
 
         _projectileScene = GD.Load<PackedScene>("res://scenes/enemies/EnemyProjectile.tscn");
         _orbTexture ??= Systems.PlaceholderSprite.CreateCircleTexture(6, new Color(1.0f, 0.45f, 0.25f));
-        _fireTimer = GD.RandRange(0.8, 1.6); // desync turrets in the same room
-        _volleyAngle = GD.Randf() < 0.5f ? 0.0f : Mathf.Pi / 4.0f;
+        _fireTimer = SpawnRng.RandfRange(0.8f, 1.6f); // desync turrets in the same room
+        _volleyAngle = SpawnRng.Randf() < 0.5f ? 0.0f : Mathf.Pi / 4.0f;
     }
 
     protected override void OnDifficultyScaled(int floor, Systems.DifficultyMode mode)

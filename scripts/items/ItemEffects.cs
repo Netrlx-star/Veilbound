@@ -362,14 +362,15 @@ public static class ItemEffects
     public static float HeartDropMultiplier() =>
         P?.Stats.HasRelic("pact_of_hunger") == true || GameManager.Instance?.TrialIs("bloodtide") == true ? 0f : 1f;
 
-    /// <summary>Coins per coin drop (Gambler's Eye doubles; the Tithe Warden finds 50% more).</summary>
-    public static int CoinDropValue(int baseValue)
+    /// <summary>Coins per coin drop (Gambler's Eye doubles; the Tithe Warden finds 50% more). The roll
+    /// (0 to 1) decides whether half a coin is rounded up; it comes from the enemy's own seed.</summary>
+    public static int CoinDropValue(int baseValue, float roll)
     {
         var p = P;
         if (p == null) return baseValue;
         float v = baseValue * (p.Stats.HasRelic("gamblers_eye") ? 2f : 1f) * (p.Hero?.CoinsAsHealth == true ? 1.5f : 1f);
         int whole = (int)v;
-        return whole + (GD.Randf() < v - whole ? 1 : 0);
+        return whole + (roll < v - whole ? 1 : 0);
     }
 
     /// <summary>Shop price multiplier (Gambler's Eye +50%; the Tithe Warden pays 25% less).</summary>

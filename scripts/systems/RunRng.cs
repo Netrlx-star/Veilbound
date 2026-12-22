@@ -41,6 +41,16 @@ public static class RunRng
         return rng;
     }
 
+    /// <summary>
+    /// A fresh generator for one thing in one room ("content", "drop"...). It depends only on the seed,
+    /// the floor and the cell, so a room is the same in whatever order the hero walks. Dispose it after use.
+    /// </summary>
+    public static RandomNumberGenerator ForRoom(string what, int floor, Vector2I cell)
+    {
+        if (Seed == 0) Begin();
+        return new RandomNumberGenerator { Seed = Fnv1a(Seed, $"{what}:f{floor}:{cell.X},{cell.Y}") };
+    }
+
     /// <summary>Current state of every stream (for the save file).</summary>
     public static Dictionary<string, ulong> CaptureStates()
     {

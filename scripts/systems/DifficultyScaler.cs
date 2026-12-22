@@ -230,7 +230,7 @@ public static class DifficultyScaler
         return f >= 11 ? 0.45f : 0.25f;
     }
 
-    public static int GetEnemyCount(int floor, DifficultyMode mode, bool isCursedRoom = false)
+    public static int GetEnemyCount(int floor, DifficultyMode mode, bool isCursedRoom, RandomNumberGenerator rng)
     {
         int f = Mathf.Max(1, floor);
         int tier = GetMilestoneTier(f);
@@ -254,7 +254,7 @@ public static class DifficultyScaler
             maxCount = Mathf.Min(10, maxCount + 1);
         }
 
-        return (int)GD.RandRange(minCount, maxCount);
+        return rng.RandiRange(minCount, maxCount);
     }
 
     public static float GetHeartDropMultiplier(DifficultyMode mode)
@@ -269,9 +269,9 @@ public static class DifficultyScaler
         return Mathf.Max(1, (int)MathF.Round(basePrice * mult, MidpointRounding.AwayFromZero));
     }
 
-    public static bool RollCursedRoom(int floor, DifficultyMode mode)
+    public static bool RollCursedRoom(int floor, DifficultyMode mode, RandomNumberGenerator rng)
     {
-        return mode == DifficultyMode.Nightmare && floor >= 5 && GD.Randf() < 0.30f;
+        return mode == DifficultyMode.Nightmare && floor >= 5 && rng.Randf() < 0.30f;
     }
 
     /// <summary>
