@@ -71,12 +71,6 @@ public partial class TurretEnemy : BaseEnemy
         }
     }
 
-    /// <summary>The colour goes to what the player sees: the drawn sprite is hidden under the pack art.</summary>
-    private void Glow(Color colour, double time)
-    {
-        if (Picture != null) CreateTween().TweenProperty(Picture, "self_modulate", colour, time);
-    }
-
     private void FireCross()
     {
         if (_projectileScene == null) return;

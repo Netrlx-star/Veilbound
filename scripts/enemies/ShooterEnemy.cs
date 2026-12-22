@@ -12,7 +12,11 @@ public partial class ShooterEnemy : BaseEnemy
     [Export] public float PreferredDistance { get; set; } = 280.0f;
     [Export] public float FireInterval { get; set; } = 1.8f;
 
+    /// <summary>It raises its arm this long before each shot.</summary>
+    public const double WarnTime = 0.3;
+
     private double _fireTimer = 0.0;
+    private bool _warning;
     private PackedScene _projectileScene;
     private Node2D _player;
 
@@ -21,6 +25,7 @@ public partial class ShooterEnemy : BaseEnemy
 
     protected override string ArtActorId => "enemy_shooter";
     protected override float Lean => 3f;
+    protected override bool WindingUp => _warning;
 
     protected override void EnemyReady()
     {
@@ -75,8 +80,17 @@ public partial class ShooterEnemy : BaseEnemy
 
         // Shooting logic
         _fireTimer -= delta;
+        if (!_warning && _fireTimer <= WarnTime)
+        {
+            _warning = true;
+            PlayArtAttack(dirToPlayer, "windup");
+            if (!HasAnimatedArt) Glow(new Color(1.7f, 1.2f, 1.2f), WarnTime);
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.ShooterWarn);
+        }
         if (_fireTimer <= 0.0)
         {
+            _warning = false;
+            if (!HasAnimatedArt) Glow(Colors.White, 0.1);
             ShootAtPlayer(dirToPlayer);
             _fireTimer = FireInterval + (float)GD.RandRange(-0.3, 0.3);
         }

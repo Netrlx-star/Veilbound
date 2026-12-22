@@ -66,6 +66,7 @@ public partial class AudioManager
         Sound(SfxType.SlimeLeap, 1, 0.12f, -26f, Hiss(520f, 340f, 1f, 22f, 3f), Tone(240f, 165f, 0.5f, 24f));
         Sound(SfxType.SlimeLand, 1, 0.13f, -24f, Hiss(400f, 200f, 1f, 24f, 2f), Tone(150f, 68f, 0.8f, 22f));
         Sound(SfxType.ChargerWarn, 1, 0.34f, -17.5f, Hiss(420f, 900f, 1f, 2.5f, 1.6f, 15f), Tone(105f, 200f, 0.6f, 2f, WaveType.Square));
+        Sound(SfxType.ShooterWarn, 1, 0.24f, -23f, Hiss(700f, 1500f, 1f, 5f, 2.5f, attack: 0.08f), Tone(210f, 330f, 0.5f, 5f, WaveType.Triangle));
         Sound(SfxType.EnemyDash, 1, 0.22f, -21f, Hiss(860f, 460f, 1f, 10f), Tone(125f, 80f, 0.5f, 12f));
         Sound(SfxType.ChargerCrash, 1, 0.26f, -17.5f, Tone(120f, 44f, 1f, 14f) with { Drop = 20f, Drive = 1.5f }, Hiss(900f, 330f, 0.7f, 18f));
         Sound(SfxType.BossRush, 1, 0.26f, -17f, Hiss(700f, 330f, 1f, 8f, 0.8f), Tone(100f, 56f, 0.7f, 9f));

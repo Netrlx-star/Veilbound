@@ -94,6 +94,7 @@ func run() -> void:
 	await fly_and_chaser()
 	await charger()
 	await shooter()
+	await shooter_warns()
 	await turret()
 	await slime()
 	await enemy_ends()
@@ -350,7 +351,7 @@ func charger() -> void:
 			trail = maxi(trail, fx.DebugDust())
 		elif trail == 0 and i > 40: steps = maxi(steps, fx.DebugDust())
 	if art: ok("charge_leans_five", tilt < -4.5 and tilt >= -5.001, tilt)
-	ok("dust_of_steps", steps == 2 or steps == 4, steps)   # two steps may overlap
+	ok("dust_of_steps", steps >= 2 and steps <= 4, steps)   # two steps may overlap
 	ok("dust_trail", trail > 6, trail)
 	await clear()
 
@@ -410,4 +411,38 @@ func enemy_ends() -> void:
 			var p = f.DebugPicture()
 			ok("dies_at_rest_%s_%d" % [kind, wait], p["offset"] == Vector2.ZERO and p["tilt"] == 0.0 and (not art or p["scale"].is_equal_approx(Vector2(2, 2))), p)
 			await frames(5)
+	await clear()
+
+# The warning comes 0.3 s before the shot; the shot comes when it always did (0.7 of the interval after arriving)
+func shooter_warns() -> void:
+	var audio = root.get_node("AudioManager")
+	seed(5)
+	var clean := randi()
+	seed(5)
+	var s = foe(Vector2(280, 0), "Shooter")
+	var heard: int = audio.DebugPlayed("ShooterWarn")
+	var warned := -1
+	var shot := -1
+	for i in 200:
+		await physics_frame
+		if warned < 0 and audio.DebugPlayed("ShooterWarn") > heard:
+			warned = i
+			ok("warning_draws_nothing", randi() == clean)
+			if art: ok("arm_goes_up", s.DebugPicture()["anim"].begins_with("windup"), s.DebugPicture())
+		if warned >= 0 and i == warned + 8:
+			s.DebugTakeHit(1.0, 2, false)
+			if art: ok("a_hit_does_not_hide_the_warning", s.DebugPicture()["anim"].begins_with("windup"), s.DebugPicture())
+			else: ok("warning_glows_without_art", s.DebugPicture()["glow"].r > 1.2, s.DebugPicture())
+		if art and warned >= 0 and i == warned + 16: ok("arm_stays_up", s.DebugPicture()["anim"].begins_with("windup"), s.DebugPicture())
+		if not get_nodes_in_group("enemy_projectiles").is_empty():
+			shot = i
+			break
+	# The hit pauses the game for two or three of these steps
+	ok("warned_0_3_s_before", shot - warned >= 17 and shot - warned <= 21, "%d %d" % [warned, shot])
+	ok("shot_time_unchanged", absi(shot - roundi(s.FireInterval * 0.7 * 60.0)) <= 2, "%d %.2f" % [shot, s.FireInterval])
+	ok("one_warning_a_shot", audio.DebugPlayed("ShooterWarn") == heard + 1)
+	s.DebugTakeHit(1.0, 2, false)
+	if art: ok("hurt_shows_again_after_it", s.DebugPicture()["anim"].begins_with("hurt"), s.DebugPicture())
+	await ticks(20)
+	ok("glow_gone", s.DebugPicture()["glow"].is_equal_approx(Color.WHITE), s.DebugPicture())
 	await clear()

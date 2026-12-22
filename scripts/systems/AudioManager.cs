@@ -59,7 +59,8 @@ public enum SfxType
     Bell, Bellshatter, Horn, Fireball, Censer,
     SlimeLeap, SlimeLand, ChargerWarn, EnemyDash, ChargerCrash,
     BossRush, BossImpact, BossBurst,
-    DoorClose, DoorOpen, NextFloor, Defeat
+    DoorClose, DoorOpen, NextFloor, Defeat,
+    ShooterWarn   // new ones at the end: the noise of a recording depends on its place in this list
 }
 
 /// <summary>

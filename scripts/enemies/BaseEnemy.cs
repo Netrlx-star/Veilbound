@@ -204,10 +204,16 @@ public partial class BaseEnemy : CharacterBody2D
     };
 
     /// <summary>Plays the art's attack animation toward a direction (no-op without pack art).</summary>
-    protected void PlayArtAttack(Vector2 direction)
+    protected void PlayArtAttack(Vector2 direction, string state = "attack")
     {
         EndHold();   // an attack never waits for the victim's hold
-        _visual?.PlayOneShot("attack", direction);
+        _visual?.PlayOneShot(state, direction);
+    }
+
+    /// <summary>The colour goes to what the player sees: the drawn sprite is hidden under the pack art.</summary>
+    protected void Glow(Color colour, double time)
+    {
+        if (Picture != null) CreateTween().TweenProperty(Picture, "self_modulate", colour, time);
     }
 
     public void ApplyChampionVariant(ChampionType type, ChampionType secondary = ChampionType.None)

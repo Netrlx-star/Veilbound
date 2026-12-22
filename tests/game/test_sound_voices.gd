@@ -11,7 +11,7 @@ const SLIME := 1
 const NEW := ["HitTick", "HitLight", "HitMedium", "HitHeavy", "MatFlesh", "MatSlime", "MatWings", "MatStone", "MatShell", "MatMetal",
 	"KillWet", "KillHeavy", "KillBrittle", "WallHit", "PotBreak", "RockBreak", "OrbPop", "WebBreak", "EggBreak", "EggLay", "WardBreak",
 	"CoinHit", "BombPlace", "BombFuse", "NotPossible", "Bell", "Bellshatter", "Horn", "Fireball", "Censer", "SlimeLeap", "SlimeLand",
-	"EnemyDash", "ChargerCrash", "BossRush", "BossImpact", "BossBurst", "DoorClose", "DoorOpen", "NextFloor", "Defeat"]
+	"ShooterWarn", "EnemyDash", "ChargerCrash", "BossRush", "BossImpact", "BossBurst", "DoorClose", "DoorOpen", "NextFloor", "Defeat"]
 
 var gm
 var audio
@@ -159,10 +159,10 @@ func recordings() -> void:
 	ok("levels_of_the_design", absf(levels.tick + 12) < 1 and absf(levels.heavy - 3) < 1 and absf(levels.kill - 2) < 1 and absf(levels.hurt - 5) < 1, str(levels))
 	ok("heavier_is_longer_and_lower", s["HitLight"].length < s["HitMedium"].length and s["HitMedium"].length < s["HitHeavy"].length \
 		and s["HitLight"].centre > s["HitMedium"].centre and s["HitMedium"].centre > s["HitHeavy"].centre, "%s %s %s" % [s["HitLight"], s["HitMedium"], s["HitHeavy"]])
-	# Nothing new may be taken for a warning: it doesn't rise, doesn't ring above 1 kHz, and differs from every cue
+	# Nothing new may be taken for a warning (the Shooter's is one, a quiet one): it doesn't rise, doesn't ring above 1 kHz, and differs from every cue
 	var bad := []
 	for n in NEW:
-		if s[n].rise > 1.15: bad.append("%s rises %.2f" % [n, s[n].rise])
+		if s[n].rise > 1.15 and n != "ShooterWarn": bad.append("%s rises %.2f" % [n, s[n].rise])
 		if s[n].high_tone > 0.6: bad.append("%s rings %.2f" % [n, s[n].high_tone])
 		for c in s:
 			if lab.Priority(c) != CUE: continue
@@ -231,6 +231,7 @@ func events() -> void:
 	pl().global_position = room.global_position + Vector2(400, 330)
 	await ticks(5)
 	var e = enemy("Shooter", Vector2(160, 0))
+	ok("hears_shooter_warn", await heard("ShooterWarn", func(): pass, 5.0))
 	ok("hears_shooter_fire", await heard("Shoot", func(): pass, 5.0))
 	e.queue_free()
 	e = enemy("Slime", Vector2(120, 0))
