@@ -310,6 +310,8 @@ public partial class RoomManager : Node2D
                 farthest = pos;
             }
         }
+        // Rooms in a ring have no dead end: a floor without a boss could never be finished
+        if (farthest == start) farthest = LongestWalk(roomPositions, start);
         if (farthest != start)
         {
             _grid[farthest.X, farthest.Y] = 2; // Boss room
@@ -611,6 +613,14 @@ public partial class RoomManager : Node2D
             for (int x = 0; x < GridSize; x++)
                 if (_grid[x, y] == type) return new Vector2I(x, y);
         return new Vector2I(-1, -1);
+    }
+
+    /// <summary>Draws a new floor from a seed without entering it, and returns its grid (debug/test helper).</summary>
+    public string DebugGenerateFloor(int seed)
+    {
+        using var rng = new RandomNumberGenerator { Seed = (ulong)seed };
+        GenerateFloor(rng);
+        return DebugLayout();
     }
 
     /// <summary>The floor's grid, secret room included, one digit per cell (debug/test helper).</summary>
@@ -943,6 +953,16 @@ public partial class RoomManager : Node2D
             if (!_droppedActives.TryGetValue(cell, out var list)) _droppedActives[cell] = list = new();
             list.Add((p[1] + "|" + p[2], charges, new Vector2(px, py)));
         }
+    }
+
+    /// <summary>The room with the longest walk from the start. No other room can lie behind it.</summary>
+    private static Vector2I LongestWalk(List<Vector2I> rooms, Vector2I start)
+    {
+        var seen = new List<Vector2I> { start };
+        for (int i = 0; i < seen.Count; i++)
+            foreach (var d in new[] { Vector2I.Up, Vector2I.Down, Vector2I.Left, Vector2I.Right })
+                if (rooms.Contains(seen[i] + d) && !seen.Contains(seen[i] + d)) seen.Add(seen[i] + d);
+        return seen[^1];
     }
 
     /// <summary>A dead end for a special room, else the ordinary room with the fewest neighbours that

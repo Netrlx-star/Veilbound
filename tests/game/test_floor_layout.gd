@@ -3,6 +3,7 @@ extends SceneTree
 # Floor generation: 40 generated floors, each must have exactly one boss room, one treasure room,
 # one shop and a hidden secret room, all reachable (the generator only grows connected rooms), also for
 # a hero without a key: a key-locked shop must never be the only way to another room.
+# Then 4000 floors that are only drawn: some are a ring without a dead end, and need their boss room too.
 
 var frame := 0
 var gm
@@ -60,6 +61,27 @@ func check_shop(rm) -> void:
 	var others: int = rm.DebugRoomTypeCounts()[0] - 1 - (0 if rm.SecretRoomCell == Vector2i(-1, -1) else 1)
 	if locked and seen.size() < others: shops.locked_in_the_way += 1
 
+## Draws many floors and counts those without exactly one of each special room, and those with rooms behind the boss.
+func many(rm) -> void:
+	var wrong := {"boss": [], "treasure": [], "shop": []}
+	var behind := []
+	for s in range(1, 4001):
+		var grid: String = rm.DebugGenerateFloor(s)
+		for t in [["boss", "2"], ["treasure", "3"], ["shop", "4"]]:
+			if grid.count(t[1]) != 1: wrong[t[0]].append(s)
+		var size := int(sqrt(grid.length()))
+		var seen := {(size / 2) * size + size / 2: true}
+		var queue := seen.keys()
+		while not queue.is_empty():
+			var at: int = queue.pop_back()
+			for d in [-size, size, -1 if at % size > 0 else 0, 1 if at % size < size - 1 else 0]:
+				var next: int = at + d
+				if next < 0 or next >= grid.length() or seen.has(next) or grid[next] in ["0", "2"]: continue
+				seen[next] = true; queue.append(next)
+		if seen.size() != grid.length() - grid.count("0") - grid.count("2"): behind.append(s)
+	for t in wrong: ok("4000_floors_one_" + t, wrong[t].is_empty(), "%d wrong, first %s" % [wrong[t].size(), wrong[t].slice(0, 5)])
+	ok("no_room_only_behind_the_boss", behind.is_empty(), "%d, first %s" % [behind.size(), behind.slice(0, 5)])
+
 func _physics_process(_delta):
 	frame += 1
 	if frame >= 3000:
@@ -84,6 +106,7 @@ func _physics_process(_delta):
 		ok("locked_shop_never_in_the_way", shops.locked_in_the_way == 0, str(shops))
 		ok("most_shops_are_locked", shops.locked > shops.open, str(shops))
 		ok("room_counts_sane", room_counts.min() >= 5, "min=%d max=%d" % [room_counts.min(), room_counts.max()])
+		many(rm)
 		finish(); return false
 	for e in get_nodes_in_group("enemies"): e.queue_free()
 	gm.NextFloor()
