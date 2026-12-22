@@ -98,6 +98,7 @@ public partial class ShooterEnemy : BaseEnemy
         proj.GlobalPosition = GlobalPosition;
 
         GetTree().CurrentScene.AddChild(proj);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Shoot, 0.05f, -4.0f);   // like the Turret's: "a bullet is coming"
         PlayArtAttack(direction);
     }
 }

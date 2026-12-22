@@ -134,6 +134,7 @@ public partial class Room : Node2D
         // No key: the padlock flashes red for as long as the hero stands there
         if (_deniedTween?.IsRunning() != true && door.GetNodeOrNull<Sprite2D>("LockIcon") is { } icon)
         {
+            AudioManager.Instance?.PlaySfx(SfxType.NotPossible, 0.0f, 0.0f, 0.3);
             _deniedTween = icon.CreateTween();
             _deniedTween.TweenProperty(icon, "modulate", new Color(1, 0.1f, 0.1f), 0.1);
             _deniedTween.TweenProperty(icon, "modulate", Colors.White, 0.15);
@@ -745,7 +746,7 @@ public partial class Room : Node2D
         }
 
         // Lock doors when enemies are present
-        UpdateDoorVisuals(locked: true);
+        UpdateDoorVisuals(locked: true, audible: true);
     }
 
     /// <summary>What the room was filled with, one line, before anything has moved (debug/test helper).</summary>
@@ -773,7 +774,7 @@ public partial class Room : Node2D
     private void ClearRoom()
     {
         IsCleared = true;
-        UpdateDoorVisuals(locked: false);
+        UpdateDoorVisuals(locked: false, audible: true);
 
         // Visceral combat juice: camera shake + door unseal pop + chime
         CameraShaker.Shake(0.20f);
@@ -830,7 +831,7 @@ public partial class Room : Node2D
     public void LockRoom()
     {
         IsCleared = false;
-        UpdateDoorVisuals(locked: true);
+        UpdateDoorVisuals(locked: true, audible: true);
     }
 
     /// <summary>
@@ -842,16 +843,18 @@ public partial class Room : Node2D
         UpdateDoorVisuals(locked: false);
     }
 
-    private void UpdateDoorVisuals(bool locked)
+    private void UpdateDoorVisuals(bool locked, bool audible = false)
     {
+        bool moved = false;
         foreach (var door in _doors)
         {
             var visual = door.GetNodeOrNull<Rooms.DoorArch>("Visual");
             if (visual == null) continue;
             // Key-locked doors stay shut until a key opens them; the rest follow the room's seal
             bool keyLocked = door.HasMeta("locked") && (bool)door.GetMeta("locked");
-            visual.SetOpen(!locked && !keyLocked);
+            moved |= visual.SetOpen(!locked && !keyLocked);
         }
+        if (moved && audible) AudioManager.Instance?.PlaySfx(locked ? SfxType.DoorClose : SfxType.DoorOpen);
     }
 
     /// <summary>

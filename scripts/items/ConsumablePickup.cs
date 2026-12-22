@@ -326,6 +326,7 @@ public partial class ConsumablePickup : Area2D
                 if (_priceLabel != null && _flashCooldown <= 0.0f)
                 {
                     _flashCooldown = 0.35f;
+                    Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.NotPossible, 0.0f, 0.0f, 0.3);
                     var flashTween = CreateTween();
                     flashTween.TweenProperty(_priceLabel, "modulate", new Color(1.0f, 0.2f, 0.2f), 0.1);
                     flashTween.TweenProperty(_priceLabel, "modulate", Colors.White, 0.15);

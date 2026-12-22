@@ -91,6 +91,7 @@ public partial class ChargerEnemy : BaseEnemy
         _stateTimer = TelegraphTime;
         _chargeDir = dir;
         Velocity = Vector2.Zero;
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.ChargerWarn);
         PlayArtAttack(dir); // wind-up swing while the "!" shows
         if (Sprite != null && dir.X != 0) Sprite.FlipH = dir.X < 0;
 
@@ -127,7 +128,7 @@ public partial class ChargerEnemy : BaseEnemy
 
         _state = ChargerState.Charging;
         _stateTimer = MaxChargeTime;
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Dash, 0.08f, -2.0f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.EnemyDash);
     }
 
     private void HandleCharging()
@@ -146,6 +147,7 @@ public partial class ChargerEnemy : BaseEnemy
             if (hitSolid)
             {
                 Systems.CameraShaker.Shake(0.18f);
+                Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.ChargerCrash);
                 if (Sprite != null)
                 {
                     var tween = CreateTween();

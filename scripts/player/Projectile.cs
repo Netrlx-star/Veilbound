@@ -143,6 +143,7 @@ public partial class Projectile : Area2D
             foreach (var b in Behaviours)
                 if (b.OnHitWall(this, body)) return;
             EndedOnWall = true;
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.WallHit);
             foreach (var b in Behaviours) b.OnExpire(this);
             DestroyProjectile();
             return;

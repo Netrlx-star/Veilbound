@@ -270,6 +270,7 @@ public partial class GameManager : Node
     public void NextFloor()
     {
         CurrentFloor++;
+        AudioManager.Instance?.PlaySfx(SfxType.NextFloor);
         EmitSignal(SignalName.FloorChanged, CurrentFloor);
         GameEvents.RaiseFloorReached(CurrentFloor);
     }

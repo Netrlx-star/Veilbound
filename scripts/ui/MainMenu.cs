@@ -604,7 +604,7 @@ public partial class MainMenu : Control
         if (pm != null && (!pm.IsHeroUnlocked(Systems.CharacterCatalog.Get(gm.SelectedClass)) || !pm.IsModeUnlocked(gm.SelectedDifficulty)))
         {
             ShakeControl(_playButton);
-            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.PlayerHurt, 0.0f, -10f);
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.NotPossible, 0.0f, 0.0f, 0.3);
             return;
         }
         gm.StartNewRun();

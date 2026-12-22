@@ -8,6 +8,8 @@ namespace Veilbound.Enemies;
 /// </summary>
 public partial class SlimeEnemy : BaseEnemy
 {
+    public override Systems.HitMaterial Material => Systems.HitMaterial.Slime;
+
     private enum SlimeState { Idle, Windup, Leaping, Landing }
 
     [Export] public float HopInterval { get; set; } = 1.2f;
@@ -73,6 +75,7 @@ public partial class SlimeEnemy : BaseEnemy
                 {
                     _state = SlimeState.Leaping;
                     _stateTimer = 0.45; // Leap duration
+                    Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.SlimeLeap);
                     Velocity = _leapDirection * MoveSpeed;
 
                     // Stretch tall while airborne
@@ -94,6 +97,7 @@ public partial class SlimeEnemy : BaseEnemy
                 {
                     _state = SlimeState.Landing;
                     _stateTimer = 0.2; // Landing squish duration
+                    Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.SlimeLand);
 
                     // Land with impact squish
                     if (Sprite != null)

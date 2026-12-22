@@ -94,18 +94,23 @@ public partial class DoorArch : Node2D
         _ => 0f
     };
 
-    /// <summary>Raises or lowers the gate, animated unless <paramref name="instant"/>.</summary>
-    public void SetOpen(bool open, bool instant = false)
+    /// <summary>Raises or lowers the gate, animated unless <paramref name="instant"/>. True if that moves it.</summary>
+    public bool SetOpen(bool open, bool instant = false)
     {
         float target = open ? 1f : 0f;
+        bool moves = !Mathf.IsEqualApprox(_target, target);
+        _target = target;
         _gate?.SetDeferred(CollisionShape2D.PropertyName.Disabled, open);   // often called inside a physics callback
         _tween?.Kill();
-        if (instant || !IsInsideTree() || Mathf.IsEqualApprox(_openness, target)) { Openness = target; return; }
+        if (instant || !IsInsideTree() || Mathf.IsEqualApprox(_openness, target)) { Openness = target; return moves; }
         _tween = CreateTween();
         _tween.TweenProperty(this, "Openness", target, open ? 0.5 : 0.18)
             .SetTrans(open ? Tween.TransitionType.Quad : Tween.TransitionType.Bounce)
             .SetEase(Tween.EaseType.Out);
+        return moves;
     }
+
+    private float _target = -1f;
 
     public override void _Draw()
     {

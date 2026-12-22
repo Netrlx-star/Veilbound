@@ -15,6 +15,7 @@ public partial class BombEntity : Node2D
     private Sprite2D _sprite;
     private double _timer = 0.0;
     private bool _exploded = false;
+    private double _nextTick = 0.2;
 
     public override void _Ready()
     {
@@ -24,6 +25,8 @@ public partial class BombEntity : Node2D
             Systems.AssetGenerator.InitializeAssets();
             _sprite.Texture = Systems.AssetGenerator.BombEntityTexture;
         }
+
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BombPlace);
 
         // Ticking pulse animation
         var tween = CreateTween().SetLoops();
@@ -36,6 +39,11 @@ public partial class BombEntity : Node2D
         if (_exploded) return;
 
         _timer += delta;
+        if (_timer >= _nextTick)
+        {
+            _nextTick += _timer > FuseTime * 0.6f ? 0.1 : 0.2;   // the fuse ticks faster at the end
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BombFuse);
+        }
 
         // Flash red faster as fuse expires
         if (_timer > FuseTime * 0.5f && _sprite != null)
