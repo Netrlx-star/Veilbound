@@ -33,6 +33,7 @@ public partial class SparkLayer : Node2D
 
     public int Count => _sparks.Count;
     public int Bright => _sparks.Count(s => s.Shape != SparkShape.Smoke);
+    public Vector2 First => _sparks.Count > 0 ? _sparks[0].At : Vector2.Zero;
     public int Of(SparkShape shape) => _sparks.Count(s => s.Shape == shape);
 
     /// <summary>For dust: under the figures and lit like the floor.</summary>
@@ -87,7 +88,7 @@ public partial class SparkLayer : Node2D
             case SparkShape.Line: DrawLine(at - d * size, at + d * size, fading, 1.6f); break;
             case SparkShape.Chip: Quad(at - d * size, at + n * size * 0.7f, at + d * size * 0.8f, at - n * size * 0.6f, fading); break;
             case SparkShape.Dust: Quad(at - d * size, at + n * size, at + d * size, at - n * size, fading); break;
-            case SparkShape.Smoke: DrawCircle(at, s.Size * (0.7f + 0.6f * outward), fading); break;
+            case SparkShape.Smoke: Puff(at, s.Size * (0.7f + 0.6f * outward), fading); break;
             case SparkShape.Element: Player.ElementArt.Piece(this, s.Element, at, s.Angle, size, 1f - k); break;
             // Contact shapes and the bomb's disc stand at full strength for their two frames
             case SparkShape.Round: DrawCircle(at, s.Size, s.Color); break;
@@ -107,6 +108,22 @@ public partial class SparkLayer : Node2D
                 break;
             case SparkShape.Ring: DrawArc(at, s.Size * (0.6f + 0.4f * outward), 0f, Mathf.Tau, 40, fading, 8f * (1f - k) + 1.5f); break;
         }
+    }
+
+    // One picture for all puffs: the engine draws them together, while each circle would be a draw call of its own
+    private static ImageTexture _puff;
+    private void Puff(Vector2 at, float radius, Color colour)
+    {
+        if (_puff == null)
+        {
+            const int n = 64;
+            var image = Image.CreateEmpty(n, n, false, Image.Format.Rgba8);
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                    image.SetPixel(x, y, new Color(1f, 1f, 1f, new Vector2(x + 0.5f - n / 2f, y + 0.5f - n / 2f).Length() <= n / 2f ? 1f : 0f));
+            _puff = ImageTexture.CreateFromImage(image);
+        }
+        DrawTextureRect(_puff, new Rect2(at - Vector2.One * radius, Vector2.One * radius * 2f), false, colour);
     }
 
     private void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color col) =>

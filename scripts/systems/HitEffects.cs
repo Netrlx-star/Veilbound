@@ -212,6 +212,7 @@ public partial class HitEffects : Node2D
     public int DebugPieces() => _sparks.Count;
     public int DebugBright() => _sparks.Bright;
     public int DebugDust() => _dust.Count;
+    public Vector2 DebugDustAt() => _dust.First;
     public int DebugRemains() => _remains.Count;
     public int DebugOf(string shape) => _sparks.Of(System.Enum.Parse<SparkShape>(shape));
     public void DebugClear() { _sparks.Clear(); _dust.Clear(); _remains.Clear(); _fullUntil.Clear(); }

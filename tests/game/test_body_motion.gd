@@ -87,8 +87,13 @@ func run() -> void:
 	await recoil()
 	await charge()
 	await dash()
+	await dash_with_attack_held()
 	await hurt_wins()
+	await mummer()
 	await dust()
+	await dust_only_of_steps()
+	await recoil_while_walking()
+	await charge_faces_the_shot()
 	await facing()
 	await arriving()
 	await fly_and_chaser()
@@ -98,6 +103,7 @@ func run() -> void:
 	await turret()
 	await slime()
 	await enemy_ends()
+	await glow_ends_with_death()
 	await room_entry()
 	finish()
 
@@ -228,7 +234,10 @@ func hurt_wins() -> void:
 	if art: ok("hurt_breaks_the_swing", pic()["anim"] == "hurt", pic())
 	await press_dash()
 	if art: ok("dash_does_not_hide_hurt", pic()["anim"] == "hurt", pic())
-	await frames(80)
+	await frames(20)
+	p.DebugAttack(Vector2.RIGHT)
+	if art: ok("attack_does_not_hide_hurt", pic()["anim"] == "hurt", pic())
+	await frames(60)
 	ok("all_over", not pic()["one_shot"] and not pic()["anim"].begins_with("dash"), pic())
 	# Death ends every move of the picture
 	await start(0)
@@ -488,4 +497,134 @@ func room_entry() -> void:
 			s.global_position = pl().global_position + Vector2(300, 60 * i - 150)
 		await ticks(31)
 		ok("no_early_shot_" + kind, get_nodes_in_group("enemy_projectiles").is_empty())
+		await clear()
+
+# ── Found by the review ──
+
+func dash_with_attack_held() -> void:
+	for hero in [0, 1]:
+		await start(hero)
+		pl().DebugAddMod(FIRE_DELAY, 2, -0.5, "test:fast")
+		await frames(60)
+		Input.action_press("shoot_facing")
+		await ticks(20)
+		Input.action_press("dash")
+		var other := []
+		var dashed := 0
+		for i in 30:
+			await physics_frame
+			await process_frame
+			if not pl().DebugSnapshot()["dashing"]: continue
+			dashed += 1
+			if not pic()["anim"].begins_with("dash"): other.append(pic()["anim"])
+		Input.action_release("dash")
+		if art: ok("dash_pose_with_attack_held_%d" % hero, dashed > 5 and other.is_empty(), "%d %s" % [dashed, other])
+		await frames(30)
+		if art: ok("attacks_seen_again_%d" % hero, pic()["one_shot"] or pic()["anim"].begins_with("idle"), pic())
+		Input.action_release("shoot_facing")
+
+# Hero 4 rolls blade or shots for each run; every weapon's picture starts on its strike
+func mummer() -> void:
+	var seen := {}
+	for s in range(77, 97):
+		gm.EndRun(false)
+		gm.SelectedClass = 4
+		gm.DebugSetNextSeed(str(s))
+		gm.StartNewRun()
+		await frames(5)
+		while pl() == null or rm() == null or rm().CurrentRoom == null: await process_frame
+		await frames(60)
+		var blade: bool = pl().DebugSnapshot()["attack"] == 1
+		if seen.has(blade): continue
+		seen[blade] = true
+		pl().DebugInvincible = true
+		fx = get_first_node_in_group("hit_effects")
+		await clear()
+		var name := "mummer_blade" if blade else "mummer_shot"
+		await strike(name, 7 if blade else 3)
+		if blade: await strike(name + "_second", 3)
+		await press_dash()
+		if art: ok("dash_pose_" + name, pic()["anim"].begins_with("dash"), pic())
+		await frames(40)
+		if seen.size() == 2: break
+	ok("mummer_both_weapons", seen.size() == 2, seen)
+
+func dust_only_of_steps() -> void:
+	await start(0)
+	var p = pl()
+	p.global_position = rm().CurrentRoom.global_position + Vector2(1100, 160)
+	Input.action_press("move_right")
+	await ticks(80)
+	var there: Vector2 = p.global_position
+	fx.DebugClear()
+	var most := 0
+	for i in 90:
+		await physics_frame
+		most = maxi(most, fx.DebugDust())
+	Input.action_release("move_right")
+	ok("no_dust_against_a_wall", p.global_position.distance_to(there) < 1.0 and most == 0, "%s %d" % [p.global_position - there, most])
+	fx.DebugClear()
+	Input.action_press("dash")
+	for i in 5:
+		await physics_frame
+		if fx.DebugDust() > 0: break
+	Input.action_release("dash")
+	var low: float = fx.DebugDustAt().y - p.global_position.y
+	ok("dust_at_the_feet", absf(low - (28.0 if art else 15.0)) <= 7.0, low)
+
+# Without the art the walk squashes the drawn sprite by 4% at most, the shot by 8% more
+func recoil_while_walking() -> void:
+	if art: return
+	await start(0)
+	Input.action_press("move_right")
+	await ticks(5)
+	var least := 1.0
+	for i in 12:
+		pl().DebugAttack(Vector2.RIGHT)
+		await ticks(2)
+		least = minf(least, pic()["scale"].x)
+		await ticks(5)
+	Input.action_release("move_right")
+	ok("recoil_is_seen_while_walking", least < 0.95, least)
+	await ticks(60)
+	ok("walk_shape_back", pic()["scale"].is_equal_approx(Vector2.ONE) or (pic()["scale"] - Vector2.ONE).length() < 0.01, pic()["scale"])
+
+func charge_faces_the_shot() -> void:
+	if not art: return
+	await start(2)
+	var sm = root.get_node("SettingsManager")
+	sm.SetShootingMode(1)
+	Input.action_press("move_right")
+	await ticks(10)
+	Input.action_release("move_right")
+	await ticks(5)
+	var v = pl().find_child("ActorVisual", true, false)
+	var right: bool = v.flip_h
+	Input.action_press("shoot_left")
+	await ticks(30)
+	ok("charge_faces_the_shot", pic()["anim"] == "charge" and v.flip_h != right, "%s %s" % [pic(), v.flip_h])
+	Input.action_press("move_right")
+	await ticks(10)
+	ok("also_when_backing_away", pic()["anim"] == "charge" and v.flip_h != right, "%s %s" % [pic(), v.flip_h])
+	Input.action_release("move_right")
+	Input.action_release("shoot_left")
+	await ticks(3)
+	sm.SetShootingMode(0)
+
+func glow_ends_with_death() -> void:
+	await start(0)
+	for kind in (["Turret"] if art else ["Turret", "Shooter"]):
+		var t = foe(Vector2(250, 0), kind)
+		var lit := false
+		for i in 200:
+			await physics_frame
+			lit = t.DebugPicture()["glow"].r > 1.3
+			if lit: break
+		t.DebugSetHealth(1.0)
+		t.DebugTakeHit(5.0, 2, false)
+		var worst := 0.0
+		for i in 12:
+			await process_frame
+			if is_instance_valid(t): worst = maxf(worst, t.DebugPicture()["glow"].r)
+		ok("no_glow_on_the_dead_" + kind, lit and worst <= 1.001, "%s %.2f" % [lit, worst])
 		await clear()
