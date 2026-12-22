@@ -132,6 +132,7 @@ func run() -> void:
 	await sundered()
 	await boss_not_chilled()
 	sounds()
+	await own_sounds()
 	finish()
 
 func wanderer() -> void:
@@ -322,3 +323,28 @@ func sounds() -> void:
 			if absf(a.length / b.length - 1.0) < 0.15 and absf(a.loudness - b.loudness) < 3.0 and absf(log(a.pitch / b.pitch)) < 0.12 and absf(log(a.centre / b.centre)) < 0.12:
 				close.append(hero[i] + "=" + other)
 	ok("sounds_differ", close.is_empty(), str(close))
+
+# Every hero attacks and dashes with their own two sounds and nobody else's
+func own_sounds() -> void:
+	var audio = root.get_node("AudioManager")
+	var wrong := []
+	for hero in [WANDERER, BLADESMITH, PYRE, VOW, MUMMER, STORM, TITHE, SUNDERED]:
+		await start(hero)
+		for form in (2 if hero == SUNDERED else 1):   # its first dash turns the soul into the body
+			var before := {}
+			for e in ELEMENTS:
+				for kind in ["Attack", "Dash"]: before[e + kind] = audio.DebugPlayed(e + kind)
+			pl().DebugAttack(Vector2.RIGHT)
+			await ticks(20)
+			await dash()
+			var heard := []
+			for n in before:
+				if audio.DebugPlayed(n) > before[n]: heard.append(n)
+			var mine: String = ["Star", "Steel", "Flame", "Frost", "Foxfire", "Bolt", "Coin", "Spirit"][hero] if form == 0 else "Shadow"
+			var into: String = mine   # the Sundered changes form as a dash begins: the dash belongs to the new form
+			if hero == SUNDERED: into = "Shadow" if form == 0 else "Spirit"
+			heard.sort()
+			var expected := [mine + "Attack", into + "Dash"]
+			expected.sort()
+			if heard != expected: wrong.append("%d/%d: %s" % [hero, form, heard])
+	ok("own_attack_and_dash_sounds", wrong.is_empty(), str(wrong))
