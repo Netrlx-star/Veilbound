@@ -69,8 +69,6 @@ public partial class BombEntity : Node2D
         Systems.CameraShaker.Shake(0.65f);
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BombExplosion, 0.04f);
 
-        Systems.GameEvents.RaiseBombExploded(GlobalPosition, BlastRadius);
-
         // Damage detection using spatial query
         var spaceState = GetWorld2D().DirectSpaceState;
         var query = new PhysicsShapeQueryParameters2D();
@@ -110,6 +108,9 @@ public partial class BombEntity : Node2D
 
         // Webs and egg sacs in the blast
         Bosses.Breakables.BreakNear(GetTree(), GlobalPosition, BlastRadius);
+
+        // After its victims: when there are too many pieces the oldest go, and the blast itself must be seen
+        Systems.GameEvents.RaiseBombExploded(GlobalPosition, BlastRadius);
 
         // Blow open any cracked secret-room wall within reach
         Systems.RoomManager.Instance?.OnBombExploded(GlobalPosition, BlastRadius);

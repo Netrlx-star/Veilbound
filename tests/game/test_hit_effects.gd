@@ -108,6 +108,14 @@ func hits() -> void:
 		ok("shape_gone_%d" % row[0], fx.DebugOf(row[2]) == 0)
 		await game_frames(LIFE)
 		ok("bright_gone_%d" % row[0], fx.DebugBright() == 0, fx.DebugBright())
+	# A shot lands in the physics step, before that frame is drawn: its shape is still seen for two frames
+	fx.DebugClear()
+	await physics_frame
+	f.DebugTakeHit(1.0, LIGHT, false)
+	await frames(3)   # the start of the 3rd frame: two were drawn
+	ok("shape_seen_for_two_frames", fx.DebugOf("Round") == 1)
+	await frames(1)
+	ok("shape_not_seen_for_three", fx.DebugOf("Round") == 0)
 	f.queue_free()
 	# Lightning forks
 	await start(STORM)
@@ -202,6 +210,8 @@ func kills() -> void:
 	f.DebugTakeHit(99.0, LIGHT, false)
 	ok("kill_pieces", fx.DebugOf("Dust") == 14, fx.DebugOf("Dust"))
 	ok("death_ends_the_hold", not f.DebugHeld and f.DebugJump == Vector2.ZERO)
+	await frames(2)
+	ok("drops_lie_where_it_died", drop_near(spot))
 	await game_frames(12)
 	var slid: float = f.global_position.x - spot.x
 	ok("body_slides", slid > 5.0 and slid <= 10.01 and absf(f.global_position.y - spot.y) < 0.1, slid)
@@ -232,8 +242,8 @@ func kills() -> void:
 	await clear()
 
 func drop_near(spot: Vector2) -> bool:
-	for n in rm().CurrentRoom.get_children():
-		if n.has_method("Initialize") and n.global_position.distance_to(spot) < 1.0: return true
+	for n in get_nodes_in_group("pickups"):   # just made: it hops up to 20 units from there in 0.28 s
+		if n.global_position.distance_to(spot) < 6.0: return true
 	return false
 
 func impacts() -> void:
@@ -309,6 +319,24 @@ func bomb() -> void:
 	ok("only_smoke_is_left", fx.DebugBright() == 0 and fx.DebugPieces() > 0, "%d %d" % [fx.DebugBright(), fx.DebugPieces()])
 	await game_frames(40)
 	ok("smoke_gone", fx.DebugPieces() == 0)
+	# A blast that kills a full room is still seen itself, also on Low graphics
+	for low in [false, true]:
+		await clear()
+		root.get_node("SettingsManager").SetLowGraphics(low)
+		for i in 10: foe(Vector2(300, 0) + Vector2(70, 0).rotated(i * TAU / 10), "Chaser", 1.0)
+		await frames(3)
+		b = load("res://scenes/items/BombEntity.tscn").instantiate()
+		b.FuseTime = 0.1
+		current_scene.add_child(b)
+		b.global_position = at
+		var shown := 0
+		for i in 30:
+			await process_frame
+			if fx.DebugOf("Dust") > 20:
+				shown = fx.DebugOf("Disc") + fx.DebugOf("Ring")
+				break
+		ok("blast_on_a_crowd_is_seen_%s" % low, shown == 2, "%d, %d pieces" % [shown, fx.DebugPieces()])
+	root.get_node("SettingsManager").SetLowGraphics(false)
 	await clear()
 
 func remains() -> void:

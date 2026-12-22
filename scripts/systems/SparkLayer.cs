@@ -14,6 +14,8 @@ public struct Spark
     public float Angle, Size, Life, Age;
     public Color Color;
     public HeroElement Element;
+    /// <summary>The frame it was made in: it doesn't age before that frame is on screen, so two frames are two frames.</summary>
+    public ulong Born;
 }
 
 /// <summary>
@@ -39,6 +41,7 @@ public partial class SparkLayer : Node2D
     {
         int max = GraphicsQuality.Low ? Max / 2 : Max;
         if (_sparks.Count >= max) _sparks.RemoveRange(0, _sparks.Count - max + 1);
+        spark.Born = Engine.GetProcessFrames();
         _sparks.Add(spark);
         QueueRedraw();   // seen in the frame it happens
     }
@@ -51,6 +54,7 @@ public partial class SparkLayer : Node2D
         for (int i = _sparks.Count - 1; i >= 0; i--)
         {
             var s = _sparks[i];
+            if (s.Born == Engine.GetProcessFrames()) continue;
             s.Age += (float)delta;
             if (s.Age >= s.Life) _sparks.RemoveAt(i);
             else _sparks[i] = s;
