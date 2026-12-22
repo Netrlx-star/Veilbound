@@ -134,22 +134,25 @@ floors. The other five heroes are not part of the boss-fight suite.
 
 ## Immediate Next Step ("Boss Change")
 
-**Outcome:** the Crimson Prior, the optional mini-boss and the last open phase (8) of the boss update, is playable, fair
-and tested, and the three existing bosses behave as they do now.
+**Outcome:** the bosses as a whole are taken further than phase 7 left them: better fights to play and watch, for every
+hero and difficulty, and still fair, seeded and tested. The user asked for overall advancement of the bosses and has not
+named specific changes, so agree on the scope with them first.
 
-It is done when:
-- It appears in a "desecrated chapel" side room on floor 2 or later, at most once per run, and the same seed always
-  gives the same result. Save and continue keeps the room's state.
-- It has one phase with an upgrade at 50% health, and its three planned moves: Sanguine Lash (parryable), Rosary Fling
-  (beads that can be shot) and Blood Step (a blink with a warning at the destination).
-- A Wanderer without items beats it in about 25–35 s on Normal, measured with the boss bots. The plan's starting point
-  is about 60% of a floor boss's health.
-- It is told apart from the regular vampire enemies at a glance, and works in a clean clone without the licensed art.
-- It passes `BossAudit`, has its own suite, and the full test run stays green. Docs and vault notes match.
+**What the files show is still open**
+- No playtest of the new balance is recorded. The user's impressions of the three fights should lead the choices.
+- The Bladesmith's fights are much shorter than planned, and standing still against the Weaver costs them nothing.
+- Hard, Nightmare and the endless floors have no boss measurements, and five of the eight heroes are not in the
+  boss-fight suite.
+- The Crimson Prior, an optional mini-boss, is the only unbuilt phase (8) of the boss update. Its specification is in
+  `reports/Veilbound boss update plan.md`, "An optional mini-boss that reuses the vampire art responsibly".
 
-**Known constraints**
-- Specification: `reports/Veilbound boss update plan.md`, "An optional mini-boss that reuses the vampire art
-  responsibly".
+**It is done when**
+- The agreed changes are in the game, and each one can be seen in play or in the measurements.
+- Every boss attack passes `BossAudit`, the same seed gives the same fight, and nothing on Normal needs the dash.
+- The Wanderer's fight times stay on target, or the user has agreed to new targets.
+- The full test run is green, with `-Heavy` and `-Cloud`, and the docs and vault notes match the game.
+
+**Known constraints if the mini-boss is included**
 - All three vampire variants are already regular enemies. Their Walk sheets and `Parts/` layers are unused.
 - Whether the CraftPix licence allows recolouring is not confirmed. Settle that before shipping recoloured art.
 - `BalanceSheet.cs` treats a boss's position in `BossCatalog.All` as its floor, which will not hold for a mini-boss.
