@@ -6,7 +6,7 @@ tags:
 date: 2026-12-22
 ---
 
-# Handoff to Claude Opus 5.6
+# Handoff
 
 State of the repo at commit `44b8543` on `main` (2026-12-22), in sync with `origin/main`. All paths are relative
 to the repo root, the folder that contains `project.godot`.
@@ -16,35 +16,11 @@ to the repo root, the folder that contains `project.godot`.
 **Goal:** Veilbound, a dark gothic pixel-art, top-down twin-stick roguelite for Windows, made as a diploma project
 (2026). Godot 4.7.2 .NET, C#, Compatibility renderer, 1280×720.
 
-**Architecture rules**
-- Content is data: heroes, items, synergies, achievements and boss attacks are C# catalogs and records, not `.tres`
-  files. Ids are permanent snake_case strings; saves and the server refer to them. `ContentValidator` checks them.
-- Every boss runs on the shared spine: a `BossDef` played by `SpineBoss`, registered in `BossCatalog`. Every attack
-  must pass `BossAudit` (limits in `docs/design.md`, section 8).
-- Boss code draws random numbers only from its `BossRng` streams, never from `GD.Rand*`. Run generation uses `RunRng`
-  streams. The same seed must give the same run (Daily Rite).
-- Only `TimeScaleService` changes `Engine.TimeScale`.
-- Rigs and effects drive looks only. Attack timing lives in the attack data.
-- Bosses must be fair to blade and ranged heroes, and nothing on Normal may need the dash.
-- Designs are original, not copies of existing bosses. Animation is code-driven.
-- GDScript is only used for tests. Use static typing there, and prefer signals to hardcoded `get_node()`.
-
-**Project and vault rules**
-- Read `vault/index.md` before searching the vault, and update it when notes are added or deleted. Never touch
-  `vault/.obsidian/`. Game code never refers to vault files.
-- Commit and push finished, building work to `main` without asking. Commits are the user's alone: no Claude
-  attribution and no Co-Authored-By lines.
-- Never commit or revert the user's own changes: `scripts/ui/HUD.cs` (whitespace only), `.gitignore`,
-  `CLAUDE.md.txt`, `vault/Welcome.md`, `vault/index.mg.txt`. Stage files by name. HUD additions go in
-  `scripts/ui/HudSkin.cs`.
-- Never touch the branch `before-ui-update`.
-- `assets/licensed/` is git-ignored and never pushed. Anything built on it needs a procedural fallback, so a clean
-  clone still works. The user downloads art packs.
-- The live backend is read-only for Claude: no test accounts, writes, remote D1 commands or deploys. Cloud tests use
-  a local Worker. The user deploys.
-- Tests never use the real save in `%APPDATA%\Godot\app_userdata\Veilbound`. `override.cfg` is temporary and never
-  committed.
-- The diploma thesis text is on hold until the user names a day for it.
+**Rules** for code, git, limits and the vault are in `CLAUDE.md` at the repo root. Details behind them:
+- `ContentValidator` checks content ids, which are snake_case strings.
+- A boss is a `BossDef` registered in `BossCatalog`. The `BossAudit` limits are in `docs/design.md`, section 8.
+- Boss animation is code-driven.
+- The user's own uncommitted changes are `scripts/ui/HUD.cs` (whitespace only), `.gitignore` and `vault/Welcome.md`.
 
 ## Current Vault / Codebase Map
 
@@ -116,7 +92,8 @@ Boss fights on Normal, measured by bots (median of 5 seeds, no items):
 The no-dash bots won and survived every one of these fights.
 
 **Not verified:** how the new boss balance feels to a person, and boss balance on Hard, Nightmare and the endless
-floors. The other five heroes are not part of the boss-fight suite.
+floors. Heroes 4, 5 and 7 can be run in the boss-fight suite with `FIGHT_HEROES`,
+but have no recorded results. The suite only plays on Normal.
 
 ## Active Problems / Open Bugs
 
@@ -129,8 +106,7 @@ floors. The other five heroes are not part of the boss-fight suite.
   suite can refill their health.
 - **Backend deploy not confirmed:** `backend/src/index.js` accepts Omen ids in the codex (`RE_CODEX`). Whether the live
   Worker has that version has not been checked.
-- **Vault:** the only broken link is `[[create a link]]` in the user's default `Welcome.md`. `index.mg.txt` is an old
-  draft of the index. `CLAUDE.md.txt` has a `.txt` ending, so Claude Code does not load it as `CLAUDE.md`.
+- **Vault:** the only broken link is `[[create a link]]` in the user's default `Welcome.md`.
 
 ## Immediate Next Step ("Boss Change")
 
@@ -141,8 +117,8 @@ named specific changes, so agree on the scope with them first.
 **What the files show is still open**
 - No playtest of the new balance is recorded. The user's impressions of the three fights should lead the choices.
 - The Bladesmith's fights are much shorter than planned, and standing still against the Weaver costs them nothing.
-- Hard, Nightmare and the endless floors have no boss measurements, and five of the eight heroes are not in the
-  boss-fight suite.
+- Hard, Nightmare and the endless floors have no boss measurements: the suite is fixed to Normal and floors 1–3.
+  Heroes 4, 5 and 7 can be measured but have not been; heroes 3 and 6 are refused.
 - The Crimson Prior, an optional mini-boss, is the only unbuilt phase (8) of the boss update. Its specification is in
   `reports/Veilbound boss update plan.md`, "An optional mini-boss that reuses the vampire art responsibly".
 

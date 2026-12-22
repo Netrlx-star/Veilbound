@@ -10,7 +10,7 @@ Veilbound is a top-down twin-stick roguelite (Godot 4.7.2 .NET, C#), diploma pro
 These starter notes summarise what is **already built** (as of 2026-12-22). Deep detail lives in
 the repo's `docs/` and `reports/` folders; the notes point there instead of repeating them.
 
-**Starting a new session?** Read [[HANDOFF|Handoff]] first: rules, verified state, open bugs and the next task.
+**Starting a new session?** Read [[HANDOFF|Handoff]] first: verified state, open bugs and the next task.
 
 ## Game Design (`GDD/`)
 - [[GDD/Game Overview|Game Overview]] — pitch, run loop, floors, controls
