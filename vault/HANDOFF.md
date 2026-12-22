@@ -77,8 +77,8 @@ default values are not available there.
   Soul Ash and the Reliquary, Trials, Daily Rite and cloud sync.
 - **Boss update, phases 0–7:** all three bosses rebuilt on the spine, with rigs, sounds, comfort settings, bots and
   balance.
-- **Tests:** on 2026-12-22, after the guard change, all 37 game suites passed with `-Heavy` (`docs/test-results.md`),
-  and the cloud tests passed in a separate run.
+- **Tests:** 40 of 40 suites passed on 2026-12-22, including the cloud suites and `-Heavy`, after the guard change and
+  the move of item timers to game time (`GameManager.GameTimeUsec`). Details are in `docs/test-results.md`.
 - **Build:** the Windows export from the same day starts headless with exit code 0 and no errors in its log.
 
 Boss fights on Normal, measured by bots (median of 5 seeds, no items):
@@ -105,10 +105,6 @@ Table in `docs/boss-measurements.md`, reading of it in `docs/design.md`, section
   Bladesmith can also stand still against the Weaver without being hurt. Waiting for a playtest.
 - **The Stormcantor struggles against the Weaver on Normal:** the bot lived in 2 of 5 fights with the base kit. On
   Nightmare the Weaver kills most heroes who shoot; her Loom Lattice does the most damage.
-- **Some item effects use the real clock** (`Time.GetTicksMsec` in `scripts/items/ItemEffects.cs`: Bramble Mail,
-  Hourglass, Shadowstep), so they ignore slow motion and pauses, and the same seed can play out differently on a busy
-  PC. Seen in the bots: the Mummer with seed 4 against the Goliath finishes 0.5-2 s sooner when 12 suites run at once.
-  Bramble Mail is the likely cause there, not yet proven.
 - **Backend deploy not confirmed:** `backend/src/index.js` accepts Omen ids in the codex (`RE_CODEX`). Whether the live
   Worker has that version has not been checked.
 - **Vault:** the only broken link is `[[create a link]]` in the user's default `Welcome.md`.

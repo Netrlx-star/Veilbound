@@ -125,7 +125,7 @@ public static class ItemEffects
         if (s.HasRelic("lingering_shade")) SpawnAllyGhost(pos, 3f);
 
         // Veilwalker synergy: a kill right after a blink refills the Shadowstep Charm
-        if (s.HasSynergy("veilwalker") && Time.GetTicksMsec() - _lastBlinkMs < 1000 && s.HeldActiveItem?.Id == "shadowstep_charm")
+        if (s.HasSynergy("veilwalker") && GameManager.GameTimeUsec < _blinkRefillUntil && s.HeldActiveItem?.Id == "shadowstep_charm")
         {
             s.ActiveItemCharges = s.HeldActiveItem.MaxCharges;
             p.NotifyActiveItemChanged();
@@ -310,16 +310,17 @@ public static class ItemEffects
     //  HOOKS CALLED FROM GAMEPLAY CODE
     // ══════════════════════════════════════════════
 
-    private static ulong _lastBlinkMs;
+    // Timers: GameManager.GameTimeUsec at which each one ends
+    private static long _blinkRefillUntil;
     private static bool _hitThisRoom;
     /// <summary>Hourglass of Time was used in the last 4 seconds (Frozen Hour synergy).</summary>
-    public static bool HourglassActive => Time.GetTicksMsec() < _hourglassUntilMs;
-    private static ulong _hourglassUntilMs;
+    public static bool HourglassActive => GameManager.GameTimeUsec < _hourglassUntil;
+    private static long _hourglassUntil;
 
     private static void OnActiveUsed(ActiveItemData item)
     {
-        if (item.Type == ActiveItemType.ShadowstepCharm) _lastBlinkMs = Time.GetTicksMsec();
-        if (item.Type == ActiveItemType.HourglassOfTime) _hourglassUntilMs = Time.GetTicksMsec() + 4000;
+        if (item.Type == ActiveItemType.ShadowstepCharm) _blinkRefillUntil = GameManager.GameTimeUsec + 1_000_000;
+        if (item.Type == ActiveItemType.HourglassOfTime) _hourglassUntil = GameManager.GameTimeUsec + 4_000_000;
     }
 
     private static void OnPlayerDamaged(int lost, bool died)
@@ -347,9 +348,9 @@ public static class ItemEffects
     {
         var s = P?.Stats;
         if (s == null || enemy == null || !s.HasRelic("bramble_mail")) return;
-        ulong now = Time.GetTicksMsec();
-        if (now < (ulong)(long)enemy.GetMeta("thorns_until", 0L)) return;
-        enemy.SetMeta("thorns_until", (long)(now + 500));
+        long now = GameManager.GameTimeUsec;
+        if (now < (long)enemy.GetMeta("thorns_until", 0L)) return;
+        enemy.SetMeta("thorns_until", now + 500_000);
         CombatPipeline.HitEnemy(enemy, new HitContext
         {
             Damage = s.Damage * 3f, Source = HitSource.Proc, Direction = (enemy.GlobalPosition - P.GlobalPosition).Normalized(),

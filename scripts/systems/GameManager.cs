@@ -39,6 +39,13 @@ public partial class GameManager : Node
     public double RunElapsedSeconds { get; private set; } = 0.0;
     public bool IsRunActive { get; private set; } = false;
 
+    /// <summary>
+    /// Microseconds of play since the game started, for item timers. Unlike the PC's clock it stops while paused,
+    /// slows down with the game, and counts the same for the same seed on any PC. It never goes back, not even
+    /// between runs. Whole numbers, so a timer ends on the same tick however long the game has been open.
+    /// </summary>
+    public static long GameTimeUsec { get; private set; }
+
     // ── Saved Run Loading ──
     public bool ShouldLoadSavedRun { get; set; } = false;
     public SavedRunData CachedSavedRun { get; set; } = null;
@@ -78,6 +85,11 @@ public partial class GameManager : Node
         {
             RunElapsedSeconds += delta;
         }
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (!GetTree().Paused) GameTimeUsec += (long)System.Math.Round(delta * 1_000_000.0);
     }
 
     public override void _ExitTree()

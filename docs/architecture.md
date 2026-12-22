@@ -209,6 +209,8 @@ The looks the drawn parts of all three rigs copy from the body's shader (hit fla
 
 ### Impact, sound and comfort settings
 
+- **Item timers** (Bramble Mail, Hourglass, Shadowstep) count `GameManager.GameTimeUsec`, never the PC's clock: it stops
+  while paused, slows with the game, and keeps the same seed giving the same run on a busy PC.
 - **Freezes** go through `TimeScaleService` (real seconds): parry 0.12 s, phase change 0.15 s, kill 0.2 s and
   then 1 s at 0.35 speed. Ordinary hits on a boss never freeze the game.
 - **Big moments** also send out a ring (`BossWave`) and one pale full-screen pulse (`ScreenFlash`): at most

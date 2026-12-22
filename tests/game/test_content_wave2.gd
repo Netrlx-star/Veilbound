@@ -279,6 +279,31 @@ func _process(_d):
 			memo["shards"] = max(memo["shards"], get_nodes_in_group("split_shards").size())
 			if ms < 1600: return false
 			ok("gravebloom_shards", memo["shards"] >= 6, str(memo["shards"]))
+			# Item timers run on game time: Bramble Mail's half second doesn't pass while the game is paused
+			clear_enemies()
+			flies = [spawn_fly(Vector2(0, -150))]
+			flies[0].MaxHealth = 1000.0
+			flies[0].CurrentHealth = 1000.0
+			next_stage()
+		20:
+			if ms < 100: return false
+			var before = flies[0].Health
+			flies[0].DebugTouchItems()
+			memo["hpt"] = flies[0].Health
+			flies[0].DebugTouchItems()
+			ok("bramble_strikes_once_per_half_second", memo["hpt"] < before and flies[0].Health == memo["hpt"], "%s -> %s -> %s" % [before, memo["hpt"], flies[0].Health])
+			paused = true
+			next_stage()
+		21:
+			if ms < 700: return false
+			paused = false
+			flies[0].DebugTouchItems()
+			ok("bramble_waits_out_a_pause", flies[0].Health == memo["hpt"], "%s -> %s" % [memo["hpt"], flies[0].Health])
+			next_stage()
+		22:
+			if ms < 700: return false
+			flies[0].DebugTouchItems()
+			ok("bramble_strikes_again_in_play", flies[0].Health < memo["hpt"], "%s -> %s" % [memo["hpt"], flies[0].Health])
 			gm.EndRun(false)
 			finish()
 	return false

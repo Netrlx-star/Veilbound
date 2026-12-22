@@ -311,6 +311,9 @@ public partial class BaseEnemy : CharacterBody2D
         Items.ItemEffects.OnEnemyContact(this);
     }
 
+    /// <summary>Test helper: what items do when this enemy touches the player, without the damage.</summary>
+    public void DebugTouchItems() => Items.ItemEffects.OnEnemyContact(this);
+
     private void CheckPlayerContact()
     {
         for (int i = 0; i < GetSlideCollisionCount(); i++)
