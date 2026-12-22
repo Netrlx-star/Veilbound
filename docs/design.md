@@ -214,7 +214,7 @@ Median of 5 seeds, base kit, no items:
   like an unfair attack until every hit was traced: a bot's failure is a question, not yet an answer.
 
 **A target that was missed.** The plan asked for the Bladesmith to need 0.6 to 1.1 of the Wanderer's time; it
-needs about 0.37 to 0.45. The bot never flinches at arm's length, which a person does, and the Bladesmith's
+needs about 0.32 to 0.45. The bot never flinches at arm's length, which a person does, and the Bladesmith's
 damage is meant to pay for that risk. Closing the gap further is left to playtests.
 
 **All heroes, difficulties and floors.** A second set of 1,680 fights (`docs/boss-measurements.md`) covers the rest.

@@ -101,7 +101,7 @@ Table in `docs/boss-measurements.md`, reading of it in `docs/design.md`, section
 - **Locked shops open without a key.** `Room._PhysicsProcess` (`scripts/systems/Room.cs`) moves the hero through any
   door they overlap and never checks the door's `locked` flag. Fixing it changes the game's economy, so the user has to
   decide first. They have been asked and have not answered.
-- **Bladesmith fights are shorter than planned:** 0.37–0.45 of the Wanderer's time, against a planned 0.6–1.1. The
+- **Bladesmith fights are shorter than planned:** 0.32–0.45 of the Wanderer's time, against a planned 0.6–1.1. The
   Bladesmith can also stand still against the Weaver without being hurt. Waiting for a playtest.
 - **Backend deploy not confirmed:** `backend/src/index.js` accepts Omen ids in the codex (`RE_CODEX`). Whether the live
   Worker has that version has not been checked.
