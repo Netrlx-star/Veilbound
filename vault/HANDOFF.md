@@ -17,8 +17,8 @@ to the repo root, the folder that contains `project.godot`.
 (2026). Godot 4.7.2 .NET, C#, Compatibility renderer, 1280×720.
 
 **Rules** for code, git, limits and the vault are in `CLAUDE.md` at the repo root. Details behind them:
-- **Commit in steps:** when a step or a feature is done, builds and passes its tests, commit it by itself right away.
-  Don't collect several and commit them all at once.
+- **Commit at the end, one commit per change:** when the whole task is done, builds and passes its tests, make all its
+  commits in one go. Each change still gets its own commit: two heroes' changes are two commits, never one combined.
 - `ContentValidator` checks content ids, which are snake_case strings.
 - A boss is a `BossDef` registered in `BossCatalog`. The `BossAudit` limits are in `docs/design.md`, section 8.
 - Boss animation is code-driven.
