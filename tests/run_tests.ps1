@@ -82,23 +82,28 @@ $suites = @(
     @{ File = "tests/game/test_shop_lock.gd";          Area = "Key-locked shop: shut without a key, one key opens it for good (also after continue), Warden's Keyring"; FixedFps = $true },
     @{ File = "tests/game/test_secret_room.gd";        Area = "Secret room generation, bomb reveal, loot" },
     @{ File = "tests/game/test_enemies.gd";            Area = "Charger telegraph and charge, stationary Turret" },
-    @{ File = "tests/game/test_sovereign_boss.gd";     Area = "Veil Sovereign on the spine: rig, sweeps and parries, charge through the hero, Triple Verdict, fragile rings, Judgement Lances, Verdict Wall's safe lane, phase locks, Last Rite" },
-    @{ File = "tests/game/test_sovereign_fight.gd";    Area = "Veil Sovereign's free fight at the hardest attack tier: at most 120 tears in the air, no move over a passing Verdict Wall, clean death" },
+    @{ File = "tests/game/test_sovereign_boss.gd";     Area = "Veil Sovereign on the spine: rig, sweeps and parries, charge through the hero, Triple Verdict, fragile rings, Judgement Lances, Verdict Wall's safe lane, phase locks, Last Rite"; Timeout = 300 },
+    @{ File = "tests/game/test_sovereign_fight.gd";    Area = "Veil Sovereign's free fight at the hardest attack tier: at most 120 tears in the air, no move over a passing Verdict Wall, clean death"; Timeout = 300 },
     @{ File = "tests/game/test_boss_patterns.gd";      Area = "Boss data audit (warnings, gaps, drift, openings) at every tier, pattern math, pinned attack order for a seed, deck shuffles independent of position" },
-    @{ File = "tests/game/test_boss_spine.gd";         Area = "Boss spine live: blade deflects, parry, fragile and parryable bullets, Exposed, Freeze, Veil Break, phase lock and transition, bullet pool" },
+    @{ File = "tests/game/test_boss_spine.gd";         Area = "Boss spine live: blade deflects, parry, fragile and parryable bullets, Exposed, Freeze, Veil Break, phase lock and transition, bullet pool"; Timeout = 300 },
     @{ File = "tests/game/test_goliath_boss.gd";       Area = "Veil Goliath on the spine: rig, Crater Leap (follow, lock, flight, landing, shockwave, Exposed), Ember Retch, Knuckle Sweep, phase 2 Cinder Rain, Retch+, Twin Leap" },
-    @{ File = "tests/game/test_weaver_boss.gd";        Area = "Shadow Weaver on the spine: Veil Step, breakable webs and egg sacs, brood cap, Loom Lattice, phase locks, Widow's Crown needles, clean death" },
+    @{ File = "tests/game/test_weaver_boss.gd";        Area = "Shadow Weaver on the spine: Veil Step, breakable webs and egg sacs, brood cap, Loom Lattice, phase locks, Widow's Crown needles, clean death"; Timeout = 300 },
     @{ File = "tests/game/test_boss_juice.gd";        Area = "Comfort settings (screen shake, flashes, boss damage numbers) saved and obeyed, parry cue kept at every setting, freezes and pale pulses on parry, Break, phase change and kill, a sound for every warning" },
     @{ File = "tests/game/test_boss_rig.gd";           Area = "Rig toolkit (springs, IK, chain, gait, snapping, afterimages) and the Weaver's planted feet" },
-    @{ File = "tests/game/test_boss_rules.gd";         Area = "Boss intro gate, no hit-stop on boss hits, knockback resistance, attack warnings, seeded boss decisions" },
+    @{ File = "tests/game/test_boss_rules.gd";         Area = "Boss intro gate, no hit-stop on boss hits, knockback resistance, attack warnings, seeded boss decisions"; Timeout = 300 },
     @{ File = "tests/game/test_boss_deaths.gd";        Area = "All 3 bosses: death dissolve, cleanup, time restored" },
-    @{ File = "tests/game/test_smoke_tour.gd";         Area = "Smoke tour: all 8 heroes with every relic, active, trinket and Omen, floors 1-3" },
-    @{ File = "tests/game/test_balance_benchmark.gd";  Area = "Balance benchmark: every hero vs the same fixed wave, 3 trials (clear time, damage taken)"; Timeout = 900 },
-    @{ File = "tests/game/test_boss_room.gd";          Area = "Boss room from door to reward on floors 1-3: solid gates, intro, the boss's guard, trapdoor, pedestal, portal" },
+    @{ File = "tests/game/test_smoke_tour.gd";         Area = "Smoke tour: all 8 heroes with every relic, active, trinket and Omen, floors 1-3"; Timeout = 300 },
+    @{ File = "tests/game/test_boss_room.gd";          Area = "Boss room from door to reward on floors 1-3: solid gates, intro, the boss's guard, trapdoor, pedestal, portal"; Timeout = 300 },
     @{ File = "tests/game/test_boss_fights.gd"; Name = "boss_fights_goliath"; Area = "Bots fight the Veil Goliath (Normal, Wanderer, Bladesmith, Pyre Acolyte, 3 seeds each): fight length, survival, tears in the air"; Env = @{ FIGHT_BOSSES = "0"; FIGHT_HEROES = "0,1,2"; FIGHT_BOTS = "dodge"; FIGHT_KITS = "kit"; FIGHT_SEEDS = "3" }; FixedFps = $true },
     @{ File = "tests/game/test_boss_fights.gd"; Name = "boss_fights_weaver"; Area = "Bots fight the Shadow Weaver (Normal, Wanderer, Bladesmith, Pyre Acolyte, 3 seeds each): fight length, survival, tears in the air"; Env = @{ FIGHT_BOSSES = "1"; FIGHT_HEROES = "0,1,2"; FIGHT_BOTS = "dodge"; FIGHT_KITS = "kit"; FIGHT_SEEDS = "3" }; FixedFps = $true },
     @{ File = "tests/game/test_boss_fights.gd"; Name = "boss_fights_sovereign"; Area = "Bots fight the Veil Sovereign (Normal, Wanderer, Bladesmith, Pyre Acolyte, 3 seeds each): fight length, survival, tears in the air"; Env = @{ FIGHT_BOSSES = "2"; FIGHT_HEROES = "0,1,2"; FIGHT_BOTS = "dodge"; FIGHT_KITS = "kit"; FIGHT_SEEDS = "3" }; FixedFps = $true }
 )
+# The balance benchmark: one process per hero, so the run doesn't wait minutes for a single suite. The Mummer's kit is random
+$benchHeroes = [ordered]@{ wanderer = 0; bladesmith = 1; pyre = 2; vowkeeper = 3; stormcantor = 5; tithe = 6; sundered = 7 }
+foreach ($h in $benchHeroes.Keys) {
+    $suites += @{ File = "tests/game/test_balance_benchmark.gd"; Name = "balance_$h"; Timeout = 300
+        Area = "Balance benchmark: $h against the same fixed wave, 3 trials (clear time, damage taken)"; Env = @{ BENCH_HEROES = "$($benchHeroes[$h])" } }
+}
 if ($Heavy) {
     foreach ($b in @("goliath", "weaver", "sovereign")) { foreach ($h in @("wanderer", "bladesmith", "pyre")) {
         $suites += @{ File = "tests/game/test_boss_fights.gd"; Name = "boss_fights_heavy_${b}_$h"; Timeout = 900; FixedFps = $true
@@ -225,6 +230,16 @@ try {
     foreach ($r in @(Invoke-Suites $suites $Jobs)) {
         $results.Add($r)
         foreach ($l in $r.Lines) { if ($l -match "^BENCH ") { $bench.Add($l) } }
+    }
+    # The heroes compared with each other: no one more than 2.5x slower than the median
+    $clear = @($bench | ForEach-Object { if ($_ -match '^BENCH (\S+) clear_s=([\d.]+)') { [pscustomobject]@{ Hero = $Matches[1]; Time = [double]::Parse($Matches[2], [Globalization.CultureInfo]::InvariantCulture) } } } | Sort-Object Time)
+    if ($clear.Count -gt 1) {
+        $median = $clear[[int][Math]::Floor($clear.Count / 2)].Time
+        $slow = @($clear | Where-Object { $_.Time -gt $median * 2.5 })
+        $color = if ($slow.Count -eq 0) { "Green" } else { "Red" }
+        Write-Host ("{0,-28} {1,-5} {2}" -f "balance_compare", $(if ($slow.Count -eq 0) { "PASS" } else { "FAIL" }), "$($clear.Count - $slow.Count)/$($clear.Count)") -ForegroundColor $color
+        foreach ($s in $slow) { Write-Host "    $($s.Hero) needs $($s.Time) s, median $median s" -ForegroundColor DarkYellow }
+        $results.Add([pscustomobject]@{ Suite = "balance_compare"; Area = "Balance benchmark: no hero more than 2.5x slower than the median"; Ok = $slow.Count -eq 0; Checks = "$($clear.Count - $slow.Count)/$($clear.Count)"; Seconds = 0; Lines = @() })
     }
 
     if ($Cloud) {

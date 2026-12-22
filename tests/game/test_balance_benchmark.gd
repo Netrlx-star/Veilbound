@@ -33,6 +33,7 @@ var results := []
 var bench := {}          # hero id -> [clear times], [damage]
 var wave_start := 0
 var damage := 0.0
+var game_s := 0.0        # the wave in game time: hit pauses count almost nothing
 var last_hp := 0
 var last_wards := 0
 var last_coins := 0
@@ -112,6 +113,7 @@ func spawn_wave():
 	var s = p.DebugSnapshot()
 	last_hp = s["hp"]; last_wards = s["wards"]; last_coins = s["coins"]
 	damage = 0.0
+	game_s = 0.0
 	wave_start = Time.get_ticks_msec()
 
 func track_damage():
@@ -162,7 +164,8 @@ func finish():
 		var dmg = bench[h][1].duplicate(); dmg.sort()
 		print("BENCH %s clear_s=%.1f damage_hearts=%.1f trials=%s" % [bench[h][2], medians[i], dmg[TRIALS / 2] / 2.0, str(bench[h][0])])
 		ok(bench[h][2] + "_clears_wave", medians[i] < MAX_TRIAL_S, "%.1fs" % medians[i])
-		ok(bench[h][2] + "_within_2.5x_of_median", medians[i] <= overall * 2.5, "%.1fs vs median %.1fs" % [medians[i], overall])
+		# The test runner gives every hero its own process and compares them itself
+		if HEROES.size() > 1: ok(bench[h][2] + "_within_2.5x_of_median", medians[i] <= overall * 2.5, "%.1fs vs median %.1fs" % [medians[i], overall])
 	var fails = 0
 	for r in results:
 		print("TEST ", r)
@@ -184,6 +187,7 @@ func _process(delta):
 			stage = 2; t0 = Time.get_ticks_msec()
 		2:
 			if ms < 200: return false   # let the wave enter the tree
+			game_s += delta
 			track_damage()
 			aim(delta)
 			var elapsed = (Time.get_ticks_msec() - wave_start) / 1000.0
@@ -193,7 +197,7 @@ func _process(delta):
 				if not bench.has(h): bench[h] = [[], [], pl().DebugSnapshot()["hero"]]
 				var left = []
 				for e in live_enemies(): left.append("%s@%d" % [e.name, int(e.global_position.distance_to(pl().global_position))])
-				print("TRIAL %s #%d %.1fs damage=%.1f left=%s" % [bench[h][2], trial, elapsed, damage, str(left)])
+				print("TRIAL %s #%d %.1fs game=%.1fs damage=%.1f left=%s" % [bench[h][2], trial, elapsed, game_s, damage, str(left)])
 				bench[h][0].append(snapped(elapsed, 0.1))
 				bench[h][1].append(damage)
 				gm.EndRun(false)
