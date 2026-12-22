@@ -3,7 +3,7 @@ title: Veilbound Vault Index
 tags:
   - index
 active_step: "none: the bugs found with the vault are fixed and pushed"
-next_up: "Boss Change: agree the scope with the user first"
+next_up: "Effects, sound and animation: the user chooses a direction"
 ---
 
 # Veilbound Vault Index
@@ -14,7 +14,8 @@ Read this note first. Paths are relative to the repo root.
 ## State (2026-12-22)
 - **Active step:** none. The three bugs found while writing these notes are fixed: lost offline runs, rooms that did not
   follow the seed, and Tab with two jobs (the full map is on `M` now).
-- **Next up:** "Boss Change", see [[04_Roadmap]]. The user has not named the changes yet, so agree on the scope first.
+- **Next up:** the "Boss Change" became better effects, sound and animation for the whole game, see [[04_Roadmap]]. The proposal is in
+  `reports/Veilbound effects and game feel.md`; the user has not chosen a direction yet.
 - **Tests:** 45 of 45 suites, with `-Heavy` and `-Cloud` (`docs/test-results.md`).
 - **Build:** `build/windows/Veilbound.exe` (2026-12-22, 14:15) has everything up to `53b0d86`; the bug
   fixes after it are not in the build yet.

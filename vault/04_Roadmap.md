@@ -10,7 +10,9 @@ Done items carry the commit that finished them. Order in "Open" is priority.
 
 ## Next: Boss Change
 **Outcome:** better boss fights to play and watch, for every hero and difficulty, still fair, seeded and tested.
-**Waits on the user:** no changes are named yet, so agree on the scope first. Their impressions of the three fights lead.
+**Scope (user, 2026-12-22):** effects, sounds, animation and everything around them, for the whole game and not only bosses.
+Research and a proposal in 8 phases: repo `reports/Veilbound effects and game feel.md`.
+**Waits on the user:** nothing in the proposal is approved. They choose the direction first, then a design is written.
 
 It is done when the agreed changes can be seen in play or in the measurements, every attack passes `BossAudit`, the same seed
 gives the same fight, nothing on Normal needs the dash, the Wanderer's times stay on target (or new targets are agreed), and
@@ -21,6 +23,10 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 ## Open: bugs and gaps
 - [ ] **A run can be stored twice in the cloud:** if the server saves it but the answer takes longer than 3 s, the game sends
   it again later. Needs a run id that the Worker checks, so the user has to deploy. Found by reading the code.
+- [ ] Burn and poison ticks replay the whole hit (slow motion, shake, sound). `StatusEffectManager.cs`, `BaseEnemy.TakeDamage`
+- [ ] A "crit" is only "6 damage or more", so the Bladesmith and Vow-Keeper crit on every plain hit. `BaseEnemy.TakeDamage`
+- [ ] A hit wipes the colour of a status effect, and the bomb blast is drawn as a square. `BaseEnemy.cs`, `BombEntity.cs`
+- [ ] The low-health pulse runs all the time for the Vow-Keeper and the Tithe Warden (limit: 2 health). `HUD.cs`, the user's file.
 - [ ] Hard, Nightmare and floors 4–9 were not measured again after the hero powers (`-BossMatrix`).
 - [ ] Rare .NET crash while Godot closes, cause unknown. See [[03_Pitfalls_And_Invariants]].
 - [ ] Out of date: `docs/architecture.md` section 7 (number of suites) and `README.md` section 3 (enemies and bosses).
