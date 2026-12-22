@@ -44,7 +44,8 @@ public partial class SettingsManager : Node
         "use_omen",
         "dash",
         "place_bomb",
-        "toggle_stats"
+        "toggle_stats",
+        "toggle_map"
     };
 
     public ShootingControlMode ShootingMode { get; private set; } = ShootingControlMode.SingleButton;
@@ -110,6 +111,10 @@ public partial class SettingsManager : Node
             ApplyKeybind("shoot_facing", Key.F);
             ApplyKeybind("use_item", Key.Space);
         }
+
+        // Players who had put the stats on M opened the map with Tab, which was fixed then: keep it there
+        if (GetActionKeycode("toggle_stats") == Key.M && !_config.HasSectionKey("Keybindings", "toggle_map"))
+            ApplyKeybind("toggle_map", Key.Tab);
 
         // Ensure core actions remain bound cleanly
         if (!InputMap.HasAction("shoot_facing") || GetActionKeycode("shoot_facing") == Key.None)

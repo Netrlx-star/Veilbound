@@ -243,6 +243,7 @@ public partial class SettingsMenu : Control
         "dash" => "Dodge Dash",
         "place_bomb" => "Place Bomb",
         "toggle_stats" => "Toggle Stats & Guide",
+        "toggle_map" => "Toggle Map",
         _ => action.Replace("_", " ")
     };
 

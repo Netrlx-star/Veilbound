@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Veilbound.UI;
 
 /// <summary>
-/// Full-Screen Tactical Map Overlay (accessed via [TAB] or [M]).
+/// Full-Screen Tactical Map Overlay (opened with the "toggle_map" key, M by default).
 /// Provides high-resolution cartography, room type annotations (Boss, Treasure, Shop),
 /// door connection corridors, clearing statistics, and legend telemetry.
 /// Inspired by Hollow Knight, Dead Cells, and Blasphemous.
@@ -174,7 +174,6 @@ public partial class TacticalMapOverlay : Control
 
         _returnButton = new Button
         {
-            Text = "▸ RETURN TO DESCENT [TAB]",
             CustomMinimumSize = new Vector2(210, 36)
         };
         _returnButton.AddThemeFontSizeOverride("font_size", 14);
@@ -220,6 +219,14 @@ public partial class TacticalMapOverlay : Control
         container.AddChild(itemBox);
     }
 
+    /// <summary>The map key or Escape closes the open map (Game is paused then and gets no input).</summary>
+    public override void _Input(InputEvent @event)
+    {
+        if (!Visible || !(@event.IsActionPressed("toggle_map") || @event.IsActionPressed("ui_cancel"))) return;
+        Close();
+        GetViewport().SetInputAsHandled();
+    }
+
     public override void _Process(double delta)
     {
         if (Visible && _grid != null)
@@ -262,6 +269,8 @@ public partial class TacticalMapOverlay : Control
         _statsFooterLabel.Text = $"Chambers Explored: {visitedCount} / {totalRooms} ({(totalRooms > 0 ? (visitedCount * 100 / totalRooms) : 0)}%)";
     }
 
+    private Tween _fade;
+
     public void Open()
     {
         if (Systems.GameManager.Instance?.TrialIs("lightless_descent") == true) return; // no map in this Trial
@@ -272,6 +281,7 @@ public partial class TacticalMapOverlay : Control
             UpdateData(rm.MapGrid, rm.VisitedRooms, rm.CurrentRoomPos, floor, rm.ClearedRooms);
         }
 
+        _returnButton.Text = $"▸ RETURN TO DESCENT [{Systems.SettingsManager.Instance?.GetActionKeyName("toggle_map")}]";
         Visible = true;
         GetTree().Paused = true;
 
@@ -282,7 +292,8 @@ public partial class TacticalMapOverlay : Control
         }
 
         Modulate = new Color(1, 1, 1, 0);
-        var tween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetParallel(true);
+        _fade?.Kill();   // a fade-out still running would hide it again and leave the game paused
+        var tween = _fade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetParallel(true);
         tween.TweenProperty(this, "modulate:a", 1.0f, 0.16);
 
         if (_modalRoot != null)
@@ -298,7 +309,8 @@ public partial class TacticalMapOverlay : Control
     {
         GetTree().Paused = false;
 
-        var tween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
+        _fade?.Kill();
+        var tween = _fade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
         tween.TweenProperty(this, "modulate:a", 0.0f, 0.14);
         tween.TweenCallback(Callable.From(() => Visible = false));
     }

@@ -53,6 +53,16 @@ public static class HudSkin
             foreach (var node in drawer.FindChildren("*", "Label", true, false))
                 if (node is Label l) l.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 
+        // The controls guide names the map key that is really bound. HUD rewrites this line whenever the
+        // drawer or the settings change, so it is corrected each time the label is drawn anew (deferred: a change
+        // made while it is being drawn would not be painted).
+        if (hud.FindChild("BombGuideLabel", true, false) is Label guide)
+            guide.Draw += () =>
+            {
+                if (guide.Text.Contains("[TAB]"))
+                    guide.SetDeferred(Label.PropertyName.Text, guide.Text.Replace("[TAB]", Systems.SettingsManager.Instance?.GetActionKeyName("toggle_map") ?? "M"));
+            };
+
         // Floor name + room count on a plate
         if (hud.FindChild("InfoContainer", true, false) is Control info && info.GetParent() is Control row)
         {

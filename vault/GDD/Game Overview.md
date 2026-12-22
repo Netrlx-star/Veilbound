@@ -37,6 +37,7 @@ attack, beat a boss per floor, and unlock new heroes and items between runs.
 | Omen | `Q` |
 | Bomb | `E` |
 | Stats panel | `Tab` |
+| Map | `M` |
 | Pause / settings | `Esc` |
 
 All gameplay keys (everything except Pause/`Esc`) are rebindable in Settings.
