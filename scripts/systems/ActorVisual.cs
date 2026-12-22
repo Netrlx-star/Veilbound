@@ -188,6 +188,9 @@ public partial class ActorVisual : AnimatedSprite2D
     /// <summary>Column of the sheet that is shown now, -1 without one (debug/test helper).</summary>
     public int DebugColumn => CurrentFrameTexture is AtlasTexture a && _def != null ? (int)(a.Region.Position.X / _def.Frame[0]) : -1;
 
+    /// <summary>Row of the sheet that is shown now, -1 without one (debug/test helper).</summary>
+    public int DebugRow => CurrentFrameTexture is AtlasTexture a && _def != null ? (int)(a.Region.Position.Y / _def.Frame[1]) : -1;
+
     private void OnAnimationFinished()
     {
         if (_locked) return; // death holds the last frame

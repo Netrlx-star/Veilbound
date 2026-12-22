@@ -89,6 +89,7 @@ func run() -> void:
 	await dash()
 	await hurt_wins()
 	await dust()
+	await facing()
 	finish()
 
 # Frames until the picture of an attack is over
@@ -255,3 +256,27 @@ func dust() -> void:
 	pl().DebugAttack(Vector2.UP)
 	await frames(2)
 	ok("standing_kicks_up_nothing", fx.DebugDust() == 0)
+
+# ── Enemies ──
+
+func foe(offset: Vector2, kind: String, still := false):
+	var f = load("res://scenes/enemies/%sEnemy.tscn" % kind).instantiate()
+	f.SpawnSeed = 12345
+	rm().CurrentRoom.add_child(f)
+	f.global_position = pl().global_position + offset
+	f.set_physics_process(not still)
+	f.DebugSetHealth(5000.0)
+	return f
+
+# Rows of the packs: 0 looks down, 1 up, 2 left, 3 right. Every enemy looks at the hero
+func facing() -> void:
+	if not art: return
+	await start(0)
+	for kind in ["Slime", "Fly", "Chaser", "Charger", "Shooter", "Turret"]:
+		var rows := []
+		for from in [Vector2(0, -200), Vector2(0, 200), Vector2(200, 0), Vector2(-200, 0)]:
+			var f = foe(from, kind)
+			await ticks(3)
+			rows.append(f.get_node("Sprite2D/ActorVisual").DebugRow)
+			f.queue_free()
+		ok("looks_at_the_hero_" + kind, rows == [0, 1, 2, 3], rows)
