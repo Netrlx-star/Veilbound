@@ -92,19 +92,23 @@ public static class ElementArt
 
             case ElementShape.Flame:
                 for (int i = 1; i <= Detail(3); i++) c.DrawCircle(new Vector2(-12f - 5f * i, Mathf.Sin(t * 13f + i) * 2.5f - i) * k, (3.2f - i * 0.5f) * k, Fade(Smoke, 0.5f - i * 0.12f));
-                Flame(c, Vector2.Zero, Vector2.Right, 5.5f * k, 17f * k, Mathf.Sin(t * 40f) * 3f, Fade(trail, 0.9f));
+                Flame(c, new Vector2(-3f, 0) * k, Vector2.Right, 4.5f * k, 15f * k, Mathf.Sin(t * 40f) * 3f, Fade(trail, 0.9f));
+                Flame(c, Vector2.Zero, Vector2.Right, 5.5f * k, 12f * k, Mathf.Sin(t * 40f) * 2f, e.Color);
                 Flame(c, new Vector2(1f, 0), Vector2.Right, 3.4f * k, 9f * k, Mathf.Sin(t * 40f + 1f) * 2f, e.Core);
                 break;
 
             case ElementShape.Foxfire:
                 foreach (float side in new[] { -1f, 0f, 1f })
-                    Flame(c, new Vector2(-1f, side * 3f) * k, Dir(-side * 0.35f), 3.6f * k, (15f + 3f * Mathf.Sin(t * 30f + side * 2f)) * k, Mathf.Sin(t * 26f + side) * 3f, Fade(side == 0f ? e.Color : trail, 0.9f));
+                    Flame(c, new Vector2(-5f, side * 4f) * k, Dir(-side * 0.35f), 2.4f * k, (12f + 3f * Mathf.Sin(t * 30f + side * 2f)) * k, Mathf.Sin(t * 26f + side) * 3f, Fade(trail, 0.9f));
+                foreach (float side in new[] { -1f, 0f, 1f })
+                    Flame(c, new Vector2(-1f, side * 3f) * k, Dir(-side * 0.35f), 3.6f * k, 10f * k, Mathf.Sin(t * 26f + side) * 2f, e.Color);
                 Flame(c, Vector2.Zero, Vector2.Right, 2.6f * k, 8f * k, 0f, e.Core);
                 break;
 
             case ElementShape.Bolt:
                 Vector2 tip = new Vector2(10f, 0) * k, back = new Vector2(-13f, 0) * k;
-                Bolt(c, back, tip, 4f * k, 5f * k, Fade(trail, 0.8f), seed);
+                Bolt(c, back - new Vector2(9f, 0) * k, back, 3f * k, 2.5f * k, Fade(trail, 0.8f), seed + 1);
+                Bolt(c, back, tip, 4f * k, 5f * k, Fade(e.Color, 0.8f), seed);
                 for (int i = 0; i < Detail(2); i++) Bolt(c, new Vector2(-2f, 0) * k, new Vector2(-9f, (i == 0 ? 9f : -9f)) * k, 1.5f * k, 1.5f * k, Fade(trail, 0.8f), seed + i);
                 Bolt(c, back, tip, 4f * k, 2f * k, e.Core, seed);
                 break;
@@ -144,7 +148,7 @@ public static class ElementArt
     /// <summary>A sword slash. It fills the arc that hits (drawn to 1.05 of the reach), front first.</summary>
     public static void DrawSlash(CanvasItem c, HeroElement e, float start, float sweep, float radius, float progress, Color? glow)
     {
-        float a = 1f - progress, R = radius;
+        float a = 1f - progress * progress, R = radius;   // solid while it cuts, then gone
         float front = start + sweep * Mathf.Min(1f, progress * 1.5f);
         float At(float share) => Mathf.Lerp(start, front, share);
         if (glow is { } status) Band(c, start, front, R * 0.92f, R * 1.05f, Fade(status, 0.8f * a), 1f);
@@ -264,7 +268,10 @@ public partial class ElementBurst : Node2D
     private float[] _angles, _speeds;
     private float _t;
 
-    public static int Pieces(bool big, bool trail) => (trail ? 4 : big ? 10 : 6) / (GraphicsQuality.Low ? 2 : 1);
+    /// <summary>How many pieces it is made of (debug/test helper).</summary>
+    public int PieceCount => _angles?.Length ?? 0;
+
+    private static int Pieces(bool big, bool trail) => (trail ? 4 : big ? 10 : 6) / (GraphicsQuality.Low ? 2 : 1);
 
     public override void _Ready()
     {
@@ -293,11 +300,11 @@ public partial class ElementBurst : Node2D
         if (Element == null || _angles == null) return;
         float k = _t / Life, outward = 1f - (1f - k) * (1f - k);
         for (int i = 0; i < _angles.Length; i++)
-            ElementArt.Piece(this, Element, Vector2.FromAngle(_angles[i]) * _speeds[i] * outward, _angles[i], (Big ? 4.5f : 3.5f) * (1f - 0.5f * k), 1f - k);
+            ElementArt.Piece(this, Element, Vector2.FromAngle(_angles[i]) * (5f + _speeds[i] * outward), _angles[i], (Big ? 4.5f : 3.5f) * (1f - 0.5f * k), 1f - k);
     }
 }
 
-/// <summary>Three small pieces of the element circling the hero's feet while the next hit sets off the power.</summary>
+/// <summary>Four pieces of the element circling the hero's feet while the next hit sets off the power.</summary>
 public partial class PowerGlow : Node2D
 {
     private float _t;
@@ -317,10 +324,10 @@ public partial class PowerGlow : Node2D
     public override void _Draw()
     {
         if (!_shown || GetParent<PlayerController>()?.Hero?.Element is not { } e) return;
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 4; i++)
         {
-            float a = _t * 4f + i * Mathf.Tau / 3f;
-            ElementArt.Piece(this, e, new Vector2(Mathf.Cos(a) * 17f, Mathf.Sin(a) * 6f), a, 3.2f, 0.9f);
+            float a = _t * 4f + i * Mathf.Tau / 4f;
+            ElementArt.Piece(this, e, new Vector2(Mathf.Cos(a) * 23f, Mathf.Sin(a) * 9f), a, 5f, 1f);
         }
     }
 }

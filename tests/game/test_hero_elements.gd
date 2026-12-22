@@ -103,6 +103,19 @@ func extras(target, n: int, wait := 30) -> Array:
 	for i in n: out.append(snappedf(await attack(target, wait) - dmg(), 0.01))
 	return out
 
+# The pieces in the hit effect of the next attack, and whether it was gone within 0.3 s
+func burst(target) -> Array:
+	var before: float = target.Health
+	pl().DebugAttack(Vector2.RIGHT)
+	for i in 40:
+		await physics_frame
+		if target.Health < before: break
+	await ticks(2)
+	var pieces := 0
+	for b in get_nodes_in_group("element_bursts"): pieces = maxi(pieces, b.PieceCount)
+	await ticks(20)
+	return [pieces, get_nodes_in_group("element_bursts").is_empty()]
+
 func only_on(got: Array, every: int, amount: float) -> bool:
 	for i in got.size():
 		if not near(got[i], amount if (i + 1) % every == 0 else 0.0): return false
@@ -149,6 +162,13 @@ func blades() -> void:
 	pl().GrantRelic("Frost Needle")
 	g = await extras(f, 3)
 	ok("rupture_with_status_relic", only_on(g, 3, 12.0) and f.StatusManager.HasEffect(SLOW), str(g))
+	var settings = root.get_node("SettingsManager")
+	var full: Array = await burst(f)
+	settings.SetLowGraphics(true)
+	var low: Array = await burst(f)
+	settings.SetLowGraphics(false)
+	ok("low_graphics_halves_pieces", full[0] >= 6 and low[0] * 2 == full[0], "%s %s" % [full, low])
+	ok("hit_effect_is_short", full[1] and low[1])
 	await start(PYRE)
 	f = foe(Vector2(70, 0))
 	await attack(f)
