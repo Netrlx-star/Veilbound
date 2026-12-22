@@ -213,7 +213,7 @@ public static class ItemEffects
                 // Tolling Dusk synergy: the ring always stuns
                 if (shot != null && s.HasSynergy("tolling_dusk")) shot.Statuses.Add(StatusEffectType.Freeze);
             }
-            AudioManager.Instance?.PlaySfx(SfxType.Parry, 0.05f, -8f);
+            AudioManager.Instance?.PlaySfx(SfxType.Bell);
         }
 
         // Gargoyle Pup copies the attack

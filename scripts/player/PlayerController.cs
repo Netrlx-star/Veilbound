@@ -356,7 +356,9 @@ public partial class PlayerController : CharacterBody2D
 
     private void HandleBombPlacement()
     {
-        if (Input.IsActionJustPressed("place_bomb") && Stats.Bombs > 0)
+        if (!Input.IsActionJustPressed("place_bomb")) return;
+        if (Stats.Bombs <= 0) NotPossible();
+        else
         {
             Stats.Bombs--;
             EmitSignal(SignalName.ConsumablesChanged, Stats.Coins, Stats.Bombs, Stats.Keys);
@@ -370,6 +372,9 @@ public partial class PlayerController : CharacterBody2D
             }
         }
     }
+
+    /// <summary>The button did reach the game, but there is nothing to use.</summary>
+    private static void NotPossible() => Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.NotPossible, 0.0f, 0.0f, 0.3);
 
     private double _activeTimer;
 
@@ -421,7 +426,7 @@ public partial class PlayerController : CharacterBody2D
     public void UseOmen()
     {
         var omen = Stats.HeldOmen;
-        if (omen == null) { Systems.CameraShaker.Shake(0.06f); return; }
+        if (omen == null) { NotPossible(); Systems.CameraShaker.Shake(0.06f); return; }
         Stats.HeldOmen = null;
         var rm = Systems.RoomManager.Instance;
         switch (omen.Type)
@@ -481,7 +486,7 @@ public partial class PlayerController : CharacterBody2D
     private void UseActiveItem()
     {
         var heldItem = Stats.HeldActiveItem;
-        if (heldItem == null) return;
+        if (heldItem == null) { NotPossible(); return; }
 
         // Ready? Charged items need full charge; costly ones need the price (health is never lethal)
         bool ready = heldItem.Charge switch
@@ -495,6 +500,7 @@ public partial class PlayerController : CharacterBody2D
         if (!ready)
         {
             // Flash charge meter feedback
+            NotPossible();
             Systems.CameraShaker.Shake(0.08f);
             return;
         }
@@ -563,7 +569,7 @@ public partial class PlayerController : CharacterBody2D
 
             case Items.ActiveItemType.Bellshatter:
                 Items.ItemEffects.Burst(GlobalPosition, 140f, 5f, Enemies.StatusEffectType.Freeze, new Color(0.95f, 0.88f, 0.55f), 1);
-                Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Parry, 0.0f, 2f);
+                Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Bellshatter);
                 break;
 
             case Items.ActiveItemType.ShadowstepCharm:
@@ -573,7 +579,7 @@ public partial class PlayerController : CharacterBody2D
             case Items.ActiveItemType.EmberCenser:
                 GetNodeOrNull("EmberRing")?.QueueFree();
                 AddChild(new Items.EmberRing { Name = "EmberRing" });
-                Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BombExplosion, 0.05f, -10f);
+                Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Censer);
                 break;
 
             case Items.ActiveItemType.CrimsonChalice:
@@ -608,7 +614,7 @@ public partial class PlayerController : CharacterBody2D
 
             case Items.ActiveItemType.GravecallHorn:
                 for (int g = 0; g < 3; g++) Items.ItemEffects.SpawnAllyGhost(GlobalPosition + Vector2.FromAngle(g * Mathf.Tau / 3f) * 30f, 8f);
-                Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossIntro, 0.05f, -10f);
+                Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Horn);
                 break;
 
             case Items.ActiveItemType.CoinEaterIdol:
@@ -902,7 +908,7 @@ public partial class PlayerController : CharacterBody2D
         GetTree().CurrentScene.AddChild(fb);
         _shootCooldown = Stats.FireRate;
         if (direction.X != 0 && _sprite != null) _sprite.FlipH = direction.X < 0;
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BombExplosion, 0.05f, -6f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Fireball);
         Systems.CameraShaker.Shake(0.15f);
         _visual?.PlayOneShot("fireball", direction);
         Systems.GameEvents.RaisePlayerAttacked(direction);
@@ -1153,7 +1159,7 @@ public partial class PlayerController : CharacterBody2D
             EmitSignal(SignalName.ConsumablesChanged, Stats.Coins, Stats.Bombs, Stats.Keys);
             _invincibilityTimer = InvincibilityDuration;
             FeelHurt();
-            Systems.AudioManager.Instance?.PlayCoin();
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.CoinHit);
             UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -26), $"-{pay}¢", new Color(1f, 0.85f, 0.3f));
             _visual?.Flash(0.6f);
             Systems.GameEvents.RaiseWardBroken();
@@ -1166,7 +1172,7 @@ public partial class PlayerController : CharacterBody2D
             Stats.Wards--;
             _invincibilityTimer = InvincibilityDuration;
             FeelHurt();
-            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Parry, 0.0f, -2f);
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.WardBreak);
             var ring = new Items.EffectRing { MaxRadius = 30f, RingColor = new Color(0.75f, 0.85f, 1f) };
             GetTree().CurrentScene?.AddChild(ring);
             ring.GlobalPosition = GlobalPosition;
@@ -1359,6 +1365,7 @@ public partial class PlayerController : CharacterBody2D
 
     private void OnDeath()
     {
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Defeat);
         // Disable player input and collision
         SetPhysicsProcess(false);
         _collisionShape.SetDeferred("disabled", true);

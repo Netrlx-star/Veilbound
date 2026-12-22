@@ -8,6 +8,8 @@ namespace Veilbound.Enemies;
 /// </summary>
 public partial class FlyEnemy : BaseEnemy
 {
+    public override Systems.HitMaterial Material => Systems.HitMaterial.Wings;
+
     private enum FlyState { Idle, Wandering, Chasing }
 
     [Export] public float ChaseRange { get; set; } = 250.0f;

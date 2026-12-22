@@ -247,12 +247,15 @@ func pauses() -> void:
 	await weights(f)
 	ok("rupture_swing_pauses_60", is_equal_approx(lab.PauseGranted(), 0.060) and lab.Pauses() == before + 1, lab.PauseGranted())
 
+func hits_heard(audio) -> int:
+	return audio.DebugPlayed("HitLight") + audio.DebugPlayed("HitMedium") + audio.DebugPlayed("HitHeavy")
+
 func ticking() -> void:
 	await start(WANDERER)
 	var f = foe(Vector2(300, 0))
 	for i in 2: f.StatusManager.ApplyEffect(BURN if i == 0 else POISON, 3.0, 1.0)
 	var audio = root.get_node("AudioManager")
-	var heard: int = audio.DebugPlayed("EnemyHit") + audio.DebugPlayed("EnemyCrit")
+	var heard := hits_heard(audio)
 	var slowed := false
 	var bright := false
 	var hp: float = f.Health
@@ -262,7 +265,7 @@ func ticking() -> void:
 		bright = bright or f.get_node("Sprite2D").modulate.b > 1.05
 	ok("ticks_deal_damage", hp - f.Health >= 6.0, hp - f.Health)
 	ok("ticks_never_slow_time", not slowed)
-	ok("ticks_never_flash_or_sound_like_hits", not bright and audio.DebugPlayed("EnemyHit") + audio.DebugPlayed("EnemyCrit") == heard)
+	ok("ticks_never_flash_or_sound_like_hits", not bright and hits_heard(audio) == heard)
 	ok("ticks_never_play_hurt", f.CurrentArtAnimation.find("hurt") < 0, f.CurrentArtAnimation)
 
 func colours() -> void:

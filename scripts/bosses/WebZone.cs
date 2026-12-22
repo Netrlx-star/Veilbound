@@ -68,7 +68,7 @@ public partial class WebZone : Area2D, IBreakable
         _fadeTime = BreakFadeTime;
         Dissolve();
         SilkFx.Puff(this, GlobalPosition, 16, Radius * 0.6f);
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.EnemyHit, 0.12f, -8f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.WebBreak);
     }
 
     public override void _PhysicsProcess(double delta)

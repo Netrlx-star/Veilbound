@@ -1,0 +1,115 @@
+using Godot;
+using System.Collections.Generic;
+using static Veilbound.Systems.SoundSynth;
+
+namespace Veilbound.Systems;
+
+/// <summary>
+/// Hits in layers (a body by weight, a material by enemy, a fall when it dies) and the sounds of events that used to be
+/// silent or borrowed another event's recording. Levels are the loudest 50 ms in dBFS. A light hit is about -18 in all;
+/// a tick is 12 dB under it, a heavy hit 3 over it, a kill 2, being hurt 5. Only cues may rise or ring above 1 kHz.
+/// </summary>
+public partial class AudioManager
+{
+    private const int Takes = 4;   // recordings of a sound that is heard all the time
+
+    private void BuildHitSfx()
+    {
+        // ── Body, by weight ──
+        Sound(SfxType.HitTick, 1, 0.035f, -30f, Hiss(1700f, 1300f, 1f, 90f, 1.5f));
+        Sound(SfxType.HitLight, Takes, 0.09f, -20f,
+            Tone(230f, 95f, 1f, 30f) with { Drop = 45f }, Hiss(2300f, 1500f, 0.5f, 85f));
+        Sound(SfxType.HitMedium, Takes, 0.14f, -18.8f,
+            Tone(200f, 72f, 1f, 20f) with { Drop = 34f, Drive = 1.2f }, Hiss(620f, 320f, 0.5f, 28f), Hiss(2100f, 1400f, 0.45f, 80f));
+        Sound(SfxType.HitHeavy, Takes, 0.23f, -16.5f,
+            Tone(165f, 46f, 1f, 16f) with { Drop = 26f, Tail = 0.35f, TailDecay = 9f, Drive = 1.8f },
+            Hiss(820f, 260f, 0.6f, 20f), Hiss(2500f, 1500f, 0.45f, 70f));
+
+        // ── Material, by enemy ──
+        Sound(SfxType.MatFlesh, Takes, 0.08f, -22.5f, Hiss(760f, 380f, 1f, 34f, 0.8f), Tone(150f, 92f, 0.4f, 34f));
+        Sound(SfxType.MatSlime, Takes, 0.13f, -22.5f, Hiss(460f, 240f, 1f, 20f, 3f, 34f), Tone(290f, 120f, 0.7f, 20f) with { Drop = 24f });
+        Sound(SfxType.MatWings, Takes, 0.08f, -22.5f, Hiss(3300f, 2400f, 1f, 26f, 1f, 62f));
+        Sound(SfxType.MatStone, Takes, 0.10f, -22.5f, [Hiss(1500f, 850f, 1f, 52f, 1.4f), .. Ring(540f, 0.7f, 42f, 0f, 1f, 1.52f, 2.31f)]);
+        Sound(SfxType.MatShell, Takes, 0.09f, -22.5f, Hiss(2100f, 1500f, 1f, 80f, 2f), Hiss(1600f, 1150f, 0.8f, 70f, 2f, delay: 0.020f));
+        Sound(SfxType.MatMetal, Takes, 0.19f, -22.5f, [Hiss(2300f, 1500f, 0.7f, 60f), .. Ring(430f, 1f, 15f, 0f, 1f, 2.76f, 5.40f)]);
+
+        // ── Fall ──
+        Sound(SfxType.KillWet, Takes, 0.26f, -16f,
+            Hiss(640f, 210f, 1f, 13f) with { Crackle = 90f }, Tone(180f, 52f, 0.9f, 12f) with { Drop = 16f });
+        Sound(SfxType.KillHeavy, Takes, 0.32f, -16f,
+            Tone(140f, 42f, 1f, 11f) with { Drop = 18f, Drive = 1.4f }, Hiss(480f, 190f, 0.6f, 14f), Tone(78f, 46f, 0.9f, 15f, delay: 0.10f));
+        Sound(SfxType.KillBrittle, Takes, 0.28f, -16f,
+            Hiss(2300f, 1100f, 1f, 13f) with { Crackle = 150f }, Hiss(760f, 420f, 0.7f, 18f), Tone(120f, 60f, 0.5f, 18f));
+
+        // ── Impacts without a victim ──
+        Sound(SfxType.WallHit, Takes, 0.07f, -27f, Hiss(1300f, 760f, 1f, 58f, 1.2f));
+        Sound(SfxType.PotBreak, Takes, 0.22f, -20f, [Hiss(2100f, 900f, 1f, 20f) with { Crackle = 130f }, .. Ring(690f, 0.8f, 16f, 0f, 1f, 1.71f, 2.43f)]);
+        Sound(SfxType.RockBreak, Takes, 0.30f, -18f, Hiss(720f, 300f, 1f, 12f) with { Crackle = 80f }, Tone(115f, 48f, 0.9f, 14f) with { Drop = 14f });
+        Sound(SfxType.OrbPop, 1, 0.09f, -23f, Tone(560f, 290f, 1f, 36f), Hiss(1500f, 900f, 0.5f, 50f));
+        Sound(SfxType.WebBreak, 1, 0.12f, -24f, Hiss(2500f, 1500f, 1f, 24f) with { Crackle = 260f });
+        Sound(SfxType.EggBreak, 1, 0.15f, -21f, Hiss(1200f, 700f, 1f, 50f, 1.5f), Hiss(420f, 230f, 0.9f, 20f, 2f, delay: 0.022f));
+        Sound(SfxType.EggLay, 1, 0.18f, -22f, Hiss(380f, 260f, 1f, 14f, 3f, 22f), Tone(170f, 105f, 0.6f, 14f));
+
+        // ── The hero ──
+        Sound(SfxType.WardBreak, 1, 0.28f, -14.5f, [Hiss(3300f, 1200f, 1f, 19f) with { Crackle = 170f }, Tone(150f, 80f, 0.9f, 9f), .. Ring(520f, 0.7f, 10f, 0f, 1f, 1.83f)]);
+        Sound(SfxType.CoinHit, 1, 0.20f, -14.5f, Tone(140f, 64f, 1f, 20f), Hiss(1300f, 1150f, 1f, 70f, 4f), Hiss(1080f, 960f, 0.9f, 70f, 4f, delay: 0.036f), Hiss(900f, 800f, 0.8f, 60f, 4f, delay: 0.076f));
+        Sound(SfxType.BombPlace, 1, 0.10f, -23f, Tone(190f, 112f, 1f, 32f, WaveType.Triangle), Hiss(900f, 700f, 0.4f, 60f));
+        Sound(SfxType.BombFuse, 1, 0.04f, -31f, Hiss(3700f, 2900f, 1f, 70f, 1.5f));
+        Sound(SfxType.NotPossible, 1, 0.14f, -23f, Tone(196f, 185f, 1f, 34f, WaveType.Triangle), Tone(156f, 147f, 1f, 30f, WaveType.Triangle, 0.06f));
+        Sound(SfxType.Bell, 1, 0.80f, -23f, Ring(311f, 1f, 4.5f, 0f, 1f, 2.0f, 2.4f, 3.0f));
+        Sound(SfxType.Bellshatter, 1, 0.55f, -13.5f, [Tone(120f, 48f, 0.9f, 9f), Hiss(2400f, 1000f, 0.9f, 9f) with { Crackle = 110f }, .. Ring(233f, 1f, 7f, 0f, 1f, 2.0f, 2.4f, 3.0f)]);
+        Sound(SfxType.Horn, 1, 0.75f, -21f, new Layer(WaveType.Square, 98f, 92.5f, 0.7f, 2f, Attack: 0.09f), new Layer(WaveType.Triangle, 146.8f, 138.6f, 1f, 2f, Attack: 0.09f));
+        Sound(SfxType.Fireball, 1, 0.38f, -15.5f, Hiss(560f, 200f, 1f, 9f, 0.8f), Tone(98f, 40f, 0.8f, 9f) with { Drop = 10f }, Hiss(2600f, 1700f, 0.35f, 11f) with { Crackle = 90f });
+        Sound(SfxType.Censer, 1, 0.32f, -19.5f, Hiss(900f, 420f, 1f, 11f, 1f, 42f), Tone(130f, 62f, 0.5f, 12f));
+
+        // ── Enemies and bosses ──
+        Sound(SfxType.SlimeLeap, 1, 0.12f, -26f, Hiss(520f, 340f, 1f, 22f, 3f), Tone(240f, 165f, 0.5f, 24f));
+        Sound(SfxType.SlimeLand, 1, 0.13f, -24f, Hiss(400f, 200f, 1f, 24f, 2f), Tone(150f, 68f, 0.8f, 22f));
+        Sound(SfxType.ChargerWarn, 1, 0.34f, -17.5f, Hiss(420f, 900f, 1f, 2.5f, 1.6f, 15f), Tone(105f, 200f, 0.6f, 2f, WaveType.Square));
+        Sound(SfxType.EnemyDash, 1, 0.22f, -21f, Hiss(860f, 460f, 1f, 10f), Tone(125f, 80f, 0.5f, 12f));
+        Sound(SfxType.ChargerCrash, 1, 0.26f, -17.5f, Tone(120f, 44f, 1f, 14f) with { Drop = 20f, Drive = 1.5f }, Hiss(900f, 330f, 0.7f, 18f));
+        Sound(SfxType.BossRush, 1, 0.26f, -17f, Hiss(700f, 330f, 1f, 8f, 0.8f), Tone(100f, 56f, 0.7f, 9f));
+        Sound(SfxType.BossImpact, 1, 0.48f, -13.5f, Tone(98f, 44f, 1f, 7f) with { Drop = 12f, Drive = 1.4f }, Hiss(420f, 130f, 0.6f, 11f), Hiss(1200f, 700f, 0.4f, 40f));
+        Sound(SfxType.BossBurst, 1, 0.32f, -17f, Hiss(1000f, 330f, 1f, 11f), Tone(130f, 52f, 0.7f, 12f));
+
+        // ── Rooms and the run ──
+        Sound(SfxType.DoorClose, 1, 0.24f, -20f, Tone(115f, 56f, 1f, 18f) with { Drop = 22f }, Hiss(560f, 260f, 0.6f, 20f), Hiss(1500f, 1000f, 0.35f, 60f, 2f, delay: 0.07f));
+        Sound(SfxType.DoorOpen, 1, 0.26f, -23f, Hiss(520f, 420f, 1f, 7f, 1.2f) with { Crackle = 70f }, Tone(92f, 78f, 0.5f, 9f));
+        Sound(SfxType.NextFloor, 1, 0.75f, -17f, Tone(330f, 110f, 0.8f, 3.5f), Hiss(900f, 240f, 0.8f, 4f, 1.4f, attack: 0.05f), Tone(74f, 44f, 0.9f, 8f, delay: 0.40f));
+        Sound(SfxType.Defeat, 1, 1.40f, -15.5f, Tone(220f, 218f, 0.8f, 4f, WaveType.Triangle), Tone(174.6f, 173f, 0.9f, 4f, WaveType.Triangle, 0.28f), Tone(146.8f, 138.6f, 1f, 2.6f, WaveType.Triangle, 0.58f), Tone(73.4f, 69.3f, 0.8f, 2.4f, delay: 0.58f));
+    }
+
+    private readonly HitCrowd _crowd = new();
+    private int _bodyVoice = -1;
+
+    /// <summary>A hit on an enemy: click and body by weight, the enemy's material, and its fall.</summary>
+    public void PlayHit(HitWeight weight, HitMaterial material, bool killed)
+    {
+        var heard = _crowd.Hit((long)Time.GetTicksMsec(), weight, material, killed);
+        if (heard.Body)
+        {
+            var type = weight switch
+            {
+                HitWeight.Heavy => SfxType.HitHeavy, HitWeight.Medium => SfxType.HitMedium,
+                HitWeight.Light => SfxType.HitLight, _ => SfxType.HitTick
+            };
+            // A stronger hit in the same moment takes the place of the weaker one's body
+            if (heard.ReplacesBody && _bodyVoice >= 0 && _voiceType[_bodyVoice] is SfxType.HitLight or SfxType.HitMedium)
+            {
+                _sfxPool[_bodyVoice].Stop();
+                _voices.Release(_bodyVoice);
+            }
+            int voice = PlayVoice(type, 0.03f, 0f);
+            if (weight != HitWeight.Tick) _bodyVoice = voice;
+        }
+        if (heard.Material)
+            PlayVoice(SfxType.MatFlesh + (int)material, 0.03f, weight == HitWeight.Heavy ? 2.5f : weight == HitWeight.Medium ? 0.8f : 0f);
+        if (heard.Kill)
+            PlayVoice(material switch
+            {
+                HitMaterial.Slime => SfxType.KillWet,
+                HitMaterial.Flesh => SfxType.KillHeavy,
+                _ => SfxType.KillBrittle
+            }, 0.03f, 0f);
+    }
+}

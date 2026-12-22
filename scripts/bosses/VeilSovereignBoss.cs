@@ -26,6 +26,8 @@ namespace Veilbound.Bosses;
 /// </summary>
 public partial class VeilSovereignBoss : SpineBoss
 {
+    public override Systems.HitMaterial Material => Systems.HitMaterial.Metal;
+
     public const string BossName = "THE VEIL SOVEREIGN";
     private const int EclipsePhase = 2, LastRitePhase = 3;
 
@@ -430,7 +432,7 @@ public partial class VeilSovereignBoss : SpineBoss
             StopTouching();
             _afterimageTimer = 0f;
             ImpactSquash(new Vector2(1.2f, 0.85f), 0.2f);
-            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Dash, 0.0f, 2.0f);
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossRush, 0.05f, 2f);
         }
         var s = (ChargeState)run.State;
 
@@ -492,7 +494,7 @@ public partial class VeilSovereignBoss : SpineBoss
     {
         LightPillar.Spawn(this, at, LanceRadius);
         Systems.CameraShaker.Shake(0.18f);
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BombExplosion, 0.1f, -8f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossBurst);
         if (HasPlayer && Target is Player.PlayerController pc && pc.GlobalPosition.DistanceTo(at) <= LanceRadius + GoliathShockwave.HeroHalfSize)
             pc.TakeDamage(ProjectileDamage);
     }
@@ -558,7 +560,7 @@ public partial class VeilSovereignBoss : SpineBoss
         if (LanesLive) _lanes.Launch();
         ImpactSquash(new Vector2(1.12f, 0.9f));
         Systems.CameraShaker.Shake(0.2f);
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Dash, 0.05f, 1f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossRush, 0.05f, 1f);
     }
 
     /// <summary>Until the last wave has passed the hero nothing new starts: they may not leave the lane.</summary>

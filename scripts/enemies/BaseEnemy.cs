@@ -377,13 +377,15 @@ public partial class BaseEnemy : CharacterBody2D
         if (hit.ShowNumber && ShowsDamageNumbers)
             UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition, damage, heavy ? UI.NumberKind.Heavy : UI.NumberKind.Normal);
 
+        // A boss's death has its own sound
+        Systems.AudioManager.Instance?.PlayHit(hit.Weight, Material, killed && HitstopOnHit);
+
         // Burn and poison only hurt: a foe that burns must not make the game stutter
         if (hit.Weight != Systems.HitWeight.Tick)
         {
             // Bosses never pause on hits (they freeze on big moments instead)
             if (HitstopOnHit) Systems.HitstopManager.Hit(this, Systems.HitWeights.Pause(hit, killed));
             Systems.CameraShaker.Kick(hit.Direction, KickFor(hit.Weight));
-            Systems.AudioManager.Instance?.PlaySfx(heavy ? Systems.SfxType.EnemyCrit : Systems.SfxType.EnemyHit);
             FlashHit(heavy);
             GetTree().CurrentScene?.AddChild(new Player.ElementBurst { Element = hit.Element, Position = GlobalPosition, Big = heavy });
         }
@@ -460,6 +462,9 @@ public partial class BaseEnemy : CharacterBody2D
 
     // ── Hooks bosses override ──
 
+    /// <summary>What its body is made of: how a hit on it sounds and how it falls.</summary>
+    public virtual new Systems.HitMaterial Material => Systems.HitMaterial.Flesh;
+
     /// <summary>Share of knockback ignored (bosses resist most of it).</summary>
     protected virtual float KnockbackResist => 0f;
 
@@ -501,7 +506,6 @@ public partial class BaseEnemy : CharacterBody2D
     protected virtual void Die()
     {
         IsDead = true;
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.EnemyDeath);
         EmitSignal(SignalName.EnemyDied);
 
         var player = GetTree().GetFirstNodeInGroup("player") as Player.PlayerController;

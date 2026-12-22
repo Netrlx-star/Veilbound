@@ -26,6 +26,8 @@ namespace Veilbound.Bosses;
 /// </summary>
 public partial class BossEnemy : SpineBoss
 {
+    public override Systems.HitMaterial Material => Systems.HitMaterial.Stone;
+
     public const string BossName = "VEIL GOLIATH";
 
     public override string DisplayName => BossName;
@@ -373,7 +375,7 @@ public partial class BossEnemy : SpineBoss
         leap.From = GlobalPosition;
         leap.To = decal?.GlobalPosition ?? LandingSpot(HasPlayer ? Target.GlobalPosition : GlobalPosition);
         LeaveGround();
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Dash, 0.0f, -2.0f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossRush);
         if (_puppet != null)
         {
             _puppet.SetPose(Puppets.GoliathPuppet.Pose.Raise, Puppets.GoliathPuppet.Hold);
@@ -434,7 +436,7 @@ public partial class BossEnemy : SpineBoss
         if (run.State is LeapState leap) GlobalPosition = leap.To;
         run.State = null;
         Systems.CameraShaker.Shake(0.45f);
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossIntro, 0.0f, -6.0f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossImpact);
         if (_puppet != null)
         {
             _puppet.Height = 0f;

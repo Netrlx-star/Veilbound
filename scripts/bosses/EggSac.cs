@@ -64,7 +64,7 @@ public partial class EggSac : Area2D, IBreakable
         if (_done) return;
         _done = true;
         SilkFx.Puff(this, GlobalPosition, 14, 6f, Shell);
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.EnemyHit, 0.1f, -5f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.EggBreak);
         if (Mother != null && IsInstanceValid(Mother)) Mother.OnSacPopped(this);
         QueueFree();
     }

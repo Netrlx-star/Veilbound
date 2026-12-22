@@ -195,7 +195,7 @@ public partial class EnemyProjectile : Area2D
         GetTree().CurrentScene?.AddChild(puff);
         puff.Emitting = true;
         GetTree().CreateTimer(0.5).Timeout += () => { if (IsInstanceValid(puff)) puff.QueueFree(); };
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.EnemyHit, 0.1f, -6f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.OrbPop);
         Despawn();
     }
 

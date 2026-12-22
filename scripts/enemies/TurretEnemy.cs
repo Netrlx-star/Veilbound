@@ -9,6 +9,8 @@ namespace Veilbound.Enemies;
 /// </summary>
 public partial class TurretEnemy : BaseEnemy
 {
+    public override Systems.HitMaterial Material => Systems.HitMaterial.Stone;
+
     private const double GlowTime = 0.35;
 
     private double _fireInterval = 1.7;

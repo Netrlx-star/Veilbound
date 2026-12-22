@@ -25,6 +25,8 @@ namespace Veilbound.Bosses;
 /// </summary>
 public partial class ShadowWeaverBoss : SpineBoss
 {
+    public override Systems.HitMaterial Material => Systems.HitMaterial.Shell;
+
     public const string BossName = "THE SHADOW WEAVER";
 
     public override string DisplayName => BossName;
@@ -431,7 +433,7 @@ public partial class ShadowWeaverBoss : SpineBoss
         _veilOut = 0.15f;
         Pose(Puppets.WeaverPuppet.Pose.Crouch);
         ImpactSquash(new Vector2(1.15f, 0.88f));
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Dash, 0.05f, -4f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossRush, 0.05f, -2f);
     }
 
     /// <summary>Motes drawn into the spot she will step out of.</summary>
@@ -564,7 +566,7 @@ public partial class ShadowWeaverBoss : SpineBoss
                 {
                     var thread = _threads[i];
                     float shown = Mathf.Clamp(elapsed / ThreadStagger - i, 0f, 1f);
-                    if (thread.Shown <= 0f && shown > 0f) Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Dash, 0.15f, -10f);
+                    if (thread.Shown <= 0f && shown > 0f) Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossRush, 0.05f, -8f);
                     thread.Shown = shown;
                     thread.Charge = Mathf.Clamp((elapsed - allIn) / ThreadHold, 0f, 1f);
                 }
@@ -663,7 +665,7 @@ public partial class ShadowWeaverBoss : SpineBoss
     {
         ImpactSquash(new Vector2(0.9f, 1.12f));
         if (GetParent() is not Node2D parent) return;
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.EnemyHit, 0.1f, -4f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.EggLay);
         Vector2 hero = HasPlayer ? Target.GlobalPosition : GlobalPosition;
         foreach (var at in EggSpots(Arena(92f), hero, run.Params))
         {
