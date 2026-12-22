@@ -43,6 +43,8 @@ public partial class BossEnemy : SpineBoss
             : "Ancient Titan of the Shattered Core";
 
     // ── Move numbers (the audit and the tests read these) ──
+    public const float BaseHealth = 330f;   // tuned with tests/game/test_boss_fights.gd
+    public const float GuardSeconds = 30f;
     public const float LeapCrouch = 0.6f;
     public const float TwinCrouch = 0.5f;
     public const float LeapFlight = 0.85f;
@@ -89,7 +91,7 @@ public partial class BossEnemy : SpineBoss
 
     protected override void EnemyReady()
     {
-        MaxHealth = 220.0f;
+        MaxHealth = BaseHealth;
         CurrentHealth = MaxHealth;
         MoveSpeed = 40.0f;
         ContactDamage = 2.0f;
@@ -163,7 +165,7 @@ public partial class BossEnemy : SpineBoss
                     Rest: 0.6f * cadence),
                 new PhaseDef(PhaseTwoAt, new[] { "twin_leap", "cinder_rain", "cinder_rain", "ember_retch2", "ember_retch2", "knuckle_sweep", "knuckle_sweep" },
                     Rest: 0.5f * cadence, TransitionTime: 1.2f, Banner: "THE FURNACE WAKES", BannerSub: "Cinders fall · Pop the fragile embers"),
-            });
+            }, BaseHealth, GuardSeconds);
     }
 
     /// <summary>

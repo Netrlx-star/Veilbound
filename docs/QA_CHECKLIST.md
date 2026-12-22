@@ -76,6 +76,7 @@ Send me the ❌ rows (with what you saw) and I'll fix them.
 | F3 | Shadow Weaver (Floor 2) | Reappearance ring readable, the rune shows which way spirals turn, webs and egg sacs break under blade and tears, Loom Lattice cells feel safe, gold needles can be parried, phases at 66% and 33% | | |
 | F4 | Veil Sovereign (Floor 3) | Red cone readable; Bladesmith slash during the cone shows PARRIED! and stuns; rings' gaps fair; charge lane clear and the boss stays open after hitting a wall; lance circles dodgeable by walking; Verdict Wall's lit lane feels safe and reachable; phases at 70, 40 and 10%, Last Rite is a fair finish | | |
 | F5 | Boss deaths | Slow-mo + burst, bullets vanish, game speed returns to normal | | |
+| F5a | Boss fight length | Goliath about a minute without items, Sovereign about two; hits visibly do more while the boss is open (ring under it); no fight drags | | |
 | F5b | Settings → Screen Shake, Screen Flashes, Boss Damage Numbers | Each changes the fight at once and is kept after a restart; with flashes off the gold parry cue is still clear | | |
 | F5c | Boss sounds (headphones) | Each kind of attack is recognisable by its warning sound; nothing too loud or shrill | | |
 | F6 | Horned Charger / Stone Eye Turret | "!" before charges; turret glow before firing; difficulty fair | | |

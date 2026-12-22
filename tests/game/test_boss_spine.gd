@@ -78,6 +78,7 @@ func start(hero):
 
 func spawn_boss(offset):
 	var b = load(SOVEREIGN).instantiate()
+	rm().CurrentRoom.LockRoom()   # as in a real boss room: a charge must not carry the hero through a door
 	rm().CurrentRoom.add_child(b)
 	b.global_position = pl().global_position + offset
 	return b
@@ -119,6 +120,7 @@ func _process(_d):
 			fly.ChaseRange = 0.0
 			fly.MaxHealth = 100.0
 			rm().CurrentRoom.add_child(fly)
+			fly.MoveSpeed = 0.0   # it wanders at random otherwise, sometimes out of the way
 			fly.global_position = pl().global_position + Vector2(130, 0)   # out of sword reach (54 px)
 			memo["fly"] = fly
 			next_stage()
@@ -204,7 +206,7 @@ func _process(_d):
 				var br = boss.DebugBreak()
 				boss.TakeDamage(10.0, false)
 				ok("exposed_takes_more_damage", absf((hp - boss.Health) - 12.5) < 0.01, "%s" % (hp - boss.Health))
-				ok("exposed_damage_feeds_break", boss.DebugBreak() > br + 3.0, "%s -> %s" % [br, boss.DebugBreak()])
+				ok("exposed_damage_feeds_break", absf(boss.DebugBreak() - br - 1250.0 / boss.MaxHealth) < 0.1, "%s -> %s" % [br, boss.DebugBreak()])
 			if not memo["exposed_seen"] and ms < 4000: return false
 			ok("charge_leaves_exposed", memo["exposed_seen"])
 			next_stage()

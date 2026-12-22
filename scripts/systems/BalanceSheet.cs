@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using Veilbound.Bosses.Spine;
 
 namespace Veilbound.Systems;
 
@@ -49,7 +50,7 @@ public static class BalanceSheet
             sb.AppendLine($"| {h.Title} | {h.Attack} | {h.MaxHealth / 2f:0.#} | {h.Damage:0.0} | {h.FireRate:0.00} | {aps:0.0} | {dps} | {h.MoveSpeed:0} | {h.ProjectileRange:0} | {string.Join(", ", rules)} | {Unlock("char:" + h.Id)} |");
         }
         sb.AppendLine();
-        sb.AppendLine($"Blade Echo: {Player.PlayerController.BladeEchoDamage:P0} damage; sword arc {CharacterDef.SwordSlashArcDegrees:0}° +30° per extra shot (max 240°), reach 54 px × range/300 (0.8–1.6×). Fireball: ×{Player.PlayerController.FireballDamage} damage after {Player.PlayerController.ChargeTime} s, pierces, bursts for 60% in 80 px.");
+        sb.AppendLine($"Blade Echo: {Player.PlayerController.BladeEchoDamage:P0} damage; sword arc {CharacterDef.SwordSlashArcDegrees:0}° +30° per extra shot (max 240°), reach 54 px × range/300 (0.8–1.6×). Fireball: ×{Player.PlayerController.FireballDamage} damage after {Player.PlayerController.ChargeTime} s, pierces, bursts for 60% in 80 px. Base DPS leaves out statuses: the Bladesmith's Bleed bursts for 12 on every third hit, which takes it to about 35 against one target.");
         sb.AppendLine();
 
         // ── Pools ──
@@ -134,6 +135,8 @@ public static class BalanceSheet
         }
         sb.AppendLine();
 
+        AppendBosses(sb);
+
         // ── Achievements ──
         sb.AppendLine("## Achievements");
         sb.AppendLine();
@@ -146,6 +149,54 @@ public static class BalanceSheet
             sb.AppendLine($"| {a.Name} | {a.Description} | {a.Kind} | {string.Join(", ", rewards)} |");
         }
         return sb.ToString();
+    }
+
+    /// <summary>The bosses' health, phases and moves, from the same data the fights and the fairness audit use.</summary>
+    private static void AppendBosses(StringBuilder sb)
+    {
+        sb.AppendLine("## Bosses");
+        sb.AppendLine();
+        sb.AppendLine("Health on each boss's first floor. **Guard**: outside its openings a boss weakens damage that comes in faster than this many points a second, "
+            + $"but never below {Bosses.SpineBoss.GuardFloor:P0} of it; Exposed (×{Bosses.SpineBoss.ExposedDamageMult}) and Broken (×{Bosses.SpineBoss.BrokenDamageMult}) bosses have no guard.");
+        sb.AppendLine();
+        sb.AppendLine("| Boss | Floor | Base health | Normal | Hard | Nightmare | Guard, Normal (damage/s) |");
+        sb.AppendLine("|---|---|---|---|---|---|---|");
+        for (int i = 0; i < BossCatalog.All.Count; i++)
+        {
+            var def = BossCatalog.All[i].Build(0);
+            int floor = i + 1;
+            float Hp(DifficultyMode mode) => def.BaseHealth * DifficultyScaler.GetBossHpMultiplier(floor, mode);
+            sb.AppendLine($"| {def.Name} | {floor} | {def.BaseHealth:0} | {Hp(DifficultyMode.Normal):0} | {Hp(DifficultyMode.Hard):0} | {Hp(DifficultyMode.Nightmare):0} | {Hp(DifficultyMode.Normal) / def.GuardSeconds:0.0} |");
+        }
+        sb.AppendLine();
+        foreach (var (_, build) in BossCatalog.All)
+        {
+            var def = build(0);
+            sb.AppendLine($"### {def.Name}");
+            sb.AppendLine();
+            for (int p = 0; p < def.Phases.Count; p++)
+                sb.AppendLine($"- Phase {p + 1}, from {def.Phases[p].HpFrom:P0} health: {string.Join(", ", def.Phases[p].Deck)}"
+                    + (def.Phases[p].AlwaysOpen ? $" (open the whole time: no guard, ×{Bosses.SpineBoss.BrokenDamageMult} damage)" : ""));
+            sb.AppendLine();
+            sb.AppendLine("| Move | First warning (s) | Parryable | Recovery (s) | Exposed (s) | Notes |");
+            sb.AppendLine("|---|---|---|---|---|---|");
+            foreach (var a in def.Attacks)
+            {
+                float warning = 0f;
+                bool parry = false, warned = false;
+                foreach (var step in a.Steps)
+                {
+                    if (step is not TelegraphStep t) continue;
+                    if (!warned) { warning = t.Def.Duration; warned = true; }
+                    parry |= t.Def.Parryable;
+                }
+                var notes = new List<string>();
+                if (a.Signature) notes.Add("signature");
+                if (a.Melee) notes.Add("only up close");
+                sb.AppendLine($"| {a.Id} | {warning:0.00} | {(parry ? "yes" : "")} | {a.Recovery:0.0#} | {(a.ExposedTime > 0f ? $"{a.ExposedTime:0.0#}" : "")} | {string.Join(", ", notes)} |");
+            }
+            sb.AppendLine();
+        }
     }
 
     private static string Unlock(string unlockId)

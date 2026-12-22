@@ -351,6 +351,9 @@ public partial class GameManager : Node
     /// <summary>How many times a GameEvents event was raised ("EnemyKilled", "RunStarted", …).</summary>
     public int DebugEventCount(string eventName) => GameEvents.RaisedCount(eventName);
 
+    /// <summary>Frees what finished fights left behind (debug/test helper).</summary>
+    public void DebugCollectGarbage() { System.GC.Collect(); System.GC.WaitForPendingFinalizers(); }
+
     /// <summary>The run's seed as a decimal string (GDScript can't hold a full ulong).</summary>
     public string DebugRunSeed() => RunRng.Seed.ToString();
 

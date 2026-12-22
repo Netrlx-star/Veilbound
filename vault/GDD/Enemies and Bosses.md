@@ -29,7 +29,8 @@ bullets), phases that can't be skipped, new moves and code-driven animation for 
 
 > [!todo] Status
 > Done: Phase 0 (fixes, seeding, warnings), Phase 1 (shared boss spine, Sovereign ported), Phase 2
-> (rig toolkit), Phase 3 (Veil Goliath), Phase 4 (Shadow Weaver), Phase 5 (Veil Sovereign, 330 base
-> HP) and Phase 6 (impact, warning sounds, comfort settings). Next: Phase 7, bots and balance. Roadmap: repo `reports/Veilbound boss update plan.md`.
+> (rig toolkit), Phase 3 (Veil Goliath), Phase 4 (Shadow Weaver), Phase 5 (Veil Sovereign),
+> Phase 6 (impact, warning sounds, comfort settings) and Phase 7 (bots, balance: fights last about 50, 70 and
+> 110 s for a Wanderer without items). Optional next: Phase 8, a mini-boss. Roadmap: repo `reports/Veilbound boss update plan.md`.
 
 Related: [[Bosses]] · [[Game Overview]]

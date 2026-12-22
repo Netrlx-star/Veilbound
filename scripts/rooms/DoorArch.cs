@@ -44,6 +44,7 @@ public partial class DoorArch : Node2D
     private GateStyle _style = GateStyle.Portcullis;
     private Color _accent = new(0, 0, 0, 0);
     private Tween _tween;
+    private CollisionShape2D _gate;        // solid while the gate is down: a sealed fight can't be walked out of
 
     /// <summary>0 = gate fully down, 1 = fully raised. Exported so tweens can animate it.</summary>
     [Export] public float Openness { get => _openness; set { _openness = Mathf.Clamp(value, 0f, 1f); QueueRedraw(); UpdateGlow(); } }
@@ -55,6 +56,15 @@ public partial class DoorArch : Node2D
 
     public override void _Ready()
     {
+        _gate = new CollisionShape2D
+        {
+            Shape = new RectangleShape2D { Size = new Vector2(HalfGap * 2, HalfWall * 2) },
+            Disabled = _openness >= 0.5f
+        };
+        var body = new StaticBody2D { Name = "Gate", CollisionLayer = 1, CollisionMask = 0 };   // the walls' layer
+        body.AddChild(_gate);
+        AddChild(body);
+
         _glow = Systems.RoomLighting.CreateLight(OpenGlow, 95f, 0.55f);
         _glow.Name = "DoorGlow";
         _glow.Position = new Vector2(0, HalfWall + 10); // just inside the room
@@ -88,6 +98,7 @@ public partial class DoorArch : Node2D
     public void SetOpen(bool open, bool instant = false)
     {
         float target = open ? 1f : 0f;
+        _gate?.SetDeferred(CollisionShape2D.PropertyName.Disabled, open);   // often called inside a physics callback
         _tween?.Kill();
         if (instant || !IsInsideTree() || Mathf.IsEqualApprox(_openness, target)) { Openness = target; return; }
         _tween = CreateTween();

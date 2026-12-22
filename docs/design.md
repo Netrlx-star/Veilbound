@@ -137,7 +137,7 @@ leaderboard; the server checks Daily Rite seeds, heroes and dates and rejects im
 
 ## 7. Balance method
 
-Balance is checked three ways:
+Balance is checked four ways:
 
 1. **The balance sheet** (`docs/balance.md`) is generated from the game's own data, so it cannot
    drift from what the game does: base damage per second for each hero, every item's numbers,
@@ -151,6 +151,7 @@ Balance is checked three ways:
    [test-results.md](test-results.md).
 3. **Layout checks**: 40 generated floors must each have a boss room, a treasure room, a shop and
    a secret room.
+4. **Boss bots** (`tests/game/test_boss_fights.gd`) fight all three bosses, with and without items (section 8).
 
 The benchmark measures the base kit against one wave on floor 1. It does not measure item builds,
 later floors, bosses or player skill, so it is a guard against outliers, not a full balance model.
@@ -165,7 +166,58 @@ automatically. After the change the Wanderer clears the same wave in about 17 se
 about 2.5 hearts, and every hero is within 2 times the fastest. Melee heroes are still faster against this wave, which is intended: they carry the
 risk of standing next to enemies and of mistimed parries, which matters most against bosses.
 
-## 8. What changed from the plan
+## 8. Bosses: fair, readable, measured
+
+**Every hit is announced.** An attack is data: a warning, then the damage, then a recovery. A checker
+(`BossAudit`) steps through every attack at every difficulty tier and refuses one that breaks these rules:
+
+| Rule | Limit | Why |
+|---|---|---|
+| First warning | at least 0.35 s, 0.40 s up close | people need about 0.3 s to react |
+| Aim stops following the hero | at least 0.25 s before the strike | the last step aside always counts |
+| Bullet fired from 60 px away | lands at least 0.6 s after its warning starts, at the fastest bullet speed | point-blank shots stay dodgeable |
+| Ring gaps and spiral arms | wider than the hero, and never drift faster than the slowest hero walks | no wall of bullets without a way through |
+| Signature moves | leave the boss Exposed for at least 1 s | the biggest threat is also the best opening |
+| Parryable strikes | flash gold at least 0.2 s before | a parry is a decision, not a guess |
+
+These limits are this project's own design rules, not an industry standard.
+
+**Colour and sound carry meaning.** Gold can be parried, violet can be popped, and each attack family has
+its own warning sound.
+
+**Phases cannot be skipped.** Health stops at a phase's threshold until its transition has played, so a
+strong build still sees the whole fight.
+
+**Blades and tears have separate routes to the same reward.** A parry fills the Veil Break meter by 35, a
+popped orb by 10, and damage dealt while the boss is Exposed fills it too.
+
+**The guard.** The first measurements showed the Bladesmith killing the Goliath in about 9 seconds, and
+typical item builds finishing most bosses in under 30. More health alone would have made the Wanderer's
+fights drag. So a boss now weakens damage that comes in faster than a steady rate (never below 40% of it), and
+drops that guard while it is Exposed or Broken. The openings are where burst damage pays.
+
+**Measured, not guessed.** Bots with the real controls and a 0.25 s reaction time play every boss on Normal.
+Median of 5 seeds, base kit, no items:
+
+| Boss | Target (Wanderer) | Wanderer before | Wanderer | Bladesmith | Pyre Acolyte |
+|---|---|---|---|---|---|
+| Veil Goliath | 45-60 s | 34 s | 50 s | 18 s | 25 s |
+| Shadow Weaver | 60-80 s | 71 s | 69 s | 26 s | 26 s |
+| Veil Sovereign | 90-120 s | 60 s | 109 s | 49 s | 50 s |
+
+- Base health went from 220 to 330 (Goliath) and from 330 to 480 (Sovereign); the Weaver kept 260.
+- The no-dash bot wins every fight too, so nothing on Normal needs the dash.
+- Standing still kills the Wanderer and, in most fights, everyone else, so the warnings matter. The exception is the
+  Bladesmith, who can stand still against the Weaver (her tears die on the blade, but she doesn't die either) and
+  usually against the Goliath.
+- The bot's first version forgot a charge lane as soon as its warning ended and walked back into it. That looked
+  like an unfair attack until every hit was traced: a bot's failure is a question, not yet an answer.
+
+**A target that was missed.** The plan asked for the Bladesmith to need 0.6 to 1.1 of the Wanderer's time; it
+needs about 0.37 to 0.45. The bot never flinches at arm's length, which a person does, and the Bladesmith's
+damage is meant to pay for that risk. Closing the gap further is left to playtests.
+
+## 9. What changed from the plan
 
 | Plan | Built | Why |
 |---|---|---|

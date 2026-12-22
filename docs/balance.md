@@ -16,7 +16,7 @@ All values are first drafts for play-testing.
 | THE TITHE WARDEN | Blade | 0.5 | 5.5 | 0.34 | 2.9 | 16.2 | 205 | 300 | hearts locked, parry, Blade Echo, coins are health (starts 15), +50% coins, -25% prices | Hoarder |
 | THE SUNDERED | Tears | 3 | 3.0 | 0.40 | 2.5 | 7.5 | 205 | 300 | dash swaps tears/blade (85% stats) | Two Souls, One Road |
 
-Blade Echo: 40% damage; sword arc 120° +30° per extra shot (max 240°), reach 54 px × range/300 (0.8–1.6×). Fireball: ×3 damage after 0.8 s, pierces, bursts for 60% in 80 px.
+Blade Echo: 40% damage; sword arc 120° +30° per extra shot (max 240°), reach 54 px × range/300 (0.8–1.6×). Fireball: ×3 damage after 0.8 s, pierces, bursts for 60% in 80 px. Base DPS leaves out statuses: the Bladesmith's Bleed bursts for 12 on every third hit, which takes it to about 35 against one target.
 
 ## Item pools and rarity
 
@@ -159,6 +159,68 @@ Room-clear drops (ordinary rooms): trinket 7%, Omen 10%. Every shop sells one Om
 | Ashbound | any 3 of Solar Core, Swelling Ember, Witchfire Wick, Shroud of Ash, Ember Censer | Wreathed in embers · Burn deals 30% more damage |
 | Bloodsworn | any 3 of Thorned Rosary, Bloodlust Sigil, Vampiric Thorn, Last Vigil, Crimson Chalice, Bloodbound Dagger | Crimson trail · Rally lasts 4s · clearing a room after a hit heals half a heart |
 | Ossuary | any 3 of Death Scythe, Gravebloom Seed, Ossuary Drum, Executioner's Brand, Bone Cage, Orbiting Skull | Bone-plated · a second orbiting skull · hits you take release bone shards |
+
+## Bosses
+
+Health on each boss's first floor. **Guard**: outside its openings a boss weakens damage that comes in faster than this many points a second, but never below 40% of it; Exposed (×1.25) and Broken (×1.5) bosses have no guard.
+
+| Boss | Floor | Base health | Normal | Hard | Nightmare | Guard, Normal (damage/s) |
+|---|---|---|---|---|---|---|
+| VEIL GOLIATH | 1 | 330 | 330 | 446 | 578 | 11.0 |
+| THE SHADOW WEAVER | 2 | 260 | 317 | 428 | 555 | 11.3 |
+| THE VEIL SOVEREIGN | 3 | 480 | 760 | 1026 | 1331 | 12.7 |
+
+### VEIL GOLIATH
+
+- Phase 1, from 100% health: crater_leap, crater_leap, ember_retch, ember_retch, knuckle_sweep, knuckle_sweep
+- Phase 2, from 55% health: twin_leap, cinder_rain, cinder_rain, ember_retch2, ember_retch2, knuckle_sweep, knuckle_sweep
+
+| Move | First warning (s) | Parryable | Recovery (s) | Exposed (s) | Notes |
+|---|---|---|---|---|---|
+| crater_leap | 1.45 |  | 1.1 | 1.1 | signature |
+| ember_retch | 0.55 |  | 0.6 |  |  |
+| knuckle_sweep | 0.60 | yes | 0.7 |  | only up close |
+| cinder_rain | 0.50 |  | 0.5 |  |  |
+| twin_leap | 1.45 |  | 1.3 | 1.3 | signature |
+| ember_retch2 | 0.55 |  | 0.6 |  |  |
+
+### THE SHADOW WEAVER
+
+- Phase 1, from 100% health: veil_step, veil_step, silk_snare, silk_snare, spindle_spiral, spindle_spiral
+- Phase 2, from 66% health: veil_step2, veil_step2, silk_snare, spindle_spiral, egg_clutch, egg_clutch, loom_lattice, loom_lattice
+- Phase 3, from 33% health: veil_step2, silk_snare2, spindle_spiral2, egg_clutch, loom_lattice2, widows_crown, widows_crown
+
+| Move | First warning (s) | Parryable | Recovery (s) | Exposed (s) | Notes |
+|---|---|---|---|---|---|
+| veil_step | 0.50 |  | 0.8 |  |  |
+| silk_snare | 0.45 |  | 1.0 |  |  |
+| spindle_spiral | 0.60 |  | 1.2 | 1.0 |  |
+| veil_step2 | 0.50 |  | 0.8 |  |  |
+| egg_clutch | 0.70 |  | 0.6 |  |  |
+| loom_lattice | 1.90 |  | 1.3 | 1.3 | signature |
+| silk_snare2 | 0.45 |  | 1.0 |  |  |
+| spindle_spiral2 | 0.60 |  | 1.2 | 1.0 |  |
+| loom_lattice2 | 2.30 |  | 1.3 | 1.3 | signature |
+| widows_crown | 0.70 |  | 1.4 | 1.4 | signature |
+
+### THE VEIL SOVEREIGN
+
+- Phase 1, from 100% health: sweep, sweep, charge, rings
+- Phase 2, from 70% health: sweep2, sweep2, charge, rings3, judgement_lances, judgement_lances
+- Phase 3, from 40% health: sweep2, judgement_lances, rings3, verdict_wall, verdict_wall, triple_verdict, triple_verdict
+- Phase 4, from 10% health: last_rite (open the whole time: no guard, ×1.5 damage)
+
+| Move | First warning (s) | Parryable | Recovery (s) | Exposed (s) | Notes |
+|---|---|---|---|---|---|
+| sweep | 0.75 | yes | 0.9 |  | only up close |
+| sweep2 | 0.65 | yes | 1.0 |  | only up close |
+| charge | 0.70 |  | 1.3 | 1.3 | signature |
+| triple_verdict | 0.50 |  | 1.5 | 1.5 | signature |
+| rings | 0.60 |  | 1.0 |  |  |
+| rings3 | 0.60 |  | 1.0 |  |  |
+| judgement_lances | 0.40 |  | 0.8 |  |  |
+| verdict_wall | 1.00 |  | 1.4 | 1.4 | signature |
+| last_rite | 0.60 |  | 0.5 |  |  |
 
 ## Achievements
 

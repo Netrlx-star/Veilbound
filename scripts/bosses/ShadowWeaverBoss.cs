@@ -47,6 +47,8 @@ public partial class ShadowWeaverBoss : SpineBoss
             : "Sorceress of the Astral Sanctum";
 
     // ── Move numbers (the audit and the tests read these) ──
+    public const float BaseHealth = 260f;   // tuned with tests/game/test_boss_fights.gd
+    public const float GuardSeconds = 28f;
     public const float VeilFade = 0.5f;
     public const float VeiledTime = 0.25f;
     public const float VeilMinDistance = 190f;
@@ -116,7 +118,7 @@ public partial class ShadowWeaverBoss : SpineBoss
 
     protected override void EnemyReady()
     {
-        MaxHealth = 260.0f;
+        MaxHealth = BaseHealth;
         CurrentHealth = MaxHealth;
         MoveSpeed = 70.0f;
         ContactDamage = 1.0f;
@@ -198,7 +200,7 @@ public partial class ShadowWeaverBoss : SpineBoss
                     Rest: 0.55f * cadence, TransitionTime: 1.2f, Banner: "SHE ASCENDS THE THREAD", BannerSub: "Pop the egg sacs · Stand between the threads"),
                 new PhaseDef(0.33f, new[] { "veil_step2", "silk_snare2", "spindle_spiral2", "egg_clutch", "loom_lattice2", "widows_crown", "widows_crown" },
                     Rest: 0.5f * cadence, TransitionTime: 1.2f, Banner: "THE LOOM TIGHTENS", BannerSub: "Gold needles can be parried"),
-            });
+            }, BaseHealth, GuardSeconds);
     }
 
     /// <summary>

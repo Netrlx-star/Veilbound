@@ -10,7 +10,7 @@ namespace Veilbound.Systems;
 /// </summary>
 public static class HitstopManager
 {
-    private static ulong _frozenUntilMs;
+    private static int _freeze;   // its entry in TimeScaleService, so no clock of its own can disagree with it
 
     /// <summary>
     /// Freezes global simulation timescale for the specified duration (in wall-clock seconds).
@@ -19,8 +19,7 @@ public static class HitstopManager
     /// </summary>
     public static void Freeze(Node caller, float durationSeconds = 0.035f)
     {
-        if (caller == null || Time.GetTicksMsec() < _frozenUntilMs) return;
-        _frozenUntilMs = Time.GetTicksMsec() + (ulong)(durationSeconds * 1000f);
-        TimeScaleService.Push(caller, 0.05f, durationSeconds);
+        if (caller == null || TimeScaleService.IsActive(_freeze)) return;
+        _freeze = TimeScaleService.Push(caller, 0.05f, durationSeconds);
     }
 }

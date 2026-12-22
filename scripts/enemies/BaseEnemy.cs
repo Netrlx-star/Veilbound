@@ -338,14 +338,15 @@ public partial class BaseEnemy : CharacterBody2D
     // ══════════════════════════════════════════════
 
     /// <summary>
-    /// Called when this enemy takes damage (from projectiles, etc.)
+    /// Called when this enemy takes damage (from projectiles, etc.). Returns the damage really dealt: a boss's
+    /// guard, openings and phase lock change it, and whoever draws their own number must show that one.
     /// </summary>
-    public void TakeDamage(float damage, bool spawnFct = true)
+    public float TakeDamage(float damage, bool spawnFct = true)
     {
-        if (IsDead) return;
-        if (IsInvulnerable) { OnHitWhileInvulnerable(); return; }
+        if (IsDead) return 0f;
+        if (IsInvulnerable) { OnHitWhileInvulnerable(); return 0f; }
         damage = ModifyIncomingDamage(damage);
-        if (damage <= 0f) return;
+        if (damage <= 0f) return 0f;
 
         CurrentHealth -= damage;
         bool isCrit = damage >= 6.0f;
@@ -405,6 +406,7 @@ public partial class BaseEnemy : CharacterBody2D
         {
             _visual?.PlayOneShot("hurt");
         }
+        return damage;
     }
 
     private void SpawnHitSparks(Vector2 pos, bool isCrit)

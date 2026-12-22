@@ -74,8 +74,8 @@ public partial class StatusEffectManager : Node
                 if (existing.Stacks >= 3)
                 {
                     // Bleed rupture burst!
-                    _enemy.TakeDamage(12.0f, false);
-                    if (_enemy.ShowsDamageNumbers) UI.FloatingCombatText.Spawn(GetTree().CurrentScene, _enemy.GlobalPosition, 12.0f, new Color(0.95f, 0.2f, 0.3f), true, "RUPTURE! 12");
+                    float burst = _enemy.TakeDamage(12.0f, false);
+                    ShowDamage(burst, new Color(0.95f, 0.2f, 0.3f), true, $"RUPTURE! {Mathf.Max(1, Mathf.RoundToInt(burst))}");
                     Systems.CameraShaker.Shake(0.22f);
                     _activeEffects.Remove(type);
                     UpdateModulation();
@@ -96,6 +96,13 @@ public partial class StatusEffectManager : Node
         }
 
         UpdateModulation();
+    }
+
+    /// <summary>The number for damage that was really dealt; nothing when it was all held back.</summary>
+    private void ShowDamage(float dealt, Color color, bool crit = false, string text = "")
+    {
+        if (dealt > 0f && _enemy.ShowsDamageNumbers)
+            UI.FloatingCombatText.Spawn(GetTree().CurrentScene, _enemy.GlobalPosition, dealt, color, crit, text);
     }
 
     public override void _Process(double delta)
@@ -122,13 +129,11 @@ public partial class StatusEffectManager : Node
                 // Deal DoT damage with themed floating text
                 if (effect.Type == StatusEffectType.Poison)
                 {
-                    _enemy.TakeDamage(effect.DamagePerTick, false);
-                    if (_enemy.ShowsDamageNumbers) UI.FloatingCombatText.Spawn(GetTree().CurrentScene, _enemy.GlobalPosition, effect.DamagePerTick, new Color(0.35f, 0.95f, 0.35f));
+                    ShowDamage(_enemy.TakeDamage(effect.DamagePerTick, false), new Color(0.35f, 0.95f, 0.35f));
                 }
                 else if (effect.Type == StatusEffectType.Burn)
                 {
-                    _enemy.TakeDamage(effect.DamagePerTick, false);
-                    if (_enemy.ShowsDamageNumbers) UI.FloatingCombatText.Spawn(GetTree().CurrentScene, _enemy.GlobalPosition, effect.DamagePerTick, new Color(1.0f, 0.55f, 0.15f));
+                    ShowDamage(_enemy.TakeDamage(effect.DamagePerTick, false), new Color(1.0f, 0.55f, 0.15f));
                 }
             }
 

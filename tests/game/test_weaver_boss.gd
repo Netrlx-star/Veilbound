@@ -138,7 +138,7 @@ func run():
 	await secs(1.2)
 	boss.DebugEndIntro()
 	ok("weaver_rig_parts", boss.get_node_or_null("Sprite2D/WeaverPuppet") != null and boss.get_node_or_null("Sprite2D/Abdomen") != null)
-	ok("weaver_hp_retuned", boss.MaxHealth >= 260.0, str(boss.MaxHealth))
+	ok("weaver_hp_retuned", absf(boss.MaxHealth - 260.0) < 0.1, str(boss.MaxHealth))
 	await veil_step()
 	await webs_blade()
 	await eggs()

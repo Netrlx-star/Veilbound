@@ -53,6 +53,8 @@ public partial class VeilSovereignBoss : SpineBoss
     };
 
     // ── Move numbers (the audit and the tests read these) ──
+    public const float BaseHealth = 480f;   // tuned with tests/game/test_boss_fights.gd
+    public const float GuardSeconds = 60f;
     public const float SweepRadius = 175.0f;
     public const float SweepHalfAngle = 1.31f;   // ~75 degrees each side
     public const float ChargeSpeed = 580.0f;
@@ -106,7 +108,7 @@ public partial class VeilSovereignBoss : SpineBoss
 
     protected override void EnemyReady()
     {
-        MaxHealth = 330.0f;
+        MaxHealth = BaseHealth;
         CurrentHealth = MaxHealth;
         MoveSpeed = 55.0f;
         ContactDamage = 2.0f;
@@ -200,8 +202,8 @@ public partial class VeilSovereignBoss : SpineBoss
                 new PhaseDef(0.4f, new[] { "sweep2", "judgement_lances", "rings3", "verdict_wall", "verdict_wall", "triple_verdict", "triple_verdict" }, Rest: 0.4f * cadence,
                     TransitionTime: 1.4f, Banner: "ECLIPSE OF THE VEIL", BannerSub: "Stand in the white lane"),
                 new PhaseDef(0.1f, new[] { "last_rite" }, Rest: 0.3f,
-                    TransitionTime: 1.0f, Banner: "LAST RITE", BannerSub: "It kneels · Slip through the gaps"),
-            });
+                    TransitionTime: 1.0f, Banner: "LAST RITE", BannerSub: "It kneels · Slip through the gaps", AlwaysOpen: true),
+            }, BaseHealth, GuardSeconds);
     }
 
     /// <summary>
@@ -593,8 +595,8 @@ public partial class VeilSovereignBoss : SpineBoss
     }
 
     /// <summary>During Last Rite it is wide open the whole time.</summary>
-    public override bool IsExposed => base.IsExposed || (PhaseIndex >= LastRitePhase && !InTransition && !IsDead);
-    protected override float ExposedMult => PhaseIndex >= LastRitePhase ? BrokenDamageMult : ExposedDamageMult;
+    public override bool IsExposed => base.IsExposed || (Phase is { AlwaysOpen: true } && !InTransition && !IsDead);
+    protected override float ExposedMult => Phase is { AlwaysOpen: true } ? BrokenDamageMult : ExposedDamageMult;
 
     protected override void OnParried(Vector2 slashDirection)
     {

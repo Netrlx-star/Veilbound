@@ -24,6 +24,10 @@
     machine with 8 or more cores is about twice as fast. Re-run a failed suite alone before trusting the
     failure: suites measure real time, and an overloaded machine can miss their windows.
 
+.PARAMETER Heavy
+    Also run the long boss fights: 5 seeds, with and without the dash, standing still, and with item builds
+    (225 more fights).
+
 .PARAMETER Cloud
     Also run the cloud tests against a local Worker (needs Node.js and `npm install` in backend/).
 
@@ -37,6 +41,7 @@ param(
     [string]$Godot = $env:GODOT,
     [string]$Filter = "",
     [ValidateRange(1, 16)][int]$Jobs = 1,
+    [switch]$Heavy,
     [switch]$Cloud,
     [string]$Report = ""
 )
@@ -79,9 +84,22 @@ $suites = @(
     @{ File = "tests/game/test_boss_rules.gd";         Area = "Boss intro gate, no hit-stop on boss hits, knockback resistance, attack warnings, seeded boss decisions" },
     @{ File = "tests/game/test_boss_deaths.gd";        Area = "All 3 bosses: death dissolve, cleanup, time restored" },
     @{ File = "tests/game/test_smoke_tour.gd";         Area = "Smoke tour: all 8 heroes with every relic, active, trinket and Omen, floors 1-3" },
-    @{ File = "tests/game/test_balance_benchmark.gd";  Area = "Balance benchmark: every hero vs the same fixed wave, 3 trials (clear time, damage taken)"; Timeout = 900 }
+    @{ File = "tests/game/test_balance_benchmark.gd";  Area = "Balance benchmark: every hero vs the same fixed wave, 3 trials (clear time, damage taken)"; Timeout = 900 },
+    @{ File = "tests/game/test_boss_room.gd";          Area = "Boss room from door to reward on floors 1-3: solid gates, intro, the boss's guard, trapdoor, pedestal, portal" },
+    @{ File = "tests/game/test_boss_fights.gd"; Name = "boss_fights_goliath"; Area = "Bots fight the Veil Goliath (Normal, Wanderer, Bladesmith, Pyre Acolyte, 3 seeds each): fight length, survival, tears in the air"; Env = @{ FIGHT_BOSSES = "0"; FIGHT_HEROES = "0,1,2"; FIGHT_BOTS = "dodge"; FIGHT_KITS = "kit"; FIGHT_SEEDS = "3" }; FixedFps = $true },
+    @{ File = "tests/game/test_boss_fights.gd"; Name = "boss_fights_weaver"; Area = "Bots fight the Shadow Weaver (Normal, Wanderer, Bladesmith, Pyre Acolyte, 3 seeds each): fight length, survival, tears in the air"; Env = @{ FIGHT_BOSSES = "1"; FIGHT_HEROES = "0,1,2"; FIGHT_BOTS = "dodge"; FIGHT_KITS = "kit"; FIGHT_SEEDS = "3" }; FixedFps = $true },
+    @{ File = "tests/game/test_boss_fights.gd"; Name = "boss_fights_sovereign"; Area = "Bots fight the Veil Sovereign (Normal, Wanderer, Bladesmith, Pyre Acolyte, 3 seeds each): fight length, survival, tears in the air"; Env = @{ FIGHT_BOSSES = "2"; FIGHT_HEROES = "0,1,2"; FIGHT_BOTS = "dodge"; FIGHT_KITS = "kit"; FIGHT_SEEDS = "3" }; FixedFps = $true }
 )
-if ($Filter) { $suites = @($suites | Where-Object { $_.File -like "*$Filter*" }) }
+if ($Heavy) {
+    foreach ($b in @("goliath", "weaver", "sovereign")) { foreach ($h in @("wanderer", "bladesmith", "pyre")) {
+        $suites += @{ File = "tests/game/test_boss_fights.gd"; Name = "boss_fights_heavy_${b}_$h"; Timeout = 900; FixedFps = $true
+            Area = "Heavy: $h against the $b, 5 seeds, with and without the dash, standing still, base kit and item builds"
+            Env = @{ FIGHT_BOSSES = "$(@('goliath','weaver','sovereign').IndexOf($b))"; FIGHT_HEROES = "$(@('wanderer','bladesmith','pyre').IndexOf($h))"
+                     FIGHT_BOTS = "dodge,nodash,idle"; FIGHT_KITS = "kit,build"; FIGHT_SEEDS = "5" } }
+    } }
+}
+function Get-SuiteName($Suite) { if ($Suite.Name) { $Suite.Name } else { [IO.Path]::GetFileNameWithoutExtension($Suite.File) } }
+if ($Filter) { $suites = @($suites | Where-Object { $_.File -like "*$Filter*" -or $_.Name -like "*$Filter*" }) }
 
 $scratch = Join-Path $env:TEMP "veilbound-tests"
 New-Item -ItemType Directory -Force $scratch | Out-Null
@@ -105,13 +123,19 @@ function Start-Godot([string[]]$GodotArgs, [string]$ProfileDir, [string]$Out, [s
 }
 
 function Start-Suite($Suite) {
-    $name = [IO.Path]::GetFileNameWithoutExtension($Suite.File)
+    $name = Get-SuiteName $Suite
     $run = [pscustomobject]@{
         Suite = $Suite; Name = $name; Process = $null; Watch = [Diagnostics.Stopwatch]::StartNew()
         Timeout = $(if ($Suite.Timeout) { $Suite.Timeout } else { 300 })
         ProfileDir = Join-Path $profiles $name; Out = Join-Path $scratch "$name.log"; Err = Join-Path $scratch "$name.err"
     }
-    $run.Process = Start-Godot @("--headless", "--path", ".", "-s", "res://$($Suite.File)") $run.ProfileDir $run.Out $run.Err
+    # FixedFps: the game runs as fast as the computer allows, 1/60 s of game time a frame (suites that count game time)
+    $godotArgs = @("--headless") + $(if ($Suite.FixedFps) { @("--fixed-fps", "60") } else { @() }) + @("--path", ".", "-s", "res://$($Suite.File)")
+    $before = @{}   # the caller's own values, put back afterwards (null removes the variable)
+    try {
+        if ($Suite.Env) { foreach ($k in $Suite.Env.Keys) { $before[$k] = [Environment]::GetEnvironmentVariable($k); [Environment]::SetEnvironmentVariable($k, $Suite.Env[$k]) } }
+        $run.Process = Start-Godot $godotArgs $run.ProfileDir $run.Out $run.Err
+    } finally { foreach ($k in $before.Keys) { [Environment]::SetEnvironmentVariable($k, $before[$k]) } }
     return $run
 }
 
@@ -152,7 +176,7 @@ function Invoke-Suites($List, [int]$MaxJobs) {
             $done[$r.Name] = Complete-Suite $r $timedOut
         }
     }
-    foreach ($s in $List) { $done[[IO.Path]::GetFileNameWithoutExtension($s.File)] }
+    foreach ($s in $List) { $done[(Get-SuiteName $s)] }
 }
 
 Write-Host "Building C#..." -ForegroundColor Cyan
@@ -264,6 +288,26 @@ if ($Report) {
         foreach ($b in $bench) {
             if ($b -match '^BENCH (\S+) clear_s=([\d.]+) damage_hearts=([\d.]+) trials=(.*)$') {
                 [void]$md.AppendLine("| $($Matches[1]) | $($Matches[2]) | $($Matches[3]) | $($Matches[4]) |")
+            }
+        }
+        [void]$md.AppendLine("")
+        [void]$md.AppendLine("## Boss fights")
+        [void]$md.AppendLine("")
+        [void]$md.AppendLine("Bots with the real controls and a 0.25 s reaction time, each boss on its own floor at Normal. Medians, in game time. ""Lived"": the damage stayed under the hero's starting health, with no healing. *idle* stands still and is stopped after 60 s: see ""Won"". *kit*: the hero as it starts; *build*: plus 2 random relics per floor.")
+        [void]$md.AppendLine("")
+        [void]$md.AppendLine("| Boss | Hero | Bot | Items | Time (s) | Damage (hearts) | Lived | Won | Breaks | Most tears |")
+        [void]$md.AppendLine("|---|---|---|---|---|---|---|---|---|---|")
+        # With -Heavy a fight can be measured twice: keep the row with the most seeds
+        $fights = [ordered]@{}
+        foreach ($b in $bench) {
+            if ($b -match '^BENCH (\S+ \S+ \S+ \S+) time_s=.* survived=\d+/(\d+)') {
+                $key = $Matches[1]; $seeds = [int]$Matches[2]
+                if (-not $fights.Contains($key) -or $fights[$key].Seeds -lt $seeds) { $fights[$key] = @{ Seeds = $seeds; Line = $b } }
+            }
+        }
+        foreach ($b in $fights.Values.Line) {
+            if ($b -match '^BENCH (\S+) (\S+) (\S+) (\S+) time_s=([\d.]+) damage_hearts=([\d.]+) survived=(\S+) won=(\S+) breaks=(\d+) peak_tears=(\d+)') {
+                [void]$md.AppendLine("| " + ((1..10 | ForEach-Object { $Matches[$_] }) -join " | ") + " |")
             }
         }
     }

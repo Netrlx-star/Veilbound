@@ -28,10 +28,16 @@ telegraph → damage → recovery) played by `AttackRunner`, picked by a seeded 
 `AttackSelector`. `SpineBoss` adds phases with an HP lock, the **Veil Break** meter, Exposed
 windows, parries and pooled bullets (`BossBulletPool`); `BossAudit` checks fairness rules at
 startup (debug builds and tests). The Sovereign was ported first; the Goliath was rebuilt on
-it in Phase 3 (5 moves, 2 phases, 220 base HP), the Weaver in Phase 4 (6 moves plus stronger
-versions, 3 phases, 260 base HP), the Sovereign in Phase 5 (7 moves, 3 phases plus Last Rite, 330 base
+it in Phase 3 (5 moves, 2 phases, 330 base HP), the Weaver in Phase 4 (6 moves plus stronger
+versions, 3 phases, 260 base HP), the Sovereign in Phase 5 (7 moves, 3 phases plus Last Rite, 480 base
 HP). Exposed and Broken show as a ring under the boss (`BossStateRing`); the
 HUD boss bar gets phase ticks and a Break meter (`BossBarOverlay`).
+
+## Balance (Phase 7, done)
+- `BossDef` holds `BaseHealth` and `GuardSeconds`. The **guard** weakens damage that comes in too fast
+  (never below 40% of it) unless the boss is Exposed or Broken.
+- Bots measure fight length: Wanderer, base kit, Normal: 50 / 69 / 109 s. The Bladesmith is at about 0.37-0.45 of that.
+- Numbers per boss and move: repo `docs/balance.md` (generated). Rules and reasons: `docs/design.md` section 8.
 
 ## Impact and sound
 Boss update Phase 6 (done): freezes on parry, phase change and kill; a ring (`BossWave`) and one faint
@@ -53,7 +59,7 @@ snapping and the Root → Attack → HitReact → Parts layer stack (`PixelSnap`
 They drive looks only; attack timing stays in the attack data. `ShaderLook` gives drawn parts the body's
 hit flash and dissolve. All three bosses use the toolkit.
 Tests: `test_boss_rig`, `test_goliath_boss`, `test_weaver_boss`, `test_sovereign_boss`, `test_sovereign_fight`,
-`test_boss_juice`.
+`test_boss_juice`, `test_boss_room` (door to reward), `test_boss_fights` (bots).
 
 > [!info] Plan
 > Full design and roadmap: repo `reports/Veilbound boss update plan.md`.

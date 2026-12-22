@@ -146,7 +146,7 @@ func run():
 	await secs(1.3)
 	boss.DebugEndIntro()
 	fighting = true
-	ok("base_hp_330", absf(boss.MaxHealth - 330.0) < 0.1, str(boss.MaxHealth))
+	ok("base_hp_480", absf(boss.MaxHealth - 480.0) < 0.1, str(boss.MaxHealth))
 	await sweeps()
 	await charges()
 	await rings()

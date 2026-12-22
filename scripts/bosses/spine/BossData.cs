@@ -94,6 +94,7 @@ public sealed record AttackDef(
 /// A phase from <see cref="HpFrom"/> (share of max HP) down to the next phase. Its deck lists attack
 /// ids (repeat an id to make it more common). Entering it plays a transition of
 /// <see cref="TransitionTime"/> seconds (invulnerable, bullets cleared).
+/// <see cref="AlwaysOpen"/>: no guard for the whole phase, and full Broken damage.
 /// </summary>
 public sealed record PhaseDef(
     float HpFrom,
@@ -101,9 +102,16 @@ public sealed record PhaseDef(
     float Rest = 0.5f,
     float TransitionTime = 1.2f,
     string Banner = "",
-    string BannerSub = "");
+    string BannerSub = "",
+    bool AlwaysOpen = false);
 
-public sealed record BossDef(string Id, string Name, IReadOnlyList<AttackDef> Attacks, IReadOnlyList<PhaseDef> Phases)
+/// <summary>
+/// A boss as data. <paramref name="BaseHealth"/> is before floor and difficulty scaling.
+/// <paramref name="GuardSeconds"/>: outside its openings the boss shrugs off part of any damage that comes in
+/// faster than its whole health in this many seconds (0 = no guard); see <see cref="SpineBoss.GuardFactor"/>.
+/// </summary>
+public sealed record BossDef(string Id, string Name, IReadOnlyList<AttackDef> Attacks, IReadOnlyList<PhaseDef> Phases,
+    float BaseHealth = 0f, float GuardSeconds = 0f)
 {
     public AttackDef Attack(string id)
     {

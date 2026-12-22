@@ -2,7 +2,7 @@ extends SceneTree
 
 # The Veil Goliath on the boss spine (boss update Phase 3), live, with a fixed seed:
 # - Its rig is there (body without arms, two fists, the arm puppet), drops in as a whole, its fists
-#   never leave their arms, and it returns to rest after every move. Its HP is retuned (220 base).
+#   never leave their arms, and it returns to rest after every move. Its HP is retuned (330 base).
 # - Crater Leap: the landing circle follows the hero while it crouches, locks at takeoff, the Goliath
 #   flies (airborne: no body collisions), lands on the locked spot, hits a hero inside the circle,
 #   fires 8 embers and stays Exposed with its fists buried. A hero it landed on can hit it back at once
@@ -131,7 +131,7 @@ func _process(_d):
 				"at 60 ms position %.0f, offset %.0f; landed %.0f" % [memo["drop"][0], memo["drop"][1], body.position.y])
 			boss.DebugEndIntro()
 			ok("goliath_rig_parts", body.get_node_or_null("FistLeft") != null and body.get_node_or_null("FistRight") != null and body.get_node_or_null("GoliathPuppet") != null)
-			ok("goliath_hp_retuned", boss.MaxHealth >= 220.0, str(boss.MaxHealth))
+			ok("goliath_hp_retuned", absf(boss.MaxHealth - 330.0) < 0.1, str(boss.MaxHealth))
 			full_hp()
 			place_hero(Vector2(0, 160))
 			next_stage()

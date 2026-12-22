@@ -242,10 +242,31 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     //  DAMAGE: Exposed / Broken multipliers and the phase lock
     // ══════════════════════════════════════════════
 
+    /// <summary>The guard lets this much through before it stiffens: so many seconds of its steady rate.</summary>
+    public const float GuardSlack = 1.5f;
+    /// <summary>The least the guard ever lets through.</summary>
+    public const float GuardFloor = 0.4f;
+    private float _guardLoad;   // damage taken outside openings, draining at the steady rate
+
+    /// <summary>
+    /// The guard: 1 while recent damage stays under the steady rate, down to <see cref="GuardFloor"/> when it
+    /// pours in faster (a blade that never leaves, a strong build). Exposed and Broken bosses have no guard, so
+    /// the openings are where burst damage pays. Pure, for the tests.
+    /// </summary>
+    public static float GuardFactor(float load, float ratePerSecond)
+    {
+        float slack = ratePerSecond * GuardSlack;
+        return slack <= 0f ? 1f : Mathf.Clamp(2f - load / slack, GuardFloor, 1f);
+    }
+
+    private float GuardRate => Def is { GuardSeconds: > 0f } ? MaxHealth / Def.GuardSeconds : 0f;
+
     protected override float ModifyIncomingDamage(float damage)
     {
         if (Def == null) return damage;
-        damage *= IsBroken ? BrokenDamageMult : IsExposed ? ExposedMult : 1f;
+        if (IsBroken) damage *= BrokenDamageMult;
+        else if (IsExposed) damage *= ExposedMult;
+        else damage *= GuardFactor(_guardLoad, GuardRate);
 
         if (!_lockOff && PhaseIndex + 1 < PhaseCount)
         {
@@ -256,6 +277,8 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
                 _pendingTransition = true;
             }
         }
+        // Only damage that was dealt stiffens the guard, not what the phase lock held back
+        if (!IsBroken && !IsExposed) _guardLoad = Mathf.Min(_guardLoad + damage, GuardRate * GuardSlack * 2f);
         // A hit that reaches the phase lock doesn't feed the meter: the transition would cancel the Break
         if (IsExposed && damage > 0f && !_pendingTransition) AddBreak(damage / MaxHealth * 100f);
         return damage;
@@ -315,6 +338,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
 
     private void TickBreakMeter(float dt)
     {
+        _guardLoad = Mathf.Max(0f, _guardLoad - GuardRate * dt);
         _breakLockLeft = Mathf.Max(0f, _breakLockLeft - dt);
         if (IsBroken) return;
         _sinceBreakGain += dt;

@@ -601,6 +601,15 @@ public partial class RoomManager : Node2D
         return c;
     }
 
+    /// <summary>Grid position of the first room of a type (2 boss, 3 treasure, 4 shop), or (-1, -1) (debug/test helper).</summary>
+    public Vector2I DebugFindRoom(int type)
+    {
+        for (int y = 0; y < GridSize; y++)
+            for (int x = 0; x < GridSize; x++)
+                if (_grid[x, y] == type) return new Vector2I(x, y);
+        return new Vector2I(-1, -1);
+    }
+
     public string DebugMapState()
     {
         int total = 0;

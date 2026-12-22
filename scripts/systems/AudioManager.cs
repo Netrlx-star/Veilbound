@@ -268,6 +268,9 @@ public partial class AudioManager : Node
     //  PUBLIC PLAYBACK TRIGGERS
     // ══════════════════════════════════════════════
 
+    // Its own stream: a sound must never change the random numbers the enemies get
+    private readonly RandomNumberGenerator _pitchRng = new();
+
     public void PlaySfx(SfxType type, float pitchVariance = 0.05f, float volumeDb = 0.0f, double minIntervalSec = 0.025)
     {
         if (!_sfxLibrary.TryGetValue(type, out var stream) || _sfxPool.Count == 0) return;
@@ -279,7 +282,7 @@ public partial class AudioManager : Node
         _played[type] = _played.GetValueOrDefault(type) + 1;
 
         float pitch = pitchVariance > 0.0f
-            ? (float)GD.RandRange(1.0 - pitchVariance, 1.0 + pitchVariance)
+            ? _pitchRng.RandfRange(1.0f - pitchVariance, 1.0f + pitchVariance)
             : 1.0f;
 
         PlayStreamInternal(stream, pitch, volumeDb);

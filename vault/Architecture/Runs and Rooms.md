@@ -21,7 +21,7 @@ tags:
 - Room state: visited/cleared rooms, pedestal items, room drops (trinkets, Omens, the secret
   room's cursed bargain) and items left on the floor — all saved with the run.
 - Boss room → trapdoor to the next floor; from floor 3 on, also a **Victory Portal** (win, +2,000 bonus).
-- `RoomLayoutGenerator`, `RoomObstacle` (destructible), `DoorArch`, `SecretWallCrack`, `Trapdoor`.
+- `RoomLayoutGenerator`, `RoomObstacle` (destructible), `DoorArch` (solid while its gate is down), `SecretWallCrack`, `Trapdoor`.
 
 ## Seeds (`RunRng`)
 - One run seed (shareable base-36 code); named FNV-1a-hashed streams (`floors`, `items`, `drops`…)
