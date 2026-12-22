@@ -22,7 +22,7 @@ death). Enemies scale by floor and difficulty; statuses: Poison, Burn, Slow, Ble
 Shared rules: a 2.4 s intro splash (no attacks, no damage), every attack warned on the floor,
 ~1 s death slow motion, bullets cleared on death, boss HP bar.
 
-## Boss update (in progress)
+## Boss update (phases 0–7 done)
 Fair, readable, seeded boss fights: minimum warning times, punish windows for both melee and
 ranged heroes (**Veil Break** meter, **Exposed** windows, parries, fragile and parryable
 bullets), phases that can't be skipped, new moves and code-driven animation for all three bosses.
