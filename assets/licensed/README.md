@@ -20,6 +20,11 @@ Keep the pack's own license/readme file inside its folder.
 | 3 | CraftPix free **top-down Slime Mobs** pack | search "slime top-down" on https://craftpix.net/freebies/ | `assets/licensed/craftpix/slime/` | Same CraftPix terms |
 | 4 | One CraftPix free **top-down crypt / undead / dungeon tileset** | search "top-down tileset" on https://craftpix.net/freebies/ | `assets/licensed/craftpix/tiles/` | Same CraftPix terms |
 | 5 | Szadi **Rogue Fantasy Catacombs** (fallback crypt tiles) | https://szadiart.itch.io/rogue-fantasy-catacombs | `assets/licensed/szadi/catacombs/` | Says "public domain" but also "do not resell": kept out of git to be safe |
+| 6 | CraftPix **Free Wizard** (Wanderer, Pyre Acolyte, Stormcantor) | search "wizard pixel art" on https://craftpix.net/freebies/ | `assets/licensed/craftpix/wizard/` | Same CraftPix terms |
+| 7 | CraftPix **Free Knight** (Vow-Keeper) | https://craftpix.net/freebies/free-knight-character-sprites-pixel-art/ | `assets/licensed/craftpix/knight/` | Same CraftPix terms |
+| 8 | CraftPix **Free Ninja** (Tithe Warden, the Sundered's soul) | https://craftpix.net/freebies/free-ninja-sprite-sheets-pixel-art/ | `assets/licensed/craftpix/ninja/` | Same CraftPix terms |
+| 9 | CraftPix **Free Samurai** (the Sundered's body) | https://craftpix.net/freebies/free-samurai-pixel-art-sprite-sheets/ | `assets/licensed/craftpix/samurai/` | Same CraftPix terms |
+| 10 | CraftPix **Free Yokai** (Mummer) | https://free-game-assets.itch.io/free-yokai-pixel-sprite-sheets | `assets/licensed/craftpix/yokai/` | Same CraftPix terms |
 
 CC0 packs that *may* be committed go in [`../third_party/`](../third_party/README.md) instead
 (for example 0x72's DungeonTileset II, the fallback "Lane B").

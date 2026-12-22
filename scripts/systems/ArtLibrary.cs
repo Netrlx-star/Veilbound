@@ -30,6 +30,7 @@ public static class ArtLibrary
         public bool Loop { get; set; } = true;
         public bool PingPong { get; set; }       // loop back and forth (breathing idles)
         public int[] Frame { get; set; }         // optional: overrides the actor's frame size
+        public float? OffsetX { get; set; }      // optional: overrides the actor's offset x (art pixels), for packs that draw the body at a different place in each sheet
         // optional: one sheet holding every direction, e.g. { "down": 0, "left": 1, "right": 2, "up": 3 };
         // creates "<name>_<direction>" animations from those rows (Row is then ignored)
         public Dictionary<string, int> Directions { get; set; }
@@ -41,6 +42,7 @@ public static class ArtLibrary
         public int[] Frame { get; set; } = { 32, 32 };
         public float Scale { get; set; } = 2.0f;
         public float[] Offset { get; set; } = { 0, 0 };
+        public int Trim { get; set; }            // optional: art pixels cut from the left and right of every frame, for packs whose art runs into the next frame
         public float HitboxRadius { get; set; }  // optional: circle hitbox (world units) matching this art; 0 = keep the scene's
         public float[] OutlineColor { get; set; } // optional RGBA 0-1 for the shader outline (e.g. a glow on very dark art)
         public Dictionary<string, AnimationDef> Animations { get; set; } = new();
@@ -265,11 +267,11 @@ public static class ArtLibrary
                 if (anim.Directions is { Count: > 0 })
                 {
                     foreach (var (dir, row) in anim.Directions)
-                        AddStrip(frames, $"{name}_{dir}", sheet, anim, row, fw, fh);
+                        AddStrip(frames, $"{name}_{dir}", sheet, anim, row, fw, fh, actor.Trim);
                 }
                 else
                 {
-                    AddStrip(frames, name, sheet, anim, anim.Row, fw, fh);
+                    AddStrip(frames, name, sheet, anim, anim.Row, fw, fh, actor.Trim);
                 }
             }
 
@@ -283,7 +285,7 @@ public static class ArtLibrary
     }
 
     /// <summary>Adds one animation made of <c>anim.Count</c> frames from a sheet row.</summary>
-    private static void AddStrip(SpriteFrames frames, string name, Texture2D sheet, AnimationDef anim, int row, int fw, int fh)
+    private static void AddStrip(SpriteFrames frames, string name, Texture2D sheet, AnimationDef anim, int row, int fw, int fh, int trim)
     {
         frames.AddAnimation(name);
         frames.SetAnimationSpeed(name, anim.Fps);
@@ -295,7 +297,7 @@ public static class ArtLibrary
             frames.AddFrame(name, new AtlasTexture
             {
                 Atlas = sheet,
-                Region = new Rect2((anim.Column + i) * fw, row * fh, fw, fh),
+                Region = new Rect2((anim.Column + i) * fw + trim, row * fh, fw - 2 * trim, fh),
                 FilterClip = true // stops neighbouring frames bleeding in
             });
         }

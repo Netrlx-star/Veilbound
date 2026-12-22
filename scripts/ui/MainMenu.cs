@@ -354,7 +354,7 @@ public partial class MainMenu : Control
     /// </summary>
     private bool ShowPackHero(Systems.CharacterDef hero)
     {
-        // The chosen palette (Reliquary skin) or the hero's own tint (Mummer)
+        // The chosen palette (Reliquary skin) or the hero's own tint
         var skin = Systems.ProgressionManager.Instance?.SelectedSkin(hero.Id);
         Color tint = skin != null && skin.Id != "default" ? skin.Tint : hero.Tint;
         string id = hero.ActorId + (tint != Colors.White ? "#" + tint.ToHtml() : ""); // a tinted figure is its own altar figure

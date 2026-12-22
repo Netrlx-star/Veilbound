@@ -24,6 +24,8 @@ public partial class ActorVisual : AnimatedSprite2D
     private string _facing = "down";
     private string _oneShot;          // playing a non-looping state (hurt/attack/death)
     private bool _locked;             // death: stay on the last frame
+    private bool _facesLeft;          // last sideways direction; side-view sheets keep it while facing up or down
+    private ArtLibrary.ActorDef _def;
 
     public string ActorId { get; private set; }
 
@@ -43,8 +45,8 @@ public partial class ActorVisual : AnimatedSprite2D
             SpriteFrames = frames,
             ActorId = actorId,
             _host = host,
+            _def = def,
             Scale = Vector2.One * (def?.Scale ?? 2.0f),
-            Offset = def?.Offset is { Length: 2 } ? new Vector2(def.Offset[0], def.Offset[1]) : Vector2.Zero,
             TextureFilter = TextureFilterEnum.Nearest
         };
         // Shared outline / flash / dissolve shader; one material per actor so each flashes on its own
@@ -71,7 +73,7 @@ public partial class ActorVisual : AnimatedSprite2D
     public void SetMotion(Vector2 velocity, Vector2 facing, float runThreshold = 12.0f)
     {
         if (_locked) return;
-        if (facing != Vector2.Zero) _facing = DirectionName(facing);
+        if (facing != Vector2.Zero) Face(facing);
         _state = velocity.Length() > runThreshold ? "run" : "idle";
         if (_oneShot == null) ApplyAnimation(restart: false);
     }
@@ -80,7 +82,7 @@ public partial class ActorVisual : AnimatedSprite2D
     public void PlayOneShot(string state, Vector2? facing = null)
     {
         if (_locked) return;
-        if (facing is Vector2 f && f != Vector2.Zero) _facing = DirectionName(f);
+        if (facing is Vector2 f && f != Vector2.Zero) Face(f);
         if (ResolveAnimation(state, out _, out _) == null) return; // pack has no such animation
         _oneShot = state;
         ApplyAnimation(restart: true);
@@ -159,6 +161,7 @@ public partial class ActorVisual : AnimatedSprite2D
         if (anim == null) return;
 
         FlipH = flip;
+        Offset = OffsetFor(anim, flip);
         if (Animation == anim && IsPlaying() && !restart) return;
 
         if (!restart && Animation != anim && SpriteFrames.GetFrameCount(anim) == SpriteFrames.GetFrameCount(Animation))
@@ -171,6 +174,28 @@ public partial class ActorVisual : AnimatedSprite2D
             return;
         }
         Play(anim);
+    }
+
+    /// <summary>Takes over the direction another figure was facing (the Sundered swaps figures mid-dash).</summary>
+    public void CopyFacing(ActorVisual other)
+    {
+        _facing = other._facing;
+        _facesLeft = other._facesLeft;
+        ApplyAnimation(restart: true);
+    }
+
+    private void Face(Vector2 v)
+    {
+        _facing = DirectionName(v);
+        if (Mathf.Abs(v.X) > 0.1f * v.Length()) _facesLeft = v.X < 0;
+    }
+
+    /// <summary>Offset that centres the body for an animation; a mirrored frame needs it mirrored too.</summary>
+    private Vector2 OffsetFor(string anim, bool flip)
+    {
+        var offset = _def?.Offset is { Length: 2 } o ? new Vector2(o[0], o[1]) : Vector2.Zero;
+        if (_def != null && _def.Animations.TryGetValue(anim, out var a) && a.OffsetX is float x) offset.X = x;
+        return flip ? new Vector2(-offset.X, offset.Y) : offset;
     }
 
     /// <summary>Finds the best animation for a state in the current facing direction.</summary>
@@ -195,7 +220,7 @@ public partial class ActorVisual : AnimatedSprite2D
         }
         if (SpriteFrames.HasAnimation(state))
         {
-            flip = _facing == "left";
+            flip = _facesLeft;
             return state;
         }
         // Side views without up/down rows: use the horizontal variant

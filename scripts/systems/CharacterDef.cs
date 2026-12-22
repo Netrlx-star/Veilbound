@@ -39,6 +39,8 @@ public sealed class CharacterDef
     public string SpecialText { get; init; }
     /// <summary>ActorVisual / art_manifest actor id.</summary>
     public string ActorId { get; set; }
+    /// <summary>Second figure, shown in the melee body form (the Sundered).</summary>
+    public string BodyActorId { get; init; }
     /// <summary>Which way the hero faces while idling on the main menu altar.</summary>
     public Vector2 AltarFacing { get; set; } = Vector2.Right;
     /// <summary>Origin height above the hero stage bottom (sprite sheets put the feet at different heights).</summary>
@@ -49,7 +51,7 @@ public sealed class CharacterDef
     /// default sprite is the Wanderer's).</summary>
     public bool ReplacesSceneSprite { get; init; }
 
-    /// <summary>Tint over the hero art (the Mummer's palette swap).</summary>
+    /// <summary>Tint over the hero art.</summary>
     public Color Tint { get; set; } = Colors.White;
 
     // ── Gameplay ──
@@ -72,7 +74,7 @@ public sealed class CharacterDef
     public bool MaxHealthLocked { get; init; }
     /// <summary>Heart pickups give Wards instead of healing (Vow-Keeper).</summary>
     public bool HeartsBecomeWards { get; init; }
-    /// <summary>Attack, stats, art and starting items are rolled from the run seed (the Mummer).</summary>
+    /// <summary>Attack, stats and starting items are rolled from the run seed (the Mummer).</summary>
     public bool RandomKit { get; init; }
     /// <summary>Every tear arcs to a nearby foe for 50% (Stormcantor).</summary>
     public bool ChainShots { get; init; }
@@ -210,8 +212,8 @@ public static class CharacterCatalog
             WeaponIcon = "⚔️",
             SpecialText = "2 Wards refill each room · hearts become Wards",
             ActorId = "hero_vow_keeper",
-            AltarFacing = Vector2.Down,
-            AltarFeetOffset = 108f,
+            AltarFacing = Vector2.Right,
+            AltarFeetOffset = 98f,
             PlaceholderTexture = () => AssetGenerator.KnightTexture,
             ReplacesSceneSprite = true,
             Attack = AttackStyle.Blade,
@@ -224,17 +226,16 @@ public static class CharacterCatalog
             Class = PlayerClass.Mummer,
             Id = "mummer",
             Title = "THE MUMMER",
-            MenuSubtitle = "Masked Wanderer · A New Face Every Run",
+            MenuSubtitle = "Fox Trickster · New Powers Every Run",
             PauseSubtitle = "Wearer of Borrowed Faces",
             TitleColor = new Color(0.80f, 0.55f, 1.0f),
             WeaponText = "Borrowed Arms",
             WeaponIcon = "🎭",
             SpecialText = "Random attack, stats and 3 starting items",
-            ActorId = "hero_wanderer",
+            ActorId = "hero_mummer",
             AltarFacing = Vector2.Right,
             AltarFeetOffset = 98f,
             PlaceholderTexture = () => AssetGenerator.PlayerTexture,
-            Tint = new Color(0.78f, 0.62f, 1.0f),
             Attack = AttackStyle.Tears,
             RandomKit = true
         },
@@ -270,11 +271,10 @@ public static class CharacterCatalog
             WeaponIcon = "🪙",
             SpecialText = "A hit costs 3 coins · more coins, cheaper shops",
             ActorId = "hero_tithe_warden",
-            AltarFacing = Vector2.Down,
-            AltarFeetOffset = 108f,
+            AltarFacing = Vector2.Right,
+            AltarFeetOffset = 98f,
             PlaceholderTexture = () => AssetGenerator.KnightTexture,
             ReplacesSceneSprite = true,
-            Tint = new Color(1.0f, 0.90f, 0.62f),
             Attack = AttackStyle.Blade,
             MaxHealth = 1, Damage = 5.5f, FireRate = 0.34f, MoveSpeed = 205f,
             KnockbackForce = 240f, ProjectileRange = 300f,
@@ -291,11 +291,11 @@ public static class CharacterCatalog
             WeaponText = "Soul & Steel",
             WeaponIcon = "🔮",
             SpecialText = "Each dash swaps between tears and blade",
-            ActorId = "hero_wanderer",
+            ActorId = "hero_sundered",
+            BodyActorId = "hero_sundered_body",
             AltarFacing = Vector2.Right,
             AltarFeetOffset = 98f,
             PlaceholderTexture = () => AssetGenerator.PlayerTexture,
-            Tint = new Color(0.85f, 0.78f, 1.0f),
             Attack = AttackStyle.Tears,
             MaxHealth = 6, Damage = 2.98f, FireRate = 0.40f, MoveSpeed = 205f,
             KnockbackForce = 150f, ProjectileRange = 300f,
@@ -316,7 +316,7 @@ public static class CharacterCatalog
     }
 
     /// <summary>
-    /// The hero as played this run. For a random-kit hero (the Mummer) the attack, stats and art
+    /// The hero as played this run. For a random-kit hero (the Mummer) the attack and stats
     /// are rolled from the run seed, so a continued run gets the same roll back.
     /// </summary>
     public static CharacterDef Resolve(CharacterDef def)
@@ -331,9 +331,6 @@ public static class CharacterCatalog
         var r = def.Clone();
         float Roll() => 0.8f + rng.Randf() * 0.4f; // ±20%
         r.Attack = src.Attack;
-        r.ActorId = src.ActorId;
-        r.AltarFacing = src.AltarFacing;
-        r.AltarFeetOffset = src.AltarFeetOffset;
         r.MaxHealth = Mathf.Max(2, (int)Mathf.Round(src.MaxHealth * Roll() / 2f) * 2);
         r.Damage = src.Damage * Roll();
         r.FireRate = src.FireRate * Roll();

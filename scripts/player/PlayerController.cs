@@ -1269,11 +1269,14 @@ public partial class PlayerController : CharacterBody2D
         var src = Systems.CharacterCatalog.Get(toBody ? Systems.PlayerClass.Bladesmith : Systems.PlayerClass.Wanderer);
         var h = Hero.Clone();
         h.Attack = src.Attack;
-        h.ActorId = src.ActorId;
+        h.ActorId = toBody ? h.BodyActorId : Systems.CharacterCatalog.Get(h.Class).ActorId;
         Hero = h;
         ApplyFormStats(src);
-        _visual?.QueueFree();
+        var old = _visual;
         _visual = Systems.ActorVisual.TryAttach(_sprite, Hero.ActorId);
+        if (old != null) _visual?.CopyFacing(old);
+        old?.QueueFree();
+        if (_visual == null && _sprite != null) _sprite.SelfModulate = Colors.White; // this form's pack is missing: show the procedural sprite
         ApplySkin();
         _charge = 0f;
         NotifyStatsChanged();

@@ -27,7 +27,7 @@ public partial class CreditsModal : Control
         }),
         ("CHARACTERS, ENEMIES AND TILES", new[]
         {
-            "CraftPix.net free packs|Top-Down Swordsman (Bladesmith, Vow-Keeper) · Free Wizard (Wanderer, Pyre Acolyte) · Top-Down Vampires · Top-Down Slimes · Dungeon and Undead tilesets"
+            "CraftPix.net free packs|Top-Down Swordsman (Bladesmith) · Free Wizard (Wanderer, Pyre Acolyte, Stormcantor) · Free Knight (Vow-Keeper) · Free Ninja (Tithe Warden, Sundered) · Free Samurai (Sundered) · Free Yokai (Mummer) · Top-Down Vampires · Top-Down Slimes · Dungeon and Undead tilesets"
         }),
         ("ICONS", new[]
         {

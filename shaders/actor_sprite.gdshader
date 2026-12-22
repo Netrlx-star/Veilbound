@@ -34,9 +34,14 @@ void fragment() {
     if (c.a < body_alpha) {
         // Sampled inline: passing the TEXTURE built-in into a helper function makes Godot's shader
         // compiler log a "custom_samplers" error
+        // Only this frame's own pixels count: the next frame on the sheet may have art right at its edge
+        vec2 first = REGION_RECT.xy;
+        vec2 last = REGION_RECT.xy + abs(REGION_RECT.zw); // the size is negative when the sprite is flipped
         float neighbour = max(
-            max(texture(TEXTURE, UV + vec2(px.x, 0.0)).a, texture(TEXTURE, UV - vec2(px.x, 0.0)).a),
-            max(texture(TEXTURE, UV + vec2(0.0, px.y)).a, texture(TEXTURE, UV - vec2(0.0, px.y)).a));
+            max(UV.x + px.x < last.x ? texture(TEXTURE, UV + vec2(px.x, 0.0)).a : 0.0,
+                UV.x - px.x > first.x ? texture(TEXTURE, UV - vec2(px.x, 0.0)).a : 0.0),
+            max(UV.y + px.y < last.y ? texture(TEXTURE, UV + vec2(0.0, px.y)).a : 0.0,
+                UV.y - px.y > first.y ? texture(TEXTURE, UV - vec2(0.0, px.y)).a : 0.0));
         bool edge = neighbour >= body_alpha;
         if (edge) {
             c = outline_color;

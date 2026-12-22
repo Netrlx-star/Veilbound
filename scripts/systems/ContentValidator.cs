@@ -159,9 +159,19 @@ public static class ContentValidator
                 problems.Add($"warning: hero '{h.Id}' is not unlocked by any achievement (it is always available)");
     }
 
+    /// <summary>The figure must be in the art manifest with every animation the hero plays (the files may be missing).</summary>
+    private static void CheckHeroArt(List<string> problems, string actorId, string attackAnimation)
+    {
+        var def = ArtLibrary.GetActor(actorId);
+        if (def == null) { problems.Add($"figure '{actorId}' is not in the art manifest"); return; }
+        foreach (var name in new[] { "idle", "run", "hurt", "death", attackAnimation })
+            if (!def.Animations.ContainsKey(name)) problems.Add($"figure '{actorId}' has no '{name}' animation");
+    }
+
     private static void CheckHeroes(List<string> problems)
     {
         var ids = new HashSet<string>();
+        var actors = new HashSet<string>();
         foreach (PlayerClass cls in Enum.GetValues(typeof(PlayerClass)))
         {
             int count = 0;
@@ -173,6 +183,11 @@ public static class ContentValidator
             if (string.IsNullOrEmpty(c.Id) || !IdPattern.IsMatch(c.Id)) problems.Add($"hero {c.Class} needs a snake_case Id");
             else if (!ids.Add(c.Id)) problems.Add($"duplicate hero id '{c.Id}'");
             if (string.IsNullOrEmpty(c.ActorId)) problems.Add($"hero '{c.Id}' has no ActorId");
+            else if (!actors.Add(c.ActorId)) problems.Add($"hero '{c.Id}' shares the figure '{c.ActorId}' with another hero");
+            if (c.DualForm && string.IsNullOrEmpty(c.BodyActorId)) problems.Add($"hero '{c.Id}' has no BodyActorId");
+            CheckHeroArt(problems, c.ActorId, c.Attack == AttackStyle.Blade ? "attack" : "cast");
+            if (c.RandomKit) CheckHeroArt(problems, c.ActorId, "attack");
+            if (c.BodyActorId != null) CheckHeroArt(problems, c.BodyActorId, "attack");
             if (!string.IsNullOrEmpty(c.StartingActiveId) && Items.ActiveItemData.FindById(c.StartingActiveId) == null)
                 problems.Add($"hero '{c.Id}' starts with unknown active '{c.StartingActiveId}'");
             if (string.IsNullOrEmpty(c.Title)) problems.Add($"hero '{c.Id}' has no Title");

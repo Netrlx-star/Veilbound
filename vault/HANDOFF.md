@@ -79,12 +79,16 @@ default values are not available there.
   balance.
 - **Shops need a key** (2026-12-22): one key opens a shop for good, also after save and continue. Shops on the way to
   other rooms stay open. Key numbers are in `docs/design.md`, section 7.
+- **Every hero has its own figure** (2026-12-22): knight for the Vow-Keeper, straw-coat ninja for the Tithe Warden,
+  kitsune for the Mummer, monk and samurai for the Sundered's two forms. `ContentValidator` rejects shared figures.
+  These sheets are side views, so the heroes face only left or right. `trim` and `offsetX` in `assets/art_manifest.json`
+  cut spilled frame edges and centre the body. The outline shader reads only its own frame.
+  Unused figures in the same packs: kunoichi, samurai archer and commander, two tengu, two more knights.
 - **Tester account** (2026-12-22): signing in as `Netrlx` unlocks every hero, item and difficulty. The user registers
   the account in the game; the name is set in `ProgressionManager.cs`.
-- **Tests:** 41 of 41 suites passed on 2026-12-22, including the cloud suites and `-Heavy`, after the shop change. The
-  32 suites without `-Heavy` passed again after the tester account.
+- **Tests:** 41 of 41 suites passed on 2026-12-22, including the cloud suites and `-Heavy`, after the hero figures.
   Details are in `docs/test-results.md`.
-- **Build:** the Windows export in `build/windows/` (2026-12-22, 12:02) has the guard, item timer, shop and tester account changes. It
+- **Build:** the Windows export in `build/windows/` (2026-12-22) has everything above, including the hero figures. It
   starts headless with exit code 0 and no errors in its log.
 
 Boss fights on Normal, measured by bots (median of 5 seeds, no items):
@@ -108,13 +112,10 @@ Table in `docs/boss-measurements.md`, reading of it in `docs/design.md`, section
   for a playtest.
 - **Backend deploy not confirmed:** `backend/src/index.js` accepts Omen ids in the codex (`RE_CODEX`). Whether the live
   Worker has that version has not been checked.
+- **Rare crash while Godot closes:** a test suite can pass every check and still be marked FAIL, with "RID allocations
+  leaked" and `Fatal error` in its log. It is a .NET crash (0xc000001d) during shutdown, seen three times on 2026-12-22, twice before
+  the hero figures. Rerun the suite; the cause is not known.
 - **Vault:** the only broken link is `[[create a link]]` in the user's default `Welcome.md`.
-
-## Waiting for a decision: hero looks
-
-The 8 heroes use 6 figures from 2 art packs. The Mummer and the Sundered are the Wanderer with a light tint, and the
-Bladesmith, Vow-Keeper and Tithe Warden share one face and hairstyle. The options are to recolour the sprites in code
-(needs the CraftPix licence to allow changes) or to use new packs that the user downloads.
 
 ## Immediate Next Step ("Boss Change")
 

@@ -145,14 +145,19 @@ func _process(_d):
 			var s = snap()
 			memo["soul_dmg"] = s["damage"]
 			ok("sundered_starts_soul", s["hero"] == "sundered" and s["attack"] == 0 and not s["form_body"] and absf(s["damage"] - 3.4) < 0.01, str(s))
-			Input.action_press("dash")
+			pl().DebugAttack(Vector2.LEFT)   # look left, then dash straight up
+			Input.action_press("move_up"); Input.action_press("dash")
 			next_stage()
 		9:
 			if ms < 60: return false
-			Input.action_release("dash")
+			Input.action_release("dash"); Input.action_release("move_up")
 			if ms < 400: return false
 			var s = snap()
 			ok("sundered_dash_to_body", s["attack"] == 1 and s["form_body"] and absf(s["damage"] - 5.525) < 0.01, str(s["damage"]))
+			var figure = null
+			for n in pl().find_children("*", "AnimatedSprite2D", true, false):
+				if not n.is_queued_for_deletion(): figure = n
+			ok("sundered_keeps_facing_left", not pl().HasAnimatedArt or (figure != null and figure.flip_h))   # no art pack: nothing to turn
 			gm.EndRun(false)
 			start(WANDERER)
 			next_stage()
