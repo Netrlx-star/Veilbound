@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "none: hit weight (repairs, sound, hits and kills) is built, reviewed and pushed"
-next_up: "The user plays for a while and names sounds that are fake; then phase 3 of the effects report"
+active_step: "Phase 3, movement with body: the design waits for the user's approval, nothing is built"
+next_up: "Build phase 3 after the approval; then the user's long play session"
 ---
 
 # Veilbound Vault Index
@@ -12,10 +12,11 @@ Top-down twin-stick roguelite (Godot 4.7.2 .NET, C#, Cloudflare Worker + D1, loc
 Read this note first. Paths are relative to the repo root.
 
 ## State (2026-12-22)
-- **Active step:** none. The hit weight is built: phases 0 to 2 of `reports/Veilbound effects and game feel.md`, design in
+- **Active step:** phase 3, movement with body. `docs/superpowers/specs/2026-12-22-movement-with-body-design.md` waits for approval.
+- **Built before it:** the hit weight, phases 0 to 2 of `reports/Veilbound effects and game feel.md`, design in
   `docs/superpowers/specs/2026-12-22-hit-weight-design.md`. One stated weight per hit decides pause, camera kick, pieces and sound.
 - **Next up:** the user plays for a while and names the sounds that are fake (`build/sounds-before-and-now.html` plays old and new).
-  Then phase 3, see [[04_Roadmap]]. If fights feel weaker or harder, light hits get a 20 ms pause back.
+  The user chose to start phase 3 before that. If fights feel weaker or harder, light hits get a 20 ms pause back.
 - **Tests:** 55 of 55 suites, with `-Heavy` and `-Cloud` (`docs/test-results.md`). Boss fights take as long as before.
 - **Build:** `build/windows/Veilbound.exe` (2026-12-22, 20:20) has everything up to `9b91636`.
 - **Not judged by a person yet:** boss balance, hero powers, the hero sounds, all of the hit weight.
