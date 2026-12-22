@@ -47,7 +47,9 @@ public partial class Projectile : Area2D
     private bool _dead;
 
     private float _age;
-    private Color _trail;
+    private bool _drawFireball;   // no art pack: the flame is drawn
+    /// <summary>The trail's colour: a relic's status, or the element.</summary>
+    public Color Trail { get; private set; }
 
     /// <summary>The colour of a status a relic adds, or null.</summary>
     public static Color? StatusColor(Enemies.StatusEffectType status) => status switch
@@ -69,15 +71,16 @@ public partial class Projectile : Area2D
         var sprite = GetNodeOrNull<Sprite2D>("Sprite2D");
         if (Source == HitSource.BladeEcho) Look = ProjectileLook.Echo;
         Element ??= Attack?.Element ?? PlayerController.Instance?.Hero?.Element ?? Systems.ElementCatalog.All[0];
-        // A status relic colours the trail; the shape stays the hero's
-        _trail = StatusColor(InflictedStatus) ?? Element.Color;
+        // A status relic colours the trail; the shape stays the hero's (whose own Burn is no relic)
+        var innate = PlayerController.Instance?.Hero?.InnateStatuses;
+        Trail = StatusColor(Statuses.Find(s => innate == null || System.Array.IndexOf(innate, s) < 0)) ?? Element.Color;
         // Everything is drawn in _Draw, or animated (fireball), in its own colours whatever the light
         if (sprite != null) sprite.Visible = false;
         Rotation = Direction.Angle();
         if (Look is ProjectileLook.Moth or ProjectileLook.Mote or ProjectileLook.Fireball) Modulate = Systems.RoomLighting.EmissiveBoost();
         else Material = Systems.RoomLighting.Unlit;
         if (Look == ProjectileLook.Echo) Scale = new Vector2(1.6f, 1.6f);
-        if (Look == ProjectileLook.Fireball) { Scale = new Vector2(2.2f, 2.2f); ProjectileArt.AttachFireball(this); }
+        if (Look == ProjectileLook.Fireball) { Scale = new Vector2(2.2f, 2.2f); _drawFireball = !ProjectileArt.AttachFireball(this); }
 
         BodyEntered += OnBodyEntered;
         AreaEntered += OnAreaEntered;
@@ -108,10 +111,13 @@ public partial class Projectile : Area2D
         {
             case ProjectileLook.Tear:
             case ProjectileLook.Ember:
-                ElementArt.DrawShot(this, Element, _age, Attack?.Star == true, IsSplitShard ? 0.65f : 1f, _trail);
+                ElementArt.DrawShot(this, Element, _age, Attack?.Star == true, IsSplitShard ? 0.65f : 1f, Trail);
+                break;
+            case ProjectileLook.Fireball:
+                if (_drawFireball) ElementArt.DrawShot(this, Element, _age, false, 1f, Trail);
                 break;
             case ProjectileLook.Echo:
-                ElementArt.DrawCrescent(this, Element, _age, _trail);
+                ElementArt.DrawCrescent(this, Element, _age, Trail);
                 break;
             case ProjectileLook.Moth:
                 // Pale moth: two wing triangles and a dark body

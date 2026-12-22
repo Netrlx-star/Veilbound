@@ -45,7 +45,7 @@ Echo and split shards use the hero's element too. The title colour and figure ou
 | Sundered | **Reckoning:** hits from both forms mark a foe, up to 3; a body hit that finds or makes the 3rd mark spends them all for 12 | Rupture in body form | none in body form, plus 12 for each swap that arrives with 3 marks |
 
 The percentages are arithmetic. Measured, base kit on Normal (median boss fight in seconds before > after, 15 seeds; the Mummer's
-split by the weapon it rolled, 9 blade and 6 ranged):
+split by the weapon it rolled; its ranged row is 21 ranged runs without > with the wisp, because 6 were too few to judge):
 
 | Hero | Goliath | Weaver | Sovereign |
 |---|---|---|---|
@@ -54,7 +54,7 @@ split by the weapon it rolled, 9 blade and 6 ranged):
 | Pyre Acolyte | 24.4 > 24.4 | 25.9 > 26.0 | 50.8 > 50.8 |
 | Vow-Keeper | 18.2 > 18.7 | 19.7 > 21.0 | 41.6 > 43.4 |
 | Mummer, blade | 17.1 > 17.4 | 19.8 > 20.3 | 39.6 > 44.3 |
-| Mummer, ranged | 43.0 > 37.5 | 57.4 > 49.6 | 93.8 > 91.6 |
+| Mummer, ranged | 44.5 > 37.7 | 62.3 > 56.2 | 101.2 > 90.8 |
 | Stormcantor | 70.4 > 51.1 | 98.9 > 85.4 | 150.2 > 120.1 |
 | Tithe Warden | 21.0 > 20.3 | 21.4 > 23.5 | 49.1 > 50.1 |
 | Sundered | 28.6 > 29.4 | 67.7 > 67.7 | 71.6 > 75.5 |
@@ -74,7 +74,7 @@ Wanderer against the Goliath (40.2 > 32.8 s).
 - **A status relic never switches a power off.** That is new for the Bladesmith, whose Rupture stops today when a status
   relic is held. Thorned Rosary can still cause bleed for anyone.
 - **Bosses are never chilled.** The Vow-Keeper's chill does not count for Winter's Hymn, or one relic would freeze everything.
-- **No chains.** Power damage has proc coefficient 0: it triggers no power and no relic.
+- **No chains.** Power damage has proc coefficient 0: it sets off no power and no on-hit relic. A kill still counts as a kill.
 - **Counts can be seen.** Counts and marks on a foe use the small badge that bleed uses; a ready Bright Star, Wisp or Toll
   shows as a glow on the hero.
 - **Same seed, same run.** Powers count; they use no random numbers. Particles and bolts use their own generator.
@@ -84,7 +84,8 @@ Wanderer against the Goliath (40.2 > 32.8 s).
 - **Reserved colours.** Hero effects never use gold (can be parried), violet (can be popped), or red and pink (danger). Orange
   is also an enemy colour, so only the Pyre Acolyte has it and never as a plain round dot. Damage numbers, the bleed
   tint and the Rupture text keep their colours. Power damage shows a name ("ICEBREAK! 13"), never a green or orange
-  plain number, which would read as poison or burn.
+  plain number, which would read as poison or burn. Grounding is the exception: it strikes with every shot, so its bolt
+  from above is the sign and its number stays plain.
 - **Shape separates the heroes, colour helps.** The eight must be told apart in a greyscale picture.
 - **They hold up in the dark.** Attack effects are drawn unlit, so black, pale and deep blue keep their look.
 - **Bullets on top.** Enemy bullets are raised to draw above all hero effects and below warnings. Only the drawing changes.

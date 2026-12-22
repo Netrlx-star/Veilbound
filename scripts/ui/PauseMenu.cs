@@ -295,8 +295,8 @@ public partial class PauseMenu : Control
         // Statuses stack too (Caustic Flame = poison + burn from its two relics)
         var statusNames = new List<string>();
         foreach (var s in stats.InflictedStatuses) statusNames.Add(s == Enemies.StatusEffectType.Slow ? "Frost" : s.ToString());
-        string statusText = statusNames.Count > 0 ? string.Join(" + ", statusNames)
-            : played.Element.Power == Systems.HeroPower.Rupture ? "Bleed" : "None";
+        if (played.Element.Power == Systems.HeroPower.Rupture && !statusNames.Contains("Bleed")) statusNames.Add("Bleed");
+        string statusText = statusNames.Count > 0 ? string.Join(" + ", statusNames) : "None";
         Color statusColor = stats.InflictedStatus switch
         {
             Enemies.StatusEffectType.Poison => new Color(0.4f, 0.95f, 0.4f),

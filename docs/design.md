@@ -68,7 +68,8 @@ player can tell who is fighting without reading a name. Before this, five blade 
   them. Orange belongs to fire alone. Enemy bullets are drawn above every hero effect. The heroes also differ in greyscale.
 - **Hero sounds stay out of the way.** They last at most 0.12 s for an attack, are as loud as the old shot, never rise, and hold no
   clear tone above 1 kHz, where the parry and the gold cue live. A test measures this.
-- **Powers count, they never roll dice**, so the same seed gives the same run. Their damage triggers no other power and no relic.
+- **Powers count, they never roll dice**, so the same seed gives the same run. Their damage sets off no other power and no on-hit
+  relic; a kill still counts as a kill.
 - **Strength stayed put.** Median boss fights with the base kit on Normal are within 15% of the times before the powers (15 seeds
   each). The Stormcantor, the slowest hero on every boss, was made 14 to 27% faster on purpose.
 
@@ -276,7 +277,7 @@ Normal since then are in `docs/superpowers/specs/2026-12-22-hero-elements-design
   shoot came from her flies: the bot only ever shot at the boss, and it crossed lattice threads just as they were
   plucked. A bot that shoots flies and egg sacs first and waits for the pluck lives in 5 of 5 of those fights, so the
   boss was left as she is. It times the pluck better than most people would, so a person will be hit more. Clearing
-  the brood takes time: the Wanderer now needs 81 s, just over the target.
+  the brood takes time: the Wanderer needed 81 s, just over the target. With the Bright Star it is 69 s, on target.
 - **Endless bosses don't get longer.** With 2 relics a floor, the Wanderer's Goliath fight takes 40 s on floor 1,
   27 s on floor 4 and 23 s on floor 7 at Normal.
 - **Standing still against the Weaver is a dead end for blade heroes, not a trick.** On Normal the three fixed blade

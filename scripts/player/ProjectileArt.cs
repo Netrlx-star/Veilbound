@@ -4,15 +4,16 @@ namespace Veilbound.Player;
 
 /// <summary>
 /// Art for special projectiles. The fireball uses the first frames of the Fire Wizard pack's
-/// Charge sheet ("fx_fire_charge" in art_manifest.json); without the pack it falls back to a
-/// glowing orange orb, so the game still runs on a machine without the licensed art.
+/// Charge sheet ("fx_fire_charge" in art_manifest.json); without the pack the projectile draws its
+/// element's flame instead (never a round orange dot: enemy bullets look like that).
 /// </summary>
 public static class ProjectileArt
 {
     private const int FlightFrames = 5;   // frames 0-4 of the sheet show the fireball in flight
     private const int FrameSize = 64;
 
-    public static void AttachFireball(Projectile p)
+    /// <summary>Adds the fireball's pictures and light. Returns false when the art pack isn't there.</summary>
+    public static bool AttachFireball(Projectile p)
     {
         var sheet = Systems.ArtLibrary.GetTexture("fx_fire_charge", out _);
         if (sheet != null)
@@ -33,13 +34,10 @@ public static class ProjectileArt
             p.AddChild(anim);
             anim.Play("fly");
         }
-        else
-        {
-            p.AddChild(new Sprite2D { Texture = Systems.PlaceholderSprite.CreateCircleTexture(5, new Color(1f, 0.55f, 0.15f)) });
-        }
         // A warm light so the fireball lights the room as it flies
         if (!Systems.GraphicsQuality.Low)
             p.AddChild(Systems.RoomLighting.CreateLight(new Color(1f, 0.6f, 0.25f), 90f, 0.7f, shadows: false));
+        return sheet != null;
     }
 }
 

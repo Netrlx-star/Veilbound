@@ -24,7 +24,7 @@ public sealed class HeroAttack
 
 /// <summary>
 /// The heroes' powers. Everything counts hits, nothing is random, so the same run plays the same. Damage from a power
-/// has proc coefficient 0: it can't set off another power or a relic.
+/// has proc coefficient 0: it can't set off another power or an on-hit relic (a kill still counts as a kill).
 /// </summary>
 public sealed class HeroPowers
 {
@@ -55,24 +55,24 @@ public sealed class HeroPowers
     private const float HuntRange = 420f;
 
     private readonly PlayerController _hero;
-    private int _attacks;   // Bright Star: attacks made
-    private int _hits;      // Wisp: attacks that hit; Toll: hits
+    // The counts live in PlayerStats, so a saved run goes on where it stopped
+    private PlayerStats Counts => _hero.Stats;
 
     public HeroPowers(PlayerController hero) => _hero = hero;
 
     /// <summary>Starts an attack: call once per slash or shot, and hand the result to everything it sends out.</summary>
     public HeroAttack Begin(HeroElement element)
     {
-        _attacks++;
-        return new HeroAttack { Element = element, Star = element?.Power == HeroPower.BrightStar && _attacks % StarEvery == 0 };
+        Counts.PowerAttacks++;
+        return new HeroAttack { Element = element, Star = element?.Power == HeroPower.BrightStar && Counts.PowerAttacks % StarEvery == 0 };
     }
 
     /// <summary>The next attack (Bright Star) or hit (Wisp, Toll) sets off the power.</summary>
     public bool Ready => _hero.Hero?.Element?.Power switch
     {
-        HeroPower.BrightStar => _attacks % StarEvery == StarEvery - 1,
-        HeroPower.Wisp => _hits % WispEvery == WispEvery - 1,
-        HeroPower.Toll => _hits % TollEvery == TollEvery - 1,
+        HeroPower.BrightStar => Counts.PowerAttacks % StarEvery == StarEvery - 1,
+        HeroPower.Wisp => Counts.PowerHits % WispEvery == WispEvery - 1,
+        HeroPower.Toll => Counts.PowerHits % TollEvery == TollEvery - 1,
         _ => false
     };
 
@@ -87,7 +87,8 @@ public sealed class HeroPowers
         switch (attack.Element.Power)
         {
             case HeroPower.Icebreak:
-                if (foe.Dead || foe.StatusManager == null || foe.StatusManager.AddPowerCount(attack.Element, IceHits) < IceHits) break;
+                // A killing hit counts too: the ice still breaks over the foes around
+                if (foe.StatusManager == null || foe.StatusManager.AddPowerCount(attack.Element, IceHits) < IceHits) break;
                 foe.StatusManager.ClearPowerCount();
                 Vector2 at = foe.GlobalPosition;
                 Strike(foe, IceDamage, attack.Element, "ICEBREAK!");
@@ -98,21 +99,21 @@ public sealed class HeroPowers
                 break;
 
             case HeroPower.Wisp:
-                if (!firstFoe || ++_hits % WispEvery != 0) break;
+                if (!firstFoe || ++Counts.PowerHits % WispEvery != 0) break;
                 bool blade = _hero.Hero?.Attack == AttackStyle.Blade;
                 Hunt(attack.Element, blade ? WispBlade : _hero.Stats.Damage * WispShare, "WISP", 0f,
-                     Items.ItemEffects.Nearest(_hero.GlobalPosition, HuntRange));
+                     Items.ItemEffects.Nearest(_hero.GlobalPosition, HuntRange) ?? (foe.Dead ? null : foe));   // a long shot can land out of range
                 break;
 
             case HeroPower.Grounding:
                 // The arc to a second foe is the hero's ChainShots rule (ItemEffects); this is what a lone foe gets
-                if (foe.Dead || Items.ItemEffects.Nearest(foe.GlobalPosition, ArcRange, foe) != null) break;
+                if (foe.Dead || hit.Arced) break;
                 _hero.GetTree().CurrentScene?.AddChild(new Items.LightningBolt(foe.GlobalPosition + new Vector2(0, -46), foe.GlobalPosition));
                 Strike(foe, hit.Damage * GroundShare, attack.Element, null);
                 break;
 
             case HeroPower.Toll:
-                if (++_hits % TollEvery != 0) break;
+                if (++Counts.PowerHits % TollEvery != 0) break;
                 var foes = NearestFoes(TollCoins);
                 for (int i = 0; i < TollCoins && foes.Count > 0; i++)
                     Hunt(attack.Element, TollDamage, "TOLL", (i - 1) * 0.7f, foes[i % foes.Count]);
@@ -128,7 +129,7 @@ public sealed class HeroPowers
         }
     }
 
-    /// <summary>Damage from a power: it triggers nothing further.</summary>
+    /// <summary>Damage from a power: no power and no on-hit relic reacts to it.</summary>
     public static void Strike(BaseEnemy foe, float damage, HeroElement element, string label) =>
         CombatPipeline.HitEnemy(foe, new HitContext
         {
@@ -157,7 +158,7 @@ public sealed class HeroPowers
 
 /// <summary>
 /// The Mummer's wisp and the Tithe Warden's thrown coins: flies at its foe and always arrives. If the foe dies first
-/// it turns to the nearest one left, or fades.
+/// it turns to the nearest one left, or fades. It circles a boss that can't be hurt right now until it can.
 /// </summary>
 public partial class HuntingSpark : Node2D
 {
@@ -192,7 +193,7 @@ public partial class HuntingSpark : Node2D
         // Speeds up and steers harder the longer it flies, so it can't circle its foe
         float speed = 220f + 500f * _t;
         _velocity = _velocity.Lerp(to.Normalized() * speed, Mathf.Min(1f, dt * (6f + 24f * _t)));
-        if (to.Length() <= Mathf.Max(12f, speed * dt))
+        if (!Target.IsInvulnerable && to.Length() <= Mathf.Max(12f, speed * dt))
         {
             HeroPowers.Strike(Target, Damage, Element, Label);
             QueueFree();

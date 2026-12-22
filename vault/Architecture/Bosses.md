@@ -36,8 +36,9 @@ HUD boss bar gets phase ticks and a Break meter (`BossBarOverlay`).
 ## Balance (Phase 7, done)
 - `BossDef` holds `BaseHealth` and `GuardSeconds`. The **guard** weakens damage that comes in too fast
   (never below 40% of it) unless the boss is Exposed or Broken.
-- Bots measure fight length: Wanderer, base kit, Normal: 50 / 81 / 109 s. The Bladesmith is at about 0.32-0.45 of that.
-- All heroes, difficulties and floors 1-9: repo `docs/boss-measurements.md` (`-BossMatrix`). The guard's rate
+- Bots measure fight length: Wanderer, base kit, Normal, with the hero powers: 47 / 69 / 102 s. The Bladesmith is at about
+  0.28-0.47 of that.
+- All heroes, difficulties and floors 1-9, from before the hero powers: repo `docs/boss-measurements.md` (`-BossMatrix`). The guard's rate
   follows the floor but not the difficulty, so Hard and Nightmare lengthen blade fights (by about 20-60%).
 - Numbers per boss and move: repo `docs/balance.md` (generated). Rules and reasons: `docs/design.md` section 8.
 

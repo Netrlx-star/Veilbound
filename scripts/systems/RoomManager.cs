@@ -205,6 +205,8 @@ public partial class RoomManager : Node2D
                 pc.Stats.CurrentHealth = Mathf.Clamp(data.CurrentHealth, 1, pc.Stats.MaxHealth);
                 pc.Stats.KillCounter = data.KillCounter;
                 pc.Stats.AttackCounter = data.AttackCounter;
+                pc.Stats.PowerAttacks = data.PowerAttacks;
+                pc.Stats.PowerHits = data.PowerHits;
             }
             else
             {

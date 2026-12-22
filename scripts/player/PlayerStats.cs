@@ -74,6 +74,8 @@ public class PlayerStats
     // ── Per-run counters used by item effects ──
     public int KillCounter { get; set; } = 0;
     public int AttackCounter { get; set; } = 0;
+    public int PowerAttacks { get; set; } = 0;   // hero powers (HeroPowers): attacks made (Bright Star)
+    public int PowerHits { get; set; } = 0;      // attacks that hit (Wisp) or hits (Toll)
 
     // ── Trinket and Omen slots (one each) ──
     public Items.TrinketData HeldTrinket { get; set; }
@@ -128,6 +130,8 @@ public class PlayerStats
         RallyWindow = 2.5f;
         KillCounter = 0;
         AttackCounter = 0;
+        PowerAttacks = 0;
+        PowerHits = 0;
         HeldTrinket = null;
         HeldOmen = null;
         GallowsUsedThisFloor = false;

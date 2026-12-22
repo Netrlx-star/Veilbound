@@ -86,7 +86,7 @@ public static class ItemEffects
 
         // Stormcantor: every shot arcs to a nearby foe (the arc never procs)
         if (P?.Hero?.ChainShots == true && hit.Source == HitSource.Tear)
-            LightningArc(enemy.GlobalPosition, hit.Damage * 0.5f, enemy, hit.ProcDepth + 1);
+            hit.Arced = LightningArc(enemy.GlobalPosition, hit.Damage * 0.5f, enemy, hit.ProcDepth + 1, P.Hero.Element);
 
         // Stormglass Vial: an arc of lightning jumps to one nearby foe (arcs never proc)
         if (s.HasRelic("stormglass_vial"))
@@ -413,8 +413,8 @@ public static class ItemEffects
         return best;
     }
 
-    /// <summary>An explosion that hurts every foe in range (proc coefficient 0: it never chains).</summary>
-    public static void Burst(Vector2 pos, float radius, float damage, StatusEffectType status, Color color, int depth)
+    /// <summary>An explosion that hurts every foe in range (proc coefficient 0: it never chains). A hero's own shows their element.</summary>
+    public static void Burst(Vector2 pos, float radius, float damage, StatusEffectType status, Color color, int depth, HeroElement element = null)
     {
         var tree = Engine.GetMainLoop() as SceneTree;
         if (tree?.CurrentScene == null) return;
@@ -429,7 +429,7 @@ public static class ItemEffects
             var hit = new HitContext
             {
                 Damage = damage, Source = HitSource.Proc, Direction = to == Vector2.Zero ? Vector2.Up : to.Normalized(),
-                Knockback = 120f, ProcCoefficient = 0f, ProcDepth = depth
+                Knockback = 120f, ProcCoefficient = 0f, ProcDepth = depth, Element = element
             };
             if (status != StatusEffectType.None) hit.Statuses.Add(status);
             CombatPipeline.HitEnemy(e, hit);
@@ -440,19 +440,20 @@ public static class ItemEffects
     public static void Ring(Vector2 pos, float radius, Color color) =>
         (Engine.GetMainLoop() as SceneTree)?.CurrentScene?.AddChild(new EffectRing { GlobalPosition = pos, MaxRadius = radius, RingColor = color });
 
-    /// <summary>A lightning arc from a point to the nearest other foe (proc coefficient 0).</summary>
-    public static void LightningArc(Vector2 from, float damage, BaseEnemy exclude, int depth)
+    /// <summary>A lightning arc from a point to the nearest other foe (proc coefficient 0). Returns whether it found one.</summary>
+    public static bool LightningArc(Vector2 from, float damage, BaseEnemy exclude, int depth, HeroElement element = null)
     {
-        if (depth > CombatPipeline.MaxProcDepth) return;
+        if (depth > CombatPipeline.MaxProcDepth) return false;
         var target = Nearest(from, HeroPowers.ArcRange, exclude);
-        if (target == null) return;
+        if (target == null) return false;
         var tree = Engine.GetMainLoop() as SceneTree;
         tree?.CurrentScene?.AddChild(new LightningBolt(from, target.GlobalPosition));
         CombatPipeline.HitEnemy(target, new HitContext
         {
             Damage = damage, Source = HitSource.Proc, Direction = (target.GlobalPosition - from).Normalized(),
-            ProcCoefficient = 0f, ProcDepth = depth
+            ProcCoefficient = 0f, ProcDepth = depth, Element = element
         });
+        return true;
     }
 
     /// <summary>Spawns a player projectile (moths, motes, bell rings, familiar shots).</summary>

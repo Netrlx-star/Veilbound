@@ -145,14 +145,12 @@ public static class ElementArt
     //  SLASHES
     // ══════════════════════════════════════════════
 
-    /// <summary>A sword slash. It fills the arc that hits (drawn to 1.05 of the reach), front first.</summary>
+    /// <summary>A sword slash. It fills the arc that hits (drawn to 1.05 of the reach), front first. A status relic adds a rim outside it.</summary>
     public static void DrawSlash(CanvasItem c, HeroElement e, float start, float sweep, float radius, float progress, Color? glow)
     {
         float a = 1f - progress * progress, R = radius;   // solid while it cuts, then gone
         float front = start + sweep * Mathf.Min(1f, progress * 1.5f);
         float At(float share) => Mathf.Lerp(start, front, share);
-        if (glow is { } status) Band(c, start, front, R * 0.92f, R * 1.05f, Fade(status, 0.8f * a), 1f);
-
         switch (e.Shape)
         {
             case ElementShape.Frost:
@@ -208,6 +206,7 @@ public static class ElementArt
                 }
                 break;
         }
+        if (glow is { } status) Band(c, start, front, R * 1.02f, R * 1.08f, Fade(status, 0.8f * a), 1f);
     }
 
     // ══════════════════════════════════════════════

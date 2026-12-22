@@ -31,7 +31,7 @@ Blade Echo: 40% damage; sword arc 120° +30° per extra shot (max 240°), reach 
 | THE TITHE WARDEN | Coin | Toll | every 5th hit throws 3 jade coins for 6 each |
 | THE SUNDERED | Spirit & Shadow | Reckoning | both forms mark a foe; at 3 marks a body hit cuts for 12 |
 
-Only the hero's own slash or tears count, once per foe and attack. Counts on a foe fade after 4 s. Power damage triggers no power and no relic. The wisp deals 10 in blade runs and 30% of the hero's damage in ranged runs. Icebreak chills other foes within 60 px for 1 s, never a boss.
+Only the hero's own slash or tears count, once per foe and attack. Counts on a foe fade after 4 s. Power damage sets off no power and no on-hit relic; a kill still counts as a kill. The wisp deals 10 in blade runs and 30% of the hero's damage in ranged runs. Icebreak chills other foes within 60 px for 1 s, never a boss.
 
 ## Item pools and rarity
 

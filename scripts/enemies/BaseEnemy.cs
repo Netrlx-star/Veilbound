@@ -136,6 +136,7 @@ public partial class BaseEnemy : CharacterBody2D
         // 4. Create StatusManager last so it caches the final scaled MoveSpeed
         StatusManager = new StatusEffectManager();
         AddChild(StatusManager);
+        if (Sprite != null) _restScale = Sprite.Scale;
     }
 
     /// <summary>
@@ -395,11 +396,11 @@ public partial class BaseEnemy : CharacterBody2D
             flashTween.TweenProperty(Sprite, "modulate", BaseSpriteTint.Lerp(new Color(1.0f, 0.25f, 0.25f), strength), 0.08); // Blood red tint
             flashTween.TweenProperty(Sprite, "modulate", BaseSpriteTint, 0.12);
 
-            var baseScale = Sprite.Scale;
-            var squashed = new Vector2(baseScale.X * 1.25f, baseScale.Y * 0.80f);
-            var stretchTween = CreateTween();
-            stretchTween.TweenProperty(Sprite, "scale", squashed, 0.03);
-            stretchTween.TweenProperty(Sprite, "scale", baseScale, 0.14)
+            // Always back to the resting scale: hits in quick succession must not add up
+            _stretchTween?.Kill();
+            _stretchTween = CreateTween();
+            _stretchTween.TweenProperty(Sprite, "scale", new Vector2(_restScale.X * 1.25f, _restScale.Y * 0.80f), 0.03);
+            _stretchTween.TweenProperty(Sprite, "scale", _restScale, 0.14)
                 .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
         }
 
@@ -485,6 +486,8 @@ public partial class BaseEnemy : CharacterBody2D
     protected virtual bool CanAct => true;
 
     private Tween _shaderFlashTween;
+    private Tween _stretchTween;
+    private Vector2 _restScale = Vector2.One;
 
     /// <summary>Current knockback velocity (debug/test helper).</summary>
     public Vector2 DebugKnockbackVelocity => _knockbackVelocity;

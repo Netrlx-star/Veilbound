@@ -41,6 +41,8 @@ public class HitContext
     public HeroAttack Attack;
     /// <summary>Colour and shape of the hit effect (null = the plain sparks).</summary>
     public Systems.HeroElement Element;
+    /// <summary>The Stormcantor's arc found a second foe, so the first gets no Grounding spark.</summary>
+    public bool Arced;
     /// <summary>Shown with the damage instead of a plain number ("ICEBREAK! 13").</summary>
     public string Label;
 
@@ -92,7 +94,6 @@ public static class CombatPipeline
 
         enemy.HitElement = ctx.Element ?? ctx.Attack?.Element;
         float dealt = enemy.TakeDamage(damage, ctx.Label == null);
-        enemy.HitElement = null;
         if (ctx.Label != null && dealt > 0f && enemy.ShowsDamageNumbers)
             UI.FloatingCombatText.Spawn(enemy.GetTree().CurrentScene, enemy.GlobalPosition, dealt, ctx.Element?.Color ?? Colors.White, true,
                 $"{ctx.Label} {Mathf.Max(1, Mathf.RoundToInt(dealt))}");
@@ -104,6 +105,7 @@ public static class CombatPipeline
                 float potency = ctx.StatusPotency * (status == StatusEffectType.Burn ? (player?.Stats.BurnPotencyMult ?? 1f) : 1f);
                 enemy.StatusManager?.ApplyEffect(status, ctx.StatusDuration, ctx.Damage * potency);
             }
+        enemy.HitElement = null;   // only now: the Bladesmith's Rupture bursts in a status and shows his element too
 
         // Bloodbound Rally: the player's own attacks win back recently lost health
         if (ctx.Source != HitSource.Proc) player?.OnSuccessfulAttackHit();

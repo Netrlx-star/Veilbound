@@ -51,6 +51,7 @@ func _physics_process(_delta):
 			p.GrantRelic(r)
 		p.GrantActiveItem("Hourglass of Time", 2)
 		before = p.DebugLoadoutSummary()
+		for i in 3: p.DebugAttack(Vector2.RIGHT)   # the Wanderer's next attack is a Bright Star
 		var r = rm()
 		r.RegisterDropped("trinket", "cracked_bell", 0, Vector2(300, 300))   # an item swapped out and left here
 		memo_drops = r.DebugDropState()
@@ -62,6 +63,7 @@ func _physics_process(_delta):
 		var p = player()
 		var after = p.DebugLoadoutSummary()
 		ok("loadout_identical_after_continue", after == before, after)
+		ok("power_still_ready", p.DebugSnapshot()["power_ready"])
 		ok("synergies_restored", p.HasSynergy("caustic_flame") and p.HasSynergy("reaper_ricochet") and p.HasSynergy("prism_storm"))
 		ok("left_behind_items_restored", rm().DebugDropState() == memo_drops and memo_drops.ends_with("left=1"), memo_drops + " -> " + rm().DebugDropState())
 		finish()

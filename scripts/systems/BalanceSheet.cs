@@ -60,7 +60,7 @@ public static class BalanceSheet
         foreach (var h in CharacterCatalog.All)
             sb.AppendLine($"| {h.Title} | {h.Element.Name} | {h.Element.PowerName} | {h.Element.PowerText} |");
         sb.AppendLine();
-        sb.AppendLine($"Only the hero's own slash or tears count, once per foe and attack. Counts on a foe fade after {Player.HeroPowers.CountTime:0.#} s. Power damage triggers no power and no relic. The wisp deals {Player.HeroPowers.WispBlade:0.#} in blade runs and {Player.HeroPowers.WispShare * 100:0}% of the hero's damage in ranged runs. Icebreak chills other foes within {Player.HeroPowers.ChillRadius:0} px for {Player.HeroPowers.ChillTime:0.#} s, never a boss.");
+        sb.AppendLine($"Only the hero's own slash or tears count, once per foe and attack. Counts on a foe fade after {Player.HeroPowers.CountTime:0.#} s. Power damage sets off no power and no on-hit relic; a kill still counts as a kill. The wisp deals {Player.HeroPowers.WispBlade:0.#} in blade runs and {Player.HeroPowers.WispShare * 100:0}% of the hero's damage in ranged runs. Icebreak chills other foes within {Player.HeroPowers.ChillRadius:0} px for {Player.HeroPowers.ChillTime:0.#} s, never a boss.");
         sb.AppendLine();
 
         // ── Pools ──

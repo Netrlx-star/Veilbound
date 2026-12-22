@@ -3,7 +3,8 @@ using System.Collections.Generic;
 
 namespace Veilbound.Systems;
 
-/// <summary>What an element's power does. Each value is handled once, in Player.HeroPowers.</summary>
+/// <summary>What an element's power does. Handled in Player.HeroPowers, except Burn (CharacterDef.InnateStatuses) and
+/// Rupture (SwordSlashArc adds the Bleed, StatusEffectManager bursts it).</summary>
 public enum HeroPower { BrightStar, Rupture, Burn, Icebreak, Wisp, Grounding, Toll, Reckoning }
 
 /// <summary>How an element's effects are drawn. Each value is handled once per drawing, in Player.ElementArt.</summary>

@@ -55,8 +55,12 @@ public sealed class FireBurstBehaviour : IProjectileBehaviour
     {
         if (_done || (_onlyAtFullRange && p.RangeProgress < 0.98f)) return;
         _done = true;
+        var element = _onlyAtFullRange ? null : p.Element;   // the hero's own fireball, not Comet Pyre
         Items.ItemEffects.Burst(p.GlobalPosition, _radius, p.Damage * _damageShare, Enemies.StatusEffectType.Burn,
-                                new Color(1.0f, 0.55f, 0.15f), p.ProcDepth + 1);
+                                new Color(1.0f, 0.55f, 0.15f), p.ProcDepth + 1, element);
+        // Flames that fill the ring (a big burst reaches about 40 px)
+        if (element != null)
+            p.GetTree().CurrentScene?.AddChild(new ElementBurst { Element = element, Big = true, Position = p.GlobalPosition, Scale = Vector2.One * (_radius / 40f) });
     }
 }
 

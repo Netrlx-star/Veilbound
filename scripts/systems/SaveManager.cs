@@ -69,6 +69,8 @@ public class SavedRunData
     public string DailyDate { get; set; } = "";
     public int KillCounter { get; set; } = 0;
     public int AttackCounter { get; set; } = 0;
+    public int PowerAttacks { get; set; } = 0;
+    public int PowerHits { get; set; } = 0;
 
     /// <summary>The relics to restore: ids when present (v3+), otherwise the old names.</summary>
     public List<string> RelicKeys() => RelicIds is { Count: > 0 } ? RelicIds : (RelicNames ?? new List<string>());
@@ -154,6 +156,8 @@ public static class SaveManager
         data.DailyDate = gm.DailyDate;
         data.KillCounter = player.Stats.KillCounter;
         data.AttackCounter = player.Stats.AttackCounter;
+        data.PowerAttacks = player.Stats.PowerAttacks;
+        data.PowerHits = player.Stats.PowerHits;
         data.Seed = RunRng.Seed;
         data.RngStates = RunRng.CaptureStates();
         data.PoolRemoved.AddRange(gm.ItemPool.Removed);
