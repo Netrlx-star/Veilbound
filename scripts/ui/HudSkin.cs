@@ -12,6 +12,9 @@ public static class HudSkin
 {
     private static readonly Color OutlineInk = new(0.03f, 0.02f, 0.05f, 0.95f);
 
+    /// <summary>Whether the hearts beat as an alarm: at most a third of the maximum (but at least 1), never at full health.</summary>
+    public static bool IsLowHealth(int health, int max) => health > 0 && health < max && health <= Mathf.Max(1, max / 3);
+
     public static void Apply(Node hud)
     {
         if (hud == null) return;

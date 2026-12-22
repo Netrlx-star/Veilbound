@@ -684,7 +684,7 @@ public partial class HUD : CanvasLayer
     {
         _heartbeatTween?.Kill();
 
-        if (currentHealth > 0 && currentHealth <= 2)
+        if (HudSkin.IsLowHealth(currentHealth, Player.PlayerController.Instance?.Stats?.MaxHealth ?? 0))
         {
             _heartbeatTween = CreateTween().SetLoops();
             _heartbeatTween.TweenProperty(_heartsContainer, "scale", new Vector2(1.15f, 1.15f), 0.1)
