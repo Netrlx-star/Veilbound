@@ -18,6 +18,7 @@ powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Godot <path to God
 | `-Filter meta` | run only suites whose file name contains "meta" |
 | `-Jobs 4` | run up to 4 game suites side by side (default 1). Suites measure real time, so re-run a failed one alone before trusting the failure |
 | `-Heavy` | also run the long boss fights: 5 seeds, with and without the dash, standing still, base kit and item builds (225 fights) |
+| `-BossMatrix` | run only the boss measurements (1,680 fights): 8 heroes, 3 difficulties, floors 1-9. They measure and don't judge; use `-Report docs/boss-measurements.md` |
 | `-Cloud` | also start a local Worker and run the cloud tests (needs Node.js and `npm install` in `backend/`) |
 | `-Report docs/test-results.md` | write the results table, including the balance benchmark |
 
@@ -80,8 +81,8 @@ with `-Jobs 4`. Each suite's output is kept in `%TEMP%\veilbound-tests\<suite>.l
 - **Plain stat items.** Items that only change a stat are covered by the smoke tour (equipped
   without errors) and the generated balance sheet, not by a dedicated check each.
 - **Balance beyond the first three bosses.** The benchmark measures base kits against one wave, and
-  the boss bots play Normal on floors 1 to 3. Hard, Nightmare and the endless floors are balanced
-  by play.
+  a normal run judges boss fights only on floors 1 to 3 at Normal. `-BossMatrix` measures Hard,
+  Nightmare and floors 4 to 9 (`docs/boss-measurements.md`), but nothing fails on those numbers.
 - **Whether a boss is fun.** The bots are regression alarms: a steady 0.25 s reaction, no panic, no
   learning. They show that a fight can be won, how long it lasts and what hits you, not how it feels.
 - **Live server.** Cloud tests run only against the local Worker. The live deployment was checked

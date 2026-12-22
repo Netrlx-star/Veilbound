@@ -228,6 +228,10 @@ public partial class PlayerController : CharacterBody2D
     /// <summary>Sets current health (debug/test helper).</summary>
     public void DebugSetHealth(int hp) { Stats.CurrentHealth = Mathf.Clamp(hp, 1, Stats.MaxHealth); EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth); }
 
+    /// <summary>Fills a health bar of any size, so a bot can take hits that would kill the hero and the fight
+    /// still runs to its end. The next stat change puts the real maximum back (debug/test helper).</summary>
+    public void DebugSetHealthPool(int hp) { Stats.MaxHealth = hp; DebugSetHealth(hp); }
+
     private Godot.Collections.Array<string> StatusNames()
     {
         var a = new Godot.Collections.Array<string>();

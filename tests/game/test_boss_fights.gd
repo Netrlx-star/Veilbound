@@ -1,7 +1,7 @@
 extends SceneTree
 
-# Boss fights played by bots with the real controls (8-way walking, 4-way attacks, dash), at Normal, each
-# boss on its own floor. Run with --fixed-fps 60: the game then runs as fast as the computer allows, and
+# Boss fights played by bots with the real controls (8-way walking, 4-way attacks, dash), each boss on
+# its own floor, at Normal unless told otherwise. Run with --fixed-fps 60: the game then runs as fast as the computer allows, and
 # every time below is game time (scaled physics seconds), so results don't depend on the machine.
 #   dodge   every 0.1 s it tries each walking direction (and the dash, if a hit looks certain) against
 #           the tears, warnings and bodies it can see 0.6 s ahead, takes the safest, and attacks. Anything
@@ -10,14 +10,19 @@ extends SceneTree
 #   idle    stands still and attacks along the axis nearest the boss: what ignoring the warnings costs.
 #           Stopped after 60 s, so its fights may end with the boss alive ("won" says so)
 # "kit" is the hero as it starts; "build" adds the relics a player usually has by then (2 per floor, drawn
-# with the game's own odds). The hero is refilled after every hit, so each fight runs to the end;
-# "survived" means the damage stayed under the hero's starting health, without any healing.
-# Prints FIGHT lines (one a fight) and BENCH lines (medians). The checks are wide alarms, not proof of fun.
-# Heroes 3 and 6 are refused: with one heart behind Wards or coins they die before the refill, and a dead
-# hero doesn't get up. Narrow with FIGHT_BOSSES=0,1,2 FIGHT_HEROES=0,1,2 FIGHT_BOTS=dodge FIGHT_KITS=kit FIGHT_SEEDS=5.
+# with the game's own odds). The hero has a health bar too big to empty, refilled after every hit, so each fight
+# runs to the end; "survived" means the damage stayed under the hero's real starting health, without any healing.
+# A Ward, or 3 of the Tithe Warden's coins, counts as half a heart, both as health and as damage.
+# Prints FIGHT lines (one a fight) and BENCH lines (medians). The checks are wide alarms, not proof of fun, and
+# only the first loop at Normal has design targets: anywhere else the fights are measured, not judged.
+# Narrow with FIGHT_BOSSES=0,1,2 FIGHT_HEROES=0,1,2 (up to 7) FIGHT_BOTS=dodge FIGHT_KITS=kit FIGHT_SEEDS=5.
+# FIGHT_DIFFICULTIES=0,1,2 is Normal, Hard, Nightmare; FIGHT_LOOPS=0,1,2 is floors 1-3, 4-6, 7-9.
+# FIGHT_JUDGE=0 only measures, whatever the floor.
 
 const BOSSES := [["goliath", "res://scenes/bosses/BossEnemy.tscn"], ["weaver", "res://scenes/bosses/ShadowWeaverBoss.tscn"], ["sovereign", "res://scenes/bosses/VeilSovereignBoss.tscn"]]
-const HERO_NAMES := ["wanderer", "bladesmith", "pyre", "", "mummer", "stormcantor", "", "sundered"]
+const HERO_NAMES := ["wanderer", "bladesmith", "pyre", "vowkeeper", "mummer", "stormcantor", "tithe", "sundered"]
+const MODES := ["normal", "hard", "nightmare"]
+const POOL := 40              # half-hearts: no single hit comes near it
 # The Wanderer's base kit, Normal: the design target is 45-60, 60-80 and 90-120 s. These are looser alarms
 const WANDERER_TIME := {"goliath": [38.0, 72.0], "weaver": [50.0, 100.0], "sovereign": [75.0, 140.0]}
 const MAX_FIGHT := 300.0
@@ -295,20 +300,21 @@ func release_all():
 
 # ── One fight ──
 
-func fight(b: int, h: int, kit: String, run_seed: int):
+func fight(b: int, h: int, kit: String, run_seed: int, mode: int, floor_no: int):
 	gm.DebugUnlockAll()
 	gm.SelectedClass = h
-	gm.SelectedDifficulty = 0
+	gm.SelectedDifficulty = mode
 	gm.DebugSetNextSeed(str(7000 + run_seed * 131))
 	gm.StartNewRun()
+	if floor_no > 3: gm.CurrentFloor = floor_no   # the boss's own random streams start from it
 	seed(run_seed)   # flies wander with the global stream, which Godot starts differently every time
 	await ticks(60)
 	hero = get_first_node_in_group("player")
 	for e in live("enemies"): e.queue_free()
 	if kit == "build":
 		var got = 0
-		for id in gm.DebugDrawSequence(str(run_seed + 1), 30, b + 1, 0.0).split(","):
-			if got < 2 * (b + 1) and hero.GrantRelic(id.split(":")[0]): got += 1
+		for id in gm.DebugDrawSequence(str(run_seed + 1), maxi(30, 6 * floor_no), floor_no, 0.0).split(","):
+			if got < 2 * floor_no and hero.GrantRelic(id.split(":")[0]): got += 1
 	rm().CurrentRoom.LockRoom()   # as in a real boss room: nobody walks out
 	var origin = rm().CurrentRoom.global_position
 	room = Rect2(origin + Vector2(78, 80), Vector2(1280 - 156, 720 - 160))
@@ -319,16 +325,19 @@ func fight(b: int, h: int, kit: String, run_seed: int):
 	reach_px = s["range"] * (0.5 if "boomerang" in s["behaviours"] else 1.0)
 	charge_t = 0.0
 	boss = load(BOSSES[b][1]).instantiate()
-	boss.SpawnFloor = b + 1
+	boss.SpawnFloor = floor_no
 	rm().CurrentRoom.add_child(boss)
 	boss.global_position = origin + Vector2(640, 260)
 	hero.global_position = origin + Vector2(640, 500)
 	await ticks(2)
 	boss.DebugEndIntro()
-	var hp = s["hp"]
-	hero.DebugSetHealth(s["max_hp"])
-	hp = s["max_hp"]
+	hero.DebugSetHealthPool(POOL)
+	var hp = POOL
 	var wards = s["wards"]
+	var boss_hp = boss.MaxHealth
+	var coins = s["coins"]
+	var pays = s["hero"] == "tithe_warden"   # its coins take the hits, 3 at a time
+	var health = s["max_hp"] + s["wards"] + (ceili(coins / 3.0) if pays else 0)
 	var rec = {"time": 0.0, "damage": 0, "died_at": -1.0, "breaks": 0, "parries": 0, "peak": 0, "open": 0.0, "moves": 0}
 	why = {}
 	lanes = {}
@@ -356,22 +365,24 @@ func fight(b: int, h: int, kit: String, run_seed: int):
 		if is_instance_valid(boss) and boss.Dead: killed = true
 		var after = hero.DebugSnapshot()
 		melee = after["attack"] == 1   # the Sundered changes form when it dashes
-		var lost = maxi(0, hp - after["hp"]) + maxi(0, wards - after["wards"])
+		# A stat change in this frame put the real maximum back and cut the health down to it: not a hit
+		var lost = maxi(0, (hp if after["max_hp"] == POOL else after["max_hp"]) - after["hp"]) + maxi(0, wards - after["wards"])
+		if pays: lost += ceili(maxi(0, coins - after["coins"]) / 3.0)
 		if lost > 0:
 			rec.damage += lost
 			var key = running.split(":")[0] if running != "" else "between"
 			why[key] = why.get(key, 0) + lost
-			if rec.died_at < 0.0 and rec.damage >= s["max_hp"]: rec.died_at = rec.time
-			hero.DebugSetHealth(s["max_hp"])
-		hp = maxi(after["hp"], hero.DebugSnapshot()["hp"])
+			if rec.died_at < 0.0 and rec.damage >= health: rec.died_at = rec.time
+		if after["hp"] != POOL or after["max_hp"] != POOL: hero.DebugSetHealthPool(POOL)
 		wards = after["wards"]
+		coins = after["coins"]
 	release_all()
 	rec.won = killed
 	rec.left = 0.0 if killed or not is_instance_valid(boss) else boss.CurrentHealth / boss.MaxHealth
 	if not killed and not is_instance_valid(boss): ok("the boss stayed in its room", false, str(run_seed))
-	var key = "%s %s %s %s" % [BOSSES[b][0], HERO_NAMES[h], bot, kit]
-	print("FIGHT %s seed=%d time=%.1f damage=%.1f hearts=%.1f survived=%s breaks=%d parries=%d open=%.0f%% peak_tears=%d won=%s from=%s" % [key, run_seed, rec.time,
-		rec.damage / 2.0, s["max_hp"] / 2.0, rec.died_at < 0.0, rec.breaks, rec.parries, 100.0 * rec.open / maxf(1.0, rec.time), rec.peak, rec.won, str(why)])
+	var key = "%s %s %s %s %s f%d" % [BOSSES[b][0], HERO_NAMES[h], bot, kit, MODES[mode], floor_no]
+	print("FIGHT %s seed=%d style=%d boss_hp=%d time=%.1f damage=%.1f hearts=%.1f survived=%s breaks=%d parries=%d open=%.0f%% peak_tears=%d won=%s from=%s" % [key, run_seed, s["attack"], boss_hp, rec.time,
+		rec.damage / 2.0, health / 2.0, rec.died_at < 0.0, rec.breaks, rec.parries, 100.0 * rec.open / maxf(1.0, rec.time), rec.peak, rec.won, str(why)])
 	if not fights.has(key): fights[key] = []
 	fights[key].append(rec)
 	await ticks(30)
@@ -387,6 +398,7 @@ func judge(key: String, f: Array):
 	var time = median(f.map(func(r): return r.time))
 	var lived = float(f.filter(func(r): return r.died_at < 0.0).size()) / f.size()
 	ok(key + ": at most 120 tears in the air", f.all(func(r): return r.peak <= 120))
+	if part[4] != "normal" or int(part[5].substr(1)) > 3 or OS.get_environment("FIGHT_JUDGE") == "0": return
 	if part[2] == "idle":
 		if part[1] == "wanderer": ok(key + ": standing still gets you killed", lived < 0.5, "%.0f%% lived" % (lived * 100.0))
 		return
@@ -403,21 +415,23 @@ func run():
 	var seeds = int(env_list("FIGHT_SEEDS", ["5"])[0])
 	for b in env_list("FIGHT_BOSSES", [0, 1, 2]):
 		for h in env_list("FIGHT_HEROES", [0, 1, 2]):
-			if HERO_NAMES[int(h)] == "": ok("hero %s can be measured here" % h, false, "see the top of the file"); continue
-			for mode in env_list("FIGHT_BOTS", ["dodge"]):
-				for kit in env_list("FIGHT_KITS", ["kit"]):
-					if mode == "idle" and kit == "build": continue
-					bot = mode
-					for s in seeds: await fight(int(b), int(h), kit, s)
+			for loop in env_list("FIGHT_LOOPS", [0]):
+				for mode in env_list("FIGHT_DIFFICULTIES", [0]):
+					for who in env_list("FIGHT_BOTS", ["dodge"]):
+						for kit in env_list("FIGHT_KITS", ["kit"]):
+							if who == "idle" and kit == "build": continue
+							bot = who
+							for s in seeds: await fight(int(b), int(h), kit, s, int(mode), int(b) + 1 + 3 * int(loop))
 	await ticks(60)
 	for key in fights:
 		var f = fights[key]
 		print("BENCH %s time_s=%.1f damage_hearts=%.1f survived=%d/%d won=%d/%d breaks=%d peak_tears=%d" % [key, median(f.map(func(r): return r.time)),
 			median(f.map(func(r): return r.damage)) / 2.0, f.filter(func(r): return r.died_at < 0.0).size(), f.size(), f.filter(func(r): return r.won).size(), f.size(), median(f.map(func(r): return r.breaks)), f.map(func(r): return r.peak).max()])
 		judge(key, f)
-	for name in WANDERER_TIME:
-		var w = fights.get(name + " wanderer dodge kit")
-		var b = fights.get(name + " bladesmith dodge kit")
+	for i in BOSSES.size():
+		var name = BOSSES[i][0]
+		var w = fights.get("%s wanderer dodge kit normal f%d" % [name, i + 1])
+		var b = fights.get("%s bladesmith dodge kit normal f%d" % [name, i + 1])
 		if w and b:
 			var ratio = median(b.map(func(r): return r.time)) / median(w.map(func(r): return r.time))
 			ok(name + ": the blade doesn't trivialise it, tears aren't left behind", ratio >= 0.25 and ratio <= 1.1, "%.2f of the Wanderer's time" % ratio)

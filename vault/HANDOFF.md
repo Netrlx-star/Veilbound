@@ -8,7 +8,7 @@ date: 2026-12-22
 
 # Handoff
 
-State of the repo at commit `44b8543` on `main` (2026-12-22), in sync with `origin/main`. All paths are relative
+State of `main` on 2026-12-22. All paths are relative
 to the repo root, the folder that contains `project.godot`.
 
 ## Project Goal & Core Constraints
@@ -54,7 +54,7 @@ to the repo root, the folder that contains `project.godot`.
 | `backend/` | Cloudflare Worker and D1: accounts, leaderboards, progress sync, Daily Rite |
 | `tests/run_tests.ps1` | Test runner. Suites are in `tests/game/` and `tests/cloud/` |
 | `tools/export_windows.ps1` | Exports `build/windows/Veilbound.exe` (git-ignored) |
-| `docs/` | `design.md`, `architecture.md`, `testing.md`, `QA_CHECKLIST.md`; generated: `balance.md`, `test-results.md` |
+| `docs/` | `design.md`, `architecture.md`, `testing.md`, `QA_CHECKLIST.md`; generated: `balance.md`, `test-results.md`, `boss-measurements.md` |
 | `reports/Veilbound boss update plan.md` | Boss research, design and roadmap |
 
 **Vault:** [[index]] links every note. `Architecture/` covers code, `GDD/` covers design. Start with [[Bosses]],
@@ -64,7 +64,7 @@ to the repo root, the folder that contains `project.godot`.
 
 ```powershell
 dotnet build Veilbound.csproj -nologo -v q
-powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Godot <godot> [-Filter name] [-Jobs 4] [-Heavy] [-Cloud] [-Report docs/test-results.md]
+powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Godot <godot> [-Filter name] [-Jobs 4] [-Heavy] [-BossMatrix] [-Cloud] [-Report docs/test-results.md]
 powershell -ExecutionPolicy Bypass -File tools\export_windows.ps1 -Godot <godot>
 ```
 
@@ -91,9 +91,11 @@ Boss fights on Normal, measured by bots (median of 5 seeds, no items):
 
 The no-dash bots won and survived every one of these fights.
 
-**Not verified:** how the new boss balance feels to a person, and boss balance on Hard, Nightmare and the endless
-floors. Heroes 4, 5 and 7 can be run in the boss-fight suite with `FIGHT_HEROES`,
-but have no recorded results. The suite only plays on Normal.
+**Not verified:** how the new boss balance feels to a person. The full test run has not been repeated since the
+boss-fight suite was extended; the 12 boss-fight suites were, and passed with the same fight times.
+
+**Measured on 2026-12-22:** all 8 heroes, Normal, Hard and Nightmare, floors 1-9 (1,680 fights, `-BossMatrix`).
+Table in `docs/boss-measurements.md`, reading of it in `docs/design.md`, section 8.
 
 ## Active Problems / Open Bugs
 
@@ -102,8 +104,10 @@ but have no recorded results. The suite only plays on Normal.
   decide first. They have been asked and have not answered.
 - **Bladesmith fights are shorter than planned:** 0.37–0.45 of the Wanderer's time, against a planned 0.6–1.1. The
   Bladesmith can also stand still against the Weaver without being hurt. Waiting for a playtest.
-- **The boss-fight suite refuses the Vow-Keeper and the Tithe Warden** (heroes 3 and 6), because they die before the
-  suite can refill their health.
+- **Hard and Nightmare hardly lengthen blade fights** (about 5-20%), because the boss guard's rate grows with the
+  boss's health (`SpineBoss.GuardRate`).
+- **The Stormcantor struggles against the Weaver on Normal:** the bot lived in 2 of 5 fights with the base kit. On
+  Nightmare the Weaver kills most heroes who shoot; her Loom Lattice does the most damage.
 - **Backend deploy not confirmed:** `backend/src/index.js` accepts Omen ids in the codex (`RE_CODEX`). Whether the live
   Worker has that version has not been checked.
 - **Vault:** the only broken link is `[[create a link]]` in the user's default `Welcome.md`.
@@ -116,9 +120,10 @@ named specific changes, so agree on the scope with them first.
 
 **What the files show is still open**
 - No playtest of the new balance is recorded. The user's impressions of the three fights should lead the choices.
-- The Bladesmith's fights are much shorter than planned, and standing still against the Weaver costs them nothing.
-- Hard, Nightmare and the endless floors have no boss measurements: the suite is fixed to Normal and floors 1–3.
-  Heroes 4, 5 and 7 can be measured but have not been; heroes 3 and 6 are refused.
+- Blade heroes' fights are much shorter than planned, on every difficulty, and standing still against the Weaver costs
+  them nothing on Normal.
+- The Weaver is too hard for the Stormcantor on Normal and for most heroes who shoot on Nightmare.
+- Endless bosses don't take longer to kill than the first three.
 - The Crimson Prior, an optional mini-boss, is the only unbuilt phase (8) of the boss update. Its specification is in
   `reports/Veilbound boss update plan.md`, "An optional mini-boss that reuses the vampire art responsibly".
 
