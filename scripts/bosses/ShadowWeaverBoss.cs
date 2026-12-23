@@ -732,7 +732,7 @@ public partial class ShadowWeaverBoss : SpineBoss
         {
             foreach (var t in _threads) { t.Shown = 1f; t.Live = true; }
             Systems.CameraShaker.Shake(0.3f);
-            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Slash, 0.05f, 2f);
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.SilkSnap, 0.03f);
             ImpactSquash(new Vector2(1.12f, 0.9f));
         }
         // One hit at most: the hero is safe for a second after it. A dash through a live thread is a dodge
@@ -787,6 +787,7 @@ public partial class ShadowWeaverBoss : SpineBoss
             {
                 for (int i = -1; i <= 1; i++)
                     SpawnBullet(Vector2.FromAngle(s.Aim + PatternMath.Deg(NeedleStepDeg) * i), NeedleSpeed, BulletKind.Parryable);
+                Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.NeedleSting, 0.03f);
                 EndAimLines();
                 if (_puppet != null) _puppet.Eyes = 0.5f;
                 s.Warned = false;

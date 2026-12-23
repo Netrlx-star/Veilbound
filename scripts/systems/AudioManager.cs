@@ -78,6 +78,7 @@ public enum SfxType
     FanfareCommon, FanfareRare,   // from a pedestal; ItemFanfare is the uncommon one
     // Bosses, each blow its own, and the bullet patterns (recipes in HitSounds.cs)
     StoneSwing, CinderBlast,
+    SilkSnap, NeedleSting,
     // New ones at the end: the noise of a recording depends on its place in this list
 }
 

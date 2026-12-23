@@ -75,6 +75,9 @@ public partial class AudioManager
         // The Goliath: a heavy swing that ends in stone; a short, dull burst of fire
         Sound(SfxType.StoneSwing, 1, 0.34f, -15f, Hiss(520f, 260f, 0.7f, 14f, 0.8f, attack: 0.02f), Tone(128f, 46f, 1f, 13f, delay: 0.035f) with { Drop = 18f, Drive = 1.6f }, Hiss(980f, 420f, 0.7f, 24f, 1.2f, delay: 0.035f) with { Crackle = 110f });
         Sound(SfxType.CinderBlast, 3, 0.22f, -19f, Hiss(620f, 210f, 1f, 17f, 0.8f), Tone(112f, 48f, 0.7f, 18f) with { Drop = 20f }, Hiss(1700f, 1100f, 0.3f, 26f) with { Crackle = 120f });
+        // The Weaver: a low plucked string; three thin, dry stings
+        Sound(SfxType.SilkSnap, 1, 0.55f, -16f, [Hiss(1500f, 900f, 0.5f, 90f), .. Ring(92.5f, 1f, 6f, 0f, 1f, 2.0f, 3.01f, 4.03f, 5.06f)]);
+        Sound(SfxType.NeedleSting, 1, 0.16f, -25f, Hiss(1900f, 1500f, 1f, 75f, 3f), Hiss(1780f, 1400f, 0.9f, 75f, 3f, delay: 0.032f), Hiss(1660f, 1300f, 0.8f, 75f, 3f, delay: 0.064f));
 
         // ── Rooms and the run ──
         Sound(SfxType.DoorClose, 1, 0.24f, -20f, Tone(115f, 56f, 1f, 18f) with { Drop = 22f }, Hiss(560f, 260f, 0.6f, 20f), Hiss(1500f, 1000f, 0.35f, 60f, 2f, delay: 0.07f));
