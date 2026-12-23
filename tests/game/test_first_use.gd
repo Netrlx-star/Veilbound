@@ -47,7 +47,6 @@ func _initialize():
 	if DisplayServer.get_name() == "headless":
 		print("TEST ABORT needs a window"); quit(3); return
 	gm = root.get_node("GameManager")
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	RenderingServer.frame_pre_draw.connect(func(): drawn_from = Time.get_ticks_usec())
 	RenderingServer.frame_post_draw.connect(on_drawn)
@@ -153,6 +152,8 @@ func run():
 	# The game prepares itself behind the dark screen
 	var from = Time.get_ticks_msec()
 	await process_frame   # the autoloads are ready after this script
+	# Only now: the game's settings turn it on, and on the hidden desktop it holds every frame for 30 ms
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var fader = gm.find_child("ScreenFader", true, false)
 	var button := Button.new()   # stands for the menu, which is awake behind the dark screen
 	var pressed := [0]
