@@ -165,7 +165,7 @@ public sealed class HomingBehaviour : IProjectileBehaviour
     {
         Node2D target = null;
         float best = SeekRadius * SeekRadius;
-        foreach (Node n in p.GetTree().GetNodesInGroup("enemies"))
+        foreach (Node n in p.GetTree().GetNodesInGroup(Systems.Names.Foes))
         {
             if (n is not Enemies.BaseEnemy e || e.Dead) continue;
             Vector2 to = e.GlobalPosition - p.GlobalPosition;
@@ -173,7 +173,7 @@ public sealed class HomingBehaviour : IProjectileBehaviour
             if (d2 < best && to.Normalized().Dot(p.Direction) > -0.2f) { best = d2; target = e; }
         }
         // Egg sacs too: a tear aimed at one must not bend away to the boss behind it
-        foreach (Node n in p.GetTree().GetNodesInGroup("boss_sacs"))
+        foreach (Node n in p.GetTree().GetNodesInGroup(Systems.Names.Sacs))
         {
             if (n is not Node2D sac) continue;
             Vector2 to = sac.GlobalPosition - p.GlobalPosition;

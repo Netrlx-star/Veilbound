@@ -1,4 +1,5 @@
 using Godot;
+using System.Collections.Generic;
 
 namespace Veilbound.Systems;
 
@@ -89,7 +90,7 @@ public partial class ActorVisual : AnimatedSprite2D
     {
         if (_locked) return;
         if (facing is Vector2 f && f != Vector2.Zero) Face(f);
-        if (ResolveAnimation(state, out _, out _) == null) return; // pack has no such animation
+        if (Find(state) == null) return; // pack has no such animation
         _oneShot = state;
         ApplyAnimation(restart: true);
         float length = Length(Animation);
@@ -97,7 +98,7 @@ public partial class ActorVisual : AnimatedSprite2D
     }
 
     /// <summary>Whether the pack has a state (a second swing, a dash pose).</summary>
-    public bool Has(string state) => ResolveAnimation(state, out _, out _) != null;
+    public bool Has(string state) => Find(state) != null;
 
     /// <summary>
     /// Holds a pose instead of idle/run until it is taken back with null. A dash breaks off a swing, but not the hurt picture.
@@ -115,7 +116,7 @@ public partial class ActorVisual : AnimatedSprite2D
     public void PlayDeath()
     {
         if (_locked) return;
-        if (ResolveAnimation("death", out _, out _) == null) return;
+        if (Find("death") == null) return;
         _oneShot = "death";
         ApplyAnimation(restart: true);
         SetSpeed(1f);
@@ -149,7 +150,7 @@ public partial class ActorVisual : AnimatedSprite2D
         _flashTween?.Kill();
         mat.SetShaderParameter("flash", strength);
         _flashTween = CreateTween();
-        _flashTween.TweenMethod(Callable.From<float>(v => mat.SetShaderParameter("flash", v)), strength, 0.0f, duration);
+        _flashTween.TweenMethod(Callable.From<float>(v => mat.SetShaderParameter(Names.Flash, v)), strength, 0.0f, duration);
     }
 
     /// <summary>
@@ -160,7 +161,7 @@ public partial class ActorVisual : AnimatedSprite2D
     {
         if (Material is not ShaderMaterial mat) return null;
         var tween = CreateTween();
-        tween.TweenMethod(Callable.From<float>(v => mat.SetShaderParameter("dissolve", v)), 0.0f, 1.0f, duration);
+        tween.TweenMethod(Callable.From<float>(v => mat.SetShaderParameter(Names.Dissolve, v)), 0.0f, 1.0f, duration);
         return tween;
     }
 
@@ -177,8 +178,8 @@ public partial class ActorVisual : AnimatedSprite2D
     {
         get
         {
-            string anim = ResolveAnimation("death", out _, out _);
-            return anim == null ? 0.0f : Length(anim);
+            var death = Find("death");
+            return death == null ? 0.0f : Length(death.Name);
         }
     }
 
@@ -203,25 +204,26 @@ public partial class ActorVisual : AnimatedSprite2D
     private void ApplyAnimation(bool restart)
     {
         string state = _oneShot ?? _pose ?? _state;
-        string anim = ResolveAnimation(state, out bool flip, out _)
-                      ?? ResolveAnimation("idle", out flip, out _);
-        if (anim == null) return;
+        var found = Find(state) ?? Find("idle");
+        if (found == null) return;
 
+        var (anim, flip) = (found.Id, found.Flip);
         FlipH = flip;
-        Offset = OffsetFor(anim, flip);
-        if (Animation == anim && IsPlaying() && !restart) return;
+        Offset = OffsetFor(found.Name, flip);
+        bool same = anim == _shown;
+        if (same && IsPlaying() && !restart) return;
 
-        if (!restart && Animation != anim && SpriteFrames.GetFrameCount(anim) == SpriteFrames.GetFrameCount(Animation))
+        if (!restart && !same && _shown != null && SpriteFrames.GetFrameCount(anim) == SpriteFrames.GetFrameCount(_shown))
         {
             // Turning while running: keep the stride phase instead of restarting the cycle
             int frame = Frame;
             float progress = FrameProgress;
-            Play(anim);
+            Play(_shown = anim);
             SetFrameAndProgress(frame, progress);
             return;
         }
         if (restart) Stop();   // Play alone goes on where the same animation is
-        Play(anim);
+        Play(_shown = anim);
     }
 
     /// <summary>Takes over the direction another figure was facing (the Sundered swaps figures mid-dash).</summary>
@@ -250,11 +252,22 @@ public partial class ActorVisual : AnimatedSprite2D
         return flip ? new Vector2(-offset.X, offset.Y) : offset;
     }
 
-    /// <summary>Finds the best animation for a state in the current facing direction.</summary>
-    private string ResolveAnimation(string state, out bool flip, out string direction)
+    private sealed record Found(string Name, StringName Id, bool Flip);
+    private readonly Dictionary<(string State, string Facing, bool FacesLeft), Found> _found = new();   // asked for every tick
+    private StringName _shown;   // what plays now
+
+    /// <summary>The best animation for a state in the current facing direction, or null.</summary>
+    private Found Find(string state)
+    {
+        var key = (state, _facing, _facesLeft);
+        if (_found.TryGetValue(key, out var known)) return known;
+        string name = ResolveAnimation(state, out bool flip);
+        return _found[key] = name == null ? null : new Found(name, name, flip);
+    }
+
+    private string ResolveAnimation(string state, out bool flip)
     {
         flip = false;
-        direction = _facing;
         if (SpriteFrames == null) return null;
 
         string exact = $"{state}_{_facing}";

@@ -41,6 +41,7 @@ public partial class ItemPedestal : Node2D
     private Sprite2D _itemSprite;
     private Label _nameLabel;
     private Label _priceLabel;
+    private ShopTab.Offer? _shownOffer;   // what its colour says
     private PanelContainer _appraisalCard;
     private Label _appraisalLabel;
     private float _floatTimer = 0.0f;
@@ -168,7 +169,7 @@ public partial class ItemPedestal : Node2D
         }
 
         _synergyBadge.Text = $"✦ SYNERGY ✦\n{syn.Name}";
-        _synergyBadge.AddThemeColorOverride("font_color", syn.Color);
+        _synergyBadge.AddThemeColorOverride(Systems.Names.FontColor, syn.Color);
         _synergyBadge.Modulate = new Color(1, 1, 1, 0.75f + 0.25f * Mathf.Sin(_floatTimer * 1.6f));
         // Sit above the shop appraisal card when that is showing
         _synergyBadge.Position = new Vector2(-90, _appraisalCard != null && _appraisalCard.Visible ? -112 : -82);
@@ -250,12 +251,13 @@ public partial class ItemPedestal : Node2D
         // Live shop affordability & appraisal proximity check
         if (Price > 0)
         {
-            var player = GetTree().GetFirstNodeInGroup("player") as Player.PlayerController;
+            var player = GetTree().GetFirstNodeInGroup(Systems.Names.Player) as Player.PlayerController;
             if (player != null)
             {
                 var offer = ShopTab.For(player, Price);
-                if (_priceLabel != null)
+                if (_priceLabel != null && offer != _shownOffer)
                 {
+                    _shownOffer = offer;
                     _priceLabel.AddThemeColorOverride("font_color", ShopTab.ColorOf(offer));
                 }
                 if (_itemSprite != null)
@@ -327,6 +329,9 @@ public partial class ItemPedestal : Node2D
 
         if (_collected || _pickupArea == null) return;
 
+        var player = Player.PlayerController.Instance;
+        bool heroHere = player != null && _pickupArea.OverlapsBody(player);
+
         // A new pedestal arms after a moment. Right after a room change the physics step can still see
         // the player where they stood in the previous room, so a pedestal appearing there (the room's
         // centre, e.g. after Omen of the Gate) would be taken without the player choosing it. If the
@@ -334,34 +339,21 @@ public partial class ItemPedestal : Node2D
         if (_armTimer > 0f)
         {
             _armTimer -= (float)delta;
-            if (_armTimer <= 0f)
-                foreach (var b in _pickupArea.GetOverlappingBodies())
-                    if (b is Player.PlayerController) RequiresPlayerExit = true;
+            if (_armTimer <= 0f && heroHere) RequiresPlayerExit = true;
             return;
         }
 
-        var bodies = _pickupArea.GetOverlappingBodies();
         if (RequiresPlayerExit)
         {
-            bool playerOn = false;
-            foreach (var b in bodies) if (b is Player.PlayerController) playerOn = true;
-            if (!playerOn) RequiresPlayerExit = false;
+            if (!heroHere) RequiresPlayerExit = false;
             return;
         }
-        bool heroHere = false;
-        foreach (var body in bodies)
+        if (heroHere)
         {
-            if (body is Player.PlayerController player)
-            {
-                heroHere = true;
-                _ring?.Tick(Price > 0 && ShopTab.For(player, Price) == ShopTab.Offer.Tab, delta);
-                if (TryCollect(player))
-                {
-                    break;
-                }
-            }
+            _ring?.Tick(Price > 0 && ShopTab.For(player, Price) == ShopTab.Offer.Tab, delta);
+            TryCollect(player);
         }
-        if (!heroHere)
+        else
         {
             _refused = false;
             _ring?.Tick(false, delta);

@@ -82,7 +82,7 @@ public partial class BossFinale : Node2D
     public override void _Process(double delta)
     {
         float now = Now;
-        if (now >= PartsFrom && !_burst && Input.IsActionJustPressed("dash"))
+        if (now >= PartsFrom && !_burst && Input.IsActionJustPressed(Systems.Names.Dash))
         {
             _skipped += BurstAt - Mathf.Min(now, BurstAt);
             now = Now;

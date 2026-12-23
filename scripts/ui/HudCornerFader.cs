@@ -19,8 +19,12 @@ public partial class HudCornerFader : Node
     private const float FadeSpeed = 5f;       // alpha per second
     private const float Margin = 18f;         // things this close to a panel count as under it
 
-    private static readonly string[] Groups = { "player", "enemies", "enemy_projectiles", "pickups" };
+    private const float LookEvery = 0.1f;     // seconds; the lists of a look are waste for the memory cleanup
+
+    private static readonly StringName[] Groups = { Systems.Names.Player, Systems.Names.Foes, Systems.Names.FoeShots, Systems.Names.Pickups };
     private readonly List<Control> _panels = new();
+    private readonly List<Vector2> _things = new();   // where they were on the screen at the last look
+    private float _untilLook;
 
     /// <summary>Registers the corner panels to manage.</summary>
     public void Track(params Control[] panels)
@@ -36,6 +40,12 @@ public partial class HudCornerFader : Node
     public override void _Process(double delta)
     {
         var mode = Systems.SettingsManager.Instance?.HudCorners ?? Systems.HudCornerMode.FadeWhenCovered;
+        _untilLook -= (float)delta;
+        if (mode == Systems.HudCornerMode.FadeWhenCovered && _untilLook <= 0f)
+        {
+            _untilLook = LookEvery;
+            Look();
+        }
         foreach (var panel in _panels)
         {
             if (!IsInstanceValid(panel) || !panel.Visible) continue;
@@ -51,15 +61,19 @@ public partial class HudCornerFader : Node
         }
     }
 
-    /// <summary>Is any tracked game object's screen position inside the rect?</summary>
-    private bool IsCovered(Rect2 rect)
+    private void Look()
     {
+        _things.Clear();
         var tree = GetTree();
         foreach (var group in Groups)
             foreach (Node n in tree.GetNodesInGroup(group))
-                if (n is Node2D n2d && n2d.IsVisibleInTree() &&
-                    rect.HasPoint(n2d.GetGlobalTransformWithCanvas().Origin))
-                    return true;
+                if (n is Node2D n2d && n2d.IsVisibleInTree()) _things.Add(n2d.GetGlobalTransformWithCanvas().Origin);
+    }
+
+    /// <summary>Is any tracked game object's screen position inside the rect?</summary>
+    private bool IsCovered(Rect2 rect)
+    {
+        foreach (var at in _things) if (rect.HasPoint(at)) return true;
         return false;
     }
 

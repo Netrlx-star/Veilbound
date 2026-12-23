@@ -543,7 +543,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
             mat.SetShaderParameter("flash_color", new Color(1.0f, 0.85f, 0.35f));
             _cueTween?.Kill();
             var tw = _cueTween = CreateTween();
-            tw.TweenMethod(Callable.From<float>(v => mat.SetShaderParameter("flash", v)), 0.9f, 0.0f, 0.22);
+            tw.TweenMethod(Callable.From<float>(v => mat.SetShaderParameter(Systems.Names.Flash, v)), 0.9f, 0.0f, 0.22);
             tw.TweenCallback(Callable.From(() => mat.SetShaderParameter("flash_color", Colors.White)));
         }
     }

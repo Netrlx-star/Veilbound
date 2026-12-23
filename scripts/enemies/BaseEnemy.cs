@@ -389,7 +389,7 @@ public partial class BaseEnemy : CharacterBody2D
     {
         if (_visual == null) return;
 
-        _artTarget ??= GetTree().GetFirstNodeInGroup("player") as Node2D;
+        _artTarget ??= GetTree().GetFirstNodeInGroup(Systems.Names.Player) as Node2D;
         Vector2 facing = _artTarget != null && GodotObject.IsInstanceValid(_artTarget)
             ? _artTarget.GlobalPosition - GlobalPosition
             : Velocity;
@@ -582,7 +582,7 @@ public partial class BaseEnemy : CharacterBody2D
             _shaderFlashTween?.Kill();
             bossMat.SetShaderParameter("flash", flash);
             _shaderFlashTween = CreateTween();
-            _shaderFlashTween.TweenMethod(Callable.From<float>(v => bossMat.SetShaderParameter("flash", v)), flash, 0.0f, 0.12);
+            _shaderFlashTween.TweenMethod(Callable.From<float>(v => bossMat.SetShaderParameter(Systems.Names.Flash, v)), flash, 0.0f, 0.12);
             return;
         }
 
@@ -735,7 +735,7 @@ public partial class BaseEnemy : CharacterBody2D
             if (_visual.Material is ShaderMaterial mat)
             {
                 // Texel-by-texel dissolve with a glowing rim
-                fade.TweenMethod(Callable.From<float>(v => mat.SetShaderParameter("dissolve", v)), 0.0f, 1.0f, 0.45);
+                fade.TweenMethod(Callable.From<float>(v => mat.SetShaderParameter(Systems.Names.Dissolve, v)), 0.0f, 1.0f, 0.45);
             }
             else
             {
@@ -752,7 +752,7 @@ public partial class BaseEnemy : CharacterBody2D
             CollisionShape?.SetDeferred(CollisionShape2D.PropertyName.Disabled, true);
             RemoveFromGroup("enemies");
             var dissolve = CreateTween();
-            dissolve.TweenMethod(Callable.From<float>(v => spriteMat.SetShaderParameter("dissolve", v)), 0.0f, 1.0f, 0.9);
+            dissolve.TweenMethod(Callable.From<float>(v => spriteMat.SetShaderParameter(Systems.Names.Dissolve, v)), 0.0f, 1.0f, 0.9);
             dissolve.TweenCallback(Callable.From(QueueFree));
             return;
         }

@@ -165,7 +165,7 @@ public partial class PowerSigns : Node2D
         _now.Clear();
         if (Player.HeroPowers.CountsOnFoes(element.Power))
         {
-            foreach (Node n in GetTree().GetNodesInGroup("enemies"))
+            foreach (Node n in GetTree().GetNodesInGroup(Names.Foes))
                 if (n is Enemies.BaseEnemy e && !e.Dead && !e.IsQueuedForDeletion() && hero.Powers.ReadyOn(e))
                 {
                     _now.Add(e.GetInstanceId());   // all of them, or one that only comes nearer would tick

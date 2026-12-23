@@ -11,16 +11,16 @@ public readonly record struct ShaderLook(float Flash, Color FlashColor, float Di
     public static ShaderLook Of(CanvasItem body)
     {
         if (body?.Material is not ShaderMaterial mat) return new ShaderLook(0f, Colors.White, 0f);
-        var c = mat.GetShaderParameter("flash_color");
-        return new ShaderLook(Mathf.Clamp(Number(mat, "flash"), 0f, 1f),
-            c.VariantType == Variant.Type.Color ? (Color)c : Colors.White, Number(mat, "dissolve"));
+        var c = mat.GetShaderParameter(Systems.Names.FlashColor);
+        return new ShaderLook(Mathf.Clamp(Number(mat, Systems.Names.Flash), 0f, 1f),
+            c.VariantType == Variant.Type.Color ? (Color)c : Colors.White, Number(mat, Systems.Names.Dissolve));
     }
 
     /// <summary>A part's colour under the current flash.</summary>
     public Color Lit(Color c) => c.Lerp(new Color(FlashColor, c.A), Flash);
 
     /// <summary>A shader parameter that may never have been set (0 then).</summary>
-    private static float Number(ShaderMaterial mat, string name)
+    private static float Number(ShaderMaterial mat, StringName name)
     {
         var v = mat.GetShaderParameter(name);
         return v.VariantType == Variant.Type.Float ? (float)v : 0f;

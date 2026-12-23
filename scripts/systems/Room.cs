@@ -106,19 +106,15 @@ public partial class Room : Node2D
 
         // Active overlap check so player never gets stuck in doorways
         bool atShutDoor = false;
+        var player = Player.PlayerController.Instance;
         foreach (var door in _doors)
         {
-            foreach (var body in door.GetOverlappingBodies())
-            {
-                if (body is not Player.PlayerController player) continue;
-                atShutDoor = true;
-                if (TryUnlock(door, player))
-                {
-                    _transitionCooldown = 0.5;
-                    EmitSignal(SignalName.DoorEntered, (string)door.GetMeta("direction"));
-                    return;
-                }
-            }
+            if (player == null || !door.OverlapsBody(player)) continue;
+            atShutDoor = true;
+            if (!TryUnlock(door, player)) continue;
+            _transitionCooldown = 0.5;
+            EmitSignal(SignalName.DoorEntered, (string)door.GetMeta("direction"));
+            return;
         }
         if (!atShutDoor) _refused = false;
     }

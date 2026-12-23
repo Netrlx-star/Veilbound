@@ -84,9 +84,9 @@ public static class SoundMix
 
     public static void ApplyDip(float dip)
     {
-        AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(Bed), -6f * dip);
-        AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(Hits), -4f * dip);
-        AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(Enemies), -4f * dip);
+        AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(Names.BedBus), -6f * dip);
+        AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(Names.HitsBus), -4f * dip);
+        AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(Names.EnemiesBus), -4f * dip);
     }
 
     /// <summary>How far the rest is lowered (0 to 1): down within 30 ms of a cue, back within 250 ms of its end.</summary>

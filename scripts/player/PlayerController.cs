@@ -398,7 +398,7 @@ public partial class PlayerController : CharacterBody2D
 
     private void HandleBombPlacement()
     {
-        if (!Input.IsActionJustPressed("place_bomb")) return;
+        if (!Input.IsActionJustPressed(Systems.Names.PlaceBomb)) return;
         if (Stats.Bombs <= 0) NotPossible();
         else
         {
@@ -435,11 +435,11 @@ public partial class PlayerController : CharacterBody2D
             }
         }
 
-        if (Input.IsActionJustPressed("use_item"))
+        if (Input.IsActionJustPressed(Systems.Names.UseItem))
         {
             UseActiveItem();
         }
-        if (InputMap.HasAction("use_omen") && Input.IsActionJustPressed("use_omen"))
+        if (InputMap.HasAction(Systems.Names.UseOmen) && Input.IsActionJustPressed(Systems.Names.UseOmen))
         {
             UseOmen();
         }
@@ -702,10 +702,10 @@ public partial class PlayerController : CharacterBody2D
     private Vector2 ReadMoveInput()
     {
         var inputDir = Vector2.Zero;
-        if (Input.IsActionPressed("move_up"))    inputDir.Y -= 1;
-        if (Input.IsActionPressed("move_down"))  inputDir.Y += 1;
-        if (Input.IsActionPressed("move_left"))  inputDir.X -= 1;
-        if (Input.IsActionPressed("move_right")) inputDir.X += 1;
+        if (Input.IsActionPressed(Systems.Names.MoveUp))    inputDir.Y -= 1;
+        if (Input.IsActionPressed(Systems.Names.MoveDown))  inputDir.Y += 1;
+        if (Input.IsActionPressed(Systems.Names.MoveLeft))  inputDir.X -= 1;
+        if (Input.IsActionPressed(Systems.Names.MoveRight)) inputDir.X += 1;
         return inputDir;
     }
 
@@ -732,7 +732,7 @@ public partial class PlayerController : CharacterBody2D
             }
             if (_dashTimer <= 0) EndDash();
         }
-        else if (Input.IsActionJustPressed("dash") && _dashCooldownTimer <= 0
+        else if (Input.IsActionJustPressed(Systems.Names.Dash) && _dashCooldownTimer <= 0
                  && Systems.GameManager.Instance?.TrialIs("oath_of_steel") != true) // Oath of Steel: no dash
         {
             StartDash();
@@ -1136,7 +1136,7 @@ public partial class PlayerController : CharacterBody2D
         // 1. Single-button shooting in walking/facing direction
         if (mode == Systems.ShootingControlMode.SingleButton || mode == Systems.ShootingControlMode.Hybrid)
         {
-            if (Input.IsActionPressed("shoot_facing"))
+            if (Input.IsActionPressed(Systems.Names.ShootFacing))
             {
                 return _lastMoveDirection != Vector2.Zero ? _lastMoveDirection : Vector2.Right;
             }
@@ -1147,10 +1147,10 @@ public partial class PlayerController : CharacterBody2D
         {
             var dir = Vector2.Zero;
 
-            if (Input.IsActionPressed("shoot_up"))    dir = Vector2.Up;
-            if (Input.IsActionPressed("shoot_down"))  dir = Vector2.Down;
-            if (Input.IsActionPressed("shoot_left"))  dir = Vector2.Left;
-            if (Input.IsActionPressed("shoot_right")) dir = Vector2.Right;
+            if (Input.IsActionPressed(Systems.Names.ShootUp))    dir = Vector2.Up;
+            if (Input.IsActionPressed(Systems.Names.ShootDown))  dir = Vector2.Down;
+            if (Input.IsActionPressed(Systems.Names.ShootLeft))  dir = Vector2.Left;
+            if (Input.IsActionPressed(Systems.Names.ShootRight)) dir = Vector2.Right;
 
             if (dir != Vector2.Zero) return dir;
         }

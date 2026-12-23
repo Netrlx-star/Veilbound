@@ -411,7 +411,7 @@ public static class ItemEffects
         BaseEnemy best = null;
         float bestD = radius * radius;
         if (tree == null) return null;
-        foreach (Node n in tree.GetNodesInGroup("enemies"))
+        foreach (Node n in tree.GetNodesInGroup(Systems.Names.Foes))
         {
             if (n is not BaseEnemy e || e == exclude || e.Dead) continue;
             float d = e.GlobalPosition.DistanceSquaredTo(pos);
@@ -428,7 +428,7 @@ public static class ItemEffects
         tree.CurrentScene.AddChild(new EffectRing { GlobalPosition = pos, MaxRadius = radius, RingColor = color });
         CameraShaker.Shake(0.12f);
         Bosses.Breakables.BreakNear(tree, pos, radius);
-        foreach (Node n in tree.GetNodesInGroup("enemies"))
+        foreach (Node n in tree.GetNodesInGroup(Systems.Names.Foes))
         {
             if (n is not BaseEnemy e || e.Dead) continue;
             Vector2 to = e.GlobalPosition - pos;
@@ -576,7 +576,7 @@ public partial class FirePatch : Node2D
         {
             _tick = 0f;
             var s = PlayerController.Instance?.Stats;
-            foreach (Node n in GetTree().GetNodesInGroup("enemies"))
+            foreach (Node n in GetTree().GetNodesInGroup(Systems.Names.Foes))
                 if (n is BaseEnemy e && !e.Dead && e.GlobalPosition.DistanceTo(GlobalPosition) < Radius + 10f)
                     e.StatusManager?.ApplyEffect(StatusEffectType.Burn, 2.5f, (s?.Damage ?? 3.5f) * 0.35f * (s?.BurnPotencyMult ?? 1f));
         }
@@ -637,7 +637,7 @@ public partial class EmberRing : Node2D
         {
             _tick = 0f;
             var s = PlayerController.Instance?.Stats;
-            foreach (Node n in GetTree().GetNodesInGroup("enemies"))
+            foreach (Node n in GetTree().GetNodesInGroup(Systems.Names.Foes))
             {
                 if (n is not BaseEnemy e || e.Dead) continue;
                 float d = e.GlobalPosition.DistanceTo(GlobalPosition);
@@ -739,7 +739,7 @@ public partial class OrbitingSkull : Node2D
         ZIndex = Position.Y > 0 ? 3 : -1;
 
         // Contact: block enemy projectiles, bite enemies (each at most every 0.4 s)
-        foreach (Node n in GetTree().GetNodesInGroup("enemy_projectiles"))
+        foreach (Node n in GetTree().GetNodesInGroup(Systems.Names.FoeShots))
             if (n is Node2D proj && proj.GlobalPosition.DistanceTo(GlobalPosition) < 12f)
             {
                 if (proj is EnemyProjectile ep) ep.Despawn(); else proj.QueueFree();
@@ -747,7 +747,7 @@ public partial class OrbitingSkull : Node2D
         var keys = new List<ulong>(_cooldowns.Keys);
         foreach (var k in keys) { _cooldowns[k] -= dt; if (_cooldowns[k] <= 0) _cooldowns.Remove(k); }
         var s = PlayerController.Instance?.Stats;
-        foreach (Node n in GetTree().GetNodesInGroup("enemies"))
+        foreach (Node n in GetTree().GetNodesInGroup(Systems.Names.Foes))
         {
             if (n is not BaseEnemy e || e.Dead || _cooldowns.ContainsKey(e.GetInstanceId())) continue;
             if (e.GlobalPosition.DistanceTo(GlobalPosition) > 20f) continue;
@@ -811,7 +811,7 @@ public partial class PickupMagnet : Node
     public override void _Process(double delta)
     {
         if (GetParent() is not Node2D p) return;
-        foreach (Node n in GetTree().GetNodesInGroup("pickups"))
+        foreach (Node n in GetTree().GetNodesInGroup(Systems.Names.Pickups))
         {
             // Hearts and coins/bombs/keys only (never pedestals or shop wares)
             if (n is ConsumablePickup c && c.Price > 0) continue;
@@ -956,7 +956,7 @@ public partial class GraveMoth : Node2D
     {
         Node2D best = null;
         float bestD = 420f * 420f;
-        foreach (Node n in GetTree().GetNodesInGroup("pickups"))
+        foreach (Node n in GetTree().GetNodesInGroup(Systems.Names.Pickups))
         {
             if (n is ConsumablePickup c && c.Price > 0) continue;
             if (n is not (ConsumablePickup or HeartPickup) || n is not Node2D item) continue;
@@ -996,7 +996,7 @@ public partial class SpectralBlade : Node2D
         {
             var s = PlayerController.Instance?.Stats;
             bool hitAny = false;
-            foreach (Node n in GetTree().GetNodesInGroup("enemies"))
+            foreach (Node n in GetTree().GetNodesInGroup(Systems.Names.Foes))
             {
                 if (n is not BaseEnemy e || e.Dead || e.GlobalPosition.DistanceTo(GlobalPosition) > 32f) continue;
                 hitAny = true;
@@ -1031,7 +1031,7 @@ public partial class StaticDashField : Node2D
         _t += (float)delta;
         if (GetParent() is Node2D p)
         {
-            foreach (Node n in GetTree().GetNodesInGroup("enemies"))
+            foreach (Node n in GetTree().GetNodesInGroup(Systems.Names.Foes))
             {
                 if (n is not BaseEnemy e || e.Dead || _hit.Contains(e.GetInstanceId())) continue;
                 if (e.GlobalPosition.DistanceTo(p.GlobalPosition) > 30f) continue;

@@ -30,6 +30,7 @@ public partial class ConsumablePickup : Area2D
     private Sprite2D _sprite;
     private CollisionShape2D _colShape;
     private Label _priceLabel;
+    private ShopTab.Offer? _shownOffer;   // what its colour says
     private PanelContainer _appraisalCard;
     private Label _appraisalLabel;
     private float _bobTimer = 0.0f;
@@ -275,12 +276,13 @@ public partial class ConsumablePickup : Area2D
         // Live shop affordability & appraisal proximity check
         if (Price > 0)
         {
-            var player = GetTree().GetFirstNodeInGroup("player") as Player.PlayerController;
+            var player = GetTree().GetFirstNodeInGroup(Systems.Names.Player) as Player.PlayerController;
             if (player != null)
             {
                 var offer = ShopTab.For(player, Price);
-                if (_priceLabel != null)
+                if (_priceLabel != null && offer != _shownOffer)
                 {
+                    _shownOffer = offer;
                     _priceLabel.AddThemeColorOverride("font_color", ShopTab.ColorOf(offer));
                 }
                 if (_sprite != null)
@@ -304,21 +306,13 @@ public partial class ConsumablePickup : Area2D
         if (_collected) return;
 
         // Continuous overlap check ensures instant collection upon contact
-        var bodies = GetOverlappingBodies();
-        bool heroHere = false;
-        foreach (var body in bodies)
+        var player = Player.PlayerController.Instance;
+        if (player != null && OverlapsBody(player))
         {
-            if (body is Player.PlayerController player)
-            {
-                heroHere = true;
-                _ring?.Tick(ShopTab.For(player, Price) == ShopTab.Offer.Tab, delta);
-                if (TryCollect(player))
-                {
-                    break;
-                }
-            }
+            _ring?.Tick(ShopTab.For(player, Price) == ShopTab.Offer.Tab, delta);
+            TryCollect(player);
         }
-        if (!heroHere)
+        else
         {
             _refused = false;
             _ring?.Tick(false, delta);
