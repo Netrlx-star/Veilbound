@@ -72,6 +72,7 @@ public enum SfxType
     ShadowPower,
     PowerReady,   // "the next one counts"
     FormBody, FormSoul,
+    RoomSwell,    // the last kill of a room, just before the chime
     // New ones at the end: the noise of a recording depends on its place in this list
 }
 

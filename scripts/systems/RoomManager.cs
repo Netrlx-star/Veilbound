@@ -470,6 +470,7 @@ public partial class RoomManager : Node2D
         // Remove old room
         if (_currentRoom != null)
         {
+            _currentRoom.Leave();
             _currentRoom.QueueFree();
         }
         UI.RoomVeil.Drop();

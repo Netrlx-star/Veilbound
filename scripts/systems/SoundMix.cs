@@ -30,7 +30,7 @@ public static class SoundMix
             or SfxType.OrbPop or SfxType.WebBreak or SfxType.EggBreak => new(3, Hits),
         >= SfxType.SteelPower and <= SfxType.ShadowPower => new(3, Hero),
 
-        SfxType.RoomClear or SfxType.NextFloor or SfxType.ItemFanfare => new(4, Interface),
+        SfxType.RoomClear or SfxType.RoomSwell or SfxType.NextFloor or SfxType.ItemFanfare => new(4, Interface),
         SfxType.Shoot or SfxType.Slash or SfxType.SlimeLeap or SfxType.SlimeLand or SfxType.EnemyDash or SfxType.ChargerCrash
             or SfxType.BossRush or SfxType.BossImpact or SfxType.EggLay => new(5, Enemies),
 

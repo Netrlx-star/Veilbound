@@ -786,12 +786,15 @@ public partial class Room : Node2D
         IsCleared = true;
         UpdateDoorVisuals(locked: false, audible: true);
 
-        // Visceral combat juice: camera shake + door unseal pop + chime
+        // One accent for the last kill: slow for a moment, a swell, then the chime and the banner. A dead hero has won nothing
         CameraShaker.Shake(0.20f);
-        AudioManager.Instance?.PlaySfx(SfxType.RoomClear, 0.0f);
-
-        // Chamber purged celebration banner
-        UI.HUD.Instance?.ShowRoomClearedBanner();
+        if (!HeroFell)
+        {
+            _wonSlow = TimeScaleService.Push(this, 0.35f, 0.4f);
+            _wonUntold = true;
+            AudioManager.Instance?.PlaySfx(SfxType.RoomSwell, 0.0f);
+            GetTree().CreateTimer(0.25, processAlways: true, processInPhysics: false, ignoreTimeScale: true).Timeout += () => { if (IsInstanceValid(this)) TellWon(); };
+        }
 
         foreach (var door in _doors)
         {
@@ -810,6 +813,26 @@ public partial class Room : Node2D
 
         EmitSignal(SignalName.RoomCleared);
         GameManager.Instance?.OnRoomCleared();
+    }
+
+    private int _wonSlow;
+    private bool _wonUntold;
+    private static bool HeroFell => Player.PlayerController.Instance is { } hero && IsInstanceValid(hero) && hero.Stats.CurrentHealth <= 0;
+
+    private void TellWon()
+    {
+        if (!_wonUntold) return;
+        _wonUntold = false;
+        if (HeroFell) return;
+        AudioManager.Instance?.PlaySfx(SfxType.RoomClear, 0.0f);
+        UI.HUD.Instance?.ShowRoomClearedBanner();
+    }
+
+    /// <summary>The hero leaves: a win not told yet is told now, and its slow motion ends (never a hit pause).</summary>
+    public void Leave()
+    {
+        TellWon();
+        TimeScaleService.Pop(_wonSlow);
     }
 
     private void SpawnDoorUnsealParticles(Vector2 pos)

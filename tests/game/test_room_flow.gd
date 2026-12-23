@@ -67,6 +67,7 @@ func bullet(at: Vector2):
 func run() -> void:
 	await ticks(10)
 	await rooms()
+	await last_kill()
 	finish()
 
 func rooms() -> void:
@@ -113,6 +114,58 @@ func rooms() -> void:
 		most = maxf(most, veil())
 		await process_frame
 	ok("a_new_floor_has_the_veil", most > 0.4, most)
+
+func last_kill() -> void:
+	await start(0)
+	pl().DebugInvincible = true
+	rm().EnterRoom(rm().DebugFindRoom(1), "center")
+	await secs(0.3)
+	var chimes: int = audio.DebugPlayed("RoomClear")
+	var swells: int = audio.DebugPlayed("RoomSwell")
+	pl().global_position = rm().CurrentRoom.global_position + Vector2(640, 360)
+	for e in foes(): e.TakeDamage(99999.0, false)
+	ok("last_kill_slows_and_swells", Engine.time_scale <= 0.35 and audio.DebugPlayed("RoomSwell") == swells + 1 and audio.DebugPlayed("RoomClear") == chimes, Engine.time_scale)
+	ok("doors_open_at_once", rm().CurrentRoom.IsCleared)
+	await secs(0.32)
+	ok("chime_follows", audio.DebugPlayed("RoomClear") == chimes + 1 and Engine.time_scale < 1.0)
+	await secs(0.2)
+	ok("time_is_back", Engine.time_scale == 1.0, Engine.time_scale)
+	# Leaving at once: the chime comes at the door, the slow motion ends, and nothing sounds twice
+	await start(1)
+	pl().DebugInvincible = true
+	rm().EnterRoom(rm().DebugFindRoom(1), "center")
+	await secs(0.3)
+	chimes = audio.DebugPlayed("RoomClear")
+	for e in foes(): e.TakeDamage(99999.0, false)
+	await secs(0.1)
+	rm().EnterRoom(rm().DebugFindRoom(3), "center")
+	ok("the_door_ends_it", audio.DebugPlayed("RoomClear") == chimes + 1 and Engine.time_scale == 1.0, "%d %s" % [audio.DebugPlayed("RoomClear") - chimes, Engine.time_scale])
+	await secs(0.5)
+	ok("told_once", audio.DebugPlayed("RoomClear") == chimes + 1)
+	# A boss has its own slow motion and no swell
+	swells = audio.DebugPlayed("RoomSwell")
+	rm().EnterRoom(rm().DebugFindRoom(2), "center")
+	await secs(0.5)
+	for e in foes(): if e.has_method("DebugKill"): e.DebugKill()
+	await secs(1.5)
+	ok("no_swell_for_a_boss", audio.DebugPlayed("RoomSwell") == swells)
+	# The hero falls just after, or just before, the last foe: nothing is won
+	for before in [false, true]:
+		await start(0)
+		rm().EnterRoom(rm().DebugFindRoom(1), "center")
+		pl().DebugInvincible = true
+		await secs(0.3)
+		chimes = audio.DebugPlayed("RoomClear")
+		swells = audio.DebugPlayed("RoomSwell")
+		pl().DebugInvincible = false
+		pl().DebugSetHealth(1)
+		if before: pl().TakeDamage(1)
+		for e in foes(): e.TakeDamage(99999.0, false)
+		if not before: pl().TakeDamage(1)
+		await secs(0.4)
+		ok("the_dead_win_nothing_%s" % before, rm().CurrentRoom.IsCleared and audio.DebugPlayed("RoomClear") == chimes and audio.DebugPlayed("RoomSwell") == swells + (0 if before else 1))
+		await secs(1.2)
+		paused = false
 
 func pickups() -> void:
 	await start(0)

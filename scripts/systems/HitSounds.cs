@@ -78,6 +78,8 @@ public partial class AudioManager
         Sound(SfxType.DoorOpen, 1, 0.26f, -23f, Hiss(520f, 420f, 1f, 7f, 1.2f) with { Crackle = 70f }, Tone(92f, 78f, 0.5f, 9f));
         Sound(SfxType.NextFloor, 1, 0.75f, -17f, Tone(330f, 110f, 0.8f, 3.5f), Hiss(900f, 240f, 0.8f, 4f, 1.4f, attack: 0.05f), Tone(74f, 44f, 0.9f, 8f, delay: 0.40f));
         Sound(SfxType.Defeat, 1, 1.40f, -15.5f, Tone(220f, 218f, 0.8f, 4f, WaveType.Triangle), Tone(174.6f, 173f, 0.9f, 4f, WaveType.Triangle, 0.28f), Tone(146.8f, 138.6f, 1f, 2.6f, WaveType.Triangle, 0.58f), Tone(73.4f, 69.3f, 0.8f, 2.4f, delay: 0.58f));
+        Sound(SfxType.RoomSwell, 1, 0.34f, -22f, Hiss(520f, 480f, 1f, 3f, 1.4f, attack: 0.24f), new Layer(WaveType.Sine, 146.8f, 146.8f, 0.8f, 3f, Attack: 0.24f));
+
     }
 
     private readonly HitCrowd _crowd = new();
