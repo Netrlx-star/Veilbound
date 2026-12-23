@@ -73,6 +73,7 @@ public partial class BaseEnemy : CharacterBody2D
     private Systems.ActorVisual _visual;
     private Systems.BodyMotion _motion;   // bosses have none: their rigs move the picture
     private bool _arrived;
+    private Vector2 _walk;
     private float _dustTimer;
     /// <summary>The way an enemy appears: high and narrow, then normal. It is dangerous and fully visible from the first frame.</summary>
     private const float ArriveTime = 0.2f;
@@ -347,8 +348,11 @@ public partial class BaseEnemy : CharacterBody2D
         else Velocity = Vector2.Zero;
 
         // Combine movement velocity with knockback
+        Vector2 own = Velocity;
         Velocity += _knockbackVelocity;
         MoveAndSlide();
+        // Only its own steps: a wall may have taken the push out of Velocity already
+        _walk = _knockbackVelocity == Vector2.Zero ? Velocity : own;
 
         // Contact damage with player
         if (HarmlessFor > 0f) HarmlessFor -= (float)delta;
@@ -369,7 +373,7 @@ public partial class BaseEnemy : CharacterBody2D
         }
         if (_holdTween?.IsRunning() == true || StatusManager?.HasEffect(StatusEffectType.Freeze) == true) return;
 
-        Vector2 walk = Velocity - _knockbackVelocity;
+        Vector2 walk = _walk;
         _motion.Move(delta, Mathf.DegToRad(Lean) * Mathf.Clamp(walk.X / Mathf.Max(1f, MoveSpeed), -1f, 1f), Hover);
 
         if (DustEvery <= 0f || walk.LengthSquared() < 400f) return;
@@ -388,7 +392,7 @@ public partial class BaseEnemy : CharacterBody2D
         Vector2 facing = _artTarget != null && GodotObject.IsInstanceValid(_artTarget)
             ? _artTarget.GlobalPosition - GlobalPosition
             : Velocity;
-        _visual.SetMotion(Velocity - _knockbackVelocity, facing);
+        _visual.SetMotion(_walk, facing);
     }
 
     /// <summary>Contact damage. Items can change it (Ember Covenant) and strike back (Bramble Mail).</summary>

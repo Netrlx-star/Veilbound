@@ -104,6 +104,7 @@ func run() -> void:
 	await slime()
 	await enemy_ends()
 	await glow_ends_with_death()
+	await pushed_into_a_wall()
 	await room_entry()
 	finish()
 
@@ -426,6 +427,7 @@ func enemy_ends() -> void:
 # The warning comes 0.3 s before the shot; the shot comes when it always did (0.7 of the interval after arriving)
 func shooter_warns() -> void:
 	var audio = root.get_node("AudioManager")
+	OS.delay_msec(40)   # the test runs far faster than play: the last Shooter's sound is under 25 ms old and would swallow this one
 	seed(5)
 	var clean := randi()
 	seed(5)
@@ -519,8 +521,12 @@ func dash_with_attack_held() -> void:
 			if not pic()["anim"].begins_with("dash"): other.append(pic()["anim"])
 		Input.action_release("dash")
 		if art: ok("dash_pose_with_attack_held_%d" % hero, dashed > 5 and other.is_empty(), "%d %s" % [dashed, other])
-		await frames(30)
-		if art: ok("attacks_seen_again_%d" % hero, pic()["one_shot"] or pic()["anim"].begins_with("idle"), pic())
+		while pl().DebugSnapshot()["dashing"]: await physics_frame
+		var seen := false
+		for i in 30:
+			await process_frame
+			if pic()["one_shot"] and pic()["anim"] != "hurt": seen = true
+		if art: ok("attacks_seen_again_%d" % hero, seen, pic())
 		Input.action_release("shoot_facing")
 
 # Hero 4 rolls blade or shots for each run; every weapon's picture starts on its strike
@@ -628,3 +634,29 @@ func glow_ends_with_death() -> void:
 			if is_instance_valid(t): worst = maxf(worst, t.DebugPicture()["glow"].r)
 		ok("no_glow_on_the_dead_" + kind, lit and worst <= 1.001, "%s %.2f" % [lit, worst])
 		await clear()
+
+# A dazed Charger is pushed into the wall it ran into: it takes no step of its own
+func pushed_into_a_wall() -> void:
+	await start(0)
+	var c = foe(Vector2.ZERO, "Charger")
+	c.global_position = rm().CurrentRoom.global_position + Vector2(900, 160)
+	var fast := false
+	for i in 400:
+		if not fast: pl().global_position = c.global_position + Vector2(130, 0)
+		else: pl().global_position = rm().CurrentRoom.global_position + Vector2(400, 560)
+		await physics_frame
+		if c.velocity.length() > 300.0: fast = true
+		elif fast: break
+	await ticks(2)
+	fx.DebugClear()
+	var most := 0
+	var ran := false
+	var push := 0.0
+	for i in 40:
+		if i % 10 == 0: c.ApplyKnockback(Vector2.RIGHT, 260.0)
+		await physics_frame
+		push = maxf(push, c.DebugKnockbackVelocity.x)
+		most = maxi(most, fx.DebugDust())
+		if c.DebugPicture()["anim"].begins_with("run"): ran = true
+	ok("no_step_when_pushed_into_a_wall", fast and push > 100.0 and most == 0 and not ran, "%s %.0f %d %s" % [fast, push, most, ran])
+	await clear()
