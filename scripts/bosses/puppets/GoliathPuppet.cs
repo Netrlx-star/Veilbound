@@ -59,6 +59,18 @@ public partial class GoliathPuppet : Node2D
 
     public Pose CurrentPose => _pose;
 
+    /// <summary>A shoulder plate is gone (from the second phase on).</summary>
+    public bool Worn
+    {
+        get => _worn;
+        set
+        {
+            _worn = value;
+            if (GetParent() is Sprite2D body) body.Texture = value ? Systems.AssetGenerator.GoliathWornBodyTexture : Systems.AssetGenerator.GoliathBodyTexture;
+        }
+    }
+    private bool _worn;
+
     private Pose _pose = Pose.Normal;
     private float _poseTimer;
     private float _time;

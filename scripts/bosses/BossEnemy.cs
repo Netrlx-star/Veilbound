@@ -352,7 +352,7 @@ public partial class BossEnemy : SpineBoss
         if (_afterimageTimer <= 0f && Sprite != null)
         {
             _afterimageTimer = 0.06f;
-            _afterimages?.SpawnAs(Sprite, Systems.AssetGenerator.GoliathBossTexture);   // the whole figure: the rig's body has no arms
+            _afterimages?.SpawnAs(Sprite, _puppet?.Worn == true ? Systems.AssetGenerator.GoliathWornWholeTexture : Systems.AssetGenerator.GoliathBossTexture);   // the whole figure: the rig's body has no arms
         }
     }
 
@@ -619,6 +619,7 @@ public partial class BossEnemy : SpineBoss
         _puppet.Jaw = 1f;
         _puppet.Furnace = 1f;
         _puppet.FurnaceBase = 0.45f;
+        _puppet.Worn = true;
         _puppet.Squash = new Vector2(0.9f, 1.15f);
     }
 

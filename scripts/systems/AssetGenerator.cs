@@ -30,6 +30,10 @@ public static class AssetGenerator
     public static Texture2D ShadowWeaverAbdomenTexture => _weaverAbdomen ??= ImageTexture.CreateFromImage(BuildShadowWeaverSprite(64, 64, withLegs: false, withTorso: false));
     // The Goliath's rig parts: the body without its forearms and fists, and the two fists
     public static Texture2D GoliathBodyTexture => _goliathBody ??= ImageTexture.CreateFromImage(BuildGoliathPart(GoliathPart.Body));
+    // From its second phase on the Goliath has lost a shoulder plate; the whole figure for its afterimages
+    public static Texture2D GoliathWornBodyTexture => _goliathWornBody ??= ImageTexture.CreateFromImage(BuildGoliathPart(GoliathPart.Body, worn: true));
+    public static Texture2D GoliathWornWholeTexture => _goliathWornWhole ??= ImageTexture.CreateFromImage(RenderGoliath(GoliathGrid(worn: true), 64, 64));
+    private static Texture2D _goliathWornBody, _goliathWornWhole;
     public static Texture2D GoliathFistLeftTexture => _goliathFistL ??= ImageTexture.CreateFromImage(BuildGoliathPart(GoliathPart.FistLeft));
     public static Texture2D GoliathFistRightTexture => _goliathFistR ??= ImageTexture.CreateFromImage(BuildGoliathPart(GoliathPart.FistRight));
     private static Texture2D _goliathBody, _goliathFistL, _goliathFistR;
@@ -1036,9 +1040,9 @@ public static class AssetGenerator
     /// a bottom outline, so code-drawn arms can hang from it. Fists: the 6x6 art cell of each fist,
     /// drawn at 2x with 2 px of padding for the outline shader.
     /// </summary>
-    private static Image BuildGoliathPart(GoliathPart part)
+    private static Image BuildGoliathPart(GoliathPart part, bool worn = false)
     {
-        var grid = GoliathGrid();
+        var grid = GoliathGrid(worn);
         const int art = 32;
         if (part == GoliathPart.Body)
         {
@@ -1100,7 +1104,7 @@ public static class AssetGenerator
         return img;
     }
 
-    private static char[,] GoliathGrid()
+    private static char[,] GoliathGrid(bool worn = false)
     {
         // Left half, 16 columns per row (col 15 is next to the centre line)
         string[] half =
@@ -1161,6 +1165,14 @@ public static class AssetGenerator
             }
         }
         foreach (var (x, y, c) in overrides) grid[x, y] = c;
+        if (worn)
+        {
+            // The plate on its left shoulder (right in the picture) is gone: raw, glowing stone below it
+            string[] stump = { ".......", ".......", "oo.....", "sdoo...", "dldloo." };
+            for (int y = 0; y < stump.Length; y++)
+                for (int x = 0; x < 7; x++) grid[25 + x, 9 + y] = stump[y][x];
+            foreach (var (x, y, c) in new[] { (24, 9, 'o'), (24, 10, 'o'), (26, 13, 'y'), (28, 13, 'l'), (24, 12, 'l'), (23, 13, 'l'), (22, 14, 'y'), (21, 15, 'l') }) grid[x, y] = c;
+        }
         return grid;
     }
 
