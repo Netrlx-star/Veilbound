@@ -70,6 +70,7 @@ public partial class AudioManager
         HeroPower(SfxType.ShadowPower, 0.33f, Hiss(1200f, 800f, 0.8f, 5f, 2f, attack: 0.09f), Tone(150f, 48f, 1f, 11f, WaveType.Triangle, 0.12f), Hiss(420f, 180f, 0.6f, 16f, delay: 0.12f));
 
         // "The next one counts": a very quiet tick, its pitch is the element's
+        Sound(SfxType.PowerReady, 1, 0.07f, HeroLoudness - 11f, Tone(560f, 540f, 1f, 55f, WaveType.Triangle), Hiss(900f, 800f, 0.4f, 90f, 2f));
         // The Sundered: a breath drawn in to a thud, and a shell that breaks into mist
     }
 

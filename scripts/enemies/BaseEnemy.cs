@@ -85,6 +85,7 @@ public partial class BaseEnemy : CharacterBody2D
     protected virtual float Hover => 0f;
     /// <summary>Seconds between two puffs of dust while it walks; 0: none.</summary>
     protected virtual float DustEvery => 0f;
+    /// <summary>Where the feet stand.</summary>
     public Vector2 Feet => GlobalPosition + new Vector2(0f, HalfWidth * 1.3f * Scale.Y);
 
     protected void KickDust(Vector2 way, int puffs) => Systems.GameEvents.RaiseDustKicked(Feet, way, puffs);

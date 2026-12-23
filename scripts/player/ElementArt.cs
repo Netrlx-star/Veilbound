@@ -312,16 +312,21 @@ public partial class ElementBurst : Node2D
 /// <summary>Four pieces of the element circling the hero's feet while the next hit sets off the power. They gather from outside.</summary>
 public partial class PowerGlow : Node2D
 {
+    private const float GatherTime = 0.15f;
     private float _t;
+    private float _gather;
     private bool _shown;
 
     public override void _Ready() { ZIndex = 1; Material = RoomLighting.Unlit; AddToGroup("power_glow"); }
 
+    /// <summary>How far the pieces have gathered: 0 outside, 1 at the feet, -1 when hidden (debug/test helper).</summary>
+    public float DebugGathered => _shown ? _gather : -1f;
 
     public override void _Process(double delta)
     {
         bool ready = GetParent<PlayerController>()?.Powers?.Ready == true;
         if (!ready && !_shown) return;
+        _gather = ready && !_shown ? 0f : Mathf.Min(1f, _gather + (float)delta / GatherTime);
         _shown = ready;
         _t += (float)delta;
         QueueRedraw();
@@ -330,10 +335,11 @@ public partial class PowerGlow : Node2D
     public override void _Draw()
     {
         if (!_shown || GetParent<PlayerController>()?.Hero?.Element is not { } e) return;
+        float far = 1f + 1.4f * (1f - _gather) * (1f - _gather);
         for (int i = 0; i < 4; i++)
         {
             float a = _t * 4f + i * Mathf.Tau / 4f;
-            ElementArt.Piece(this, e, new Vector2(Mathf.Cos(a) * 23f, Mathf.Sin(a) * 9f), a, 5f, 1f);
+            ElementArt.Piece(this, e, new Vector2(Mathf.Cos(a) * 23f, Mathf.Sin(a) * 9f) * far, a, 5f, 1f);
         }
     }
 }

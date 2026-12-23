@@ -78,6 +78,18 @@ public sealed class HeroPowers
         _ => false
     };
 
+    /// <summary>Powers whose count is kept on each foe.</summary>
+    public static bool CountsOnFoes(HeroPower power) => power is HeroPower.Rupture or HeroPower.Icebreak or HeroPower.Reckoning;
+
+    /// <summary>The hero's next hit on this foe sets off the power.</summary>
+    public bool ReadyOn(BaseEnemy foe) => foe.StatusManager is { } status && _hero.Hero?.Element?.Power switch
+    {
+        HeroPower.Rupture => status.BleedStacks >= 2,
+        HeroPower.Icebreak => status.PowerCount >= IceHits - 1,
+        HeroPower.Reckoning => _hero.InBodyForm && status.PowerCount >= MarkMax - 1,   // only a body hit cuts, and it makes the last mark itself
+        _ => false
+    };
+
     /// <summary>Called by the hit pipeline after one of the hero's own attacks landed.</summary>
     public void OnHit(BaseEnemy foe, HitContext hit)
     {

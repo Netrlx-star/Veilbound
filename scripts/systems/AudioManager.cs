@@ -70,6 +70,7 @@ public enum SfxType
     BoltPower,
     CoinPower,
     ShadowPower,
+    PowerReady,   // "the next one counts"
     // New ones at the end: the noise of a recording depends on its place in this list
 }
 

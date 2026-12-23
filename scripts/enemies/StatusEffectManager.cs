@@ -69,6 +69,8 @@ public partial class StatusEffectManager : Node
         if (_activeEffects.TryGetValue(StatusEffectType.Slow, out var slow)) slow.Weak = true;
     }
 
+    /// <summary>Stacks of Bleed: the 3rd one bursts.</summary>
+    public int BleedStacks => _activeEffects.TryGetValue(StatusEffectType.Bleed, out var bleed) ? bleed.Stacks : 0;
 
     // ── What a hero's power has counted on this foe (Icebreak's hits, Reckoning's marks) ──
     private float _countTimer;

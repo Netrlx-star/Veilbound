@@ -70,6 +70,7 @@ public partial class PowerSigns : Node2D
         AddToGroup("power_signs");
         ZIndex = 6;   // over figures and hits, under enemy bullets (10) and warnings (14 and up)
         Material = RoomLighting.Unlit;
+        AddChild(_ready = new ReadyMarks());
     }
 
     private void OnRoomEntered(int x, int y, int type)
@@ -115,6 +116,7 @@ public partial class PowerSigns : Node2D
     public override void _Process(double delta)
     {
         _clock += (float)delta;
+        WatchReady();
         if (_signs.Count == 0 && !_drawn) return;
         for (int i = _signs.Count - 1; i >= 0; i--)
         {
@@ -132,6 +134,63 @@ public partial class PowerSigns : Node2D
         foreach (var s in _signs) Player.SignatureArt.Draw(this, s);
     }
 
+    // ── "The next one counts" ──
+
+    /// <summary>At least this long between two ticks; one that comes sooner stays silent.</summary>
+    private const float TickGap = 1f;
+    private const int MostMarked = 4;
+
+    private ReadyMarks _ready;
+    private readonly List<Enemies.BaseEnemy> _marked = new();
+    private HashSet<ulong> _before = new(), _now = new();
+    private float _nextTick;
+    private bool _wasReady, _watching;
+
+    private void WatchReady()
+    {
+        var hero = Player.PlayerController.Instance;
+        var element = hero?.Hero?.Element;
+        if (element == null) return;
+
+        _marked.Clear();
+        _now.Clear();
+        if (Player.HeroPowers.CountsOnFoes(element.Power))
+        {
+            foreach (Node n in GetTree().GetNodesInGroup("enemies"))
+                if (n is Enemies.BaseEnemy e && !e.Dead && !e.IsQueuedForDeletion() && hero.Powers.ReadyOn(e))
+                {
+                    _now.Add(e.GetInstanceId());   // all of them, or one that only comes nearer would tick
+                    if (!e.IsInvulnerable) _marked.Add(e);
+                }
+            Vector2 at = hero.GlobalPosition;
+            if (_marked.Count > MostMarked)
+            {
+                _marked.Sort((a, b) => a.GlobalPosition.DistanceSquaredTo(at).CompareTo(b.GlobalPosition.DistanceSquaredTo(at)));
+                _marked.RemoveRange(MostMarked, _marked.Count - MostMarked);
+            }
+        }
+        bool ready = hero.Powers.Ready || hero.ChargeRatio >= 1f, news = ready && !_wasReady;
+        foreach (ulong id in _now) news |= !_before.Contains(id);
+
+        // A loaded run can start with a power ready: seen, but nothing has just happened
+        if (news && _watching && _clock >= _nextTick)
+        {
+            _nextTick = _clock + TickGap;
+            AudioManager.Instance?.PlayPower(SfxType.PowerReady, element.ReadyPitch);
+        }
+        _wasReady = ready;
+        (_before, _now) = (_now, _before);
+        _watching = true;
+        _ready.Show(element, _marked);
+    }
+
+    /// <summary>The foes that carry the sign, by instance id (debug/test helper).</summary>
+    public Godot.Collections.Array<ulong> DebugMarked()
+    {
+        var ids = new Godot.Collections.Array<ulong>();
+        foreach (var e in _marked) if (IsInstanceValid(e)) ids.Add(e.GetInstanceId());
+        return ids;
+    }
 
     // ── Debug/test helpers ──
 
@@ -157,5 +216,46 @@ public partial class PowerSigns : Node2D
         foreach (var s in _signs)
             all.Add(new() { ["kind"] = (int)s.Kind, ["element"] = s.Element?.Id ?? "", ["at"] = s.At, ["small"] = s.Small, ["size"] = s.Size, ["age"] = s.Age, ["angle"] = s.Angle });
         return all;
+    }
+}
+
+/// <summary>Two pieces of the element circling the feet of every foe whose next hit sets off the power.</summary>
+public partial class ReadyMarks : Node2D
+{
+    private HeroElement _element;
+    private List<Enemies.BaseEnemy> _foes;
+    private bool _drawn;
+    private float _t;
+
+    public override void _Ready()
+    {
+        ZAsRelative = false;
+        ZIndex = 1;   // like the hero's own glow
+        Material = RoomLighting.Unlit;
+    }
+
+    public void Show(HeroElement element, List<Enemies.BaseEnemy> foes)
+    {
+        (_element, _foes) = (element, foes);
+        if (foes.Count > 0 || _drawn) QueueRedraw();
+    }
+
+    public override void _Process(double delta) => _t += (float)delta;
+
+    public override void _Draw()
+    {
+        _drawn = false;
+        if (_foes == null) return;
+        foreach (var e in _foes)
+        {
+            if (!IsInstanceValid(e)) continue;
+            _drawn = true;
+            float wide = e.HalfWidth + 10f;
+            for (int i = 0; i < 2; i++)
+            {
+                float a = _t * 5f + i * Mathf.Pi;
+                Player.ElementArt.Piece(this, _element, e.Feet + new Vector2(Mathf.Cos(a) * wide, Mathf.Sin(a) * wide * 0.4f), a, 6.5f, 1f);
+            }
+        }
     }
 }

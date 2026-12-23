@@ -122,6 +122,8 @@ func run() -> void:
 	await ends()
 	await fast()
 	await words()
+	await marks()
+	await loaded()
 	sounds()
 	finish()
 
@@ -340,6 +342,125 @@ func words() -> void:
 			break
 	ok("three_tolls_apart", names.size() == 3 and rows.keys().min() >= 18.0, str(rows.keys()))
 
+func marked() -> Array: return signs().DebugMarked()
+
+# The foe whose next hit counts carries the sign; the hero's tick is heard once for it
+func marks() -> void:
+	await start(BLADESMITH)
+	var f = foe(Vector2(35, 0))
+	await attack(f)
+	var none := marked().is_empty()
+	var ticked := heard("PowerReady")
+	await attack(f)
+	ok("rupture_foe_marked", none and marked() == [f.get_instance_id()] and heard("PowerReady") - ticked == 1, "%s %s" % [none, marked()])
+	await ticks(60)
+	ok("tick_only_once", heard("PowerReady") - ticked == 1, heard("PowerReady") - ticked)
+	await attack(f)
+	ok("rupture_mark_spent", marked().is_empty(), marked())
+	await clear()
+	# At most four, the nearest
+	var foes := []
+	for i in 6:
+		var g = foe(Vector2(30 + 12 * i, 0))
+		foes.append(g)
+		for k in 2: g.StatusManager.ApplyEffect(BLEED, 3.0, 1.0)
+	await ticks(3)
+	var nearest := foes.slice(0, 4).map(func(g): return g.get_instance_id())
+	ok("four_nearest_marked", marked().size() == 4 and nearest.all(func(id): return id in marked()), "%s %s" % [marked(), nearest])
+	foes[0].queue_free()
+	await ticks(3)
+	ok("freed_foe_unmarked", marked().size() == 4 and not nearest[0] in marked())
+	# Another foe among the nearest four is no news: they were all ready
+	await ticks(70)
+	ticked = heard("PowerReady")
+	pl().global_position += Vector2(90, 0)
+	await ticks(10)
+	ok("no_tick_for_coming_nearer", marked().size() == 4 and heard("PowerReady") == ticked, heard("PowerReady") - ticked)
+	# At most one tick a second
+	await clear()
+	await ticks(70)
+	ticked = heard("PowerReady")
+	for i in 6:
+		var g = foe(Vector2(30 + 12 * i, 0))
+		for k in 2: g.StatusManager.ApplyEffect(BLEED, 9.0, 1.0)
+		await ticks(20)
+	ok("one_tick_a_second", heard("PowerReady") - ticked == 2, heard("PowerReady") - ticked)
+
+	await start(VOW)
+	f = foe(Vector2(35, 0))
+	for i in 3: await attack(f)
+	var on := marked().size()
+	await ticks(250)
+	ok("ice_mark_fades_with_count", on == 1 and marked().is_empty() and f.StatusManager.PowerCount == 0, "%d %s" % [on, marked()])
+
+	await start(SUNDERED)
+	f = foe(Vector2(120, 0))
+	for i in 3: await attack(f, 40)
+	var soul: int = marked().size()
+	Input.action_press("dash"); await ticks(2); Input.action_release("dash")
+	await ticks(10)
+	ok("marks_shown_to_the_body", f.StatusManager.PowerCount == 3 and soul == 0 and marked().size() == 1, "%d %d %d" % [f.StatusManager.PowerCount, soul, marked().size()])
+
+	await ticks(90)
+	Input.action_press("dash"); await ticks(2); Input.action_release("dash")
+	await ticks(10)
+	ok("marks_hidden_from_the_soul", f.StatusManager.PowerCount == 3 and marked().is_empty(), f.StatusManager.PowerCount)
+
+	# The Pyre Acolyte's tick says that the fireball is charged
+	await start(PYRE)
+	ticked = heard("PowerReady")
+	Input.action_press("shoot_facing")
+	await ticks(40)
+	var soon := heard("PowerReady") - ticked
+	await ticks(20)
+	var charged := heard("PowerReady") - ticked
+	await ticks(70)
+	Input.action_release("shoot_facing")
+	ok("tick_when_charged", soon == 0 and charged == 1 and heard("PowerReady") - ticked == 1, "%d %d" % [soon, charged])
+
+	# On the hero the pieces gather from outside, and are gone once the power went off
+	for c in [[WANDERER, 3], [MUMMER, 2], [TITHE, 4]]:
+		await start(c[0])
+		f = foe(Vector2(35, 0))
+		var glow = get_nodes_in_group("power_glow")[0]
+		var hidden: bool = glow.DebugGathered == -1.0
+		var began := 2.0
+		var most := 0
+		for i in c[1]:
+			hidden = hidden and glow.DebugGathered == -1.0
+			pl().DebugAttack(Vector2.RIGHT)
+			for t in 30:
+				await physics_frame
+				if glow.DebugGathered >= 0.0:
+					began = minf(began, glow.DebugGathered)
+					if glow.DebugGathered < 1.0: most += 1
+		var stands: bool = glow.DebugGathered == 1.0
+		await attack(f)
+		ok("pieces_gather_%d" % c[0], hidden and began < 0.2 and most in range(6, 14) and stands and glow.DebugGathered == -1.0, "%s %s %d %s" % [hidden, began, most, stands])
+
+	for c in [[WANDERER, 70, 3], [TITHE, 35, 4], [STORM, 70, 3]]:
+		await start(c[0])
+		f = foe(Vector2(c[1], 0))
+		ticked = heard("PowerReady")
+		for i in c[2]: await attack(f)
+		ok("hero_tick_%d" % c[0], heard("PowerReady") - ticked == (0 if c[0] == STORM else 1) and marked().is_empty(), heard("PowerReady") - ticked)
+
+# A continued run whose next attack is the big one shows it and stays silent
+func loaded() -> void:
+	await start(WANDERER)
+	for i in 3:
+		pl().DebugAttack(Vector2.RIGHT)
+		await ticks(20)
+	rm().EnterRoom(rm().CurrentRoomPos, "center")   # saves
+	await ticks(20)
+	var ticked := heard("PowerReady")
+	gm.ContinueSavedRun()
+	await ticks(5)
+	while pl() == null or rm() == null or rm().CurrentRoom == null: await physics_frame
+	await ticks(60)
+	ok("loaded_ready_is_silent", pl().DebugSnapshot()["power_ready"] and heard("PowerReady") == ticked, "%s %d" % [pl().DebugSnapshot()["power_ready"], heard("PowerReady") - ticked])
+	await clear()
+
 # The powers' sounds: short, over an attack, under a kill, falling, without a clear high tone, unlike each other and unlike a warning
 func sounds() -> void:
 	var audio = root.get_node("AudioManager")
@@ -373,3 +494,5 @@ func sounds() -> void:
 			var alike: bool = absf(a.tone - b.tone) < 0.2 and absf(log(a.rise / b.rise)) < 0.2 if other in guarded else true
 			if alike and absf(log(a.pitch / b.pitch)) < 0.12 and absf(log(a.centre / b.centre)) < 0.12: close.append(own[i] + "=" + other)
 	ok("sounds_differ", close.is_empty(), str(close))
+	var tick = audio.DebugSoundStats("PowerReady")
+	ok("tick_is_quiet", tick.loudness < -30.0 and tick.length <= 0.08, "%s %s" % [tick.loudness, tick.length])
