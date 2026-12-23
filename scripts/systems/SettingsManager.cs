@@ -96,6 +96,7 @@ public partial class SettingsManager : Node
         HitEffects = (HitEffectsMode)Mathf.Clamp((int)_config.GetValue("Comfort", "HitEffects", (int)HitEffectsMode.Full), 0, 1);
         BossDamageNumbers = (bool)_config.GetValue("Comfort", "BossDamageNumbers", true);
         LowHealthBeat = (bool)_config.GetValue("Comfort", "LowHealthBeat", true);
+        ParryHintsLeft = Mathf.Clamp((int)_config.GetValue("Hints", "ParryHintsLeft", MaxParryHints), 0, MaxParryHints);
 
         // Keybindings
         foreach (var action in ConfigurableActions)
@@ -341,6 +342,18 @@ public partial class SettingsManager : Node
     {
         LowHealthBeat = on;
         _config.SetValue("Comfort", "LowHealthBeat", on);
+    }
+
+    // ── Hints ──
+    public const int MaxParryHints = 3;
+    /// <summary>In how many more fights a blade hero is told how to parry (0 after the first parry).</summary>
+    public int ParryHintsLeft { get; private set; } = MaxParryHints;
+
+    public void SetParryHintsLeft(int left)
+    {
+        ParryHintsLeft = left;
+        _config.SetValue("Hints", "ParryHintsLeft", left);
+        SaveSettings();
     }
 
     // ── Keybindings ──

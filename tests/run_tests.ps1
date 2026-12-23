@@ -104,6 +104,7 @@ $suites = @(
     @{ File = "tests/game/test_boss_phases.gd";     Area = "Phase changes: the floor is 20% darker while the boss can't be hurt, its light is not, and its figure stays damaged"; FixedFps = $true },
     @{ File = "tests/game/test_boss_finale.gd";     Area = "The staged boss kill: times, six parts, one burst, nothing hurts the hero, dash jumps ahead, pause, leaving, restarting and quitting at any moment"; FixedFps = $true },
     @{ File = "tests/game/test_item_banner.gd";     Area = "The banner of a found item: small, any key, mouse button or gamepad input closes it, and the hero keeps walking with the same press"; FixedFps = $true },
+    @{ File = "tests/game/test_parry_hint.gd";      Area = "The parry hint: only for blade heroes, at a strike that can be parried, once a fight in at most three fights, gone for good after a parry"; FixedFps = $true },
     @{ File = "tests/game/test_way_down.gd";         Area = "The way down: trapdoor, portal and relic after returning, continuing and quitting at the kill; nobody falls who stood there; shop prices after continuing"; FixedFps = $true },
     @{ File = "tests/game/test_coins_and_shops.gd";  Area = "Coins and shops: every room pays its share of the purse once, a boss pays, one ware at half price, bought wares stay sold, the tab and its debt"; FixedFps = $true },
     @{ File = "tests/game/test_secret_room.gd";        Area = "Secret room generation, bomb reveal, loot" },

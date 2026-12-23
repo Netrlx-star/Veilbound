@@ -51,6 +51,10 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     public bool IsBroken => _brokenLeft > 0f;
     public bool BreakLocked => _breakLockLeft > 0f;
     public bool IsReeling => _reelLeft > 0f;
+    /// <summary>A strike is being announced that a blade can parry.</summary>
+    public bool CanBeParriedNow => _runner?.CurrentTelegraph?.Parryable == true;
+    /// <summary>A strike of this boss was parried at least once.</summary>
+    public bool WasParried { get; private set; }
     public bool InTransition => _transitionLeft > 0f;
     public virtual bool IsExposed => _runner?.IsExposed == true;
     /// <summary>How much more damage an Exposed boss takes.</summary>
@@ -385,6 +389,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     {
         if (IsDead || InTransition || IsBroken || _runner?.CurrentTelegraph?.Parryable != true) return;
         CancelAttack();
+        WasParried = true;
         _reelLeft = ReelTime;
         ApplyKnockback(slashDirection, 260f);
         Systems.TimeScaleService.Push(this, 0.05f, 0.12f);

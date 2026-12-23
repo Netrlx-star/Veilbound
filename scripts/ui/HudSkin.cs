@@ -59,6 +59,9 @@ public static class HudSkin
         // Boss bar: phase ticks, the Veil Break meter and phase-driven colour for spine bosses
         BossBarOverlay.Attach(hud);
 
+        // What the gold flash means, for blade heroes
+        ParryHint.Attach(hud);
+
         // Wards (shields that absorb a hit) sit right after the hearts
         if (hud.FindChild("HeartsContainer", true, false) is Control hearts && hearts.GetParent() is Control heartRow)
         {
@@ -118,7 +121,7 @@ public static class HudSkin
         }
     }
 
-    private static void Outline(Label label, int size)
+    internal static void Outline(Label label, int size)
     {
         label.AddThemeConstantOverride("outline_size", size);
         label.AddThemeColorOverride("font_outline_color", OutlineInk);
