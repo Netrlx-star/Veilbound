@@ -311,6 +311,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
         if (!string.IsNullOrEmpty(Phase.Banner))
             UI.HUD.Instance?.ShowEscalationBanner(Phase.Banner, Phase.BannerSub, AuraTint);
         OnPhaseStart(PhaseIndex);
+        FloorShade.Under(this);
         BossWave.Spawn(this, GlobalPosition, AuraTint, 320f);
     }
 
