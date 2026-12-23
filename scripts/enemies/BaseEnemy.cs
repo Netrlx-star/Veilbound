@@ -642,6 +642,11 @@ public partial class BaseEnemy : CharacterBody2D
     /// <summary>Current knockback velocity (debug/test helper).</summary>
     public Vector2 DebugKnockbackVelocity => _knockbackVelocity;
 
+    /// <summary>It takes care of its own end: the body stays, and it calls <see cref="DropNow"/> and frees itself later (a boss's kill).</summary>
+    protected virtual bool StagesDeath => false;
+    protected virtual void StageDeath() { }
+    protected void DropNow() { if (!IsSummon) SpawnDrops(GetTree().GetFirstNodeInGroup("player") as Player.PlayerController); }
+
     protected virtual void Die()
     {
         IsDead = true;
@@ -660,7 +665,7 @@ public partial class BaseEnemy : CharacterBody2D
             Systems.GameEvents.RaiseEnemyKilled(this);
 
             // Drop system: Hearts, Coins, Bombs, Keys
-            SpawnDrops(player);
+            if (!StagesDeath) SpawnDrops(player);
         }
 
         // Volatile champion (or Elite secondary Volatile) death explosion
@@ -674,6 +679,14 @@ public partial class BaseEnemy : CharacterBody2D
             (StatusManager.HasEffect(StatusEffectType.Poison) || StatusManager.HasEffect(StatusEffectType.Burn)))
         {
             SpawnCausticBurst(player.Stats.Damage * 1.5f);
+        }
+
+        if (StagesDeath)
+        {
+            CollisionShape?.SetDeferred(CollisionShape2D.PropertyName.Disabled, true);
+            RemoveFromGroup("enemies");
+            StageDeath();
+            return;
         }
 
         if (Material is Systems.HitMaterial.Slime or Systems.HitMaterial.Wings)

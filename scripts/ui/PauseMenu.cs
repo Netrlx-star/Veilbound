@@ -196,7 +196,8 @@ public partial class PauseMenu : Control
 
         Modulate = new Color(1, 1, 1, 0);
         _fade?.Kill();   // a fade-out still running would hide it again and leave the game paused
-        var tween = _fade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetParallel(true);
+        // In real time: a boss's kill may be running in slow motion behind it
+        var tween = _fade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetIgnoreTimeScale().SetParallel(true);
         tween.TweenProperty(this, "modulate:a", 1.0f, 0.20);
 
         if (_pausePanel != null)
@@ -214,7 +215,7 @@ public partial class PauseMenu : Control
         GetTree().Paused = false;
 
         _fade?.Kill();
-        var tween = _fade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
+        var tween = _fade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetIgnoreTimeScale();
         tween.TweenProperty(this, "modulate:a", 0.0f, 0.15);
         tween.TweenCallback(Callable.From(() => Visible = false));
     }
@@ -604,7 +605,7 @@ public partial class PauseMenu : Control
     private void AnimateButtonHover(Button button, bool hovered, Color targetColor)
     {
         button.PivotOffset = button.Size / 2.0f;
-        var tween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetParallel(true);
+        var tween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetIgnoreTimeScale().SetParallel(true);
 
         if (hovered)
         {

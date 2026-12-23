@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Boss deaths (all 3 bosses): dissolve shader animates, the boss is freed, the death slow motion
+# Boss deaths (all 3 bosses): the body stays until the burst at 2.5 s while its light dims, the boss is freed, the death slow motion
 # really lasts (at least 0.85 s of real time; it used to be cut to ~50 ms by the killing blow's
 # hit-stop) and time returns to normal speed afterwards.
 
@@ -53,13 +53,13 @@ func _process(_d):
 		boss.DebugKill()   # past the intro and any phase lock
 		kill_ms = Time.get_ticks_msec(); last_slow_ms = kill_ms
 		stage = 2; t0 = Time.get_ticks_msec()
-	elif stage == 2 and ms > 900:
+	elif stage == 2 and ms > 2200:
 		if is_instance_valid(boss):
-			mid_dissolve = mat.get_shader_parameter("dissolve")
+			mid_dissolve = mat.get_shader_parameter("dissolve") if mat.get_shader_parameter("dissolve") != null else 0.0
 			mid_energy = aura.energy if is_instance_valid(aura) else -1.0
 		stage = 3; t0 = Time.get_ticks_msec()
-	elif stage == 3 and ms > 2600:
-		ok(BOSSES[idx].get_file() + "_dissolves", mid_dissolve > 0.0, str(snapped(mid_dissolve, 0.01)))
+	elif stage == 3 and ms > 1300:
+		ok(BOSSES[idx].get_file() + "_is_there_until_the_burst", mid_dissolve == 0.0 and mid_energy > 0.0 and mid_energy < 0.8, "dissolve %.2f, light %.2f" % [mid_dissolve, mid_energy])
 		ok(BOSSES[idx].get_file() + "_freed", not is_instance_valid(boss))
 		ok(BOSSES[idx].get_file() + "_slow_motion_lasts", last_slow_ms - kill_ms >= 850, "%d ms" % (last_slow_ms - kill_ms))
 		ok(BOSSES[idx].get_file() + "_time_restored", is_equal_approx(Engine.time_scale, 1.0))

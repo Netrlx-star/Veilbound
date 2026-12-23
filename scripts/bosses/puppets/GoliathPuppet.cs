@@ -230,8 +230,28 @@ public partial class GoliathPuppet : Node2D
 
     public override void _Draw()
     {
-        DrawArm(ShoulderLeft, _fistAtL, _bendL);
-        DrawArm(ShoulderRight, _fistAtR, _bendR);
+        if (_fistSpriteL?.Visible != false) DrawArm(ShoulderLeft, _fistAtL, _bendL);
+        if (_fistSpriteR?.Visible != false) DrawArm(ShoulderRight, _fistAtR, _bendR);
+    }
+
+    /// <summary>What comes off when it is beaten: both horns, the fists with their arms, the shoulder plate it has left and a foot.</summary>
+    public System.Func<LoosePart[]>[] Parts()
+    {
+        if (GetParent() is not Sprite2D body) return [];
+        _look = default;
+        QueueRedraw();
+        // Columns and rows of the 32x32 art, which is drawn at 2x with 4 px around it
+        LoosePart[] Cells(int x, int y, int w, int h) => BossFinale.Cut(body, new Rect2I(4 + 2 * x, 4 + 2 * y, 2 * w, 2 * h));
+        LoosePart[] Fist(Sprite2D fist) { QueueRedraw(); return [BossFinale.Take(fist)]; }
+        return
+        [
+            () => Cells(23, 1, 6, 7),
+            () => Fist(_fistSpriteL),
+            () => Cells(0, 9, 7, 6),
+            () => Cells(3, 1, 6, 7),
+            () => Fist(_fistSpriteR),
+            () => Cells(7, 26, 8, 6),
+        ];
     }
 
     private void DrawArm(Vector2 shoulder, Vector2 fist, float bend)

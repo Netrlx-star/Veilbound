@@ -271,7 +271,7 @@ public partial class VeilSovereignBoss : SpineBoss
     private void ResetLooks()
     {
         _squashLeft = 0f;
-        if (_puppet == null) return;
+        if (_puppet == null || KeepsPose) return;
         bool rite = PhaseIndex >= LastRitePhase;
         _puppet.Squash = rite ? new Vector2(1.08f, 0.88f) : Vector2.One;
         _puppet.Lift = 0f;
@@ -658,6 +658,8 @@ public partial class VeilSovereignBoss : SpineBoss
         EndLanes();
         base.Die();
     }
+
+    public override System.Func<LoosePart[]>[] FinaleParts() => _puppet?.Parts() ?? [];
 
     /// <summary>How far (radians) the blades still are from crossing their aim.</summary>
     public float DebugStrikeGap() => _puppet?.DebugStrikeGap() ?? 0f;

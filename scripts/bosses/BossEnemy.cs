@@ -262,7 +262,7 @@ public partial class BossEnemy : SpineBoss
     private void ResetLooks()
     {
         _squashLeft = 0f;
-        if (_puppet == null) return;
+        if (_puppet == null || KeepsPose) return;
         _puppet.Squash = Vector2.One;
         _puppet.Height = 0f;
         _puppet.Jaw = 0f;
@@ -628,11 +628,13 @@ public partial class BossEnemy : SpineBoss
     protected override void Die()
     {
         base.Die();
-        if (_puppet == null) return;
+        if (_puppet == null || KeepsPose) return;
         ResetLooks();
         SetWalk(0f);
         _puppet.Jaw = 0.5f;
     }
+
+    public override System.Func<LoosePart[]>[] FinaleParts() => _puppet?.Parts() ?? [];
 
     // ── Debug / test helpers ──
 

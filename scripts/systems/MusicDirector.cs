@@ -192,6 +192,7 @@ public partial class MusicDirector : Node
         if (_over || _dead)
             return _now - _fallAt < FallTime ? Mood.Falling : _over && _now - _endedAt >= SilentFor ? Mood.After : Mood.Silence;
         if (room == null || _between || GameManager.Instance?.IsRunActive != true) return Mood.Menu;
+        if (Bosses.BossFinale.Playing) return Mood.Silence;
         if (room.IsCleared) return room.RoomType == 4 ? Mood.Shop : Mood.Walk;
         if (room.RoomType == 2) return Bosses.SpineBoss.Active is { } boss && IsInstanceValid(boss) && boss.InTransition ? Mood.BossShift : Mood.Boss;
         return _foesAtStart >= ManyFoes && room.EnemiesRemaining <= 1 ? Mood.LastFoe : Mood.Fight;

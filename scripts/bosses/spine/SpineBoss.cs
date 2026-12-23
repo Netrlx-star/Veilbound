@@ -586,8 +586,12 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
         return b;
     }
 
+    /// <summary>The figure keeps the pose of the killing blow: resetting its looks must do nothing.</summary>
+    protected bool KeepsPose => HasFinale;
+
     protected override void Die()
     {
+        DecideStaging();
         CancelAttack();
         EndReel();
         _transitionLeft = 0f;

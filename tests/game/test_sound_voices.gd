@@ -11,7 +11,8 @@ const SLIME := 1
 const NEW := ["HitTick", "HitLight", "HitMedium", "HitHeavy", "MatFlesh", "MatSlime", "MatWings", "MatStone", "MatShell", "MatMetal",
 	"KillWet", "KillHeavy", "KillBrittle", "WallHit", "PotBreak", "RockBreak", "OrbPop", "WebBreak", "EggBreak", "EggLay", "WardBreak",
 	"CoinHit", "BombPlace", "BombFuse", "NotPossible", "Bell", "Bellshatter", "Horn", "Fireball", "Censer", "SlimeLeap", "SlimeLand",
-	"ShooterWarn", "EnemyDash", "ChargerCrash", "BossRush", "BossImpact", "BossBurst", "DoorClose", "DoorOpen", "NextFloor", "Defeat"]
+	"ShooterWarn", "EnemyDash", "ChargerCrash", "BossRush", "BossImpact", "BossBurst",
+	"StoneSwing", "CinderBlast", "SilkSnap", "NeedleSting", "GreatBlade", "WallCrash", "WingBeat", "BurstFan", "BurstRing", "BurstSpiral", "BossCrack", "DoorClose", "DoorOpen", "NextFloor", "Defeat"]
 
 var gm
 var audio
@@ -351,6 +352,7 @@ func refusals() -> void:
 	rm().EnterRoom(shop, "center")
 	await ticks(60)
 	pl().DebugSetCoins(0)
+	pl().DebugSetDebt(5)   # already on the tab: the Broker refuses
 	home = pl().global_position
 	for kind in ["ItemPedestal", "ConsumablePickup"]:
 		var ware = load("res://scenes/items/ItemPedestal.tscn").instantiate() if kind == "ItemPedestal" else load("res://scripts/items/ConsumablePickup.cs").new()

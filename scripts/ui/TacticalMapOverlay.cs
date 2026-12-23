@@ -293,7 +293,7 @@ public partial class TacticalMapOverlay : Control
 
         Modulate = new Color(1, 1, 1, 0);
         _fade?.Kill();   // a fade-out still running would hide it again and leave the game paused
-        var tween = _fade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetParallel(true);
+        var tween = _fade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetIgnoreTimeScale().SetParallel(true);
         tween.TweenProperty(this, "modulate:a", 1.0f, 0.16);
 
         if (_modalRoot != null)
@@ -310,7 +310,7 @@ public partial class TacticalMapOverlay : Control
         GetTree().Paused = false;
 
         _fade?.Kill();
-        var tween = _fade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
+        var tween = _fade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetIgnoreTimeScale();
         tween.TweenProperty(this, "modulate:a", 0.0f, 0.14);
         tween.TweenCallback(Callable.From(() => Visible = false));
     }

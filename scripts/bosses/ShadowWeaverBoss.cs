@@ -348,7 +348,7 @@ public partial class ShadowWeaverBoss : SpineBoss
     private void ResetLooks()
     {
         _squashLeft = 0f;
-        if (_puppet == null) return;
+        if (_puppet == null || KeepsPose) return;
         _puppet.Squash = Vector2.One;
         _puppet.Lift = 0f;
         _puppet.OnThread = false;
@@ -405,7 +405,11 @@ public partial class ShadowWeaverBoss : SpineBoss
     /// <summary>Fades her and everything that would give her place away: shadow, aura and motes.</summary>
     private void SetVeil(float v)
     {
-        if (_puppet != null) _puppet.Veil = v;
+        if (_puppet != null)
+        {
+            _puppet.Veil = v;
+            _puppet.ShowVeil();
+        }
         _shadow ??= GetNodeOrNull<CanvasItem>("BossShadow");
         _auraLight ??= GetNodeOrNull<PointLight2D>("BossAura");
         _motes ??= GetNodeOrNull<CanvasItem>("BossAmbientFx");
@@ -901,6 +905,8 @@ public partial class ShadowWeaverBoss : SpineBoss
         _brood.Clear();
         base.Die();
     }
+
+    public override System.Func<LoosePart[]>[] FinaleParts() => _puppet?.Parts() ?? [];
 
     public override void _ExitTree()
     {

@@ -31,6 +31,14 @@ public partial class CameraShaker : Camera2D
         if (Instance == this) Instance = null;
     }
 
+    /// <summary>Moves the view up to 5% closer (0 = as usual); less with "Screen shake" turned down, not at all at 0.</summary>
+    public static void Closer(float share)
+    {
+        if (Instance == null || !IsInstanceValid(Instance)) return;
+        float strength = Mathf.Min(1f, SettingsManager.Instance?.ScreenShake ?? 1f);
+        Instance.Zoom = Vector2.One * (1f + 0.05f * Mathf.Clamp(share, 0f, 1f) * strength);
+    }
+
     public static void Shake(float amount)
     {
         if (Instance != null)

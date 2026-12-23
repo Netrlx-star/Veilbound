@@ -22,7 +22,7 @@ public partial class PlayerController : CharacterBody2D
     // ── Invincibility after being hit ──
     private double _invincibilityTimer = 0.0;
     private const double InvincibilityDuration = 1.0;
-    private bool IsInvincible => DebugInvincible || _invincibilityTimer > 0 || _dashIFrameTimer > 0;
+    private bool IsInvincible => DebugInvincible || _invincibilityTimer > 0 || _dashIFrameTimer > 0 || Bosses.BossFinale.Playing;
 
     /// <summary>Test/benchmark switch: the player takes no damage (not reachable from any game UI).</summary>
     public bool DebugInvincible { get; set; }

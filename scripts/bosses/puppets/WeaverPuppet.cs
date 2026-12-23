@@ -182,7 +182,6 @@ public partial class WeaverPuppet : Node2D
             sprite.Offset = new Vector2(0f, -Mathf.Round(Lift));
             Vector2 sq = _squash.Update(dt, Squash);
             sprite.Scale = new Vector2(Mathf.Clamp(sq.X, 0.5f, 1.6f), Mathf.Clamp(sq.Y, 0.5f, 1.6f));
-            sprite.SelfModulate = new Color(Tint, 1f - Veil);
             Position = sprite.Offset;
             lifted = Mathf.Abs(sprite.Offset.Y) > 4f;
             UpdateAbdomen(sprite, dt);
@@ -227,11 +226,9 @@ public partial class WeaverPuppet : Node2D
         // The legs, thread and glow are drawn, not textured, so they copy what the body's shader is doing:
         // the hit flash and gold cue, and the death dissolve (the abdomen shares the shader itself)
         _look = ShaderLook.Of(GetParent() as CanvasItem);
-        float gone = _look.Dissolve;
-        SelfModulate = new Color(Tint, (1f - gone) * (1f - Veil));
+        ShowVeil();
         if (_glow != null)
         {
-            _glow.SelfModulate = new Color(1, 1, 1, (1f - gone) * Mathf.Clamp(2f - 2f * Veil, 0f, 1f));
             _glow.Position = Position;
             _glow.QueueRedraw();
         }
@@ -240,6 +237,17 @@ public partial class WeaverPuppet : Node2D
     }
 
     /// <summary>The abdomen lags behind the body on its spring and swells in beats while she lays.</summary>
+    /// <summary>Puts <see cref="Veil"/> on every part of her picture; at once, because a beaten boss gets no more frames.</summary>
+    public void ShowVeil()
+    {
+        var seen = new Color(Tint, 1f - Veil);
+        if (GetParent() is Sprite2D body) body.SelfModulate = seen;
+        if (_abdomen != null) _abdomen.SelfModulate = seen;
+        float left = 1f - _look.Dissolve;
+        SelfModulate = new Color(Tint, left * (1f - Veil));
+        if (_glow != null) _glow.SelfModulate = new Color(1, 1, 1, left * Mathf.Clamp(2f - 2f * Veil, 0f, 1f));
+    }
+
     private void UpdateAbdomen(Sprite2D body, float dt)
     {
         if (_abdomen == null) return;
@@ -249,17 +257,57 @@ public partial class WeaverPuppet : Node2D
         _abdomen.Scale = new Vector2(s, s);
         _abdomen.Position = PixelSnap.Snap(body.Offset + lag + AbdomenPivot * (1f - s));   // it swells around its own middle
         _abdomen.FlipH = body.FlipH;
-        _abdomen.SelfModulate = body.SelfModulate;
     }
 
     public override void _Draw()
     {
         if (_gait == null) return;
         DrawSilk();
-        for (int k = 0; k < 8; k++) DrawLeg(k);
+        for (int k = 0; k < 8; k++) if (!_legGone[k]) DrawLeg(k);
+    }
+
+    private readonly bool[] _legGone = new bool[8];
+    private bool AbdomenGone => _abdomen?.Visible == false;
+
+    /// <summary>What comes off when she is beaten: her legs, and between them the abdomen.</summary>
+    public System.Func<LoosePart[]>[] Parts()
+    {
+        if (_gait == null) return [];
+        _look = default;
+        QueueRedraw();
+        LoosePart Leg(int k)
+        {
+            var (hip, knee, foot) = LegNow(k);
+            _legGone[k] = true;
+            QueueRedraw();
+            return BossFinale.Drawn(this, knee, (hip, knee, Rim, 4), (knee, foot, Rim, 4), (hip, knee, LegDark, 2), (knee, foot, LegDark, 2));
+        }
+        return
+        [
+            () => [Leg(0)],
+            () => [Leg(5)],
+            () => [Leg(2), Leg(7)],
+            () => { var part = BossFinale.Take(_abdomen); QueueRedraw(); _glow.QueueRedraw(); return [part]; },
+            () => [Leg(4), Leg(1)],
+            () => [Leg(3), Leg(6)],
+        ];
     }
 
     private void DrawLeg(int k)
+    {
+        var (hip, knee, foot) = LegNow(k);
+
+        // Rim first (4 px), then the leg (2 px), so each segment carries an outline like the body
+        PixelSnap.Line(this, hip, knee, _look.Lit(Rim), 4);
+        PixelSnap.Line(this, knee, foot, _look.Lit(Rim), 4);
+        PixelSnap.Line(this, hip, knee, _look.Lit(LegDark), 2);
+        PixelSnap.Line(this, knee, foot, _look.Lit(LegDark), 2);
+        DrawRect(new Rect2(knee.Round(), new Vector2(2, 2)), _look.Lit(LegLight));
+        DrawRect(new Rect2(foot.Round(), new Vector2(1, 1)), Claw);
+    }
+
+    /// <summary>Where a leg's joints are drawn in the current pose.</summary>
+    private (Vector2 Hip, Vector2 Knee, Vector2 Foot) LegNow(int k)
     {
         int i = k % 4;
         bool left = k < 4;
@@ -293,22 +341,15 @@ public partial class WeaverPuppet : Node2D
         foot = TwoBoneIk.Reach(hip, foot, _femur[k], _tibia[k]);
         Vector2 knee = TwoBoneIk.Solve(hip, foot, _femur[k], _tibia[k], _bend[k]);
         knee += new Vector2(0f, 3f * _crouch);   // crouch: knees drop a little
-
-        // Rim first (4 px), then the leg (2 px), so each segment carries an outline like the body
-        PixelSnap.Line(this, hip, knee, _look.Lit(Rim), 4);
-        PixelSnap.Line(this, knee, foot, _look.Lit(Rim), 4);
-        PixelSnap.Line(this, hip, knee, _look.Lit(LegDark), 2);
-        PixelSnap.Line(this, knee, foot, _look.Lit(LegDark), 2);
-        DrawRect(new Rect2(knee.Round(), new Vector2(2, 2)), _look.Lit(LegLight));
-        DrawRect(new Rect2(foot.Round(), new Vector2(1, 1)), Claw);
+        return (hip, knee, foot);
     }
 
     /// <summary>The loose thread behind her, and the one that holds her to the ceiling.</summary>
     private void DrawSilk()
     {
-        for (int i = 0; i < DragPoints - 1; i++)
+        for (int i = 0; !AbdomenGone && i < DragPoints - 1; i++)
             DrawLine(ToLocal(_drag.Points[i]), ToLocal(_drag.Points[i + 1]), new Color(SilkFx.Silk, 0.55f * (1f - (float)i / DragPoints)), 1f);
-        for (int k = 0; _damage >= 2 && k < _torn.Length; k++)
+        for (int k = 0; _damage >= 2 && !AbdomenGone && k < _torn.Length; k++)
             for (int i = 0; i < _torn[k].Points.Length - 1; i++)
                 DrawLine(ToLocal(_torn[k].Points[i]), ToLocal(_torn[k].Points[i + 1]), new Color(SilkFx.Violet.Lerp(SilkFx.Silk, 0.6f), 0.8f - 0.12f * i), 2f);
         if (_thread <= 0f) return;
@@ -349,7 +390,7 @@ public partial class WeaverPuppet : Node2D
                 DrawRect(new Rect2(-8, -17, 16, 10), new Color(EyeHot, 0.16f * e));
             }
             float s = Puppet.SpinneretNow;
-            if (s > 0.02f)
+            if (s > 0.02f && !Puppet.AbdomenGone)
             {
                 Vector2 at = (Spinneret + Puppet._abdomenLag.Value).Round();
                 DrawRect(new Rect2(at - new Vector2(7, 5), new Vector2(14, 10)), new Color(SilkFx.Violet, 0.22f * s));

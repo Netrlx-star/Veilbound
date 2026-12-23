@@ -81,6 +81,7 @@ public enum SfxType
     SilkSnap, NeedleSting,
     GreatBlade, WallCrash, WingBeat,
     BurstFan, BurstRing, BurstSpiral,
+    BossCrack,    // a part comes off a beaten boss
     // New ones at the end: the noise of a recording depends on its place in this list
 }
 

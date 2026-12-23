@@ -252,11 +252,47 @@ public partial class SovereignPuppet : Node2D
             if (ShardGone(k)) continue;
             float a = _shardAngle + k * Mathf.Tau / Shards;
             if ((Mathf.Sin(a) >= 0f) != front) continue;
-            Vector2 at = (CrownCentre + new Vector2(Mathf.Cos(a) * (13f + 7f * halo), Mathf.Sin(a) * (4f + 2f * halo))).Round();
+            Vector2 at = ShardAt(k);
             if (halo > 0.05f) l.DrawRect(new Rect2(at - new Vector2(3, 4), new Vector2(7, 9)), new Color(Trim, 0.35f * halo));
             l.DrawRect(new Rect2(at - new Vector2(1, 2), new Vector2(3, 5)), _look.Lit(Trim.Darkened(0.4f)));
             l.DrawRect(new Rect2(at - new Vector2(0, 2), new Vector2(1, 5)), _look.Lit(Trim.Lerp(Colors.White, 0.4f + 0.5f * halo)));
         }
+    }
+
+    /// <summary>What comes off when it is beaten: the crown's shards in two goes, wings and blades.</summary>
+    public System.Func<LoosePart[]>[] Parts()
+    {
+        _look = default;
+        foreach (var layer in new[] { _ribbonLayer, _armLayer, _crownBack, _crownFront }) layer.QueueRedraw();
+        LoosePart[] Crown(params int[] shards)
+        {
+            var off = new System.Collections.Generic.List<LoosePart>();
+            foreach (int k in shards)
+            {
+                if (ShardGone(k)) continue;
+                Vector2 at = ShardAt(k);
+                off.Add(BossFinale.Drawn(_crownFront, at, (at + new Vector2(0, -2), at + new Vector2(0, 2), Trim.Darkened(0.4f), 3), (at + new Vector2(0, -2), at + new Vector2(0, 2), Trim.Lerp(Colors.White, 0.5f), 1)));
+                _shardOff[k] = true;
+            }
+            _crownBack.QueueRedraw();
+            _crownFront.QueueRedraw();
+            return off.ToArray();
+        }
+        return
+        [
+            () => Crown(0, 1),
+            () => [BossFinale.Take(_wings[0])],
+            () => Crown(2, 3, 4),
+            () => [BossFinale.Take(_blades[0])],
+            () => [BossFinale.Take(_wings[1])],
+            () => [BossFinale.Take(_blades[1])],
+        ];
+    }
+
+    private Vector2 ShardAt(int k)
+    {
+        float a = _shardAngle + k * Mathf.Tau / Shards;
+        return (CrownCentre + new Vector2(Mathf.Cos(a) * (13f + 7f * HaloNow), Mathf.Sin(a) * (4f + 2f * HaloNow))).Round();
     }
 
     // ── Debug / test helpers ──

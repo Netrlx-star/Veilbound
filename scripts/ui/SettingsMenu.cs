@@ -153,7 +153,7 @@ public partial class SettingsMenu : Control
         _backButton?.GrabFocus();
 
         Modulate = new Color(1, 1, 1, 0);
-        var tween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
+        var tween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetIgnoreTimeScale();
         tween.TweenProperty(this, "modulate:a", 1.0f, 0.2);
     }
 

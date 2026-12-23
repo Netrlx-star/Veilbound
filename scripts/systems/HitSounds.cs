@@ -86,6 +86,7 @@ public partial class AudioManager
         Sound(SfxType.BurstFan, 3, 0.12f, -27f, Hiss(880f, 480f, 1f, 30f, 1.4f), Tone(210f, 130f, 0.5f, 32f));
         Sound(SfxType.BurstRing, 3, 0.24f, -27f, Tone(196f, 118f, 1f, 14f, WaveType.Triangle), Hiss(520f, 300f, 0.6f, 15f, 1.2f, attack: 0.015f));
         Sound(SfxType.BurstSpiral, 3, 0.07f, -29f, Tone(330f, 240f, 1f, 48f, WaveType.Triangle), Hiss(1200f, 800f, 0.4f, 60f, 2f));
+        Sound(SfxType.BossCrack, 4, 0.20f, -18f, Hiss(1500f, 520f, 1f, 22f) with { Crackle = 170f }, Tone(140f, 58f, 0.7f, 22f) with { Drop = 24f });
 
         // ── Rooms and the run ──
         Sound(SfxType.DoorClose, 1, 0.24f, -20f, Tone(115f, 56f, 1f, 18f) with { Drop = 22f }, Hiss(560f, 260f, 0.6f, 20f), Hiss(1500f, 1000f, 0.35f, 60f, 2f, delay: 0.07f));

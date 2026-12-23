@@ -16,7 +16,7 @@ public static class UiAnim
         var panel = window.FindChildren("*", "PanelContainer", true, false) is { Count: > 0 } list ? list[0] as Control : null;
         if (panel == null) return;
 
-        var t = panel.CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
+        var t = panel.CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetIgnoreTimeScale();
         // Pivot at the centre once the panel has its size (the first open lays it out this frame)
         t.TweenCallback(Callable.From(() => panel.PivotOffset = panel.Size / 2f));
         // Explicit start value: a parent container resets its children's scale when it lays them

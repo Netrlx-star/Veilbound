@@ -104,7 +104,7 @@ func run():
 		pl().global_position = rm().CurrentRoom.global_position + Vector2(200, 200)
 		await ticks(3)   # the doors must see that the hero has left them
 		b.DebugKill()
-		await ticks(150)
+		await ticks(240)   # the staged kill takes 3 s
 		ok(tag + " its death is announced once and opens the room", defeated == 1 and rm().CurrentRoom.IsCleared, str(defeated))
 		ok(tag + " one trapdoor, one pedestal, a portal only on floor 3",
 			count("rapdoor") == 1 and count("ItemPedestal") == 1 and count("VictoryPortal") == (1 if floor == 3 else 0),

@@ -273,21 +273,62 @@ public partial class BossBase : Enemies.BaseEnemy
 
     protected override void Die()
     {
-        var tree = GetTree();
-        var scene = tree?.CurrentScene;
-
         // Fairness: a dying boss's bullets vanish with it (pooled ones go back to their pool)
-        Enemies.EnemyProjectile.ClearAll(tree);
+        Enemies.EnemyProjectile.ClearAll(GetTree());
+        if (_ambientFx != null) _ambientFx.Emitting = false;
+        DecideStaging();
+        if (!StagesDeath)
+        {
+            // Both fell at once: the short death, the screen belongs to the hero's end
+            if (_aura != null) CreateTween().TweenProperty(_aura, "energy", 0.0f, 0.9);
+            Burst();
+            Systems.ScreenFlash.Pulse(this);
+            Systems.TimeScaleService.Push(this, 0.05f, 0.2f);
+            Systems.TimeScaleService.Push(this, 0.35f, 1.2f);
+        }
+        base.Die();
+    }
 
-        // Big burst in the boss's colour
-        if (scene != null)
+    private bool _staged, _decided;
+    protected override bool StagesDeath => _staged;
+    /// <summary>The kill is shown in full, unless the hero died in the same moment.</summary>
+    protected void DecideStaging()
+    {
+        if (_decided) return;
+        _decided = true;
+        _staged = GetTree().GetFirstNodeInGroup("player") is not Player.PlayerController { Stats.CurrentHealth: <= 0 };
+    }
+
+    /// <summary>The kill is staged; <see cref="FinaleEnded"/> follows. Known when EnemyDied is raised.</summary>
+    public bool HasFinale => _staged;
+    /// <summary>The show is over and the room may open. Never raised if the room was left before.</summary>
+    public event System.Action FinaleEnded;
+
+    protected override void StageDeath() => BossFinale.Play(this, Sprite, DeathColor, FinaleEnded);
+
+    /// <summary>What comes off the figure, in order; each call takes the part off. Asked once, when the freeze ends.</summary>
+    public virtual System.Func<LoosePart[]>[] FinaleParts() => [];
+
+    /// <summary>The end of the staged kill: the body bursts and its drop lies there.</summary>
+    public void FinalBurst()
+    {
+        Burst();
+        DropNow();
+        QueueFree();
+    }
+
+    /// <summary>One large burst in the boss's colour, with the deep tone.</summary>
+    private void Burst()
+    {
+        var tree = GetTree();
+        if (tree?.CurrentScene is { } scene)
         {
             var burst = new CpuParticles2D
             {
                 GlobalPosition = GlobalPosition,
                 OneShot = true,
                 Explosiveness = 0.95f,
-                Amount = 70,
+                Amount = Systems.GraphicsQuality.Low ? 35 : 70,
                 Lifetime = 1.0,
                 Spread = 180.0f,
                 Gravity = new Vector2(0, 60),
@@ -302,23 +343,9 @@ public partial class BossBase : Enemies.BaseEnemy
             burst.Emitting = true;
             tree.CreateTimer(1.6, true, false, true).Timeout += () => { if (IsInstanceValid(burst)) burst.QueueFree(); };
         }
-
-        // The aura dims and the ambient effect stops as the boss dissolves
-        if (_ambientFx != null) _ambientFx.Emitting = false;
-        if (_aura != null) CreateTween().TweenProperty(_aura, "energy", 0.0f, 0.9);
-
         Systems.CameraShaker.Shake(0.75f);
-
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossDeath, 0.0f);
-        Systems.ScreenFlash.Pulse(this);
         BossWave.Spawn(this, GlobalPosition, DeathColor, 420f);
         BossWave.Spawn(this, GlobalPosition, DeathColor, 260f, 0.25f);
-
-        // The kill: a 0.2 s freeze, then 1 s of slow motion (real time). Both are time-scale entries,
-        // so the killing blow's hit-stop can no longer cut the slow motion short.
-        Systems.TimeScaleService.Push(this, 0.05f, 0.2f);
-        Systems.TimeScaleService.Push(this, 0.35f, 1.2f);
-
-        base.Die();
     }
 }

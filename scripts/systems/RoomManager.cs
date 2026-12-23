@@ -1360,10 +1360,22 @@ public partial class RoomManager : Node2D
             EmitSignal(SignalName.BossDefeated);
             GameEvents.RaiseBossDefeated(bossName, DifficultyScaler.CurrentFloor);
             GameManager.Instance?.OnRoomCleared();
+            // The victory counts now, the relic too: whoever quits during the show finds everything after Continue
+            ItemForRoom(gridPos);
+            _roomItemPos[gridPos] = DefaultPedestalPos(2);
+            if (boss.HasFinale) boss.FinaleEnded += Open;
+            else Open();
+        };
+
+        // Gates, way down and reward (below trapdoor and portal), once the boss has fallen apart
+        void Open()
+        {
+            if (!IsInstanceValid(room) || room.IsQueuedForDeletion()) return;
             room.SetCleared();
             OpenWayDown(room);
-            SpawnTreasurePedestal(room, gridPos, DefaultPedestalPos(2));   // below trapdoor and portal
-        };
+            SpawnTreasurePedestal(room, gridPos, DefaultPedestalPos(2));
+            AudioManager.Instance?.PlaySfx(SfxType.RoomClear, 0f);
+        }
 
         room.AddChild(boss);
     }

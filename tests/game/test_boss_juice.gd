@@ -276,6 +276,6 @@ func moments():
 	boss.DebugKill()
 	ok("at_most_two_pulses_a_second", live("screen_flash").size() == 1, str(live("screen_flash").size()))
 	var kill = await freeze_ms()
-	ok("kill_freezes_then_slows", kill >= 150 and kill < 400 and Engine.time_scale > 0.3 and Engine.time_scale < 0.4 and audio.DebugPlayed("BossDeath") == 1, "%d ms, then %.2f" % [kill, Engine.time_scale])
-	await secs(2.0)
-	ok("time_restored", is_equal_approx(Engine.time_scale, 1.0) and live("boss_waves").is_empty() and live("screen_flash").is_empty())
+	ok("kill_freezes_then_slows", kill >= 150 and kill < 400 and Engine.time_scale > 0.3 and Engine.time_scale < 0.4 and audio.DebugPlayed("BossDeath") == 0, "%d ms, then %.2f" % [kill, Engine.time_scale])
+	await secs(4.0)   # it bursts 2.5 s after the blow, the waves last until 3.4 s
+	ok("time_restored", is_equal_approx(Engine.time_scale, 1.0) and audio.DebugPlayed("BossDeath") == 1 and live("boss_waves").is_empty() and live("screen_flash").is_empty())
