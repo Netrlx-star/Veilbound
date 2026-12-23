@@ -287,20 +287,24 @@ func events() -> void:
 	ok("hears_defeat", await heard("Defeat", func(): pl().TakeDamage(1), 1.0))
 	await secs(0.5)
 
+func until(done: Callable, most: float) -> void:
+	var t := Time.get_ticks_msec()
+	while not done.call() and Time.get_ticks_msec() - t < most * 1000.0: await process_frame
+
 # Walking into a fight shuts the doors behind the hero, winning opens them
 func doors() -> void:
 	await start(0)
 	for row in [[1, "room"], [2, "boss_room"]]:
 		var cell: Vector2i = rm().DebugFindRoom(row[0])
 		ok("hears_doors_close_" + row[1], await heard("DoorClose", func(): rm().EnterRoom(cell, "center")))
-		await secs(0.4)
+		await until(func(): return gates() == [0.0], 3.0)   # a slow PC may stutter while the room loads
 		ok("doors_are_shut_" + row[1], not rm().CurrentRoom.IsCleared and gates() == [0.0], str(gates()))
 		if row[0] == 2: await secs(0.5)
 		ok("hears_doors_open_" + row[1], await heard("DoorOpen", func():
 			for e in get_nodes_in_group("enemies"):
 				if e.has_method("DebugKill"): e.DebugKill()
 				else: e.TakeDamage(99999.0, false), 4.0))
-		await secs(0.7 if row[0] == 1 else 2.5)   # a boss dies in slow motion
+		await until(func(): return gates().has(1.0), 6.0)   # a boss dies in slow motion
 		ok("doors_are_open_" + row[1], gates().has(1.0), str(gates()))
 
 # How far the gates of this room stand open, each value once

@@ -41,12 +41,15 @@ func spawn_fly(offset: Vector2):
 func clear_enemies():
 	for e in get_nodes_in_group("enemies"): e.queue_free()
 
+var last_hero_id := 0   # the hero of the run before may still be there while the next one loads
+
 func start(hero):
+	last_hero_id = pl().get_instance_id() if pl() != null else 0
 	gm.SelectedClass = hero
 	gm.SelectedDifficulty = 0
 	gm.StartNewRun()
 
-func ready_run(ms): return ms >= 1500 and pl() != null and rm() != null
+func ready_run(ms): return ms >= 1500 and pl() != null and pl().get_instance_id() != last_hero_id and rm() != null
 
 func _initialize():
 	if not OS.get_user_data_dir().contains("VeilboundTest"):
