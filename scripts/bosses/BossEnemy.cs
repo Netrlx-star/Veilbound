@@ -437,6 +437,7 @@ public partial class BossEnemy : SpineBoss
         run.State = null;
         Systems.CameraShaker.Shake(0.45f);
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossImpact);
+        SpawnLandingDust();
         if (_puppet != null)
         {
             _puppet.Height = 0f;

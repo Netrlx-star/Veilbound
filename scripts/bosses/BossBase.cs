@@ -187,6 +187,7 @@ public partial class BossBase : Enemies.BaseEnemy
         float radius = (CollisionShape?.Shape as CircleShape2D)?.Radius ?? 24f;
         var dust = new CpuParticles2D
         {
+            Name = "LandingDust",
             Position = new Vector2(0, radius * 0.6f),
             OneShot = true,
             Explosiveness = 0.95f,
@@ -208,6 +209,32 @@ public partial class BossBase : Enemies.BaseEnemy
         AddChild(dust);
         dust.Emitting = true;
         GetTree().CreateTimer(1.2).Timeout += () => { if (IsInstanceValid(dust)) dust.QueueFree(); };
+    }
+
+    /// <summary>Stone thrown back into the room where the boss ran into a wall.</summary>
+    protected void SpawnWallChips(Vector2 at, Vector2 away)
+    {
+        var chips = new CpuParticles2D
+        {
+            Name = "WallChips",
+            OneShot = true,
+            Explosiveness = 1f,
+            Amount = 18,
+            Lifetime = 0.55,
+            Direction = away,
+            Spread = 55f,
+            Gravity = new Vector2(0, 260),
+            InitialVelocityMin = 70f,
+            InitialVelocityMax = 200f,
+            ScaleAmountMin = 2f,
+            ScaleAmountMax = 5f,
+            Color = new Color(0.46f, 0.42f, 0.50f),
+            ZIndex = 5
+        };
+        GetTree().CurrentScene?.AddChild(chips);
+        chips.GlobalPosition = at;
+        chips.Emitting = true;
+        GetTree().CreateTimer(1.0).Timeout += () => { if (IsInstanceValid(chips)) chips.QueueFree(); };
     }
 
     /// <summary>Default ambient effect: slow motes rising in the aura colour.</summary>

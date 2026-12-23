@@ -453,7 +453,12 @@ public partial class VeilSovereignBoss : SpineBoss
         {
             TouchWhenClear(StepOffTime);
             ImpactSquash(hitWall ? new Vector2(0.82f, 1.15f) : Vector2.One);
-            if (hitWall) Systems.CameraShaker.Shake(0.35f);
+            if (hitWall)
+            {
+                Systems.CameraShaker.Shake(0.35f);
+                Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.WallCrash, 0.03f);
+                SpawnWallChips(GlobalPosition + s.Dir * BodyRadius, -s.Dir);
+            }
             else if (run.Attack.Id == "charge") run.OverrideExposed(0.7f);   // blade not stuck in a wall: a shorter opening
             return true;
         }
