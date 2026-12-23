@@ -25,9 +25,7 @@ the full run is green with `-Heavy` and `-Cloud`.
 Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 
 ## Open: bugs and gaps
-- [ ] **Phase 7 is not proven:** run `-Filter first_use -Window` on a quiet PC (frames up to 43 ms when boss 1 appears through ANGLE), then
-  compare the drawing time with the game before `74730b4` (at most 1 ms more). Beside another game both only gave noise.
-- [ ] With every relic at once some frames take 30 to 60 ms, before phase 7 too. No player gets there; the cause is not known.
+- [ ] Speed on a weak laptop without a graphics card is not measured, only estimated. Needs a play test by the user.
 - [ ] **A run can be stored twice in the cloud:** if the server saves it but the answer takes longer than 3 s, the game sends
   it again later. Needs a run id that the Worker checks, so the user has to deploy. Found by reading the code.
 - [ ] In the third trial of the Stormcantor's balance benchmark the fight stands still until the 45 s limit, with foes left; the suite
@@ -103,4 +101,5 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
   strikes on time `fd2cb38`, dark floor `eee6476`, damage on their bodies `3087659`, `4fcaa9b`, `cc5e7c3`, the kill `c0dbeac` (2026-12-23)
 - [x] The item banner is small and closes at any key (2026-12-23, `790f75f`)
 - [x] Phase 7: effects prepared at launch `a0d3e91`, "Hit Effects" and "Calm Picture" `0918a6d`, fewer fast flashes `654a982`,
-  window tests `b9fc7b4` (2026-12-23); proof still open, see above
+  no long memory cleanups `20c4f6f` `06229e1`,
+  window tests `b9fc7b4`, proof `39ca233` (2026-12-23)

@@ -43,6 +43,7 @@ exists yet. Suites are in `tests/game/`.
 - [Thesis-Evidence] A staged kill that can't lose the reward: `BossFinale.cs`, `RoomManager.cs` + to draw + `test_boss_finale`, `test_way_down`
 - [Thesis-Evidence] Economy planned from measured runs: `DifficultyScaler.cs`, `ShopTab.cs` + to draw + `test_coins_and_shops`
 - [Thesis-Evidence] Music calculated in code that follows the game: `MusicMaker.cs`, `MusicDirector.cs` + to draw + `test_music`
+- [Thesis-Evidence] Frame hitches traced to memory cleanup and shortened (35 to 9 ms in the measured boss fight): `Names.cs`, `ScreenFader.cs` + to draw + `test_first_use`
 - [Thesis-Evidence] Fast flashes counted against WCAG 2.2 (no medical promise): `BaseEnemy.cs` (`FlashPause`) + to draw + `test_flashes`
 
 **Careful:** the seed fixes floors, rooms, items and boss patterns. How enemies wander and luck-based relics still differ, so don't

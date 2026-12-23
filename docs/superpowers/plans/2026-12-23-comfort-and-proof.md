@@ -20,4 +20,5 @@ menu and compiles the game's code ahead on a thread of its own. Built in the ses
 - [x] `test_flashes.gd`: the counter must first find a made-up picture that breaks the rule
 - [x] Weaker repeated flashes: one full flash per foe in 0.35 s, and a word that still stands isn't written again
 - [x] Review, full run, vault, build
-- [ ] Freeze tests and drawing time on a quiet PC: beside a running game the numbers mean nothing
+- [x] Freeze tests (10 of 10) and drawing time (0.68 ms a frame, 0.62 before all effects work). The slow frames were vsync on the hidden desktop
+  (a mistake in the test) and memory cleanups (a real one, fixed), not the game running beside it

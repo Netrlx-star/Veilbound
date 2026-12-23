@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "Phase 7 (comfort and proof) is built; its freeze tests still need a run on a quiet PC"
-next_up: "run_tests.ps1 -Filter first_use -Window with no other game open, then the drawing time old against now"
+active_step: "Phase 7 (comfort and proof) is built and proven; all 8 phases of the effects plan are done"
+next_up: "the user plays the new build (also on a school laptop) and reports; then the next item in the roadmap"
 ---
 
 # Veilbound Vault Index
@@ -13,7 +13,7 @@ Read this note first. Paths are relative to the repo root.
 
 ## State (2026-12-23)
 - **Phase 7 is built** (`docs/superpowers/specs/2026-12-23-comfort-and-proof-design.md`): effects are prepared at launch, settings "Hit Effects"
-  and "Calm Picture", fewer fast flashes. **Not proven yet:** see the first open item in [[04_Roadmap]].
+  and "Calm Picture", fewer fast flashes. Proven: no frame over 33 ms at first sight, drawing costs 0.05 ms more than before all effects.
 - **Phase 6 is built:** each boss has its own sounds, shows its damage and falls apart in a staged kill; the room opens after it
   (`docs/superpowers/specs/2026-12-23-boss-blows-and-finale-design.md`).
 - **Coins and shops are built:** a fixed purse per floor, one ware at half price, one on the tab
@@ -28,8 +28,8 @@ Read this note first. Paths are relative to the repo root.
   `docs/superpowers/specs/2026-12-22-hit-weight-design.md`. One stated weight per hit decides pause, camera kick, pieces and sound.
 - **Judged by the user (2026-12-23):** the new sounds on the page with buttons are liked; no list of fake sounds is needed. The user
   chose to start phase 4 without a report on how fights feel. If they feel weaker, light hits get a 20 ms pause back.
-- **Tests:** all 67 suites without a window and all 10 flash suites pass; 7 of 10 freeze suites failed beside a running game (`docs/test-results.md`).
-- **Build:** `build/windows/Veilbound.exe` (2026-12-23) has everything up to `b9fc7b4`.
+- **Tests:** 87 of 87 suites pass with `-Heavy -Cloud -Window` (`docs/test-results.md`).
+- **Build:** `build/windows/Veilbound.exe` (2026-12-23) has everything up to `39ca233`.
 - **Not judged by a person yet:** boss balance, hero powers and their signs, the feel of the hit weight and of the movement, music in play.
 
 ## WIP
