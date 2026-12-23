@@ -37,6 +37,9 @@ public partial class ConsumablePickup : Area2D
         _basePosition += offset;
         GlobalPosition += offset;
     }
+    private const float FlightSeconds = 0.12f;
+    private Tween _pop;
+    private Vector2 _restScale;
     private bool _initialized = false;
     private bool _collected = false;
 
@@ -159,10 +162,10 @@ public partial class ConsumablePickup : Area2D
             // Free drop: visual pop on sprite + slight position scatter
             if (_sprite != null)
             {
-                Vector2 targetScale = _sprite.Scale;
+                _restScale = _sprite.Scale;
                 _sprite.Scale = Vector2.Zero;
-                var tween = CreateTween().SetParallel(true);
-                tween.TweenProperty(_sprite, "scale", targetScale, 0.28)
+                var tween = _pop = CreateTween().SetParallel(true);
+                tween.TweenProperty(_sprite, "scale", _restScale, 0.28)
                     .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
 
                 Vector2 bounceOffset = new Vector2((float)GD.RandRange(-16, 16), (float)GD.RandRange(-12, 12));
@@ -382,7 +385,12 @@ public partial class ConsumablePickup : Area2D
             if (Type == ConsumableType.Coin)
                 Systems.AudioManager.Instance?.PlayCoin();
             else
-                Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Pickup);
+                Systems.AudioManager.Instance?.PlaySfx(Type switch
+                {
+                    ConsumableType.Heart => Systems.SfxType.HeartPickup,
+                    ConsumableType.Bomb => Systems.SfxType.BombPickup,
+                    _ => Systems.SfxType.KeyPickup
+                });
 
             if (_priceLabel != null)
             {
@@ -399,14 +407,19 @@ public partial class ConsumablePickup : Area2D
                 Rooms.VeilBrokerNPC.NotifyItemPurchased();
             }
 
-            // Pop and fade collect animation
-            var tween = CreateTween().SetParallel(true);
+            // The icon flies to the hero. Only the picture: it is collected already
+            var tween = CreateTween();
             if (_sprite != null)
             {
-                tween.TweenProperty(_sprite, "scale", _sprite.Scale * 1.5f, 0.12);
+                _pop?.Kill();   // taken while it still pops up: it flies at its full size
+                Vector2 from = _sprite.GlobalPosition, size = _pop != null ? _restScale : _sprite.Scale;
+                tween.TweenMethod(Callable.From<float>(t =>
+                {
+                    if (IsInstanceValid(player)) _sprite.GlobalPosition = from.Lerp(player.GlobalPosition, t * t);
+                    _sprite.Scale = size * (1f - 0.45f * t * t);
+                }), 0f, 1f, FlightSeconds);
             }
-            tween.TweenProperty(this, "modulate:a", 0.0f, 0.12);
-            tween.Chain().TweenCallback(Callable.From(QueueFree));
+            tween.TweenCallback(Callable.From(QueueFree));
             return true;
         }
 

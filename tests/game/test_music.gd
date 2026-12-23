@@ -185,6 +185,11 @@ func moods() -> void:
 	paused = false
 	await secs(0.5)
 	ok("dullness_ends", music.DebugDull() == 0.0 and not AudioServer.is_bus_effect_enabled(score, 0))
+	audio.PlayFanfare(2)
+	await secs(0.2)
+	ok("fanfare_lowers_the_music", is_equal_approx(bus("Score"), -6.0) and bus("Bed") == 0.0, "%s %s" % [bus("Score"), bus("Bed")])
+	await secs(1.8)
+	ok("music_comes_back", bus("Score") == 0.0, bus("Score"))
 	ok("still_in_step", in_step())
 
 # Many rooms and long waits, with the clock moved by hand

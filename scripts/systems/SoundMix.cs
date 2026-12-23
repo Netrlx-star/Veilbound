@@ -30,13 +30,13 @@ public static class SoundMix
             or SfxType.OrbPop or SfxType.WebBreak or SfxType.EggBreak => new(3, Hits),
         >= SfxType.SteelPower and <= SfxType.ShadowPower => new(3, Hero),
 
-        SfxType.RoomClear or SfxType.RoomSwell or SfxType.NextFloor or SfxType.ItemFanfare => new(4, Interface),
+        SfxType.RoomClear or SfxType.RoomSwell or SfxType.NextFloor or SfxType.ItemFanfare or SfxType.FanfareCommon or SfxType.FanfareRare => new(4, Interface),
         SfxType.Shoot or SfxType.Slash or SfxType.SlimeLeap or SfxType.SlimeLand or SfxType.EnemyDash or SfxType.ChargerCrash
             or SfxType.BossRush or SfxType.BossImpact or SfxType.EggLay => new(5, Enemies),
 
         SfxType.HitTick or SfxType.Heartbeat => new(6, Hits),   // the heartbeat gives way to every warning
         SfxType.PowerReady => new(6, Hero),
-        SfxType.Coin or SfxType.Pickup or SfxType.DoorUnlock or SfxType.DoorOpen or SfxType.DoorClose
+        SfxType.Coin or SfxType.Pickup or SfxType.HeartPickup or SfxType.BombPickup or SfxType.KeyPickup or SfxType.DoorUnlock or SfxType.DoorOpen or SfxType.DoorClose
             or SfxType.UiClick or SfxType.UiHover or SfxType.NotPossible => new(6, Interface),
 
         _ => new(4, Hero)   // hero attacks, dashes and the change of form, relics, bomb placed and fuse

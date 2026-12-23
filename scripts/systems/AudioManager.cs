@@ -74,6 +74,8 @@ public enum SfxType
     FormBody, FormSoul,
     RoomSwell,    // the last kill of a room, just before the chime
     Heartbeat,    // low health
+    HeartPickup, BombPickup, KeyPickup,
+    FanfareCommon, FanfareRare,   // from a pedestal; ItemFanfare is the uncommon one
     // New ones at the end: the noise of a recording depends on its place in this list
 }
 
@@ -238,6 +240,14 @@ public partial class AudioManager : Node
         {
             (523.25f, 0.08f), (659.25f, 0.08f), (783.99f, 0.08f), (1046.50f, 0.24f)
         }, 0.34f));
+        Old(SfxType.FanfareCommon, noise => SynthesizeSequence(noise, WaveType.Triangle, new[] { (783.99f, 0.08f), (1046.50f, 0.18f) }, 0.30f));
+        Old(SfxType.FanfareRare, noise =>
+        {
+            var tune = SynthesizeSequence(noise, WaveType.Triangle, new[] { (523.25f, 0.09f), (659.25f, 0.09f), (783.99f, 0.09f), (1046.50f, 0.16f), (783.99f, 0.10f), (1046.50f, 0.42f) }, 0.32f);
+            var low = SynthesizeLayered(noise, (WaveType.Sine, 130.81f, 130.81f, 0.95f, 0.30f, 2.2f), (WaveType.Triangle, 261.63f, 261.63f, 0.95f, 0.10f, 2.8f));
+            for (int i = 0; i < Math.Min(tune.Length, low.Length); i++) tune[i] += low[i];
+            return tune;
+        });
         Old(SfxType.RoomClear, noise => SynthesizeSequence(noise, WaveType.Sine, new[]
         {
             (440.0f, 0.09f), (554.37f, 0.09f), (659.25f, 0.20f)
@@ -308,6 +318,18 @@ public partial class AudioManager : Node
     /// <summary>Conducts the music; the drone above sounds until its parts are calculated.</summary>
     public MusicDirector Music { get; private set; }
 
+    /// <summary>The fanfare for something taken from a pedestal, by its rarity. The music steps back for it.</summary>
+    public void PlayFanfare(Items.ItemQuality rarity)
+    {
+        var type = rarity switch
+        {
+            Items.ItemQuality.Common => SfxType.FanfareCommon,
+            Items.ItemQuality.Rare => SfxType.FanfareRare,
+            _ => SfxType.ItemFanfare
+        };
+        PlaySfx(type, 0f);
+        Music?.Duck((float)_sfxLibrary[type][0].GetLength());
+    }
 
     // ══════════════════════════════════════════════
     //  PUBLIC PLAYBACK TRIGGERS

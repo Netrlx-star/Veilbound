@@ -451,7 +451,7 @@ public partial class ItemPedestal : Node2D
             if (DroppedCharges < 0 && Trinket == null && Omen == null) player.Stats.ItemsCollected++; // swaps and consumables aren't new items
             Collected?.Invoke();
             player.NotifyStatsChanged();
-            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.ItemFanfare, 0.0f);
+            Systems.AudioManager.Instance?.PlayFanfare(Quality);
 
         // Show floating label
         _nameLabel.Visible = true;

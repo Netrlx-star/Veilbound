@@ -82,6 +82,10 @@ public partial class AudioManager
         Sound(SfxType.RoomSwell, 1, 0.34f, -22f, Hiss(520f, 480f, 1f, 3f, 1.4f, attack: 0.24f), new Layer(WaveType.Sine, 146.8f, 146.8f, 0.8f, 3f, Attack: 0.24f));
         Sound(SfxType.Heartbeat, 1, 0.42f, -21f, Tone(62f, 46f, 1f, 20f) with { Drop = 25f }, Tone(56f, 42f, 0.75f, 22f, delay: 0.19f) with { Drop = 25f });
 
+        // ── Pickups ──
+        Sound(SfxType.HeartPickup, 1, 0.34f, -20f, new Layer(WaveType.Sine, 293.7f, 293.7f, 1f, 7f, Attack: 0.05f), new Layer(WaveType.Triangle, 440f, 440f, 0.5f, 9f, Attack: 0.07f));
+        Sound(SfxType.BombPickup, 1, 0.15f, -20f, Tone(150f, 84f, 1f, 24f) with { Drop = 26f }, Hiss(620f, 420f, 0.45f, 50f));
+        Sound(SfxType.KeyPickup, 1, 0.16f, -23f, [Hiss(1900f, 1700f, 0.8f, 80f, 3f), Hiss(1500f, 1350f, 0.8f, 70f, 3f, delay: 0.05f), .. Ring(620f, 0.6f, 26f, 0.05f, 1f, 1.83f, 2.61f)]);
     }
 
     private readonly HitCrowd _crowd = new();

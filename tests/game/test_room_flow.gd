@@ -69,6 +69,7 @@ func run() -> void:
 	await rooms()
 	await last_kill()
 	await danger()
+	await pickups()
 	finish()
 
 func rooms() -> void:
