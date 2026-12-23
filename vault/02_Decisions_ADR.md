@@ -124,15 +124,11 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - Decision: one element entry per hero, drawn and synthesised. Gold, violet, red and pink stay reserved for warnings.
 - Rejected: effect packs (eight matching ones are hard to find), and only recolouring the old effects.
 
-**Powers keep fight times, except the Stormcantor** (`52ccdc4`)
-- Context: powers could have undone the boss balance.
-- Decision: within 15% on Normal; the Stormcantor, the slowest hero, became 14–27% faster on purpose.
+**Powers keep fight times** (`52ccdc4`): within 15% on Normal; only the Stormcantor, the slowest, became 14–27% faster on purpose.
 
 ## Project memory
 
-**The index has no `last_commit`** (2026-12-22)
-- Context: the memory rules asked for the latest commit hash in the index.
-- Decision: leave it out: committing the note makes a newer commit, so it would always be out of date. `git log` shows it.
+**The index has no `last_commit`** (2026-12-22): committing the note makes a newer commit, so it would always be out of date.
 
 **Weight first, then spectacle; free recordings allowed** (user, 2026-12-22)
 - Context: common events (hits, shots, kills) have little feedback, big boss moments already have some.
@@ -148,3 +144,6 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
   Rejected: a full sign for every hit (four Ruptures in one swing hide the fight) and rising tones (they mean "warning").
 **Movement is only in the picture** (`946a4c2`, `1f112b3`): `BodyMotion` leans, hovers and recoils the art; bodies, hit areas,
   shot times and random draws stay. Rejected: moving the bodies (unfair hits, other runs from the same seed).
+**The music looks at the game instead of being told** (`72492aa`): `MusicDirector` reads room, boss and hero every frame, so no mood can hang.
+  Rejected: `AudioStreamSynchronized` (its volumes jump and click in 4.7.2) and a mixer of our own (ten players start in step).
+**The edge of danger is black and reads no screen** (`5b2d2e2`). Rejected: red (enemies) and grey (lighter than dark rooms).

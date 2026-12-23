@@ -77,7 +77,7 @@ Those bullets can still hurt until the hero leaves the room, as today.
 
 ## Step 4: hurt and low health
 
-- **Hurt** (every hit, also when a Ward or coins pay for it): the screen's edge darkens and loses colour for 0.3 s. Never red: red is what enemies use. It follows the setting "Screen flashes".
+- **Hurt** (every hit, also when a Ward or coins pay for it): the screen's edge goes dark for 0.3 s. Black, because any grey is lighter than the borders of the dark rooms (measured); never red: red is what enemies use. It follows the setting "Screen flashes".
 - **Low health:** a weaker edge stays, the music is dulled, and a low, quiet heartbeat sounds about once a second. Warnings are never dulled.
 - **When it counts as low:** never while a Ward is left, for any hero. Otherwise by the rule of the beating hearts; the **Tithe Warden**, for
   whom that rule never applies, is in danger at 0 coins.
@@ -107,12 +107,12 @@ which has no music for its first 3 s; then the strings return alone. A new run o
 
 ## How it is built
 
-- `MusicMaker` calculates the ten loops (22 kHz stereo, about 20 MB together) in the background, so the start doesn't wait. The
+- `MusicMaker` calculates the ten loops (22 kHz stereo, about 18 MB together, and four quiet places in one channel) in the background, so the start doesn't wait. The
   drone plays until they are ready. One thread of low priority works on one loop after the other and stops when the game closes. In tests
   without a window it starts only when a test asks for it, or all 58 suites would calculate music while they measure time.
-- `MusicDirector` knows the situation and sets the parts. It listens to `RoomEntered`, `RoomCleared`, `BossDefeated`,
-  `PlayerDamaged` (died) and `RunEnded`; `ReturnToMenu` tells it directly. A fight is a room that isn't cleared; in a room of type 2 it is a
-  boss fight, from the door on. Only the phase change needs a new event.
+- `MusicDirector` knows the situation and sets the parts. It looks at the room, the boss and the hero every frame and listens to
+  `RunStarted`, `RoomEntered`, `PlayerDamaged` (died) and `RunEnded`; without a room it is the menu. A fight is a room that isn't cleared; in a room of type 2 it is a
+  boss fight, from the door on. The phase change is read from the boss (`InTransition`), so no new event was needed.
 - **One player per part, not `AudioStreamSynchronized`:** Godot 4.7.2 changes its volumes in jumps, which clicks (issue #106900, fixed for
   4.9). Whether ten players start exactly together must be **measured first**. If they don't, the director starts them again until they do,
   or the parts are mixed by our own code. This test comes before anything else is built.

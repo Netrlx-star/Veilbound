@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "Phase 5, music and rooms: the design waits for the user's approval, nothing is built"
-next_up: "Build phase 5 after the approval"
+active_step: "Phase 5, music and rooms, is built and tested; the user listens and plays"
+next_up: "Design phase 6 of the effects report, after the user's word on phase 5"
 ---
 
 # Veilbound Vault Index
@@ -12,8 +12,9 @@ Top-down twin-stick roguelite (Godot 4.7.2 .NET, C#, Cloudflare Worker + D1, loc
 Read this note first. Paths are relative to the repo root.
 
 ## State (2026-12-23)
-- **Active step:** phase 5, music and rooms. `docs/superpowers/specs/2026-12-23-music-and-rooms-design.md` waits for approval. The user chose
-  both sample pieces (`build/music-sample.html`, not in git), mixed in every situation, with parts that change from time to time.
+- **Phase 5 is built:** music and rooms (`docs/superpowers/specs/2026-12-23-music-and-rooms-design.md`). Five parts in two pieces follow the
+  game and change over from time to time; short veil, sound of a place, one accent for the last kill, dark edge and heartbeat, bell after a death.
+- **Two rules changed with it:** enemy bullets leave with the room, and a room's last kill slows the game for 0.4 s.
 - **Phase 4 is built:** hero signatures (`docs/superpowers/specs/2026-12-23-hero-signatures-design.md`): every power has
   its own sign and sound, "the next one counts" is shown on the hero or the foe, and the Sundered's change of form is seen and heard.
 - **Waits on the user:** the guessing test in `build/hero-powers-test.html` (not in git; goal 6 of 8 by ear and by eye).
@@ -23,9 +24,9 @@ Read this note first. Paths are relative to the repo root.
   `docs/superpowers/specs/2026-12-22-hit-weight-design.md`. One stated weight per hit decides pause, camera kick, pieces and sound.
 - **Judged by the user (2026-12-23):** the new sounds on the page with buttons are liked; no list of fake sounds is needed. The user
   chose to start phase 4 without a report on how fights feel. If they feel weaker, light hits get a 20 ms pause back.
-- **Tests:** 58 of 58 suites, with `-Heavy` and `-Cloud` (`docs/test-results.md`). Boss fights take as long as before.
-- **Build:** `build/windows/Veilbound.exe` (2026-12-23) has everything up to `c43434f`.
-- **Not judged by a person yet:** boss balance, hero powers and their signs, the feel of the hit weight and of the movement.
+- **Tests:** 61 of 61 suites, with `-Heavy` and `-Cloud` (`docs/test-results.md`). Boss fights take as long as before.
+- **Build:** `build/windows/Veilbound.exe` (2026-12-23) has everything up to `34ab3d7`.
+- **Not judged by a person yet:** boss balance, hero powers and their signs, the feel of the hit weight and of the movement, music in play.
 
 ## WIP
 Nothing uncommitted from finished or half-done work. The user's own changes stay out of commits: `scripts/ui/HUD.cs`,

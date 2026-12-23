@@ -40,6 +40,7 @@ exists yet. Suites are in `tests/game/`.
 - [Thesis-Evidence] End-to-end tests in an isolated profile: `tests/run_tests.ps1` + to draw + `docs/test-results.md`
 - [Thesis-Evidence] Balance measured by bots: `SpineBoss.cs` (`GuardFactor`) + to draw + `test_boss_fights`, `test_balance_benchmark`
 - [Thesis-Evidence] Comfort settings that keep the parry cue: `SettingsManager.cs` + to draw + `test_boss_juice`
+- [Thesis-Evidence] Music calculated in code that follows the game: `MusicMaker.cs`, `MusicDirector.cs` + to draw + `test_music`
 
 **Careful:** the seed fixes floors, rooms, items and boss patterns. How enemies wander and luck-based relics still differ, so don't
 claim that a whole run repeats exactly.

@@ -120,3 +120,9 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - The second of two equal sounds in one frame is missing → `PlaySfx` drops repeats within 25 ms → **`PlayPower` for sounds that must all be heard.** `11d6b7c`
 - The same animation doesn't start over → `Play()` on a running one just goes on → **`Stop()` first (`ActorVisual`).** `946a4c2`
 - A clone looks different → the art packs aren't in the repo → **not a bug; check that the drawn fallback still looks right.**
+- An event of the old run hits the new one → after `StartNewRun` the old scene plays on for 0.25 s while it fades out → **compare
+  `GameManager.RunNumber`, or ignore events until the first `RoomEntered`.** `90f983b`
+- A test stands still after many rooms → 90 or more rooms built in one frame take the engine minutes to free → **one frame per room.** `b878169`
+- An overlay "darkens" by the numbers but not on the screen → its colour is lighter than the dark rooms → **black, and measure a picture.** `5b2d2e2`
+- Music can be lowered in four places → `Music` is the slider, `Bed` the dip under warnings, `Score` dulling and fanfares, the players the
+  parts → **never set another's volume.** `72492aa`

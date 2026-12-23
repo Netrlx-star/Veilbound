@@ -12,9 +12,9 @@ Done items carry the commit that finished them. Order in "Open" is priority.
 **Outcome:** better boss fights to play and watch, for every hero and difficulty, still fair, seeded and tested.
 **Scope (user, 2026-12-22):** effects, sounds, animation and everything around them, for the whole game and not only bosses.
 Research and a proposal in 8 phases: repo `reports/Veilbound effects and game feel.md`.
-**Direction (user):** "weight, then spectacle". Phases 0 to 4 are built (designs in `docs/superpowers/specs/`: `2026-12-22-hit-weight-design.md`,
-`2026-12-22-movement-with-body-design.md`, `2026-12-23-hero-signatures-design.md`). Next is phase 5, music and rooms
-(design `2026-12-23-music-and-rooms-design.md`, waits for approval).
+**Direction (user):** "weight, then spectacle". Phases 0 to 5 are built (designs in `docs/superpowers/specs/`: `2026-12-22-hit-weight-design.md`,
+`2026-12-22-movement-with-body-design.md`, `2026-12-23-hero-signatures-design.md`,
+`2026-12-23-music-and-rooms-design.md`). Next is phase 6 of the report, after the user has listened to phase 5.
 **Waits on the user:** can they name the hero from the sound or the grey picture (goal 6 of 8, `build/hero-powers-test.html`)?
 How the hit weight and the movement feel in play has not been reported.
 
@@ -27,11 +27,14 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 ## Open: bugs and gaps
 - [ ] **A run can be stored twice in the cloud:** if the server saves it but the answer takes longer than 3 s, the game sends
   it again later. Needs a run id that the Worker checks, so the user has to deploy. Found by reading the code.
+- [ ] In the third trial of the Stormcantor's balance benchmark the fight stands still until the 45 s limit, with foes left; the suite
+  passes all the same. Also before phase 5. Is it the bot, or can a player get stuck too?
 - [ ] Hard, Nightmare and floors 4–9 were not measured again after the hero powers (`-BossMatrix`).
 - [ ] Rare .NET crash while Godot closes, cause unknown. See [[03_Pitfalls_And_Invariants]].
 - [ ] Out of date: `docs/architecture.md` section 7 (number of suites) and `README.md` section 3 (enemies and bosses).
 
 ## Open: waits on the user
+- [ ] Phase 5 by ear and in play: does the music fit, does it disturb after an hour, are heartbeat and dark edge too much?
 - [ ] Playtest: boss balance (also the guard on Hard and Nightmare), hero powers, and the 18 hero sounds, by ear.
 - [ ] Wave of eight after the hit weight: 2.3% longer in all; the Tithe Warden takes 1.0 more damage (0.8 to 1.8) and the Sundered needs
   1.2 s more (9 trials each). Do they feel weaker? Then light hits get a 20 ms pause back.
@@ -85,3 +88,6 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
   Tithe Warden `ef039f4`, Sundered `2e47789`; "the next one counts" `e18adfd`; change of form `c43434f`
 - [x] No textures left when the game closes; new sounds had made the old gap visible (2026-12-23, `249f36e`)
 - [x] Three suites no longer fail when the PC stutters (2026-12-23, `4c0554d`, `09c1a0e`)
+- [x] A death during a restart no longer ends or silences the new run (2026-12-23, `90f983b`)
+- [x] Phase 5, music and rooms: bullets (`8af9728`), music (`72492aa`), changing parts (`b878169`), veil (`f0a9b6e`), places (`4ecb852`), last kill (`889b924`),
+  hurt and low health (`5b2d2e2`), death (`46ae1bd`), pickups (`34ab3d7`) (2026-12-23)
