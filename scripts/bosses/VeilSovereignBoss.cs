@@ -406,7 +406,7 @@ public partial class VeilSovereignBoss : SpineBoss
         _sweepFx?.Strike();
         _sweepFx = null;
         Systems.CameraShaker.Shake(0.30f);
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Slash, 0.04f, 2.0f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.GreatBlade, 0.03f);
         Pose(Puppets.SovereignPuppet.Pose.Strike, 0.4f);   // the swing plays on into the recovery
         if (HasPlayer && Target is Player.PlayerController pc)
         {
@@ -560,7 +560,7 @@ public partial class VeilSovereignBoss : SpineBoss
         if (LanesLive) _lanes.Launch();
         ImpactSquash(new Vector2(1.12f, 0.9f));
         Systems.CameraShaker.Shake(0.2f);
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossRush, 0.05f, 1f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.WingBeat, 0.03f);
     }
 
     /// <summary>Until the last wave has passed the hero nothing new starts: they may not leave the lane.</summary>

@@ -79,6 +79,7 @@ public enum SfxType
     // Bosses, each blow its own, and the bullet patterns (recipes in HitSounds.cs)
     StoneSwing, CinderBlast,
     SilkSnap, NeedleSting,
+    GreatBlade, WallCrash, WingBeat,
     // New ones at the end: the noise of a recording depends on its place in this list
 }
 

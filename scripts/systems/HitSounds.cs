@@ -78,6 +78,10 @@ public partial class AudioManager
         // The Weaver: a low plucked string; three thin, dry stings
         Sound(SfxType.SilkSnap, 1, 0.55f, -16f, [Hiss(1500f, 900f, 0.5f, 90f), .. Ring(92.5f, 1f, 6f, 0f, 1f, 2.0f, 3.01f, 4.03f, 5.06f)]);
         Sound(SfxType.NeedleSting, 1, 0.16f, -25f, Hiss(1900f, 1500f, 1f, 75f, 3f), Hiss(1780f, 1400f, 0.9f, 75f, 3f, delay: 0.032f), Hiss(1660f, 1300f, 0.8f, 75f, 3f, delay: 0.064f));
+        // The Sovereign: a blade much larger than the hero's; stone cracks and metal rings on; one large wing beat
+        Sound(SfxType.GreatBlade, 1, 0.36f, -16f, [Hiss(760f, 250f, 1f, 11f, 1f, attack: 0.012f), Tone(105f, 52f, 0.7f, 12f), .. Ring(236f, 0.35f, 11f, 0.02f, 1f, 2.76f)]);
+        Sound(SfxType.WallCrash, 1, 0.70f, -16f, [Tone(118f, 42f, 1f, 11f) with { Drop = 16f, Drive = 1.6f }, Hiss(900f, 320f, 0.9f, 13f) with { Crackle = 90f }, .. Ring(139f, 0.55f, 7f, 0.02f, 1f, 1.52f, 2.76f)]);
+        Sound(SfxType.WingBeat, 1, 0.42f, -17f, Hiss(480f, 170f, 1f, 9f, 0.9f, attack: 0.05f), Tone(84f, 42f, 0.8f, 9f));
 
         // ── Rooms and the run ──
         Sound(SfxType.DoorClose, 1, 0.24f, -20f, Tone(115f, 56f, 1f, 18f) with { Drop = 22f }, Hiss(560f, 260f, 0.6f, 20f), Hiss(1500f, 1000f, 0.35f, 60f, 2f, delay: 0.07f));
