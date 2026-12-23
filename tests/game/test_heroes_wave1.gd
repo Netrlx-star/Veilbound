@@ -265,8 +265,9 @@ func _process(_d):
 			p.DebugSetCoins(50)
 			next_stage()
 		15:
-			if ms < 500: return false
 			var expect = (memo["dmg"] + 1.0) * 1.3
+			# The ticker runs on game time, which falls behind the clock when the PC stutters
+			if ms < 500 or (ms < 3000 and absf(snap()["damage"] - expect) >= 0.05): return false
 			ok("last_vigil_and_gilded", absf(snap()["damage"] - expect) < 0.05, "%s -> %s (expect %s)" % [memo["dmg"], snap()["damage"], expect])
 			# Active charge types
 			var p = pl()
