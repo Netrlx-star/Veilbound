@@ -123,6 +123,7 @@ public partial class ScreenFader : CanvasLayer
         _veil.Modulate = new Color(1, 1, 1, 1);
         var t = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
         t.TweenInterval(0.05);                  // let the new scene draw its first frame
+        t.TweenCallback(Callable.From(System.GC.Collect));   // what loading left: later it would stop a fight
         t.TweenProperty(_veil, "modulate:a", 0.0f, duration);
         t.TweenCallback(Callable.From(() =>
         {
