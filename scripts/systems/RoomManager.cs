@@ -550,6 +550,9 @@ public partial class RoomManager : Node2D
             SpawnTreasurePedestal(room, gridPos);
         }
 
+        // The way down stays open in a beaten boss's room
+        if (_grid[gridPos.X, gridPos.Y] == 2 && _clearedRooms.Contains(gridPos)) OpenWayDown(room);
+
         // A pedestal item left behind (secret room, boss reward) waits where it was until taken
         if (_grid[gridPos.X, gridPos.Y] != 4 && _roomItems.ContainsKey(gridPos) && !_takenItemRooms.Contains(gridPos))
         {
@@ -1326,36 +1329,27 @@ public partial class RoomManager : Node2D
             _clearedRooms.Add(gridPos);
             EmitSignal(SignalName.BossDefeated);
             GameEvents.RaiseBossDefeated(bossName, DifficultyScaler.CurrentFloor);
-            room.SetCleared();
             GameManager.Instance?.OnRoomCleared();
-
-            float centerX = Room.RoomWidth / 2.0f;
-            float centerY = Room.RoomHeight / 2.0f;
-            bool offerVictory = DifficultyScaler.CurrentFloor >= 3;
-
-            // Spawn Trapdoor to next floor (offset when paired with Floor 3+ Victory Portal)
-            if (_trapdoorScene != null)
-            {
-                var trapdoor = _trapdoorScene.Instantiate<Node2D>();
-                trapdoor.Position = new Vector2(offerVictory ? centerX - 110.0f : centerX, centerY - 35.0f);
-                room.CallDeferred(Node.MethodName.AddChild, trapdoor);
-            }
-
-            // Floor 3+ Bosses also manifest the Astral Victory Portal so players can finish or continue endless descent
-            if (offerVictory)
-            {
-                var portal = new Rooms.VictoryPortal
-                {
-                    Position = new Vector2(centerX + 110.0f, centerY - 35.0f)
-                };
-                room.CallDeferred(Node.MethodName.AddChild, portal);
-            }
-
-            // Spawn Boss Reward Item Pedestal cleanly below portal/trapdoor axis
-            SpawnTreasurePedestal(room, gridPos, new Vector2(centerX, centerY + 75.0f));
+            room.SetCleared();
+            OpenWayDown(room);
+            SpawnTreasurePedestal(room, gridPos, DefaultPedestalPos(2));   // below trapdoor and portal
         };
 
         room.AddChild(boss);
+    }
+
+    /// <summary>The trapdoor to the next floor, from floor 3 on beside the portal that ends the run. For every visit to a beaten boss's room.</summary>
+    private void OpenWayDown(Room room)
+    {
+        var centre = new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f - 35.0f);
+        bool offerVictory = DifficultyScaler.CurrentFloor >= 3;
+        if (_trapdoorScene != null)
+        {
+            var trapdoor = _trapdoorScene.Instantiate<Node2D>();
+            trapdoor.Position = centre + new Vector2(offerVictory ? -110.0f : 0.0f, 0.0f);
+            room.CallDeferred(Node.MethodName.AddChild, trapdoor);
+        }
+        if (offerVictory) room.CallDeferred(Node.MethodName.AddChild, new Rooms.VictoryPortal { Position = centre + new Vector2(110.0f, 0.0f) });
     }
 
     private void OnDoorEntered(string direction)

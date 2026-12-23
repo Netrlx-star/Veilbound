@@ -93,6 +93,7 @@ $suites = @(
     @{ File = "tests/game/test_seeded_rooms.gd";       Area = "The same seed gives the same rooms, enemies, obstacles, drops and shop wares in any walking order, Normal and Nightmare"; FixedFps = $true },
     @{ File = "tests/game/test_map_key.gd";            Area = "Tab opens the stats, the map key opens and closes the map, both can be rebound, texts name the right key"; FixedFps = $true },
     @{ File = "tests/game/test_shop_lock.gd";          Area = "Key-locked shop: shut without a key, one key opens it for good (also after continue), Warden's Keyring"; FixedFps = $true },
+    @{ File = "tests/game/test_way_down.gd";         Area = "The way down: trapdoor, portal and relic after returning, continuing and quitting at the kill; nobody falls who stood there; shop prices after continuing"; FixedFps = $true },
     @{ File = "tests/game/test_secret_room.gd";        Area = "Secret room generation, bomb reveal, loot" },
     @{ File = "tests/game/test_enemies.gd";            Area = "Charger telegraph and charge, stationary Turret" },
     @{ File = "tests/game/test_sovereign_boss.gd";     Area = "Veil Sovereign on the spine: rig, sweeps and parries, charge through the hero, Triple Verdict, fragile rings, Judgement Lances, Verdict Wall's safe lane, phase locks, Last Rite"; Timeout = 300 },

@@ -12,7 +12,7 @@ public partial class VictoryPortal : Area2D
 {
     private readonly int _run = GameManager.Instance?.RunNumber ?? 0;
     private bool _activated = false;
-    private double _armTimer = 0.65;
+    private readonly StepOn _step = new();
     private Sprite2D _haloSprite;
     private float _pulseTimer = 0.0f;
 
@@ -62,8 +62,6 @@ public partial class VictoryPortal : Area2D
         label.AddThemeConstantOverride("shadow_offset_x", 1);
         label.AddThemeConstantOverride("shadow_offset_y", 1);
         AddChild(label);
-
-        BodyEntered += OnBodyEntered;
     }
 
     public override void _Process(double delta)
@@ -78,30 +76,9 @@ public partial class VictoryPortal : Area2D
 
     public override void _PhysicsProcess(double delta)
     {
-        if (_activated || _armTimer <= 0.0) return;
-
-        _armTimer -= delta;
-        if (_armTimer <= 0.0)
-        {
-            foreach (var body in GetOverlappingBodies())
-            {
-                if (body is Player.PlayerController player)
-                {
-                    TriggerVictory(player);
-                    break;
-                }
-            }
-        }
-    }
-
-    private void OnBodyEntered(Node2D body)
-    {
-        if (_activated || _armTimer > 0.0) return;
-
-        if (body is Player.PlayerController player)
-        {
-            TriggerVictory(player);
-        }
+        if (_activated) return;
+        var hero = Player.PlayerController.Instance;
+        if (_step.Takes(hero != null && OverlapsBody(hero), delta)) TriggerVictory(hero);
     }
 
     private void TriggerVictory(Player.PlayerController player)

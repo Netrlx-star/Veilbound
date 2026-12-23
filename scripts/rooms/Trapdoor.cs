@@ -9,7 +9,7 @@ namespace Veilbound.Systems;
 public partial class Trapdoor : Area2D
 {
     private bool _activated = false;
-    private double _armTimer = 0.65; // Prevent accidental trigger before picking up boss relic
+    private readonly Rooms.StepOn _step = new();   // nobody falls who stood here when it opened
 
     public override void _Ready()
     {
@@ -26,36 +26,13 @@ public partial class Trapdoor : Area2D
         label.AddThemeConstantOverride("shadow_offset_x", 1);
         label.AddThemeConstantOverride("shadow_offset_y", 1);
         AddChild(label);
-
-        BodyEntered += OnBodyEntered;
     }
 
     public override void _PhysicsProcess(double delta)
     {
-        if (_activated || _armTimer <= 0.0) return;
-
-        _armTimer -= delta;
-        if (_armTimer <= 0.0)
-        {
-            foreach (var body in GetOverlappingBodies())
-            {
-                if (body is Player.PlayerController player)
-                {
-                    TriggerDescent(player);
-                    break;
-                }
-            }
-        }
-    }
-
-    private void OnBodyEntered(Node2D body)
-    {
-        if (_activated || _armTimer > 0.0) return;
-
-        if (body is Player.PlayerController player)
-        {
-            TriggerDescent(player);
-        }
+        if (_activated) return;
+        var hero = Player.PlayerController.Instance;
+        if (_step.Takes(hero != null && OverlapsBody(hero), delta)) TriggerDescent(hero);
     }
 
     private void TriggerDescent(Player.PlayerController player)
