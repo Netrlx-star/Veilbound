@@ -384,6 +384,37 @@ public partial class MusicDirector : Node
     public Godot.Collections.Dictionary DebugWarningsOverBossMusic()
     {
         float[] octaves = [62.5f, 125f, 250f, 500f, 1000f, 2000f, 4000f];
+        var bed = BossMusicBed(octaves);
+        var over = new Godot.Collections.Dictionary();
+        foreach (var type in Enum.GetValues<SfxType>().Where(t => SoundMix.Of(t).Priority == SoundMix.Cue))
+        {
+            var cue = AudioManager.Instance.DebugSamples(type);
+            float best = octaves.Select((hz, o) => SoundSynth.LoudestRms(SoundSynth.Octave(cue, hz, SoundSynth.SampleRate)) * 0.8f / (bed[o] * 0.7f)).Max();
+            over[type.ToString()] = Mathf.LinearToDb(best) + 6f;
+        }
+        return over;
+    }
+
+    /// <summary>The same for the warnings of attacks against the music and one blow of a boss together: the worst of them for each blow.</summary>
+    public Godot.Collections.Dictionary DebugWarningsOverBlows(string[] blows)
+    {
+        float[] octaves = [62.5f, 125f, 250f, 500f, 1000f, 2000f, 4000f];
+        var bed = BossMusicBed(octaves);
+        float[] Loudness(SfxType t) { var s = AudioManager.Instance.DebugSamples(t); return octaves.Select(hz => 0.8f * SoundSynth.LoudestRms(SoundSynth.Octave(s, hz, SoundSynth.SampleRate))).ToArray(); }
+        var cues = Enum.GetValues<SfxType>().Where(t => t is >= SfxType.WarnBlade and <= SfxType.GoldCue).Select(Loudness).ToArray();
+        var worst = new Godot.Collections.Dictionary();
+        foreach (var name in blows)
+        {
+            var blow = Loudness(Enum.Parse<SfxType>(name));
+            // Under a cue the music steps back 6 dB, the bosses 4 dB
+            worst[name] = cues.Min(cue => Mathf.LinearToDb(octaves.Select((_, o) => cue[o] / Mathf.Sqrt(Mathf.Pow(bed[o] * 0.35f, 2f) + Mathf.Pow(blow[o] * 0.63f, 2f))).Max()));
+        }
+        return worst;
+    }
+
+    /// <summary>The loudest 50 ms of any mixture of the boss music, per octave.</summary>
+    private float[] BossMusicBed(float[] octaves)
+    {
         var bed = new float[octaves.Length];
         var gains = Wanted(Mood.Boss);
         Parallel.For(0, 32, choice =>
@@ -402,14 +433,7 @@ public partial class MusicDirector : Node
                 lock (bed) bed[o] = Math.Max(bed[o], loudest);
             }
         });
-        var over = new Godot.Collections.Dictionary();
-        foreach (var type in Enum.GetValues<SfxType>().Where(t => SoundMix.Of(t).Priority == SoundMix.Cue))
-        {
-            var cue = AudioManager.Instance.DebugSamples(type);
-            float best = octaves.Select((hz, o) => SoundSynth.LoudestRms(SoundSynth.Octave(cue, hz, SoundSynth.SampleRate)) * 0.8f / (bed[o] * 0.7f)).Max();
-            over[type.ToString()] = Mathf.LinearToDb(best) + 6f;
-        }
-        return over;
+        return bed;
     }
 
     /// <summary>Position of every part at one moment: locked, or the sound thread moves on between two of them.</summary>

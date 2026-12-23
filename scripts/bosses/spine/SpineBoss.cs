@@ -568,6 +568,9 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
         float turn = e.SpinDeg != 0f ? run.SpinBase + PatternMath.Deg(e.SpinDeg) * burst * run.SpinDir : 0f;
         foreach (var shot in PatternMath.Burst(e, aim, run.GapIndex, turn))
             SpawnBullet(Vector2.FromAngle(shot.Angle), e.Speed, shot.Kind, damage);
+        // One soft sound per pattern; of a spiral's many bursts every third
+        if (e.SpinDeg == 0f) Systems.AudioManager.Instance?.PlaySfx(ring ? Systems.SfxType.BurstRing : Systems.SfxType.BurstFan, 0.03f);
+        else if (burst % 3 == 0) Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BurstSpiral, 0.03f);
     }
 
     public virtual bool Custom(AttackRunner run, CustomStep step, float elapsed, float dt) => true;

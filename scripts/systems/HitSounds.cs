@@ -82,6 +82,10 @@ public partial class AudioManager
         Sound(SfxType.GreatBlade, 1, 0.36f, -16f, [Hiss(760f, 250f, 1f, 11f, 1f, attack: 0.012f), Tone(105f, 52f, 0.7f, 12f), .. Ring(236f, 0.35f, 11f, 0.02f, 1f, 2.76f)]);
         Sound(SfxType.WallCrash, 1, 0.70f, -16f, [Tone(118f, 42f, 1f, 11f) with { Drop = 16f, Drive = 1.6f }, Hiss(900f, 320f, 0.9f, 13f) with { Crackle = 90f }, .. Ring(139f, 0.55f, 7f, 0.02f, 1f, 1.52f, 2.76f)]);
         Sound(SfxType.WingBeat, 1, 0.42f, -17f, Hiss(480f, 170f, 1f, 9f, 0.9f, attack: 0.05f), Tone(84f, 42f, 0.8f, 9f));
+        // Bullet patterns: soft, one each
+        Sound(SfxType.BurstFan, 3, 0.12f, -27f, Hiss(880f, 480f, 1f, 30f, 1.4f), Tone(210f, 130f, 0.5f, 32f));
+        Sound(SfxType.BurstRing, 3, 0.24f, -27f, Tone(196f, 118f, 1f, 14f, WaveType.Triangle), Hiss(520f, 300f, 0.6f, 15f, 1.2f, attack: 0.015f));
+        Sound(SfxType.BurstSpiral, 3, 0.07f, -29f, Tone(330f, 240f, 1f, 48f, WaveType.Triangle), Hiss(1200f, 800f, 0.4f, 60f, 2f));
 
         // ── Rooms and the run ──
         Sound(SfxType.DoorClose, 1, 0.24f, -20f, Tone(115f, 56f, 1f, 18f) with { Drop = 22f }, Hiss(560f, 260f, 0.6f, 20f), Hiss(1500f, 1000f, 0.35f, 60f, 2f, delay: 0.07f));

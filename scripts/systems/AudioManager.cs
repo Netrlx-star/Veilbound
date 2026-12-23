@@ -80,6 +80,7 @@ public enum SfxType
     StoneSwing, CinderBlast,
     SilkSnap, NeedleSting,
     GreatBlade, WallCrash, WingBeat,
+    BurstFan, BurstRing, BurstSpiral,
     // New ones at the end: the noise of a recording depends on its place in this list
 }
 

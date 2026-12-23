@@ -132,6 +132,11 @@ func over_the_music() -> void:
 	var weak := []
 	for w in over: if over[w] < 6.0: weak.append("%s %.1f" % [w, over[w]])
 	ok("every_warning_is_over_the_boss_music", over.size() > 15 and weak.is_empty(), "least %.1f dB of %d %s" % [over.values().min(), over.size(), weak])
+	# And with a blow of the boss on top: no new one hides a warning more than the landing, which was there before
+	var blows: Dictionary = music.DebugWarningsOverBlows(PackedStringArray(["BossImpact", "StoneSwing", "CinderBlast", "SilkSnap", "NeedleSting", "GreatBlade", "WallCrash", "WingBeat", "BurstFan", "BurstRing", "BurstSpiral"]))
+	var hiding := []
+	for b in blows: if blows[b] < 3.0: hiding.append(b)
+	ok("every_warning_is_over_the_blows_too", blows.size() == 11 and hiding.is_empty(), str(blows))
 
 func in_step() -> bool:
 	var at: PackedFloat32Array = music.DebugPositions()
