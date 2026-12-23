@@ -87,11 +87,13 @@ public static class ElementCatalog
         new() { Id = "spirit", Name = "Spirit & Shadow", Color = new(0.80f, 0.86f, 0.88f), Core = new(0.97f, 1f, 1f),
                 Shape = ElementShape.Spirit, Power = HeroPower.Reckoning, PowerName = "Reckoning", PowerText = ReckoningText,
                 AttackSfx = SfxType.SpiritAttack, DashSfx = SfxType.SpiritDash,
+                PowerSfx = SfxType.ShadowPower,
                 },
         // The Sundered's body form
         new() { Id = "shadow", Name = "Spirit & Shadow", Color = new(0.88f, 0.92f, 0.94f), Core = new(0.03f, 0.03f, 0.05f),
                 Shape = ElementShape.Shadow, Power = HeroPower.Reckoning, PowerName = "Reckoning", PowerText = ReckoningText,
                 AttackSfx = SfxType.ShadowAttack, DashSfx = SfxType.ShadowDash,
+                PowerSfx = SfxType.ShadowPower,
                 }
     };
 

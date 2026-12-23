@@ -26,6 +26,7 @@ public static class SignatureArt
                     case ElementShape.Foxfire: Spiral(c, s, k, outward); break;
                     case ElementShape.Bolt: Strike(c, s, k); break;
                     case ElementShape.Coin: CoinMark(c, s, k, outward); break;
+                    case ElementShape.Spirit or ElementShape.Shadow: Moons(c, s, k); break;
                 }
                 break;
         }
@@ -195,4 +196,28 @@ public static class SignatureArt
         }
     }
 
+    private static readonly Color Pale = new(0.88f, 0.92f, 0.94f);
+
+    /// <summary>Reckoning: a pale and a dark half-moon close on the foe from both sides and cross.</summary>
+    private static void Moons(CanvasItem c, in PowerSign s, float k)
+    {
+        float close = Mathf.Min(1f, k / 0.45f), a = 1f - Mathf.Max(0f, (k - 0.45f) / 0.55f), r = 30f * s.Size;
+        Vector2 way = Dir(s.Angle).Orthogonal();
+        float off = Mathf.Lerp(20f, -14f, close * close) * s.Size;
+        Color pale = Fade(Pale.Lerp(Colors.White, 0.6f * SettingsManager.FlashStrength), a);
+        Moon(c, -way * off, (-way).Angle(), r, 12f * s.Size, pale);
+        Moon(c, way * off, way.Angle(), r + 2f, 15f * s.Size, pale);   // a pale rim, or it would be lost on a dark floor
+        Moon(c, way * off, way.Angle(), r, 11f * s.Size, Fade(Ink, a));
+    }
+
+    private static void Moon(CanvasItem c, Vector2 at, float facing, float r, float thick, Color col)
+    {
+        int steps = Detail(10);
+        for (int i = 0; i < steps; i++)
+        {
+            float a0 = Mathf.Lerp(-1.5f, 1.5f, i / (float)steps), a1 = Mathf.Lerp(-1.5f, 1.5f, (i + 1) / (float)steps);
+            Vector2 d0 = Dir(facing + a0), d1 = Dir(facing + a1);
+            Quad(c, at + d0 * r, at + d1 * r, at + d1 * (r - thick * Mathf.Cos(a1)), at + d0 * (r - thick * Mathf.Cos(a0)), col);
+        }
+    }
 }

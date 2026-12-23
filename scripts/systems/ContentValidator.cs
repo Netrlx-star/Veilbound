@@ -176,6 +176,7 @@ public static class ContentValidator
         foreach (var e in ElementCatalog.All)
         {
             if (string.IsNullOrEmpty(e.PowerName) || string.IsNullOrEmpty(e.PowerText)) problems.Add($"element '{e.Id}' does not say what its power does");
+            if (e.PowerSfx == null) problems.Add($"element '{e.Id}' has no sound for its power");
             // Red, pink, gold and violet mean danger, parry and pop; orange belongs to fire alone
             float hue = e.Color.H * 360f;
             if (e.Color.S > 0.25f && (hue < 70f || hue > 245f) && e.Shape != ElementShape.Flame)

@@ -21,6 +21,7 @@ const POWERS := [
 	[MUMMER, "wisp", 35, 3, "foxfire", "FoxfirePower", 1, 1],
 	[STORM, "grounding", 70, 1, "lightning", "BoltPower", 1, 0],
 	[TITHE, "toll", 35, 5, "coin", "CoinPower", 3, 0],
+	[SUNDERED, "reckoning", 35, 3, "shadow", "ShadowPower", 1, 0],
 ]
 
 var gm

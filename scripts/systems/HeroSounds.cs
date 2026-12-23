@@ -67,6 +67,7 @@ public partial class AudioManager
         // A dull iron toll, nothing like the bright coin pickup
         HeroPower(SfxType.CoinPower, 0.34f, [Hiss(700f, 520f, 0.6f, 50f, 1.5f), .. Ring(208f, 1f, 8f, 0f, 1f, 1.52f, 2.31f, 3.1f)]);
         // A breath that turns into a low cut
+        HeroPower(SfxType.ShadowPower, 0.33f, Hiss(1200f, 800f, 0.8f, 5f, 2f, attack: 0.09f), Tone(150f, 48f, 1f, 11f, WaveType.Triangle, 0.12f), Hiss(420f, 180f, 0.6f, 16f, delay: 0.12f));
 
         // "The next one counts": a very quiet tick, its pitch is the element's
         // The Sundered: a breath drawn in to a thud, and a shell that breaks into mist
