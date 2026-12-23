@@ -71,6 +71,7 @@ public enum SfxType
     CoinPower,
     ShadowPower,
     PowerReady,   // "the next one counts"
+    FormBody, FormSoul,
     // New ones at the end: the noise of a recording depends on its place in this list
 }
 

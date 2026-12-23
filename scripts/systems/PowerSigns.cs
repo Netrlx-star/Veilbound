@@ -33,6 +33,7 @@ public struct PowerSign
     public ulong Born;
     public float Reach;
     public Vector2? From;
+    public Node2D Follows;
 }
 
 /// <summary>
@@ -57,12 +58,14 @@ public partial class PowerSigns : Node2D
     {
         GameEvents.PowerStruck += OnPower;
         GameEvents.RoomEntered += OnRoomEntered;
+        GameEvents.FormChanged += OnForm;
     }
 
     public override void _ExitTree()
     {
         GameEvents.PowerStruck -= OnPower;
         GameEvents.RoomEntered -= OnRoomEntered;
+        GameEvents.FormChanged -= OnForm;
     }
 
     public override void _Ready()
@@ -103,6 +106,11 @@ public partial class PowerSigns : Node2D
         });
     }
 
+    private void OnForm(Node2D hero, bool toBody)
+    {
+        AudioManager.Instance?.PlayPower(toBody ? SfxType.FormBody : SfxType.FormSoul);
+        Add(new PowerSign { Kind = toBody ? SignKind.ToBody : SignKind.ToSoul, At = hero.GlobalPosition, Follows = hero, Size = 1f, Life = 0.25f });
+    }
 
     private void Add(PowerSign sign)
     {
@@ -121,6 +129,7 @@ public partial class PowerSigns : Node2D
         for (int i = _signs.Count - 1; i >= 0; i--)
         {
             var s = _signs[i];
+            if (s.Follows != null && IsInstanceValid(s.Follows)) s.At = s.Follows.GlobalPosition;
             if (s.Born != Engine.GetProcessFrames()) s.Age += (float)delta;
             if (s.Age >= s.Life) _signs.RemoveAt(i);
             else _signs[i] = s;

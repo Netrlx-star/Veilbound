@@ -733,7 +733,11 @@ public partial class PlayerController : CharacterBody2D
         _dashIFrameTimer = DashIFrameDuration;
         Systems.GameEvents.RaisePlayerDashed(GlobalPosition, _dashDirection);
         Systems.GameEvents.RaiseDustKicked(GlobalPosition + Feet, -_dashDirection, 6);
-        if (Hero?.DualForm == true) SwapForm();
+        if (Hero?.DualForm == true)
+        {
+            SwapForm();
+            Systems.GameEvents.RaiseFormChanged(this, InBodyForm);
+        }
         _dashCooldownMax = DashCooldown * Stats.DashCooldownMultiplier; // Wind Walker synergy shortens it
         _dashCooldownTimer = _dashCooldownMax;
         _afterimageTimer = 0.0;

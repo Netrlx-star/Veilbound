@@ -72,6 +72,8 @@ public partial class AudioManager
         // "The next one counts": a very quiet tick, its pitch is the element's
         Sound(SfxType.PowerReady, 1, 0.07f, HeroLoudness - 11f, Tone(560f, 540f, 1f, 55f, WaveType.Triangle), Hiss(900f, 800f, 0.4f, 90f, 2f));
         // The Sundered: a breath drawn in to a thud, and a shell that breaks into mist
+        Sound(SfxType.FormBody, 1, 0.22f, HeroLoudness - 1f, Hiss(1000f, 420f, 1f, 4f, 2f, attack: 0.07f), Tone(105f, 50f, 0.9f, 14f, delay: 0.09f));
+        Sound(SfxType.FormSoul, 1, 0.22f, HeroLoudness - 1f, Hiss(1900f, 1300f, 1f, 9f, 2f) with { Crackle = 120f }, Tone(330f, 262f, 0.35f, 9f));
     }
 
     /// <summary>

@@ -124,6 +124,7 @@ func run() -> void:
 	await words()
 	await marks()
 	await loaded()
+	await forms()
 	sounds()
 	finish()
 
@@ -461,6 +462,23 @@ func loaded() -> void:
 	ok("loaded_ready_is_silent", pl().DebugSnapshot()["power_ready"] and heard("PowerReady") == ticked, "%s %d" % [pl().DebugSnapshot()["power_ready"], heard("PowerReady") - ticked])
 	await clear()
 
+# Both changes of form have their own sign and sound, and the sign stays with the hero
+func forms() -> void:
+	await start(SUNDERED)
+	var bad := []
+	for into in ["FormBody", "FormSoul"]:
+		var before := heard(into)
+		Input.action_press("dash"); await ticks(2); Input.action_release("dash")
+		await ticks(5)
+		var s = signs().DebugSigns()
+		if heard(into) - before != 1: bad.append(into + " sound")
+		if s.size() != 1 or s[0].kind != (1 if into == "FormBody" else 2): bad.append("%s sign %s" % [into, s])
+		elif s[0].at.distance_to(pl().global_position) > 15.0: bad.append("%s left behind %s" % [into, s[0].at.distance_to(pl().global_position)])
+		await ticks(20)
+		if not signs().DebugSigns().is_empty(): bad.append(into + " stays")
+		await ticks(70)
+	ok("change_of_form", bad.is_empty(), str(bad))
+
 # The powers' sounds: short, over an attack, under a kill, falling, without a clear high tone, unlike each other and unlike a warning
 func sounds() -> void:
 	var audio = root.get_node("AudioManager")
@@ -496,3 +514,9 @@ func sounds() -> void:
 	ok("sounds_differ", close.is_empty(), str(close))
 	var tick = audio.DebugSoundStats("PowerReady")
 	ok("tick_is_quiet", tick.loudness < -30.0 and tick.length <= 0.08, "%s %s" % [tick.loudness, tick.length])
+	var forms_ok := true
+	for n in ["FormBody", "FormSoul"]:
+		var s = audio.DebugSoundStats(n)
+		print("SOUND %s length=%.3f loud=%.1f rise=%.2f high=%.2f" % [n, s.length, s.loudness, s.rise, s.high_tone])
+		forms_ok = forms_ok and s.length <= 0.25 and s.loudness < -21.0 and s.rise <= 1.15 and s.high_tone <= 0.6
+	ok("form_sounds_quiet", forms_ok)

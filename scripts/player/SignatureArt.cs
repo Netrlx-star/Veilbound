@@ -16,6 +16,8 @@ public static class SignatureArt
         c.DrawSetTransform(s.At);
         switch (s.Kind)
         {
+            case SignKind.ToBody: IntoBody(c, k); break;
+            case SignKind.ToSoul: IntoSoul(c, k, outward); break;
             default:
                 switch (s.Element.Shape)
                 {
@@ -219,5 +221,37 @@ public static class SignatureArt
             Vector2 d0 = Dir(facing + a0), d1 = Dir(facing + a1);
             Quad(c, at + d0 * r, at + d1 * r, at + d1 * (r - thick * Mathf.Cos(a1)), at + d0 * (r - thick * Mathf.Cos(a0)), col);
         }
+    }
+
+    // ── The Sundered changes form ──
+
+    /// <summary>Into the body: pale mist is drawn in and leaves a dark edge.</summary>
+    private static void IntoBody(CanvasItem c, float k)
+    {
+        int wisps = Detail(9);
+        float gone = 1f - k * k;
+        for (int i = 0; i < wisps; i++)
+        {
+            Vector2 d = Dir(i * Mathf.Tau / wisps + k * 1.4f), n = d.Orthogonal();
+            float far = Mathf.Lerp(40f, 9f, k * k) + 4f * (i % 2);
+            Tri(c, d * (far + 14f * (1f - 0.5f * k)), d * far + n * 3.5f, d * far - n * 3.5f, Fade(Pale, 0.9f * gone));
+        }
+        float edge = Mathf.Sin(Mathf.Pi * Mathf.Clamp((k - 0.25f) / 0.75f, 0f, 1f));
+        for (int side = 0; side < 2; side++) Moon(c, Vector2.Zero, side * Mathf.Pi, 26f - 4f * k, 9f, Fade(Ink, edge));
+    }
+
+    /// <summary>Into the soul: the dark shell breaks off in pieces and mist runs out.</summary>
+    private static void IntoSoul(CanvasItem c, float k, float outward)
+    {
+        int pieces = Detail(8);
+        float a = 1f - k * k;
+        for (int i = 0; i < pieces; i++)
+        {
+            Vector2 d = Dir(i * Mathf.Tau / pieces + 0.2f), n = d.Orthogonal(), at = d * (17f + 22f * outward);
+            float size = 7f * (1f - 0.5f * k);
+            Quad(c, at + d * (size + 1.5f), at + n * (size + 1.5f), at - d * (size * 0.6f + 1.5f), at - n * (size + 1.5f), Fade(Pale, 0.8f * a));
+            Quad(c, at + d * size, at + n * size, at - d * size * 0.6f, at - n * size, Fade(Ink, a));
+        }
+        c.DrawArc(Vector2.Zero, 12f + 26f * outward, 0f, Mathf.Tau, 28, Fade(Pale, 0.7f * (1f - k)), 3f * (1f - k) + 1f);
     }
 }

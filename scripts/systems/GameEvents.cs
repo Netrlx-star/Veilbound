@@ -58,6 +58,8 @@ public static class GameEvents
 
     /// <summary>A hero's power went off (looks and sound only, see PowerSigns).</summary>
     public static event Action<PowerHit> PowerStruck;
+    /// <summary>(hero, into the body) when the Sundered changes form.</summary>
+    public static event Action<Godot.Node2D, bool> FormChanged;
 
     // ── Player actions ──
     /// <summary>(direction) each time the player attacks (a volley of tears, a slash, a fireball).</summary>
@@ -112,6 +114,7 @@ public static class GameEvents
     public static void RaiseDustKicked(Godot.Vector2 at, Godot.Vector2 way, int puffs) => Each(DustKicked, h => h(at, way, puffs));
     public static void RaiseHeroStruck(Godot.Vector2 at) => Each(HeroStruck, h => h(at));
     public static void RaisePowerStruck(PowerHit hit) => Each(PowerStruck, h => h(hit));
+    public static void RaiseFormChanged(Godot.Node2D hero, bool toBody) => Each(FormChanged, h => h(hero, toBody));
     public static void RaiseAchievementEarned(AchievementDef a) => Each(AchievementEarned, h => h(a));
     public static void RaiseProgressSynced() => Each(ProgressSynced, h => h());
     public static void RaiseRelicAcquired(Items.ItemData item) => Each(RelicAcquired, h => h(item));
