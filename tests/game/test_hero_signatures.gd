@@ -20,6 +20,7 @@ const POWERS := [
 	[VOW, "icebreak", 35, 4, "frost", "FrostPower", 1, 0],
 	[MUMMER, "wisp", 35, 3, "foxfire", "FoxfirePower", 1, 1],
 	[STORM, "grounding", 70, 1, "lightning", "BoltPower", 1, 0],
+	[TITHE, "toll", 35, 5, "coin", "CoinPower", 3, 0],
 ]
 
 var gm
@@ -324,6 +325,19 @@ func words() -> void:
 	for i in 3: await attack(f, 9 if i == 2 else 30)
 	var names := get_nodes_in_group("damage_numbers").filter(func(n): return n.visible and n.DebugText.contains("RUPTURE"))
 	ok("word_over_the_foe", names.size() == 1 and names[0].global_position.y < f.global_position.y - 30.0, names.size())
+	await start(TITHE)
+	f = foe(Vector2(35, 0))
+	for i in 5: await attack(f, 1 if i == 4 else 30)
+	var rows := {}
+	for i in 60:
+		await physics_frame
+		names = get_nodes_in_group("damage_numbers").filter(func(n): return n.visible and n.DebugText.contains("TOLL"))
+		if names.size() == 3:
+			for a in names:
+				for b in names:
+					if a != b: rows[snappedf(absf(a.global_position.y - b.global_position.y), 1.0)] = true
+			break
+	ok("three_tolls_apart", names.size() == 3 and rows.keys().min() >= 18.0, str(rows.keys()))
 
 # The powers' sounds: short, over an attack, under a kill, falling, without a clear high tone, unlike each other and unlike a warning
 func sounds() -> void:

@@ -82,6 +82,7 @@ public static class ElementCatalog
                 Shape = ElementShape.Coin, Power = HeroPower.Toll, PowerName = "Toll",
                 PowerText = $"every {Player.HeroPowers.TollEvery}th hit throws {Player.HeroPowers.TollCoins} jade coins for {Player.HeroPowers.TollDamage:0.#} each",
                 AttackSfx = SfxType.CoinAttack, DashSfx = SfxType.CoinDash,
+                PowerSfx = SfxType.CoinPower,
                 },
         new() { Id = "spirit", Name = "Spirit & Shadow", Color = new(0.80f, 0.86f, 0.88f), Core = new(0.97f, 1f, 1f),
                 Shape = ElementShape.Spirit, Power = HeroPower.Reckoning, PowerName = "Reckoning", PowerText = ReckoningText,

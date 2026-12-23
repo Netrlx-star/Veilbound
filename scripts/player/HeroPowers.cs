@@ -123,7 +123,7 @@ public sealed class HeroPowers
                 if (++Counts.PowerHits % TollEvery != 0) break;
                 var foes = NearestFoes(TollCoins);
                 for (int i = 0; i < TollCoins && foes.Count > 0; i++)
-                    Hunt(attack.Element, TollDamage, "TOLL", HitWeight.Light, (i - 1) * 0.7f, foes[i % foes.Count]);
+                    Hunt(attack.Element, TollDamage, "TOLL", HitWeight.Light, (i - 1) * 0.7f, foes[i % foes.Count], Counts.PowerHits, (i + 1) % TollCoins);   // the middle coin lands first and stands on top
                 break;
 
             case HeroPower.Reckoning:
@@ -139,7 +139,7 @@ public sealed class HeroPowers
     /// <summary>Damage from a power: no power and no on-hit relic reacts to it.</summary>
     public static void Strike(BaseEnemy foe, float damage, HeroElement element, string label, HitWeight weight, Vector2 direction, int volley = 0, int row = 0)
     {
-        var sign = new PowerHit(element, foe.GlobalPosition, direction) { HalfWidth = foe.HalfWidth };
+        var sign = new PowerHit(element, foe.GlobalPosition, direction) { HalfWidth = foe.HalfWidth, Volley = volley };
         var hit = new HitContext
         {
             Damage = damage, Weight = weight, Direction = direction, Source = HitSource.Proc, ProcCoefficient = 0f, ProcDepth = 1,

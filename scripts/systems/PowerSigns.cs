@@ -14,6 +14,8 @@ public readonly record struct PowerHit(HeroElement Element, Vector2 At, Vector2 
     public bool Launch { get; init; }
     /// <summary>Where a bolt comes from, if not from the sky.</summary>
     public Vector2? From { get; init; }
+    /// <summary>The same number for hits that belong together (three coins): all get the full sign, each a little lower. 0: alone.</summary>
+    public int Volley { get; init; }
 }
 
 public enum SignKind { Power, ToBody, ToSoul }
@@ -49,6 +51,7 @@ public partial class PowerSigns : Node2D
     private bool _drawn;
     private float _clock, _nextFull;
     private int _made;
+    private int _volley, _coins;
 
     public override void _EnterTree()
     {
@@ -80,10 +83,13 @@ public partial class PowerSigns : Node2D
         if (hit.Element?.PowerSfx is not { } sound) return;
         bool full = _clock >= _nextFull;
         full &= !hit.Launch;
+        bool together = hit.Volley != 0 && hit.Volley == _volley;
+        full |= together;
         float pitch = 1f;
         if (full)
         {
-            _nextFull = _clock + Gap;
+            if (!together) { _nextFull = _clock + Gap; _volley = hit.Volley; _coins = 0; }
+            pitch = 1f - 0.06f * Mathf.Min(_coins++, 4);
             AudioManager.Instance?.PlayPower(sound, pitch);
         }
         Count(hit.Element.Id, full);

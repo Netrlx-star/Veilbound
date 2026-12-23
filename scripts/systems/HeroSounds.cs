@@ -65,6 +65,7 @@ public partial class AudioManager
         // Snap and a short crackle
         HeroPower(SfxType.BoltPower, 0.24f, Hiss(3400f, 1900f, 1f, 45f), Hiss(3000f, 1700f, 0.7f, 13f) with { Crackle = 260f }, Tone(110f, 62f, 0.6f, 18f, WaveType.Square));
         // A dull iron toll, nothing like the bright coin pickup
+        HeroPower(SfxType.CoinPower, 0.34f, [Hiss(700f, 520f, 0.6f, 50f, 1.5f), .. Ring(208f, 1f, 8f, 0f, 1f, 1.52f, 2.31f, 3.1f)]);
         // A breath that turns into a low cut
 
         // "The next one counts": a very quiet tick, its pitch is the element's

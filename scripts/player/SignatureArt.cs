@@ -25,6 +25,7 @@ public static class SignatureArt
                     case ElementShape.Frost: Spikes(c, s, k); break;
                     case ElementShape.Foxfire: Spiral(c, s, k, outward); break;
                     case ElementShape.Bolt: Strike(c, s, k); break;
+                    case ElementShape.Coin: CoinMark(c, s, k, outward); break;
                 }
                 break;
         }
@@ -175,5 +176,23 @@ public static class SignatureArt
         }
     }
 
+    /// <summary>Toll: the mark of a square coin with a square hole, opening where it struck.</summary>
+    private static void CoinMark(CanvasItem c, in PowerSign s, float k, float outward)
+    {
+        float a = Solid(k), r = (27f + 9f * outward) * s.Size, thick = 7f * s.Size * (1f - 0.7f * k), turn = 0.35f * outward;
+        Frame(c, r, thick, turn, Fade(s.Element.Color, a));
+        if (!GraphicsQuality.Low) Frame(c, r - thick * 0.3f, thick * 0.35f, turn, Fade(Bright(s.Element), a));
+        Frame(c, r * 0.42f, thick * 0.6f, -turn, Fade(s.Element.Color, a));
+    }
+
+    /// <summary>A square frame standing on its corner.</summary>
+    private static void Frame(CanvasItem c, float r, float thick, float turn, Color col)
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2 p = Dir(turn + i * Mathf.Pi / 2f), q = Dir(turn + (i + 1) * Mathf.Pi / 2f);
+            Quad(c, p * r, q * r, q * (r - thick), p * (r - thick), col);
+        }
+    }
 
 }
