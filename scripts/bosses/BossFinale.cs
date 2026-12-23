@@ -189,7 +189,7 @@ public partial class BossFinale : Node2D
         // A burst of less than 60 px
         var chips = new CpuParticles2D
         {
-            OneShot = true, Explosiveness = 0.95f, Amount = Systems.GraphicsQuality.Low ? 7 : 14, Lifetime = 0.4, Spread = 180f, Gravity = new Vector2(0, 80),
+            OneShot = true, Explosiveness = 0.95f, Amount = Systems.GraphicsQuality.FewerPieces ? 7 : 14, Lifetime = 0.4, Spread = 180f, Gravity = new Vector2(0, 80),
             InitialVelocityMin = 40f, InitialVelocityMax = 120f, ScaleAmountMin = 1.5f, ScaleAmountMax = 3.5f, Color = _color, ZIndex = 1
         };
         AddChild(chips);

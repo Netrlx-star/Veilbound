@@ -78,6 +78,8 @@ Send me the ❌ rows (with what you saw) and I'll fix them.
 | F5 | Boss deaths | Slow-mo + burst, bullets vanish, game speed returns to normal | | |
 | F5a | Boss fight length | Goliath about a minute without items, Sovereign about two; hits visibly do more while the boss is open (ring under it); no fight drags | | |
 | F5b | Settings → Screen Shake, Screen Flashes, Boss Damage Numbers | Each changes the fight at once and is kept after a restart; with flashes off the gold parry cue is still clear | | |
+| F5b2 | Settings → Calm Picture, Hit Effects | One press sets shake 30%, flashes Reduced and effects Fewer, and the rows show it; fights stay readable, every warning looks as before | | |
+| F5b3 | First start on a PC (or after deleting `shader_cache` in the game's user folder) | Dark screen with a bar if it takes long; no freeze at the first bomb, relic, shop or boss | | |
 | F5c | Boss sounds (headphones) | Each kind of attack is recognisable by its warning sound; nothing too loud or shrill | | |
 | F6 | Horned Charger / Stone Eye Turret | "!" before charges; turret glow before firing; difficulty fair | | |
 | F7 | Secret rooms | Cracked wall noticeable but subtle; bomb opens it; "?" on map; reward inside | | |

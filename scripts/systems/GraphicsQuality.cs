@@ -15,6 +15,12 @@ public static class GraphicsQuality
 
     public static bool Low => SettingsManager.Instance?.LowGraphics ?? false;
 
+    /// <summary>
+    /// Fewer decorative pieces (sparks, dust, splinters, smoke): with Low graphics, or with Settings → Hit Effects → Fewer.
+    /// Never asked for a warning, a bullet, or the shape of a power's main sign.
+    /// </summary>
+    public static bool FewerPieces => Low || SettingsManager.Instance?.HitEffects == HitEffectsMode.Fewer;
+
     /// <summary>Registers a decorative node; it is hidden right away when Low graphics is on.</summary>
     public static T Optional<T>(T node) where T : Node
     {

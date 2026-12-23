@@ -150,7 +150,7 @@ public partial class FloorRemains : Node2D
 
     public void Add(Vector2 at, float size, float angle, bool scorch)
     {
-        if (GraphicsQuality.Low) return;
+        if (GraphicsQuality.FewerPieces) return;
         if (_marks.Count >= Max) _marks.RemoveAt(0);
         _marks.Add((at, size, angle, scorch, _clock));
         QueueRedraw();

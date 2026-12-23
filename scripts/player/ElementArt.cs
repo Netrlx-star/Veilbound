@@ -26,7 +26,10 @@ public static class ElementArt
 
     internal static Color Fade(Color c, float a) => new(c.R, c.G, c.B, c.A * Mathf.Clamp(a, 0f, 1f));
     internal static Vector2 Dir(float angle) => Vector2.FromAngle(angle);
-    internal static int Detail(int full) => GraphicsQuality.Low ? Mathf.Max(1, full / 2) : full;
+    /// <summary>A number of decorative pieces.</summary>
+    internal static int Detail(int full) => GraphicsQuality.FewerPieces ? Mathf.Max(1, full / 2) : full;
+    /// <summary>A number of parts that make up the shape of a power's main sign: only Low graphics draws it coarser.</summary>
+    internal static int Parts(int full) => GraphicsQuality.Low ? Mathf.Max(1, full / 2) : full;
 
     internal static void Star(CanvasItem c, Vector2 at, float r, float spin, Color col, int points = 5)
     {
@@ -272,7 +275,7 @@ public partial class ElementBurst : Node2D
     /// <summary>How many pieces it is made of (debug/test helper).</summary>
     public int PieceCount => _angles?.Length ?? 0;
 
-    private static int Pieces(bool big, bool trail) => (trail ? 4 : big ? 10 : 6) / (GraphicsQuality.Low ? 2 : 1);
+    private static int Pieces(bool big, bool trail) => (trail ? 4 : big ? 10 : 6) / (GraphicsQuality.FewerPieces ? 2 : 1);
 
     public override void _Ready()
     {

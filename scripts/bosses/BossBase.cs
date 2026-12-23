@@ -328,7 +328,7 @@ public partial class BossBase : Enemies.BaseEnemy
                 GlobalPosition = GlobalPosition,
                 OneShot = true,
                 Explosiveness = 0.95f,
-                Amount = Systems.GraphicsQuality.Low ? 35 : 70,
+                Amount = Systems.GraphicsQuality.FewerPieces ? 35 : 70,
                 Lifetime = 1.0,
                 Spread = 180.0f,
                 Gravity = new Vector2(0, 60),

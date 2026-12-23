@@ -93,11 +93,24 @@ public partial class SettingsMenu : Control
             (int)(sm?.HudCorners ?? HudCornerMode.FadeWhenCovered),
             i => sm?.SetHudCorners((HudCornerMode)i),
             "How the top-left status panel and the minimap sit over the game.");
-        AddShakeRow(content, at++, sm);
-        AddOptionRow(content, at++, "Screen Flashes", new[] { "Off", "Reduced", "Full" },
+        int calmAt = at++;
+        var shake = AddShakeRow(content, at++, sm);
+        var flashes = AddOptionRow(content, at++, "Screen Flashes", new[] { "Off", "Reduced", "Full" },
             (int)(sm?.ScreenFlashes ?? ScreenFlashMode.Full),
             i => sm?.SetScreenFlashes((ScreenFlashMode)i),
             "Hit flashes and full-screen flashes. The gold flash before a strike you can parry always stays.");
+        var effects = AddOptionRow(content, at++, "Hit Effects", new[] { "Fewer", "Full" },
+            (int)(sm?.HitEffects ?? HitEffectsMode.Full),
+            i => sm?.SetHitEffects((HitEffectsMode)i),
+            "How many sparks, splinters and puffs hits and powers throw. Warnings, bullets and the sign of a power always stay.");
+        AddButtonRow(content, calmAt, "Calm Picture", "Set", () =>
+        {
+            sm?.SetCalmPicture();
+            // Show what was set; the slider's own signal writes the same value again
+            shake.Value = sm?.ScreenShake ?? shake.Value;
+            flashes.Selected = (int)(sm?.ScreenFlashes ?? ScreenFlashMode.Reduced);
+            effects.Selected = (int)(sm?.HitEffects ?? HitEffectsMode.Fewer);
+        }, "Sets Screen Shake to 30%, Screen Flashes to Reduced and Hit Effects to Fewer. You can change each of them again.");
         AddOptionRow(content, at++, "Boss Damage Numbers", new[] { "Off", "On" },
             sm?.BossDamageNumbers == false ? 0 : 1,
             i => sm?.SetBossDamageNumbers(i == 1));
@@ -128,7 +141,7 @@ public partial class SettingsMenu : Control
     }
 
     /// <summary>The camera shake slider, with its value in the label.</summary>
-    private static void AddShakeRow(Node parent, int index, SettingsManager sm)
+    private static HSlider AddShakeRow(Node parent, int index, SettingsManager sm)
     {
         float shake = sm?.ScreenShake ?? 1f;
         string Text(double v) => v <= 0 ? "Screen Shake: Off" : $"Screen Shake: {v * 100:0}%";
@@ -142,6 +155,20 @@ public partial class SettingsMenu : Control
         slider.ValueChanged += v => { sm?.SetScreenShake((float)v); label.Text = Text(v); };
         row.AddChild(label);
         row.AddChild(slider);
+        parent.AddChild(row);
+        parent.MoveChild(row, Mathf.Min(index, parent.GetChildCount() - 1));
+        return slider;
+    }
+
+    /// <summary>A "label ........ [button]" row.</summary>
+    private static void AddButtonRow(Node parent, int index, string label, string text, System.Action onPressed, string tooltip)
+    {
+        string name = label.Replace(" ", "");
+        var row = new HBoxContainer { Name = name + "Row" };
+        row.AddChild(new Label { Text = label, SizeFlagsHorizontal = SizeFlags.ExpandFill, TooltipText = tooltip, MouseFilter = MouseFilterEnum.Pass });
+        var button = new Button { Name = name + "Button", Text = text, TooltipText = tooltip, CustomMinimumSize = new Vector2(100, 0) };
+        button.Pressed += onPressed;
+        row.AddChild(button);
         parent.AddChild(row);
         parent.MoveChild(row, Mathf.Min(index, parent.GetChildCount() - 1));
     }

@@ -824,7 +824,7 @@ public partial class PlayerController : CharacterBody2D
             };
         }
         scene.AddChild(ghost);
-        if (!Systems.GraphicsQuality.Low)
+        if (!Systems.GraphicsQuality.FewerPieces)
             scene.AddChild(new ElementBurst { Element = Hero.Element, Position = GlobalPosition + new Vector2(0, 6), Trail = true });
 
         var tween = ghost.CreateTween();

@@ -105,7 +105,7 @@ func run():
 
 func settings():
 	now_at = "settings"
-	ok("defaults", sm.ScreenShake == 1.0 and sm.ScreenFlashes == FULL and sm.BossDamageNumbers)
+	ok("defaults", sm.ScreenShake == 1.0 and sm.ScreenFlashes == FULL and sm.BossDamageNumbers and sm.HitEffects == 1)
 	var menu = load("res://scenes/ui/SettingsMenu.tscn").instantiate()
 	root.add_child(menu)
 	await process_frame
@@ -124,6 +124,22 @@ func settings():
 	ok("saved_and_loaded", absf(sm.ScreenShake - 0.3) < 0.01 and sm.ScreenFlashes == REDUCED and not sm.BossDamageNumbers, "%s %s %s" % [sm.ScreenShake, sm.ScreenFlashes, sm.BossDamageNumbers])
 	ok("sfx_volume_survives_a_restart", absf(sm.GetBusVolume("SFX") - 0.35) < 0.02, str(sm.GetBusVolume("SFX")))
 	sm.SetScreenShake(1.0); sm.SetScreenFlashes(FULL); sm.SetBossDamageNumbers(true)
+	# "Hit Effects", and one press for a calm picture
+	var pieces = menu.find_child("HitEffectsOption", true, false)
+	var calm = menu.find_child("CalmPictureButton", true, false)
+	ok("comfort_rows_in_the_window", pieces != null and calm != null and calm.get_parent().get_index() < slider.get_parent().get_index())
+	pieces.select(0); pieces.item_selected.emit(0)
+	ok("hit_effects_row_sets_it", sm.HitEffects == 0)
+	pieces.select(1); pieces.item_selected.emit(1)
+	slider.value = 1.0
+	calm.pressed.emit()
+	ok("calm_picture_sets_three", absf(sm.ScreenShake - 0.3) < 0.01 and sm.ScreenFlashes == REDUCED and sm.HitEffects == 0 and sm.BossDamageNumbers)
+	ok("and_the_rows_show_it", absf(slider.value - 0.3) < 0.01 and flash_option.selected == REDUCED and pieces.selected == 0)
+	sm.SaveSettings()
+	sm.SetHitEffects(1)
+	sm.LoadSettings()
+	ok("hit_effects_survive_a_restart", sm.HitEffects == 0)
+	sm.SetScreenShake(1.0); sm.SetScreenFlashes(FULL); sm.SetHitEffects(1)
 	menu.queue_free()
 	ok("every_sound_is_its_own", audio.DebugSoundProblems() == "", audio.DebugSoundProblems())
 

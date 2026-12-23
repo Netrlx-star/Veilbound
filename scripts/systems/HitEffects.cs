@@ -166,10 +166,10 @@ public partial class HitEffects : Node2D
 
     private void OnHeroStruck(Vector2 at) => Fly(SparkShape.Line, at, 0f, Mathf.Pi, 8, 4f, 14f, 26f, Pale, 14f);
 
-    /// <summary>Dull puffs under the figures. Low graphics leaves out those of single steps.</summary>
+    /// <summary>Dull puffs under the figures. With fewer pieces, single steps make none.</summary>
     private void OnDust(Vector2 at, Vector2 way, int puffs)
     {
-        if (GraphicsQuality.Low && puffs <= StepPuffs) return;
+        if (GraphicsQuality.FewerPieces && puffs <= StepPuffs) return;
         bool round = way == Vector2.Zero;
         puffs = Few(puffs);
         for (int i = 0; i < puffs; i++)
@@ -189,7 +189,7 @@ public partial class HitEffects : Node2D
 
     // ── Building ──
 
-    private static int Few(int full) => GraphicsQuality.Low ? Mathf.Max(1, full / 2) : full;
+    private static int Few(int full) => GraphicsQuality.FewerPieces ? Mathf.Max(1, full / 2) : full;
 
     /// <summary>Pieces that fly out around an angle, `spread` to each side, starting `from` pixels away.</summary>
     private void Fly(SparkShape shape, Vector2 at, float angle, float spread, int count, float size, float near, float far, Color color, float from, HeroElement element = null)

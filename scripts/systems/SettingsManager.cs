@@ -21,6 +21,9 @@ public enum HudCornerMode
 /// <summary>How bright hit flashes and full-screen flashes are.</summary>
 public enum ScreenFlashMode { Off = 0, Reduced = 1, Full = 2 }
 
+/// <summary>How many decorative pieces hits, powers and kills throw.</summary>
+public enum HitEffectsMode { Fewer = 0, Full = 1 }
+
 /// <summary>
 /// Global Settings and Keybindings manager singleton.
 /// Handles audio volume (dB math), video modes (Fullscreen/VSync),
@@ -90,6 +93,7 @@ public partial class SettingsManager : Node
         // Comfort
         ScreenShake = Mathf.Clamp((float)_config.GetValue("Comfort", "ScreenShake", 1.0f), 0f, 1f);
         ScreenFlashes = (ScreenFlashMode)Mathf.Clamp((int)_config.GetValue("Comfort", "ScreenFlashes", (int)ScreenFlashMode.Full), 0, 2);
+        HitEffects = (HitEffectsMode)Mathf.Clamp((int)_config.GetValue("Comfort", "HitEffects", (int)HitEffectsMode.Full), 0, 1);
         BossDamageNumbers = (bool)_config.GetValue("Comfort", "BossDamageNumbers", true);
         LowHealthBeat = (bool)_config.GetValue("Comfort", "LowHealthBeat", true);
 
@@ -285,6 +289,7 @@ public partial class SettingsManager : Node
     /// <summary>Camera shake, 0 (off) to 1 (full).</summary>
     public float ScreenShake { get; private set; } = 1f;
     public ScreenFlashMode ScreenFlashes { get; private set; } = ScreenFlashMode.Full;
+    public HitEffectsMode HitEffects { get; private set; } = HitEffectsMode.Full;
     public bool BossDamageNumbers { get; private set; } = true;
     /// <summary>The quiet heartbeat while the hero is nearly dead.</summary>
     public bool LowHealthBeat { get; private set; } = true;
@@ -310,6 +315,20 @@ public partial class SettingsManager : Node
     {
         ScreenFlashes = mode;
         _config.SetValue("Comfort", "ScreenFlashes", (int)mode);
+    }
+
+    public void SetHitEffects(HitEffectsMode mode)
+    {
+        HitEffects = mode;
+        _config.SetValue("Comfort", "HitEffects", (int)mode);
+    }
+
+    /// <summary>One press for a calm picture: little shake, weak flashes, fewer pieces. Each can be changed again alone.</summary>
+    public void SetCalmPicture()
+    {
+        SetScreenShake(0.3f);
+        SetScreenFlashes(ScreenFlashMode.Reduced);
+        SetHitEffects(HitEffectsMode.Fewer);
     }
 
     public void SetBossDamageNumbers(bool show)

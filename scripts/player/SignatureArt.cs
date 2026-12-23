@@ -64,7 +64,7 @@ public static class SignatureArt
         for (int i = 0; i < 8; i++)
         {
             bool main = i % 2 == 0;
-            if (!main && GraphicsQuality.Low) continue;
+            if (!main && GraphicsQuality.FewerPieces) continue;
             Vector2 d = Dir(i * Mathf.Pi / 4f), n = d.Orthogonal();
             float l = main ? length : length * 0.5f;
             Tri(c, d * l, n * wide, -n * wide, Fade(s.Element.Color, a));
@@ -77,7 +77,7 @@ public static class SignatureArt
     {
         float a = Solid(k), r = s.Reach;
         Color bright = Bright(s.Element);
-        int smoke = s.Small ? 0 : Detail(6), flames = Detail(s.Small ? 5 : 11);
+        int smoke = s.Small ? 0 : Detail(6), flames = Parts(s.Small ? 5 : 11);
         for (int i = 0; i < smoke; i++)
         {
             Vector2 at = Dir(i * Mathf.Tau / smoke + 0.4f) * r * 0.62f * outward + new Vector2(Mathf.Sin(k * 5f + i) * 5f, -26f * k);
@@ -100,7 +100,7 @@ public static class SignatureArt
         const float breaks = 0.35f;
         float broken = Mathf.Max(0f, (k - breaks) / (1f - breaks)), grown = 0.86f + 0.14f * Mathf.Min(1f, k / 0.15f), a = 1f - broken * broken;
         Color light = Bright(s.Element), dark = s.Element.Color.Darkened(0.35f);
-        int spikes = Detail(s.Small ? 5 : 9);
+        int spikes = Parts(s.Small ? 5 : 9);
         for (int i = 0; i < spikes; i++)
         {
             Vector2 d = Dir(i * Mathf.Tau / spikes - Mathf.Pi / 2f + 0.12f * (i % 3 - 1)), n = d.Orthogonal() * 6.5f * s.Size;
@@ -122,7 +122,7 @@ public static class SignatureArt
     /// <summary>Wisp: tongues of foxfire that curl outwards in a spiral.</summary>
     private static void Spiral(CanvasItem c, in PowerSign s, float k, float outward)
     {
-        int steps = Detail(8);
+        int steps = Parts(8);
         float a = Solid(k), turn = s.Seed + outward * 1.5f;
         int arms = s.Small ? 2 : 3;
         for (int arm = 0; arm < arms; arm++)
@@ -160,7 +160,7 @@ public static class SignatureArt
             Vector2 at = from.Lerp(Vector2.Zero, i / (float)steps) + n * jag;
             c.DrawLine(last, at, outer, width);
             c.DrawLine(last, at, inner, width * 0.45f);
-            if (!s.Small && !GraphicsQuality.Low && i is 2 or 4)
+            if (!s.Small && !GraphicsQuality.FewerPieces && i is 2 or 4)
             {
                 Vector2 knee = at + (n * Mathf.Sign(jag) * 0.8f - along).Normalized() * 13f;
                 c.DrawLine(at, knee, outer, width * 0.5f);
@@ -171,7 +171,7 @@ public static class SignatureArt
         if (s.Small) return;
         // The flash on the floor follows the setting for screen flashes
         Color flash = Fade(s.Element.Color, a * SettingsManager.FlashStrength);
-        int rays = Detail(6);
+        int rays = Parts(6);
         for (int i = 0; i < rays; i++)
         {
             Vector2 d = Dir(i * Mathf.Tau / rays + 0.3f), flat = new(1f, 0.45f);   // lies on the floor
@@ -214,7 +214,7 @@ public static class SignatureArt
 
     private static void Moon(CanvasItem c, Vector2 at, float facing, float r, float thick, Color col)
     {
-        int steps = Detail(10);
+        int steps = Parts(10);
         for (int i = 0; i < steps; i++)
         {
             float a0 = Mathf.Lerp(-1.5f, 1.5f, i / (float)steps), a1 = Mathf.Lerp(-1.5f, 1.5f, (i + 1) / (float)steps);
@@ -228,7 +228,7 @@ public static class SignatureArt
     /// <summary>Into the body: pale mist is drawn in and leaves a dark edge.</summary>
     private static void IntoBody(CanvasItem c, float k)
     {
-        int wisps = Detail(9);
+        int wisps = Parts(9);
         float gone = 1f - k * k;
         for (int i = 0; i < wisps; i++)
         {
@@ -243,7 +243,7 @@ public static class SignatureArt
     /// <summary>Into the soul: the dark shell breaks off in pieces and mist runs out.</summary>
     private static void IntoSoul(CanvasItem c, float k, float outward)
     {
-        int pieces = Detail(8);
+        int pieces = Parts(8);
         float a = 1f - k * k;
         for (int i = 0; i < pieces; i++)
         {
