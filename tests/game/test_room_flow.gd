@@ -85,6 +85,35 @@ func rooms() -> void:
 	current_scene.add_child(wave)
 	rm().EnterRoom(cells[2], "center")
 	ok("no_old_wave_in_a_new_room", wave.HitHero and wave.is_queued_for_deletion())
+	# The veil: thin from the first frame, under 20 % after 0.09 s, gone after 0.18 s
+	rm().EnterRoom(cells[1], "center")
+	var first := veil()
+	await process_frame   # the first picture
+	var at := Time.get_ticks_usec()
+	var late := 0.0
+	var gone := 0.0
+	while Time.get_ticks_usec() - at < 400000:
+		await process_frame
+		var t := (Time.get_ticks_usec() - at) / 1e6
+		if t > 0.092: late = maxf(late, veil())
+		if veil() > 0.0: gone = t
+	ok("veil_is_short_and_thin", first > 0.55 and first < 0.601 and late < 0.2 and gone < 0.21, "%.2f %.2f %.3f s" % [first, late, gone])
+	ok("nothing_waits_behind_the_veil", not paused and Engine.time_scale == 1.0)
+	# 50 quick changes leave nothing behind
+	var nodes := current_scene.get_child_count()
+	for i in 50:
+		rm().EnterRoom(cells[i % 3], "center")
+		await process_frame
+	await secs(0.5)
+	ok("fifty_changes_leave_nothing", veil() == 0.0 and Engine.time_scale == 1.0 and current_scene.get_child_count() <= nodes + 3, "%.2f %d %d" % [veil(), nodes, current_scene.get_child_count()])
+
+	gm.NextFloor()
+	var most := 0.0
+	for i in 12:
+		most = maxf(most, veil())
+		await process_frame
+	ok("a_new_floor_has_the_veil", most > 0.4, most)
+
 func pickups() -> void:
 	await start(0)
 	pl().DebugInvincible = true

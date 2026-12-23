@@ -472,6 +472,7 @@ public partial class RoomManager : Node2D
         {
             _currentRoom.QueueFree();
         }
+        UI.RoomVeil.Drop();
         Enemies.EnemyProjectile.ClearAll(GetTree());   // a bullet or a wave from the old room would hit without warning
         Bosses.GoliathShockwave.ClearAll(GetTree());
 
