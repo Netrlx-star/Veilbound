@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "Phase 3, movement with body, is built; the user's long play session comes next"
-next_up: "After the play session: fix what felt wrong, then design phase 4"
+active_step: "Phase 4, hero signatures: the design waits for the user's approval, nothing is built"
+next_up: "Build phase 4 after the approval"
 ---
 
 # Veilbound Vault Index
@@ -12,15 +12,16 @@ Top-down twin-stick roguelite (Godot 4.7.2 .NET, C#, Cloudflare Worker + D1, loc
 Read this note first. Paths are relative to the repo root.
 
 ## State (2026-12-23)
-- **Active step:** none in work. Phase 3, movement with body, is built with its two fairness changes (Shooter warning, safe room
-  entry); design in `docs/superpowers/specs/2026-12-22-movement-with-body-design.md`. **Don't start phase 4 before the user has played.**
+- **Active step:** phase 4, hero signatures. `docs/superpowers/specs/2026-12-23-hero-signatures-design.md` waits for approval.
+- **Phase 3 is built:** movement with body, with the Shooter warning and the safe room entry
+  (`docs/superpowers/specs/2026-12-22-movement-with-body-design.md`).
 - **Built before it:** the hit weight, phases 0 to 2 of `reports/Veilbound effects and game feel.md`, design in
   `docs/superpowers/specs/2026-12-22-hit-weight-design.md`. One stated weight per hit decides pause, camera kick, pieces and sound.
-- **Next up:** the user plays for a while and names the sounds that are fake (`build/sounds-before-and-now.html` plays old and new).
-  If fights feel weaker or harder, light hits get a 20 ms pause back.
+- **Judged by the user (2026-12-23):** the new sounds on the page with buttons are liked; no list of fake sounds is needed. The user
+  chose to start phase 4 without a report on how fights feel. If they feel weaker, light hits get a 20 ms pause back.
 - **Tests:** 57 of 57 suites, with `-Heavy` and `-Cloud` (`docs/test-results.md`). Boss fights take as long as before.
 - **Build:** `build/windows/Veilbound.exe` (2026-12-23) has everything up to `09c1a0e`.
-- **Not judged by a person yet:** boss balance, hero powers, the hero sounds, all of the hit weight and the movement.
+- **Not judged by a person yet:** boss balance, hero powers, the feel of the hit weight and of the movement.
 
 ## WIP
 Nothing uncommitted from finished or half-done work. The user's own changes stay out of commits: `scripts/ui/HUD.cs`,

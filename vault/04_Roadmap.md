@@ -13,7 +13,8 @@ Done items carry the commit that finished them. Order in "Open" is priority.
 **Scope (user, 2026-12-22):** effects, sounds, animation and everything around them, for the whole game and not only bosses.
 Research and a proposal in 8 phases: repo `reports/Veilbound effects and game feel.md`.
 **Direction (user):** "weight, then spectacle". Phases 0 to 3 are built (designs: `docs/superpowers/specs/2026-12-22-hit-weight-design.md`, `2026-12-22-movement-with-body-design.md`).
-**Waits on the user:** a long play session before phase 4, and which sounds are fake (`build/sounds-before-and-now.html`).
+**Waits on the user:** approval of phase 4 (`docs/superpowers/specs/2026-12-23-hero-signatures-design.md`). The sounds are approved.
+How the hit weight and the movement feel in play has not been reported.
 
 It is done when the agreed changes can be seen in play or in the measurements, every attack passes `BossAudit`, the same seed
 gives the same fight, nothing on Normal needs the dash, the Wanderer's times stay on target (or new targets are agreed), and
