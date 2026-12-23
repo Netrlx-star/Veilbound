@@ -177,7 +177,9 @@ public partial class RoomManager : Node2D
                 if (_grid[x, y] == SecretRoomType) _secretRoomPos = new Vector2I(x, y);
         _secretRevealed = _secretRoomPos is Vector2I sp && _visitedRooms.Contains(sp);
 
+        _restoring = true;
         EnterRoom(_currentRoomPos, "center");
+        _restoring = false;
 
         // Restore loaded player stats
         _player = GetTree().GetFirstNodeInGroup("player") as Node2D;
@@ -239,6 +241,8 @@ public partial class RoomManager : Node2D
 
             pc.NotifyStatsChanged();
         }
+        SpawnShopWares(_currentRoom, _currentRoomPos);
+        SaveManager.SaveCurrentRun();
     }
 
     // ══════════════════════════════════════════════
@@ -573,16 +577,14 @@ public partial class RoomManager : Node2D
             SpawnRoomDrop(room, gridPos, drop);
         }
 
-        // If shop room, spawn shop wares
-        if (_grid[gridPos.X, gridPos.Y] == 4 && !_clearedRooms.Contains(gridPos))
-        {
-            SpawnShopWares(room, gridPos);
-        }
+        if (!_restoring) SpawnShopWares(room, gridPos);
 
         EmitSignal(SignalName.RoomEntered, gridPos);
         GameEvents.RaiseRoomEntered(gridPos.X, gridPos.Y, _grid[gridPos.X, gridPos.Y]);
-        SaveManager.SaveCurrentRun();
+        if (!_restoring) SaveManager.SaveCurrentRun();
     }
+
+    private bool _restoring;   // a saved run is being read: the hero has no relics yet, so nothing may be priced or saved
 
     // ── Pedestal items (seeded pools) ──
     private readonly Dictionary<Vector2I, string> _roomItems = new();      // room → item id on its pedestal
@@ -1042,6 +1044,7 @@ public partial class RoomManager : Node2D
 
     private void SpawnShopWares(Room room, Vector2I gridPos)
     {
+        if (_grid[gridPos.X, gridPos.Y] != 4 || _clearedRooms.Contains(gridPos)) return;
         if (GameManager.Instance?.TrialIs("paupers_road") == true) { room.SetCleared(); return; } // Pauper's Road: the stalls are empty
         room.SetCleared();
         float centerX = Room.RoomWidth / 2.0f;
