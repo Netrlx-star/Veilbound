@@ -21,6 +21,8 @@ public partial class ConsumablePickup : Area2D
     [Export] public int Value { get; set; } = 1;
     [Export] public int Price { get; set; } = 0; // 0 = free pickup, > 0 = shop purchase
 
+    /// <summary>Raised once when it is bought in the shop.</summary>
+    public event System.Action Bought;
     private Sprite2D _sprite;
     private CollisionShape2D _colShape;
     private Label _priceLabel;
@@ -380,6 +382,7 @@ public partial class ConsumablePickup : Area2D
         {
             _collected = true;
             Systems.GameEvents.RaisePickupCollected(Type, Value);
+            if (Price > 0) Bought?.Invoke();
             if (Price > 0) Systems.GameEvents.RaiseShopPurchase(Type.ToString().ToLowerInvariant(), Price);
 
             if (Type == ConsumableType.Coin)

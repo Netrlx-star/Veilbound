@@ -61,6 +61,7 @@ public class SavedRunData
     public Dictionary<string, string> RoomDrops { get; set; } = new(); // "x,y" → "trinket|id" / "omen|id" / "curse|id" waiting in that room
     public List<int[]> TakenDrops { get; set; } = new();              // rooms whose drop was picked up
     public List<string> DroppedItems { get; set; } = new();           // "x,y|kind|id|charges|px|py": items the player swapped out and left
+    public List<string> SoldWares { get; set; } = new();              // what was bought in this floor's shop and can come back there
     public int Wards { get; set; } = -1;                              // -1 = not saved (older save)
     public string Mode { get; set; } = "standard";                    // "daily" for the Daily Rite
     public string HeldTrinketId { get; set; } = "";

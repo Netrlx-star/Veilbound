@@ -691,6 +691,7 @@ public partial class RoomManager : Node2D
     public const float TrinketDropChance = 0.07f, OmenDropChance = 0.10f;
     private readonly Dictionary<Vector2I, string> _roomDrops = new();   // "trinket|id" / "omen|id" / "curse|id"; in the shop, the trinket for sale
     private readonly HashSet<Vector2I> _takenDrops = new();
+    private readonly HashSet<string> _soldWares = new();                   // this floor's shop: "Heart", "Bomb", "Key", "omen"
 
     private void RollRoomDrop(Room room, Vector2I gridPos)
     {
@@ -916,6 +917,7 @@ public partial class RoomManager : Node2D
         // Room drops (trinkets, Omens, the secret room's bargain) and items swapped out and left behind
         foreach (var kv in _roomDrops) data.RoomDrops[$"{kv.Key.X},{kv.Key.Y}"] = kv.Value;
         foreach (var p in _takenDrops) data.TakenDrops.Add(new[] { p.X, p.Y });
+        data.SoldWares.AddRange(_soldWares);
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         foreach (var kv in _droppedActives)
             foreach (var d in kv.Value)
@@ -946,6 +948,8 @@ public partial class RoomManager : Node2D
 
         _roomDrops.Clear();
         _takenDrops.Clear();
+        _soldWares.Clear();
+        _soldWares.UnionWith(data.SoldWares ?? new List<string>());
         _droppedActives.Clear();
         foreach (var kv in data.RoomDrops ?? new Dictionary<string, string>())
             if (TryParseCell(kv.Key, out var cell)) _roomDrops[cell] = kv.Value;
@@ -1072,8 +1076,11 @@ public partial class RoomManager : Node2D
 
         foreach (var slot in consumableSlots)
         {
+            string ware = slot.Type.ToString();
+            if (_soldWares.Contains(ware)) continue;
             var pickup = new Items.ConsumablePickup();
             int price = Mathf.Max(1, Mathf.RoundToInt(DifficultyScaler.GetShopPrice(slot.BasePrice, mode) * Items.ItemEffects.ShopPriceMultiplier()));
+            pickup.Bought += () => _soldWares.Add(ware);
             pickup.Initialize(new Vector2(slot.PosX, centerY), slot.Type, price: price, value: 1);
             room.AddChild(pickup);
         }
@@ -1093,11 +1100,12 @@ public partial class RoomManager : Node2D
 
             // An Omen for sale below the counter, and with Pilgrim's Token a trinket too
             var omen = DrawOmen(shopRng);
-            if (omen != null)
+            if (omen != null && !_soldWares.Contains("omen"))
             {
                 var omenPed = pedestalScene.Instantiate<Items.ItemPedestal>();
                 omenPed.Omen = omen;
                 omenPed.Price = DifficultyScaler.GetShopPrice(omen.Quality == Items.ItemQuality.Common ? 5 : 7, mode);
+                omenPed.Collected += () => _soldWares.Add("omen");
                 omenPed.Position = new Vector2(centerX + 60, centerY + 120);
                 room.AddChild(omenPed);
             }
