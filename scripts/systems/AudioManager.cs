@@ -60,7 +60,10 @@ public enum SfxType
     SlimeLeap, SlimeLand, ChargerWarn, EnemyDash, ChargerCrash,
     BossRush, BossImpact, BossBurst,
     DoorClose, DoorOpen, NextFloor, Defeat,
-    ShooterWarn   // new ones at the end: the noise of a recording depends on its place in this list
+    ShooterWarn,
+    // One sound per power (recipes in HeroSounds.cs)
+    SteelPower,
+    // New ones at the end: the noise of a recording depends on its place in this list
 }
 
 /// <summary>
@@ -304,6 +307,9 @@ public partial class AudioManager : Node
         _lastPlayedTime[type] = now;
         PlayVoice(type, pitchVariance, volumeDb);
     }
+
+    /// <summary>A hero's power. Without the 25 ms rule of PlaySfx: two coins of a Toll can land in the same frame.</summary>
+    public void PlayPower(SfxType type, float pitch = 1f) => PlayVoice(type, 0.02f, 0f, pitch);
 
     private const float Semitone = 0.0595f;
     private readonly Dictionary<SfxType, int> _lastTake = new();

@@ -55,6 +55,7 @@ public partial class Game : Node2D
 
         // Hits, kills and impacts: listens to GameEvents
         AddChild(new Systems.HitEffects { Name = "HitEffects" });
+        AddChild(new Systems.PowerSigns { Name = "PowerSigns" });
 
         // Create HUD
         var hudScene = GD.Load<PackedScene>("res://scenes/ui/HUD.tscn");

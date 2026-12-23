@@ -10,25 +10,25 @@ namespace Veilbound.Player;
 /// </summary>
 public static class ElementArt
 {
-    private static readonly Color Smoke = new(0.32f, 0.30f, 0.32f);
-    private static readonly Color Ink = new(0.03f, 0.03f, 0.05f);
+    internal static readonly Color Smoke = new(0.32f, 0.30f, 0.32f);
+    internal static readonly Color Ink = new(0.03f, 0.03f, 0.05f);
 
     // ── Small helpers (DrawPrimitive: a flat shape draws nothing instead of failing) ──
 
-    private static void Tri(CanvasItem c, Vector2 a, Vector2 b, Vector2 d, Color col) =>
+    internal static void Tri(CanvasItem c, Vector2 a, Vector2 b, Vector2 d, Color col) =>
         c.DrawPrimitive(new[] { a, b, d }, new[] { col, col, col }, System.Array.Empty<Vector2>());
 
-    private static void Quad(CanvasItem c, Vector2 a, Vector2 b, Vector2 d, Vector2 e, Color col)
+    internal static void Quad(CanvasItem c, Vector2 a, Vector2 b, Vector2 d, Vector2 e, Color col)
     {
         Tri(c, a, b, d, col);
         Tri(c, a, d, e, col);
     }
 
-    private static Color Fade(Color c, float a) => new(c.R, c.G, c.B, c.A * Mathf.Clamp(a, 0f, 1f));
-    private static Vector2 Dir(float angle) => Vector2.FromAngle(angle);
-    private static int Detail(int full) => GraphicsQuality.Low ? Mathf.Max(1, full / 2) : full;
+    internal static Color Fade(Color c, float a) => new(c.R, c.G, c.B, c.A * Mathf.Clamp(a, 0f, 1f));
+    internal static Vector2 Dir(float angle) => Vector2.FromAngle(angle);
+    internal static int Detail(int full) => GraphicsQuality.Low ? Mathf.Max(1, full / 2) : full;
 
-    private static void Star(CanvasItem c, Vector2 at, float r, float spin, Color col, int points = 5)
+    internal static void Star(CanvasItem c, Vector2 at, float r, float spin, Color col, int points = 5)
     {
         for (int i = 0; i < points; i++)
         {
@@ -39,14 +39,14 @@ public static class ElementArt
     }
 
     /// <summary>A flame: round at the front, licking backwards along -dir.</summary>
-    private static void Flame(CanvasItem c, Vector2 at, Vector2 dir, float r, float length, float sway, Color col)
+    internal static void Flame(CanvasItem c, Vector2 at, Vector2 dir, float r, float length, float sway, Color col)
     {
         Vector2 side = dir.Orthogonal();
         c.DrawCircle(at, r, col);
         Tri(c, at + side * r, at - side * r, at - dir * length + side * sway, col);
     }
 
-    private static void Bolt(CanvasItem c, Vector2 from, Vector2 to, float jag, float width, Color col, int seed)
+    internal static void Bolt(CanvasItem c, Vector2 from, Vector2 to, float jag, float width, Color col, int seed)
     {
         Vector2 n = (to - from).Orthogonal().Normalized(), last = from;
         for (int i = 1; i <= 4; i++)
@@ -309,13 +309,14 @@ public partial class ElementBurst : Node2D
     }
 }
 
-/// <summary>Four pieces of the element circling the hero's feet while the next hit sets off the power.</summary>
+/// <summary>Four pieces of the element circling the hero's feet while the next hit sets off the power. They gather from outside.</summary>
 public partial class PowerGlow : Node2D
 {
     private float _t;
     private bool _shown;
 
-    public override void _Ready() { ZIndex = 1; Material = RoomLighting.Unlit; }
+    public override void _Ready() { ZIndex = 1; Material = RoomLighting.Unlit; AddToGroup("power_glow"); }
+
 
     public override void _Process(double delta)
     {

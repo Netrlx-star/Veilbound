@@ -74,6 +74,7 @@ $suites = @(
     @{ File = "tests/game/test_combat_pipeline.gd";    Area = "Stat stack, statuses, hit pipeline, projectile behaviours, seeded item pools" },
     @{ File = "tests/game/test_heroes_wave1.gd";       Area = "Pyre Acolyte, Vow-Keeper, Mummer; Wards; charge types; wave 1 items and sets" },
     @{ File = "tests/game/test_hero_elements.gd";      Area = "Hero elements: every power fires on the right hit for the right damage and never chains, also with status relics; attack and dash sounds measured"; FixedFps = $true },
+    @{ File = "tests/game/test_hero_signatures.gd";   Area = "Hero signatures: every power has its own sign and sound in the frame it strikes, one full sign every half second, what is ready is shown on the hero or the foe"; FixedFps = $true },
     @{ File = "tests/game/test_hit_weight.gd";         Area = "Hit weight: every source has the weight of the design, pauses and camera kicks follow it, burn and poison never disturb the game, status colours survive hits, low health for every hero"; FixedFps = $true },
     @{ File = "tests/game/test_hit_effects.gd";        Area = "Hit effects: every hit, kill, shot end, bomb and broken thing shows its pieces, never more than 200, bright ones gone in 0.3 s, holds end at rest, warnings stay clear"; FixedFps = $true },
     @{ File = "tests/game/test_body_motion.gd";       Area = "Movement with body: strikes seen at once, two swings with one reach, recoil, poses and dust, the body never moves with the picture"; FixedFps = $true },

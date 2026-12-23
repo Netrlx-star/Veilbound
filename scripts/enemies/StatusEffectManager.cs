@@ -69,6 +69,7 @@ public partial class StatusEffectManager : Node
         if (_activeEffects.TryGetValue(StatusEffectType.Slow, out var slow)) slow.Weak = true;
     }
 
+
     // ── What a hero's power has counted on this foe (Icebreak's hits, Reckoning's marks) ──
     private float _countTimer;
     private Systems.HeroElement _countElement;
@@ -115,8 +116,11 @@ public partial class StatusEffectManager : Node
                 {
                     // Bleed rupture burst!
                     float burst = _enemy.TakeHit(RuptureDamage, new(Systems.HitWeight.Heavy, _enemy.LastBlow, _enemy.HitElement, ShowNumber: false));
+                    // The steel cut is the Bladesmith's, whatever made the last stack: with other heroes a Rupture keeps the plain look
+                    if (burst > 0f && Player.PlayerController.Instance?.Hero?.Element is { Power: Systems.HeroPower.Rupture } steel)
+                        Systems.GameEvents.RaisePowerStruck(new(steel, _enemy.GlobalPosition, _enemy.LastBlow) { HalfWidth = _enemy.HalfWidth });
                     if (burst > 0f && _enemy.ShowsDamageNumbers)
-                        UI.FloatingCombatText.Spawn(GetTree().CurrentScene, _enemy.GlobalPosition, $"💥 RUPTURE! {Mathf.Max(1, Mathf.RoundToInt(burst))}", new Color(0.98f, 0.25f, 0.35f), true);
+                        UI.FloatingCombatText.SpawnPower(GetTree().CurrentScene, _enemy.OverHead, $"💥 RUPTURE! {Mathf.Max(1, Mathf.RoundToInt(burst))}", new Color(0.98f, 0.25f, 0.35f));
                     _activeEffects.Remove(type);
                     UpdateModulation();
                     return;

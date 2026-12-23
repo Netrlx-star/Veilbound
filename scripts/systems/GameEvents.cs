@@ -56,6 +56,9 @@ public static class GameEvents
     /// <summary>Feet kick up dust: place, the way it flies (zero: to all sides), puffs.</summary>
     public static event Action<Godot.Vector2, Godot.Vector2, int> DustKicked;
 
+    /// <summary>A hero's power went off (looks and sound only, see PowerSigns).</summary>
+    public static event Action<PowerHit> PowerStruck;
+
     // ── Player actions ──
     /// <summary>(direction) each time the player attacks (a volley of tears, a slash, a fireball).</summary>
     public static event Action<Godot.Vector2> PlayerAttacked;
@@ -108,6 +111,7 @@ public static class GameEvents
     public static void RaiseBulletReturned(Godot.Vector2 at, Godot.Vector2 dir) => Each(BulletReturned, h => h(at, dir));
     public static void RaiseDustKicked(Godot.Vector2 at, Godot.Vector2 way, int puffs) => Each(DustKicked, h => h(at, way, puffs));
     public static void RaiseHeroStruck(Godot.Vector2 at) => Each(HeroStruck, h => h(at));
+    public static void RaisePowerStruck(PowerHit hit) => Each(PowerStruck, h => h(hit));
     public static void RaiseAchievementEarned(AchievementDef a) => Each(AchievementEarned, h => h(a));
     public static void RaiseProgressSynced() => Each(ProgressSynced, h => h());
     public static void RaiseRelicAcquired(Items.ItemData item) => Each(RelicAcquired, h => h(item));

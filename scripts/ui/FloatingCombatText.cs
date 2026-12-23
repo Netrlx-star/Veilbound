@@ -45,7 +45,11 @@ public partial class FloatingCombatText : Node2D
         Take(parent)?.Show(worldPos, text, size, color, pop);
     }
 
-    /// <summary>A word, or a power's name with its damage.</summary>
+    /// <summary>A power's name with its damage. It rises straight up, so names that come together don't cross.</summary>
+    public static void SpawnPower(Node parent, Vector2 worldPos, string text, Color color) =>
+        Take(parent)?.Show(worldPos, text, 15, color, 1.35f, steady: true);
+
+    /// <summary>A word.</summary>
     public static void Spawn(Node parent, Vector2 worldPos, string text, Color color, bool big = false) =>
         Take(parent)?.Show(worldPos, text, big ? 15 : 12, color, big ? 1.35f : 1f);
 
@@ -85,9 +89,9 @@ public partial class FloatingCombatText : Node2D
         AddChild(_label);
     }
 
-    private void Show(Vector2 worldPos, string text, int fontSize, Color color, float pop)
+    private void Show(Vector2 worldPos, string text, int fontSize, Color color, float pop, bool steady = false)
     {
-        GlobalPosition = worldPos + new Vector2(Roll(-8f, 8f), Roll(-6f, 4f));
+        GlobalPosition = steady ? worldPos : worldPos + new Vector2(Roll(-8f, 8f), Roll(-6f, 4f));
         _timer = 0f;
         _boost = Systems.RoomLighting.EmissiveBoost();
         Modulate = _boost;
@@ -103,7 +107,7 @@ public partial class FloatingCombatText : Node2D
         _pop.TweenProperty(this, "scale", Vector2.One * pop, 0.12)
             .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
 
-        _velocity = new Vector2(Roll(-35f, 35f), Roll(-110f, -80f)); // an arc upwards
+        _velocity = steady ? new Vector2(0f, -60f) : new Vector2(Roll(-35f, 35f), Roll(-110f, -80f)); // an arc upwards
     }
 
     public override void _Process(double delta)

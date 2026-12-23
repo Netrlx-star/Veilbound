@@ -47,6 +47,8 @@ public class HitContext
     public bool Arced;
     /// <summary>Shown with the damage instead of a plain number ("ICEBREAK! 13").</summary>
     public string Label;
+    /// <summary>Labels that come together stand above each other: 0 is the lowest.</summary>
+    public int LabelRow;
 
     /// <summary>Set by a PreHit listener to stop the hit entirely.</summary>
     public bool Cancelled;
@@ -97,8 +99,8 @@ public static class CombatPipeline
         enemy.HitElement = ctx.Element ?? ctx.Attack?.Element;
         float dealt = enemy.TakeHit(damage, new(ctx.Weight ?? Systems.HitWeights.Of(ctx, damage), ctx.Direction, enemy.HitElement, ctx.Source, ctx.Label == null));
         if (ctx.Label != null && dealt > 0f && enemy.ShowsDamageNumbers)
-            UI.FloatingCombatText.Spawn(enemy.GetTree().CurrentScene, enemy.GlobalPosition,
-                $"{ctx.Label} {Mathf.Max(1, Mathf.RoundToInt(dealt))}", ctx.Element?.Color ?? Colors.White, true);
+            UI.FloatingCombatText.SpawnPower(enemy.GetTree().CurrentScene, enemy.OverHead + new Vector2(0, -20f * ctx.LabelRow),
+                $"{ctx.Label} {Mathf.Max(1, Mathf.RoundToInt(dealt))}", ctx.Element?.Color ?? Colors.White);
         if (ctx.Knockback > 0f) enemy.ApplyKnockback(ctx.Direction, ctx.Knockback);
 
         foreach (var status in ctx.Statuses)

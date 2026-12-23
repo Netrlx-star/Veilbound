@@ -88,6 +88,7 @@ public sealed class HeroPowers
 
         switch (attack.Element.Power)
         {
+
             case HeroPower.Icebreak:
                 // A killing hit counts too: the ice still breaks over the foes around
                 if (foe.StatusManager == null || foe.StatusManager.AddPowerCount(attack.Element, IceHits) < IceHits) break;
@@ -132,17 +133,20 @@ public sealed class HeroPowers
     }
 
     /// <summary>Damage from a power: no power and no on-hit relic reacts to it.</summary>
-    public static void Strike(BaseEnemy foe, float damage, HeroElement element, string label, HitWeight weight, Vector2 direction) =>
-        CombatPipeline.HitEnemy(foe, new HitContext
+    public static void Strike(BaseEnemy foe, float damage, HeroElement element, string label, HitWeight weight, Vector2 direction, int volley = 0, int row = 0)
+    {
+        var hit = new HitContext
         {
             Damage = damage, Weight = weight, Direction = direction, Source = HitSource.Proc, ProcCoefficient = 0f, ProcDepth = 1,
-            Element = element, Label = label
-        });
+            Element = element, Label = label, LabelRow = row
+        };
+        CombatPipeline.HitEnemy(foe, hit);
+    }
 
-    private void Hunt(HeroElement element, float damage, string label, HitWeight weight, float side, BaseEnemy target)
+    private void Hunt(HeroElement element, float damage, string label, HitWeight weight, float side, BaseEnemy target, int volley = 0, int row = 0)
     {
         if (target == null) return;
-        var spark = new HuntingSpark { Element = element, Damage = damage, Label = label, Weight = weight, Target = target, Side = side };
+        var spark = new HuntingSpark { Element = element, Damage = damage, Label = label, Weight = weight, Target = target, Side = side, Volley = volley, Row = row };
         _hero.GetTree().CurrentScene?.CallDeferred(Node.MethodName.AddChild, spark);
         spark.Position = _hero.GlobalPosition;
     }
@@ -172,6 +176,8 @@ public partial class HuntingSpark : Node2D
     public BaseEnemy Target;
     /// <summary>Sets off at an angle, so three coins fan out (radians).</summary>
     public float Side;
+    /// <summary>Sparks thrown together share a number and stand their words above each other (see PowerHit, HitContext).</summary>
+    public int Volley, Row;
 
     private const float MaxLife = 2.5f;
     private Vector2 _velocity;
@@ -199,7 +205,7 @@ public partial class HuntingSpark : Node2D
         _velocity = _velocity.Lerp(to.Normalized() * speed, Mathf.Min(1f, dt * (6f + 24f * _t)));
         if (!Target.IsInvulnerable && to.Length() <= Mathf.Max(12f, speed * dt))
         {
-            HeroPowers.Strike(Target, Damage, Element, Label, Weight, _velocity);
+            HeroPowers.Strike(Target, Damage, Element, Label, Weight, _velocity, Volley, Row);
             QueueFree();
             return;
         }

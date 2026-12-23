@@ -449,11 +449,12 @@ public static class ItemEffects
         if (target == null) return false;
         var tree = Engine.GetMainLoop() as SceneTree;
         tree?.CurrentScene?.AddChild(new LightningBolt(from, target.GlobalPosition));
-        CombatPipeline.HitEnemy(target, new HitContext
+        var hit = new HitContext
         {
             Damage = damage, Source = HitSource.Proc, Direction = (target.GlobalPosition - from).Normalized(),
             ProcCoefficient = 0f, ProcDepth = depth, Element = element
-        });
+        };
+        CombatPipeline.HitEnemy(target, hit);
         return true;
     }
 

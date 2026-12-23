@@ -85,7 +85,7 @@ public partial class BaseEnemy : CharacterBody2D
     protected virtual float Hover => 0f;
     /// <summary>Seconds between two puffs of dust while it walks; 0: none.</summary>
     protected virtual float DustEvery => 0f;
-    private Vector2 Feet => GlobalPosition + new Vector2(0f, HalfWidth * 1.3f * Scale.Y);
+    public Vector2 Feet => GlobalPosition + new Vector2(0f, HalfWidth * 1.3f * Scale.Y);
 
     protected void KickDust(Vector2 way, int puffs) => Systems.GameEvents.RaiseDustKicked(Feet, way, puffs);
     private Node2D _artTarget;
@@ -533,6 +533,9 @@ public partial class BaseEnemy : CharacterBody2D
     /// <summary>How far the picture has jumped, and whether its hold runs (debug/test helpers).</summary>
     public Vector2 DebugJump => _motion?.Jumped ?? Vector2.Zero;
     public bool DebugHeld => _holdTween?.IsRunning() == true;
+
+    /// <summary>Where a power's name stands: over the figure, so it doesn't hide what the power looks like.</summary>
+    public Vector2 OverHead => GlobalPosition + new Vector2(0f, -HalfWidth - 32f);
 
     /// <summary>Half the width of its body.</summary>
     public float HalfWidth => CollisionShape?.Shape?.GetRect().Size.X / 2f ?? 12f;

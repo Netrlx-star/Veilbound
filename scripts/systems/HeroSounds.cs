@@ -6,7 +6,7 @@ using static Veilbound.Systems.SoundSynth;
 namespace Veilbound.Systems;
 
 /// <summary>
-/// The heroes' attack and dash sounds, one pair per element. They play three times a second under boss warnings, so
+/// The heroes' sounds: attack, dash and power, one set per element. The first two play three times a second under boss warnings, so
 /// they are short, level with the old tear sound, never rise (rising means "coming") and hold no clear tone above
 /// 1 kHz, where the parry and the gold cue live. test_hero_elements.gd measures all of that.
 /// </summary>
@@ -17,6 +17,9 @@ public partial class AudioManager
 
     private void HeroAttack(SfxType type, float seconds, params Layer[] layers) => Sound(type, Takes, seconds, HeroLoudness, layers);
     private void HeroDash(SfxType type, float seconds, params Layer[] layers) => Sound(type, 1, seconds, HeroLoudness, layers);
+
+    /// <summary>A power: longer and 3 dB louder than an attack, under a kill, and still to be heard with a heavy hit in the same frame.</summary>
+    private void HeroPower(SfxType type, float seconds, params Layer[] layers) => Sound(type, Takes, seconds, HeroLoudness + 3f, layers);
 
     private void BuildHeroSfx()
     {
@@ -47,6 +50,20 @@ public partial class AudioManager
         // A low cut
         HeroAttack(SfxType.ShadowAttack, 0.11f, Tone(165f, 62f, 1f, 16f, WaveType.Triangle), Hiss(480f, 200f, 0.6f, 24f));
         HeroDash(SfxType.ShadowDash, 0.16f, Tone(120f, 45f, 1f, 9f), Hiss(300f, 140f, 0.6f, 12f));
+
+        // ── Powers (measured by test_hero_signatures.gd) ──
+        // Anvil and a dull tear
+        HeroPower(SfxType.SteelPower, 0.30f, [Tone(170f, 70f, 0.8f, 16f), Hiss(1500f, 500f, 1.5f, 15f, 1.2f, delay: 0.02f) with { Crackle = 110f }, .. Ring(365f, 1f, 11f, 0f, 1f, 2.76f, 5.4f)]);
+        // A low bell, then a softer one below it
+        // A deep burst with crackle
+        // Three cracks within 40 ms, then splinters
+        // A breath that swells, then a soft puff
+        // Snap and a short crackle
+        // A dull iron toll, nothing like the bright coin pickup
+        // A breath that turns into a low cut
+
+        // "The next one counts": a very quiet tick, its pitch is the element's
+        // The Sundered: a breath drawn in to a thud, and a shell that breaks into mist
     }
 
     /// <summary>
@@ -63,9 +80,7 @@ public partial class AudioManager
     public Godot.Collections.Dictionary DebugTakeStats(string type, int take)
     {
         if (take >= DebugTakes(type)) return new();
-        var data = _sfxLibrary[Enum.Parse<SfxType>(type)][take].Data;
-        var s = new float[data.Length / 2];
-        for (int i = 0; i < s.Length; i++) s[i] = BitConverter.ToInt16(data, i * 2) / 32768f;
+        var s = Samples(type, take);
         var (pitch, centre, tone, highTone) = Spectrum(s);
         int half = s.Length / 2;
         return new()
@@ -74,6 +89,47 @@ public partial class AudioManager
             ["pitch"] = pitch, ["centre"] = centre, ["tone"] = tone, ["high_tone"] = highTone,
             ["rise"] = Spectrum(s[half..]).centre / Mathf.Max(1f, Spectrum(s[..half]).centre)
         };
+    }
+
+    /// <summary>
+    /// How many ms of a sound stand out while another one plays from the same moment: in some band (a third of an octave,
+    /// 20 ms) it is as strong as its own main band to within 12 dB and at least 6 dB over the other sound (debug/test helper).
+    /// </summary>
+    public int DebugHeardOver(string type, string other)
+    {
+        float[] a = Samples(type, 0), b = Samples(other, 0);
+        int window = SampleRate / 50, ms = 0;
+        for (int at = 0; at + window <= Math.Min(a.Length, b.Length); at += window)
+        {
+            double best = 0; var bands = new List<(double own, double over)>();
+            for (float f = 60f; f < 9000f; f *= 1.26f)
+            {
+                double own = Power(a, at, window, f);
+                bands.Add((own, Power(b, at, window, f)));
+                best = Math.Max(best, own);
+            }
+            if (best > 0 && bands.Exists(x => x.own > best / 16 && x.own > x.over * 4)) ms += 20;
+        }
+        return ms;
+    }
+
+    private float[] Samples(string type, int take)
+    {
+        var data = _sfxLibrary[Enum.Parse<SfxType>(type)][take].Data;
+        var s = new float[data.Length / 2];
+        for (int i = 0; i < s.Length; i++) s[i] = BitConverter.ToInt16(data, i * 2) / 32768f;
+        return s;
+    }
+
+    private static double Power(float[] s, int at, int window, float f)
+    {
+        double re = 0, im = 0, w = Math.Tau * f / SampleRate;
+        for (int i = 0; i < window; i++)
+        {
+            double x = s[at + i] * (0.5 - 0.5 * Math.Cos(Math.Tau * i / window));
+            re += x * Math.Cos(w * i); im += x * Math.Sin(w * i);
+        }
+        return re * re + im * im;
     }
 
     private static (float pitch, float centre, float tone, float highTone) Spectrum(float[] s)

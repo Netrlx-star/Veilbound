@@ -28,6 +28,7 @@ public static class SoundMix
         SfxType.HitLight or SfxType.HitMedium or (>= SfxType.MatFlesh and <= SfxType.MatMetal)
             or SfxType.WardBreak or SfxType.CoinHit or SfxType.WallHit or SfxType.PotBreak or SfxType.RockBreak
             or SfxType.OrbPop or SfxType.WebBreak or SfxType.EggBreak => new(3, Hits),
+        >= SfxType.SteelPower and <= SfxType.SteelPower => new(3, Hero),
 
         SfxType.RoomClear or SfxType.NextFloor or SfxType.ItemFanfare => new(4, Interface),
         SfxType.Shoot or SfxType.Slash or SfxType.SlimeLeap or SfxType.SlimeLand or SfxType.EnemyDash or SfxType.ChargerCrash
@@ -37,7 +38,7 @@ public static class SoundMix
         SfxType.Coin or SfxType.Pickup or SfxType.DoorUnlock or SfxType.DoorOpen or SfxType.DoorClose
             or SfxType.UiClick or SfxType.UiHover or SfxType.NotPossible => new(6, Interface),
 
-        _ => new(4, Hero)   // hero attacks and dashes, relics, bomb placed and fuse
+        _ => new(4, Hero)   // hero attacks, dashes and the change of form, relics, bomb placed and fuse
     };
 
     /// <summary>
