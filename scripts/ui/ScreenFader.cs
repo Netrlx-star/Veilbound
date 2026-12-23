@@ -14,6 +14,11 @@ public partial class ScreenFader : CanvasLayer
     private const double FadeOut = 0.25, FadeIn = 0.35;
     private ColorRect _veil;
     private bool _busy;
+    private Systems.EffectWarmup _warmup;   // while the game prepares its effects behind the dark screen
+    private string _waiting;                // a scene asked for in the meantime
+    private Control _bar;
+    private ColorRect _barFill;
+    private const float BarWidth = 360f;
 
     public override void _Ready()
     {
@@ -29,9 +34,61 @@ public partial class ScreenFader : CanvasLayer
         _veil.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         AddChild(_veil);
 
-        // Boot: start dark, fade the first screen in
-        Reveal(0.5);
+        // Boot: start dark, fade the first screen in. Without a window nothing is drawn, so there is nothing to prepare
+        if (DisplayServer.GetName() == "headless") { SetProcess(false); Reveal(0.5); return; }
+        Systems.EffectWarmup.CompileAhead();
+        Systems.EffectWarmup.ListPictures();
+        _busy = true;
+        _warmup = new Systems.EffectWarmup { Name = "EffectWarmup" };
+        _warmup.Finished += OnPrepared;
+        AddSibling(_warmup);
     }
+
+    private void OnPrepared()
+    {
+        DebugPreparedIn = _warmup.Seconds;
+        _warmup = null;
+        _bar?.QueueFree();
+        _bar = null;
+        _busy = false;
+        if (_waiting is { } path) { _waiting = null; FadeTo(path); }
+        else Reveal(0.5);
+    }
+
+    /// <summary>The menu is awake under the veil: without this, Enter would start a run.</summary>
+    public override void _Input(InputEvent e)
+    {
+        if (_warmup != null) GetViewport().SetInputAsHandled();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_warmup == null) { Systems.EffectWarmup.SomePictures(); return; }
+        // Only where something is really being built: on every other launch nobody sees a bar
+        if (_bar == null && _warmup.SlowSeconds > 0.5) ShowBar();
+        if (_barFill != null) _barFill.Size = new Vector2(BarWidth * _warmup.Progress, _barFill.Size.Y);
+    }
+
+    private void ShowBar()
+    {
+        DebugBarShown = true;
+        _bar = new CenterContainer { Name = "PreparingBar", MouseFilter = Control.MouseFilterEnum.Ignore };
+        _bar.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var column = new VBoxContainer();
+        column.AddThemeConstantOverride("separation", 14);
+        column.AddChild(new Label { Text = "Preparing effects (only the first time)", HorizontalAlignment = HorizontalAlignment.Center });
+        var back = new ColorRect { Color = new Color(0.16f, 0.13f, 0.22f), CustomMinimumSize = new Vector2(BarWidth, 8) };
+        _barFill = new ColorRect { Color = new Color(0.72f, 0.66f, 0.90f), Size = new Vector2(0, 8) };
+        back.AddChild(_barFill);
+        column.AddChild(back);
+        _bar.AddChild(column);
+        AddChild(_bar);
+    }
+
+    /// <summary>Whether the game still prepares its effects, and whether it showed the bar (debug/test helpers).</summary>
+    public bool DebugPreparing() => _warmup != null;
+    public bool DebugBarShown { get; private set; }
+    public double DebugPreparedIn { get; private set; }
 
     /// <summary>Changes scene with a fade through black (falls back to a plain change if not set up).</summary>
     public static void ChangeScene(SceneTree tree, string path)
@@ -43,6 +100,7 @@ public partial class ScreenFader : CanvasLayer
 
     private void FadeTo(string path)
     {
+        if (_warmup != null) { _waiting = path; return; }
         if (_busy) return;
         _busy = true;
         var tree = GetTree();
@@ -53,6 +111,7 @@ public partial class ScreenFader : CanvasLayer
         {
             tree.Paused = true;                 // freeze the old scene while it's hidden
             Systems.TimeScaleService.Clear(); // no slow-motion carries into the next scene
+            Systems.EffectWarmup.AllPictures();
             tree.ChangeSceneToFile(path);
             tree.Paused = false;                // the new scene starts running normally
             Reveal(FadeIn);

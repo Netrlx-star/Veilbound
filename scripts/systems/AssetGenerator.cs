@@ -216,6 +216,27 @@ public static class AssetGenerator
     public static Texture2D BrokerTexture { get; private set; }
     public static Texture2D BrazierTexture { get; private set; }
 
+    /// <summary>Every picture above that is painted at its first use, one step each.</summary>
+    public static System.Collections.Generic.IEnumerable<System.Action> LatePictures()
+    {
+        yield return () => _ = ShadowWeaverTorsoTexture;
+        for (int i = 0; i <= 2; i++) { int damage = i; yield return () => WeaverAbdomenTexture(damage); }
+        yield return () => _ = GoliathBodyTexture;
+        yield return () => _ = GoliathWornBodyTexture;
+        yield return () => _ = GoliathWornWholeTexture;
+        yield return () => _ = GoliathFistLeftTexture;
+        yield return () => _ = GoliathFistRightTexture;
+        foreach (bool eclipse in new[] { false, true })
+        {
+            yield return () => SovereignBodyTexture(eclipse);
+            yield return () => SovereignWingTexture(eclipse);
+        }
+        yield return () => SovereignWholeTexture(true);
+        yield return () => _ = SovereignBrokenWingTexture;
+        yield return () => _ = SovereignFeatherTexture;
+        for (int i = 0; i < SovereignBladeFrames; i++) { int frame = i; yield return () => SovereignBladeTexture(frame); }
+    }
+
     public static void InitializeAssets()
     {
         if (_initialized) return;

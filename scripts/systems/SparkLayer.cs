@@ -114,6 +114,12 @@ public partial class SparkLayer : Node2D
     private static ImageTexture _puff;
     private void Puff(Vector2 at, float radius, Color colour)
     {
+        PreparePuff();
+        DrawTextureRect(_puff, new Rect2(at - Vector2.One * radius, Vector2.One * radius * 2f), false, colour);
+    }
+
+    public static void PreparePuff()
+    {
         if (_puff == null)
         {
             const int n = 64;
@@ -123,7 +129,6 @@ public partial class SparkLayer : Node2D
                     image.SetPixel(x, y, new Color(1f, 1f, 1f, new Vector2(x + 0.5f - n / 2f, y + 0.5f - n / 2f).Length() <= n / 2f ? 1f : 0f));
             _puff = ImageTexture.CreateFromImage(image);
         }
-        DrawTextureRect(_puff, new Rect2(at - Vector2.One * radius, Vector2.One * radius * 2f), false, colour);
     }
 
     private void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color col) =>

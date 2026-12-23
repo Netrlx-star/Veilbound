@@ -22,10 +22,14 @@ void fragment() {
 	COLOR = vec4(0.0, 0.0, 0.0, dark * edge);   // black: any grey is lighter than the borders of the dark themes
 }";
 
+    private static Shader _shader;
+    /// <summary>One shader for all: made once and kept.</summary>
+    public static Shader Look => _shader ??= new Shader { Code = Code };
+
     public override void _Ready()
     {
         Layer = 7;
-        _look = new ShaderMaterial { Shader = new Shader { Code = Code } };
+        _look = new ShaderMaterial { Shader = Look };
         var rect = new ColorRect { Name = "Edge", Material = _look, MouseFilter = Control.MouseFilterEnum.Ignore };
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(rect);
