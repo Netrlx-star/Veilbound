@@ -64,6 +64,7 @@ public enum SfxType
     // One sound per power (recipes in HeroSounds.cs)
     SteelPower,
     StarPower,
+    FlamePower,
     // New ones at the end: the noise of a recording depends on its place in this list
 }
 

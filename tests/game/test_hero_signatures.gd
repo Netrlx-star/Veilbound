@@ -16,6 +16,7 @@ const HP := 5000.0
 const POWERS := [
 	[BLADESMITH, "rupture", 35, 3, "steel", "SteelPower", 1, 0],
 	[WANDERER, "bright_star", 70, 4, "starlight", "StarPower", 1, 0],
+	[PYRE, "fireball", 90, 1, "fire", "FlamePower", 1, 0],
 ]
 
 var gm

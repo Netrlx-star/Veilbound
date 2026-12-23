@@ -58,6 +58,7 @@ public static class ElementCatalog
                 Shape = ElementShape.Flame, Power = HeroPower.Burn, PowerName = "Burn",
                 PowerText = "every hit sets the foe on fire",
                 AttackSfx = SfxType.FlameAttack, DashSfx = SfxType.FlameDash,
+                PowerSfx = SfxType.FlamePower,
                 },
         new() { Id = "frost", Name = "Frost", Color = new(0.62f, 0.84f, 1.0f), Core = new(0.95f, 0.99f, 1.0f),
                 Shape = ElementShape.Frost, Power = HeroPower.Icebreak, PowerName = "Icebreak",

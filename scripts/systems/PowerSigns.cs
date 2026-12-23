@@ -8,6 +8,8 @@ public readonly record struct PowerHit(HeroElement Element, Vector2 At, Vector2 
 {
     /// <summary>Half the width of the foe that is hit: the sign grows with it.</summary>
     public float HalfWidth { get; init; }
+    /// <summary>The radius of an area that is hurt (the fireball). 0: none.</summary>
+    public float Reach { get; init; }
 }
 
 public enum SignKind { Power, ToBody, ToSoul }
@@ -23,6 +25,7 @@ public struct PowerSign
     public int Seed;
     /// <summary>The frame it was made in: it doesn't age before that frame is on screen.</summary>
     public ulong Born;
+    public float Reach;
 }
 
 /// <summary>
@@ -82,6 +85,7 @@ public partial class PowerSigns : Node2D
         {
             Element = hit.Element, At = hit.At, Angle = hit.Way.Angle(), Small = !full, Life = full ? FullLife : SmallLife,
             Size = Mathf.Clamp(hit.HalfWidth / CommonHalfWidth, 1f, 1.6f) * (full ? 1f : 0.55f),
+            Reach = hit.Reach * (full ? 1f : 0.55f),
         });
     }
 

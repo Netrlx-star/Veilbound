@@ -21,6 +21,7 @@ public static class SignatureArt
                 {
                     case ElementShape.Steel: Cut(c, s, k, outward); break;
                     case ElementShape.Star: Flare(c, s, k, outward); break;
+                    case ElementShape.Flame: Blaze(c, s, k, outward); break;
                 }
                 break;
         }
@@ -64,6 +65,27 @@ public static class SignatureArt
         }
     }
 
+    /// <summary>The fireball's explosion: flames swell out to the ring that burns, smoke curls up from them.</summary>
+    private static void Blaze(CanvasItem c, in PowerSign s, float k, float outward)
+    {
+        float a = Solid(k), r = s.Reach;
+        Color bright = Bright(s.Element);
+        int smoke = s.Small ? 0 : Detail(6), flames = Detail(s.Small ? 5 : 11);
+        for (int i = 0; i < smoke; i++)
+        {
+            Vector2 at = Dir(i * Mathf.Tau / smoke + 0.4f) * r * 0.62f * outward + new Vector2(Mathf.Sin(k * 5f + i) * 5f, -26f * k);
+            c.DrawCircle(at, r * (0.08f + 0.06f * k), Fade(Smoke, 1.6f * k * (1f - k)));
+        }
+        for (int i = 0; i < flames; i++)
+        {
+            // Round at the inside, licking outwards
+            float turn = i * Mathf.Tau / flames + s.Seed, reach = r * (i % 2 == 0 ? 1f : 0.82f) * (0.72f + 0.28f * outward);
+            Vector2 d = Dir(turn), at = d * reach * 0.52f;
+            float thick = r * 0.17f * (1f - 0.45f * k), sway = Mathf.Sin(s.Age * 30f + i * 2f) * 7f;
+            Flame(c, at, -d, thick, reach * 0.48f, sway, Fade(s.Element.Color, a));
+            Flame(c, at, -d, thick * 0.55f, reach * 0.26f, sway * 0.5f, Fade(bright, a));
+        }
+    }
 
 
 

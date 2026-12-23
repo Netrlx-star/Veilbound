@@ -57,6 +57,7 @@ public partial class AudioManager
         // A low bell, then a softer one below it
         HeroPower(SfxType.StarPower, 0.35f, [.. Ring(494f, 1f, 9f, 0f, 1f, 2.0f), .. Ring(370f, 0.7f, 7f, 0.10f, 1f, 2.0f)]);
         // A deep burst with crackle
+        HeroPower(SfxType.FlamePower, 0.35f, Hiss(380f, 150f, 1f, 8f, 0.8f), Tone(90f, 38f, 0.9f, 8f) with { Drop = 12f }, Hiss(1900f, 1100f, 0.45f, 8f) with { Crackle = 70f });
         // Three cracks within 40 ms, then splinters
         // A breath that swells, then a soft puff
         // Snap and a short crackle
