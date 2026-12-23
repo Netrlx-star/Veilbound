@@ -100,6 +100,7 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [x] Phase 6: sounds of the Goliath `91b778d`, the Weaver `62d3e2a`, the Sovereign `808150f`, bullets `7bbc737`; dust and wall `9709e54`,
   strikes on time `fd2cb38`, dark floor `eee6476`, damage on their bodies `3087659`, `4fcaa9b`, `cc5e7c3`, the kill `c0dbeac` (2026-12-23)
 - [x] The item banner is small and closes at any key (2026-12-23, `790f75f`)
+- [x] Blade heroes are told how to parry, until their first parry (2026-12-23, `bcc8569`)
 - [x] Phase 7: effects prepared at launch `a0d3e91`, "Hit Effects" and "Calm Picture" `0918a6d`, fewer fast flashes `654a982`,
   no long memory cleanups `20c4f6f` `06229e1`,
   window tests `b9fc7b4`, proof `39ca233` (2026-12-23)

@@ -139,3 +139,5 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   parts → **never set another's volume.** `72492aa`
 - An effect freezes although its material was prepared → a material that ignores light has a second shader where a lamp reaches it → **prepare
   new kinds of drawing with and without a lamp in `EffectWarmup`.** `a0d3e91`
+- Something added to the HUD late stays on top of the game-over screen or map → these pause the game, so it can't hide itself → **put it right
+  after `BossBarContainer` in the HUD.** `test_parry_hint`

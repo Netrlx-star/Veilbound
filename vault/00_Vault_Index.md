@@ -28,8 +28,8 @@ Read this note first. Paths are relative to the repo root.
   `docs/superpowers/specs/2026-12-22-hit-weight-design.md`. One stated weight per hit decides pause, camera kick, pieces and sound.
 - **Judged by the user (2026-12-23):** the new sounds on the page with buttons are liked; no list of fake sounds is needed. The user
   chose to start phase 4 without a report on how fights feel. If they feel weaker, light hits get a 20 ms pause back.
-- **Tests:** 87 of 87 suites pass with `-Heavy -Cloud -Window` (`docs/test-results.md`).
-- **Build:** `build/windows/Veilbound.exe` (2026-12-23) has everything up to `39ca233`.
+- **Tests:** 86 of 88 suites passed in the last full run (`docs/test-results.md`); the 2 freeze suites that failed passed alone.
+- **Build:** `build/windows/Veilbound.exe` (2026-12-23) has everything up to `bcc8569` (parry hint).
 - **Not judged by a person yet:** boss balance, hero powers and their signs, the feel of the hit weight and of the movement, music in play.
 
 ## WIP

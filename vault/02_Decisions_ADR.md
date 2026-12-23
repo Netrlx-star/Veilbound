@@ -147,3 +147,4 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **Effects are prepared at launch, keys wait for it** (`a0d3e91`). Rejected: quietly in the menu (it stutters, a quick player still freezes).
 **One full flash per foe in 0.35 s** (`654a982`): faster hits only shimmer. Rejected: fewer hits, or a dimmer flash for everyone.
 **No comparison of two builds with testers** (user, 2026-12-23): it was part of phase 7 and taken out.
+**A parry hint instead of a parry button for all heroes** (`bcc8569`, user): the button would need every boss balanced again.
