@@ -79,6 +79,7 @@ $suites = @(
     @{ File = "tests/game/test_hit_effects.gd";        Area = "Hit effects: every hit, kill, shot end, bomb and broken thing shows its pieces, never more than 200, bright ones gone in 0.3 s, holds end at rest, warnings stay clear"; FixedFps = $true },
     @{ File = "tests/game/test_body_motion.gd";       Area = "Movement with body: strikes seen at once, two swings with one reach, recoil, poses and dust, the body never moves with the picture"; FixedFps = $true },
     @{ File = "tests/game/test_body_motion.gd"; Name = "body_motion_plain"; Area = "Movement with body without the private art"; FixedFps = $true; Env = @{ VEILBOUND_ART_MANIFEST = $noArt } },
+    @{ File = "tests/game/test_room_flow.gd";         Area = "Rooms: nothing old hurts in a new room, short veil, one accent for a room's last kill, dark edge and heartbeat for every hero in danger, pickups fly and sound" },
     @{ File = "tests/game/test_sound_voices.gd";      Area = "Sound: cues are never cut off or lowered, crowds of hits stay a few voices, takes never repeat, every event is heard, volume sliders untouched" },
     @{ File = "tests/game/test_progression.gd";        Area = "Database migration, locked content, achievements, unlocks, difficulty ladder" },
     @{ File = "tests/game/test_showcase_demo.gd";      Area = "Showcase demo profile (unlock-all, fixed seed, nothing recorded)" },

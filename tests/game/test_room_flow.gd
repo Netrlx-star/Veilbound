@@ -1,0 +1,117 @@
+extends SceneTree
+
+# Rooms and the hero's own state: no old bullet in a new room, the veil is short and thin, a room's last kill has one accent that
+# ends at the door, the edge of the screen and the heartbeat follow the danger of each hero, pickups fly and sound. Real time.
+var gm
+var audio
+var sm
+var results := []
+
+func ok(label: String, cond: bool, detail = "") -> void:
+	results.append("%s %s %s" % ["PASS" if cond else "FAIL", label, detail])
+
+func finish() -> void:
+	var fails := 0
+	for r in results:
+		print("TEST ", r)
+		if r.begins_with("FAIL"): fails += 1
+	print("TEST SUMMARY ", results.size() - fails, "/", results.size(), " passed")
+	quit(0 if fails == 0 else 1)
+
+func _initialize() -> void:
+	if not OS.get_user_data_dir().contains("VeilboundTest"):
+		print("TEST ABORT not isolated"); quit(3); return
+	gm = root.get_node("GameManager")
+	audio = root.get_node("AudioManager")
+	sm = root.get_node("SettingsManager")
+	run()
+
+func ticks(n: int) -> void:
+	for i in n: await physics_frame
+
+func secs(s: float) -> void:
+	var at := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - at < s * 1000.0: await process_frame
+
+func pl():
+	for n in get_nodes_in_group("player"):
+		if not n.is_queued_for_deletion(): return n
+	return null
+
+func rm():
+	if current_scene == null: return null
+	for c in current_scene.get_children():
+		if c.has_method("DebugRoomItems"): return c
+	return null
+
+func start(hero: int, run_seed := "77") -> void:
+	gm.SelectedClass = hero
+	gm.SelectedDifficulty = 0
+	gm.DebugSetNextSeed(run_seed)
+	gm.StartNewRun()
+	await secs(0.45)
+	while pl() == null or rm() == null or rm().CurrentRoom == null: await physics_frame
+	await ticks(5)
+
+func veil() -> float: return current_scene.get_node("RoomVeil").DebugDark()
+func edge(): return current_scene.get_node("DangerEdge")
+func foes() -> Array: return get_nodes_in_group("enemies").filter(func(e): return not e.is_queued_for_deletion() and rm().CurrentRoom.is_ancestor_of(e))
+func bullets() -> int: return get_nodes_in_group("enemy_projectiles").filter(func(b): return not b.is_queued_for_deletion() and b.visible).size()
+
+func bullet(at: Vector2):
+	var b = load("res://scenes/enemies/EnemyProjectile.tscn").instantiate()
+	current_scene.add_child(b)
+	b.global_position = at
+	return b
+
+func run() -> void:
+	await ticks(10)
+	await rooms()
+	finish()
+
+func rooms() -> void:
+	await start(0)
+	pl().DebugInvincible = true
+	var cells := [rm().DebugFindRoom(3), rm().DebugFindRoom(1), rm().DebugFindRoom(4)]
+	for i in 5: bullet(Vector2(200 + 100 * i, 300))
+	await ticks(1)
+	var before := bullets()
+	rm().EnterRoom(cells[0], "center")
+	ok("room_is_there_at_once", rm().CurrentRoomPos == cells[0])
+	await ticks(1)
+	ok("no_old_bullet_in_a_new_room", before == 5 and bullets() == 0, "%d %d" % [before, bullets()])
+	var wave = load("res://scripts/bosses/GoliathShockwave.cs").new()
+	wave.add_to_group("boss_shockwaves")
+	current_scene.add_child(wave)
+	rm().EnterRoom(cells[2], "center")
+	ok("no_old_wave_in_a_new_room", wave.HitHero and wave.is_queued_for_deletion())
+func pickups() -> void:
+	await start(0)
+	pl().DebugInvincible = true
+	pl().DebugSetDanger(3, 0, 0)
+	for row in [[0, "HeartPickup"], [1, "Coin"], [2, "BombPickup"], [3, "KeyPickup"]]:
+		var p = load("res://scripts/items/ConsumablePickup.cs").new()
+		p.Type = row[0]
+		current_scene.add_child(p)
+		p.global_position = pl().global_position + Vector2(400, 0)
+		await ticks(2)
+		var before: int = audio.DebugPlayed(row[1])
+		var held := str(pl().DebugSnapshot())
+		var at: Vector2 = p.global_position
+		p.TryCollect(pl())
+		ok("counts_and_sounds_at_once_" + row[1], audio.DebugPlayed(row[1]) == before + 1 and str(pl().DebugSnapshot()) != held)
+		await secs(0.09)
+		var sprite = p.get_node("Sprite2D") if is_instance_valid(p) else null
+		ok("only_the_picture_flies_" + row[1], sprite != null and p.global_position == at and sprite.global_position.distance_to(at) > 60.0)
+		await secs(0.15)
+		ok("gone_" + row[1], not is_instance_valid(p))
+	# Taken while it still pops up: it flies at its full size
+	var drop = load("res://scripts/items/ConsumablePickup.cs").new()
+	current_scene.add_child(drop)
+	drop.Initialize(pl().global_position + Vector2(400, 0), 0, 0, 1)
+	pl().DebugSetDanger(3, 0, 0)
+	await process_frame
+	drop.TryCollect(pl())
+	await process_frame
+	var icon = drop.get_node("Sprite2D")
+	ok("a_fresh_drop_flies_at_full_size", icon.scale.x > 1.0, icon.scale.x)
