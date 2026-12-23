@@ -66,6 +66,7 @@ public enum SfxType
     StarPower,
     FlamePower,
     FrostPower,
+    FoxfirePower,
     // New ones at the end: the noise of a recording depends on its place in this list
 }
 

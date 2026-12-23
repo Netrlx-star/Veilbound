@@ -70,6 +70,7 @@ public static class ElementCatalog
                 Shape = ElementShape.Foxfire, Power = HeroPower.Wisp, PowerName = "Wisp",
                 PowerText = $"every {Player.HeroPowers.WispEvery}rd attack that hits sends out a hunting flame",
                 AttackSfx = SfxType.FoxfireAttack, DashSfx = SfxType.FoxfireDash,
+                PowerSfx = SfxType.FoxfirePower,
                 },
         new() { Id = "lightning", Name = "Lightning", Color = new(0.30f, 0.90f, 1.0f), Core = new(1f, 1f, 1f),
                 Shape = ElementShape.Bolt, Power = HeroPower.Grounding, PowerName = "Grounding",

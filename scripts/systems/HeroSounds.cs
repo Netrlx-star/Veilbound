@@ -61,6 +61,7 @@ public partial class AudioManager
         // Three cracks within 40 ms, then splinters
         HeroPower(SfxType.FrostPower, 0.24f, Hiss(4600f, 3600f, 1f, 75f, 1.4f), Hiss(5600f, 4300f, 0.9f, 70f, 1.4f, delay: 0.018f), Hiss(3900f, 3000f, 1f, 55f, 1.4f, delay: 0.038f), Hiss(5200f, 3600f, 0.4f, 16f, 1.2f, delay: 0.05f) with { Crackle = 170f });
         // A breath that swells, then a soft puff
+        HeroPower(SfxType.FoxfirePower, 0.34f, Hiss(760f, 640f, 0.9f, 1f, 3f, attack: 0.16f), Hiss(420f, 200f, 0.9f, 18f, 1.5f, delay: 0.17f), Tone(262f, 175f, 0.45f, 8f, delay: 0.16f));
         // Snap and a short crackle
         // A dull iron toll, nothing like the bright coin pickup
         // A breath that turns into a low cut

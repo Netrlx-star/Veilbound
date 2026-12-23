@@ -18,6 +18,7 @@ const POWERS := [
 	[WANDERER, "bright_star", 70, 4, "starlight", "StarPower", 1, 0],
 	[PYRE, "fireball", 90, 1, "fire", "FlamePower", 1, 0],
 	[VOW, "icebreak", 35, 4, "frost", "FrostPower", 1, 0],
+	[MUMMER, "wisp", 35, 3, "foxfire", "FoxfirePower", 1, 1],
 ]
 
 var gm

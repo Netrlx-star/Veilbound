@@ -23,6 +23,7 @@ public static class SignatureArt
                     case ElementShape.Star: Flare(c, s, k, outward); break;
                     case ElementShape.Flame: Blaze(c, s, k, outward); break;
                     case ElementShape.Frost: Spikes(c, s, k); break;
+                    case ElementShape.Foxfire: Spiral(c, s, k, outward); break;
                 }
                 break;
         }
@@ -113,6 +114,30 @@ public static class SignatureArt
         }
     }
 
+    /// <summary>Wisp: tongues of foxfire that curl outwards in a spiral.</summary>
+    private static void Spiral(CanvasItem c, in PowerSign s, float k, float outward)
+    {
+        int steps = Detail(8);
+        float a = Solid(k), turn = s.Seed + outward * 1.5f;
+        int arms = s.Small ? 2 : 3;
+        for (int arm = 0; arm < arms; arm++)
+        {
+            Vector2 last = Vector2.Zero, lastSide = Vector2.Zero;
+            for (int i = 0; i <= steps; i++)
+            {
+                float share = i / (float)steps, angle = turn + arm * Mathf.Tau / arms + share * 2.6f;
+                Vector2 d = Dir(angle), at = d * (6f + 32f * share) * s.Size * (0.88f + 0.12f * outward);
+                // Thick in the middle, pointed at both ends
+                Vector2 side = d * 6.5f * s.Size * Mathf.Sin(Mathf.Pi * (0.12f + 0.88f * share)) * (1f - 0.6f * k);
+                if (i > 0)
+                {
+                    Quad(c, last + lastSide, at + side, at - side, last - lastSide, Fade(s.Element.Color, a));
+                    Quad(c, last + lastSide * 0.35f, at + side * 0.35f, at - side * 0.35f, last - lastSide * 0.35f, Fade(s.Element.Core, a));
+                }
+                (last, lastSide) = (at, side);
+            }
+        }
+    }
 
 
 

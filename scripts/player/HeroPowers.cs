@@ -156,6 +156,7 @@ public sealed class HeroPowers
         var spark = new HuntingSpark { Element = element, Damage = damage, Label = label, Weight = weight, Target = target, Side = side, Volley = volley, Row = row };
         _hero.GetTree().CurrentScene?.CallDeferred(Node.MethodName.AddChild, spark);
         spark.Position = _hero.GlobalPosition;
+        if (volley == 0) GameEvents.RaisePowerStruck(new(element, _hero.GlobalPosition, target.GlobalPosition - _hero.GlobalPosition) { Launch = true });
     }
 
     private List<BaseEnemy> NearestFoes(int count)

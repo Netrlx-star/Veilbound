@@ -10,6 +10,8 @@ public readonly record struct PowerHit(HeroElement Element, Vector2 At, Vector2 
     public float HalfWidth { get; init; }
     /// <summary>The radius of an area that is hurt (the fireball). 0: none.</summary>
     public float Reach { get; init; }
+    /// <summary>It only sets off: a small, silent sign that doesn't use up the next full one.</summary>
+    public bool Launch { get; init; }
 }
 
 public enum SignKind { Power, ToBody, ToSoul }
@@ -74,6 +76,7 @@ public partial class PowerSigns : Node2D
     {
         if (hit.Element?.PowerSfx is not { } sound) return;
         bool full = _clock >= _nextFull;
+        full &= !hit.Launch;
         float pitch = 1f;
         if (full)
         {
