@@ -1,6 +1,6 @@
 # Hero signatures: design of phase 4
 
-Status: waits for the user's approval. The user asked for phase 4 on 2026-12-23 and likes the new sounds.
+Status: approved by the user on 2026-12-23 ("Build it") and built the same day. The guessing test with the user is still open.
 Background: `reports/Veilbound effects and game feel.md` (phase 4), `2026-12-22-hero-elements-design.md` (the powers and their rules).
 The numbers are starting points, to be tuned by eye and ear.
 

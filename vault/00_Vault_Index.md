@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "Phase 4, hero signatures: the design waits for the user's approval, nothing is built"
-next_up: "Build phase 4 after the approval"
+active_step: "None: phase 4, hero signatures, is built and waits for the user's eyes and ears"
+next_up: "Phase 5 of the effects report: music and rooms (needs a design and the user's approval)"
 ---
 
 # Veilbound Vault Index
@@ -12,16 +12,18 @@ Top-down twin-stick roguelite (Godot 4.7.2 .NET, C#, Cloudflare Worker + D1, loc
 Read this note first. Paths are relative to the repo root.
 
 ## State (2026-12-23)
-- **Active step:** phase 4, hero signatures. `docs/superpowers/specs/2026-12-23-hero-signatures-design.md` waits for approval.
+- **Active step:** none. Phase 4, hero signatures, is built (`docs/superpowers/specs/2026-12-23-hero-signatures-design.md`): every power has
+  its own sign and sound, "the next one counts" is shown on the hero or the foe, and the Sundered's change of form is seen and heard.
+- **Waits on the user:** the guessing test in `build/hero-powers-test.html` (not in git; goal 6 of 8 by ear and by eye).
 - **Phase 3 is built:** movement with body, with the Shooter warning and the safe room entry
   (`docs/superpowers/specs/2026-12-22-movement-with-body-design.md`).
 - **Built before it:** the hit weight, phases 0 to 2 of `reports/Veilbound effects and game feel.md`, design in
   `docs/superpowers/specs/2026-12-22-hit-weight-design.md`. One stated weight per hit decides pause, camera kick, pieces and sound.
 - **Judged by the user (2026-12-23):** the new sounds on the page with buttons are liked; no list of fake sounds is needed. The user
   chose to start phase 4 without a report on how fights feel. If they feel weaker, light hits get a 20 ms pause back.
-- **Tests:** 57 of 57 suites, with `-Heavy` and `-Cloud` (`docs/test-results.md`). Boss fights take as long as before.
-- **Build:** `build/windows/Veilbound.exe` (2026-12-23) has everything up to `09c1a0e`.
-- **Not judged by a person yet:** boss balance, hero powers, the feel of the hit weight and of the movement.
+- **Tests:** 58 of 58 suites, with `-Heavy` and `-Cloud` (`docs/test-results.md`). Boss fights take as long as before.
+- **Build:** `build/windows/Veilbound.exe` (2026-12-23) has everything up to `c43434f`.
+- **Not judged by a person yet:** boss balance, hero powers and their signs, the feel of the hit weight and of the movement.
 
 ## WIP
 Nothing uncommitted from finished or half-done work. The user's own changes stay out of commits: `scripts/ui/HUD.cs`,

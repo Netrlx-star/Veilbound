@@ -132,8 +132,7 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 
 **The index has no `last_commit`** (2026-12-22)
 - Context: the memory rules asked for the latest commit hash in the index.
-- Decision: leave it out. Committing the note makes a newer commit, so the hash would always be out of date; `git log` shows it.
-- Rejected: updating it in a second commit after every task.
+- Decision: leave it out: committing the note makes a newer commit, so it would always be out of date. `git log` shows it.
 
 **Weight first, then spectacle; free recordings allowed** (user, 2026-12-22)
 - Context: common events (hits, shots, kills) have little feedback, big boss moments already have some.
@@ -145,5 +144,7 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - Decision: one pause per 200 ms, as long as its strongest hit. All short pieces are data in one layer: 208 draw calls, not 330.
 - Rejected: guessing from damage; a node per effect. If fights feel weaker in play, light hits get a 20 ms pause back.
 
+**A power's sign is announced, never decided, by the game** (`11d6b7c`): powers raise `PowerStruck`; `PowerSigns` allows one full sign per 0.5 s.
+  Rejected: a full sign for every hit (four Ruptures in one swing hide the fight) and rising tones (they mean "warning").
 **Movement is only in the picture** (`946a4c2`, `1f112b3`): `BodyMotion` leans, hovers and recoils the art; bodies, hit areas,
   shot times and random draws stay. Rejected: moving the bodies (unfair hits, other runs from the same seed).

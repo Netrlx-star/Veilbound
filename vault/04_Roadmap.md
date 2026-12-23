@@ -12,8 +12,9 @@ Done items carry the commit that finished them. Order in "Open" is priority.
 **Outcome:** better boss fights to play and watch, for every hero and difficulty, still fair, seeded and tested.
 **Scope (user, 2026-12-22):** effects, sounds, animation and everything around them, for the whole game and not only bosses.
 Research and a proposal in 8 phases: repo `reports/Veilbound effects and game feel.md`.
-**Direction (user):** "weight, then spectacle". Phases 0 to 3 are built (designs: `docs/superpowers/specs/2026-12-22-hit-weight-design.md`, `2026-12-22-movement-with-body-design.md`).
-**Waits on the user:** approval of phase 4 (`docs/superpowers/specs/2026-12-23-hero-signatures-design.md`). The sounds are approved.
+**Direction (user):** "weight, then spectacle". Phases 0 to 4 are built (designs in `docs/superpowers/specs/`: `2026-12-22-hit-weight-design.md`,
+`2026-12-22-movement-with-body-design.md`, `2026-12-23-hero-signatures-design.md`). Next is phase 5, music and rooms.
+**Waits on the user:** can they name the hero from the sound or the grey picture (goal 6 of 8, `build/hero-powers-test.html`)?
 How the hit weight and the movement feel in play has not been reported.
 
 It is done when the agreed changes can be seen in play or in the measurements, every attack passes `BossAudit`, the same seed
@@ -79,4 +80,7 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [x] Movement with body: heroes (2026-12-22, `946a4c2`), enemies (`1f112b3`), Shooter warning (`08046dd`), safe room entry (`9b5632b`),
   reviewed twice (2026-12-22, `8ac4f91`, `939d1ae`, `d9cdf2f`; 2026-12-23, `16d5787`)
 - [x] Enemies look at the hero; the packs' direction rows were mixed up (2026-12-22, `b30946e`)
+- [x] Hero signatures (2026-12-23): Bladesmith `11d6b7c`, Wanderer `168e876`, Pyre Acolyte `692828d`, Vow-Keeper `90108b4`, Mummer `2769c6b`, Stormcantor `0b805ee`,
+  Tithe Warden `ef039f4`, Sundered `2e47789`; "the next one counts" `e18adfd`; change of form `c43434f`
+- [x] No textures left when the game closes; new sounds had made the old gap visible (2026-12-23, `249f36e`)
 - [x] Three suites no longer fail when the PC stutters (2026-12-23, `4c0554d`, `09c1a0e`)

@@ -18,9 +18,11 @@ tags:
   an attack once per foe and never counts echoes, shards or familiars. `HuntingSpark` is the Mummer's wisp and the Tithe
   Warden's coin.
 - `ElementArt` — draws every element: shots, slashes, hit and dash puffs, the ready glow. Pictures only, no hit areas.
+- `PowerSigns` (`scripts/systems/`) — listens to `GameEvents.PowerStruck` and shows and sounds each power, at most one full sign every
+  0.5 s; also marks the foes whose next hit sets off a power. `SignatureArt` draws the signs.
 
-**A new element** needs one entry in `ElementCatalog` (`scripts/systems/HeroElement.cs`), one shape in `ElementArt`, two sounds in
-`HeroSounds.cs` and, if its power is new, one case in `HeroPowers`. `ContentValidator` rejects reserved colours and shared elements.
+**A new element** needs one entry in `ElementCatalog` (`scripts/systems/HeroElement.cs`), one shape in `ElementArt`, three sounds in
+`HeroSounds.cs`, a sign in `SignatureArt` and, if its power is new, one case in `HeroPowers`. `ContentValidator` rejects reserved colours and shared elements.
 
 ## One hit pipeline (`CombatPipeline`)
 Every player hit (tear, blade, Blade Echo, item proc) goes through `HitEnemy(HitContext)`, so

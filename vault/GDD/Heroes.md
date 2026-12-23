@@ -23,8 +23,8 @@ Two start unlocked; each unlock condition rehearses how the hero plays.
 
 ## Elements and powers
 
-Every hero has their own element: a colour, an attack look, a hit effect, a dash trail, two sounds and one power
-(`HeroElement.cs`, `HeroPowers.cs`).
+Every hero has their own element: a colour, an attack look, a hit effect, a dash trail, three sounds and one power
+with its own sign (`HeroElement.cs`, `HeroPowers.cs`, `SignatureArt.cs`).
 
 | Hero | Element | Power |
 |---|---|---|
@@ -37,8 +37,8 @@ Every hero has their own element: a colour, an attack look, a hit effect, a dash
 | The Tithe Warden | Coin, jade | **Toll** — every 5th hit throws 3 jade coins, 6 each |
 | The Sundered | Spirit and shadow | **Reckoning** — both forms mark a foe; at 3 marks a body hit cuts for 12 |
 
-Only the hero's own attack counts, not echoes, shards or familiars. A glow at the feet shows that the next hit sets off
-Bright Star, Wisp or Toll; small ◆ marks on a foe show Icebreak's and Reckoning's count.
+Only the hero's own attack counts, not echoes, shards or familiars. Pieces circling the hero's feet show that the next hit
+sets off Bright Star, Wisp or Toll; pieces at a foe's feet show the same for Rupture, Icebreak and Reckoning; small ◆ marks on a foe show Icebreak's and Reckoning's count.
 Idea for later: elements from novels, such as Space and Time.
 
 Each hero has **completion marks** (Normal / Hard / Nightmare wins), shown above the altar;

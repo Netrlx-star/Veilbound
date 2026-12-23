@@ -112,5 +112,11 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - An enemy turns its back on the hero → the packs order their rows differently: Swordsman down, left, right, up; vampires and slimes down,
   up, left, right → **look at every sheet before mapping `directions` in `assets/art_manifest.json`.** `b30946e`
 - A tint or glow is not seen with the packs → it was set on the drawn sprite, which is hidden under them → **use `BaseEnemy.Picture`.** `1f112b3`
+- "RID allocations leaked at exit" → freed nodes leave textures to C# objects that .NET has not cleaned up; whether it shows depends on
+  chance, any big allocation changes it → **`GameManager._ExitTree` cleans up; keep it last there.** `249f36e`
+- A test says a sound was missing or its take repeated, only on a busy PC → after a stutter a frame timer ends early, and the game drops
+  repeats by the real clock → **wait for both clocks, as `secs` in `test_sound_voices` does.** `03d8cad`
+- A power looks or sounds as if it hit, but nothing was hurt → `CombatPipeline.HitEnemy` returns the damage asked for → **use `HitContext.Dealt`.** `168e876`
+- The second of two equal sounds in one frame is missing → `PlaySfx` drops repeats within 25 ms → **`PlayPower` for sounds that must all be heard.** `11d6b7c`
 - The same animation doesn't start over → `Play()` on a running one just goes on → **`Stop()` first (`ActorVisual`).** `946a4c2`
 - A clone looks different → the art packs aren't in the repo → **not a bug; check that the drawn fallback still looks right.**
