@@ -77,8 +77,9 @@ public partial class HitEffects : Node2D
             else
             {
                 // At the edge of the picture (wider than the body that collides): inside, white on a white flash can't be seen
-                Contact(at - way * (enemy.HalfWidth * 1.4f + 5f), hit);
-                Burst(at, hit, enemy.HalfWidth);
+                bool full = killed || enemy.FlashedFully;
+                if (full) Contact(at - way * (enemy.HalfWidth * 1.4f + 5f), hit);
+                Burst(at, hit, enemy.HalfWidth, full);
             }
         }
         if (killed && !boss) Fall(at, way, enemy.Material);
@@ -96,10 +97,10 @@ public partial class HitEffects : Node2D
         _sparks.Add(new Spark { Shape = shape, At = at, Angle = angle, Size = size * scale, Life = TwoFrames, Color = new Color(1f, 1f, 1f, strength) });
     }
 
-    private void Burst(Vector2 at, HitInfo hit, float from)
+    private void Burst(Vector2 at, HitInfo hit, float from, bool allowed)
     {
         while (_fullUntil.Count > 0 && _fullUntil.Peek() <= _clock) _fullUntil.Dequeue();
-        bool full = _fullUntil.Count < FullBursts, heavy = hit.Weight == HitWeight.Heavy;
+        bool full = allowed && _fullUntil.Count < FullBursts, heavy = hit.Weight == HitWeight.Heavy;
         if (full) _fullUntil.Enqueue(_clock + Life);
         if (hit.Element != null) AddChild(new Player.ElementBurst { Element = hit.Element, Position = at, Big = heavy, Few = !full });
         else Fly(SparkShape.Line, at, 0f, Mathf.Pi, full ? heavy ? 10 : 6 : 2, heavy ? 4.5f : 3.5f, 18f, heavy ? 36f : 26f, Pale, from);

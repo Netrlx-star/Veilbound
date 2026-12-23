@@ -23,6 +23,10 @@ public partial class FloatingCombatText : Node2D
     private static readonly Random _dice = new();
     private static float Roll(float from, float to) => Mathf.Lerp(from, to, _dice.NextSingle());
 
+    private const float SamePlace = 48f;
+    private string _word;    // null for numbers and powers
+    private Vector2 _from;
+
     private Label _label;
     private Vector2 _velocity;
     private float _timer;
@@ -49,9 +53,16 @@ public partial class FloatingCombatText : Node2D
     public static void SpawnPower(Node parent, Vector2 worldPos, string text, Color color) =>
         Take(parent)?.Show(worldPos, text, 15, color, 1.35f, steady: true);
 
-    /// <summary>A word.</summary>
-    public static void Spawn(Node parent, Vector2 worldPos, string text, Color color, bool big = false) =>
-        Take(parent)?.Show(worldPos, text, big ? 15 : 12, color, big ? 1.35f : 1f);
+    /// <summary>A word. While the same one still stands there it isn't written again: a fast build would only make it flicker.</summary>
+    public static void Spawn(Node parent, Vector2 worldPos, string text, Color color, bool big = false)
+    {
+        if (parent == null) return;
+        foreach (Node n in parent.GetTree().GetNodesInGroup(Group))
+            if (n is FloatingCombatText { Visible: true } t && t.GetParent() == parent && t._word == text && t._from.DistanceSquaredTo(worldPos) < SamePlace * SamePlace) return;
+        if (Take(parent) is not { } shown) return;
+        shown.Show(worldPos, text, big ? 15 : 12, color, big ? 1.35f : 1f);
+        shown._word = text;
+    }
 
     private static FloatingCombatText Take(Node parent)
     {
@@ -92,6 +103,8 @@ public partial class FloatingCombatText : Node2D
     private void Show(Vector2 worldPos, string text, int fontSize, Color color, float pop, bool steady = false)
     {
         GlobalPosition = steady ? worldPos : worldPos + new Vector2(Roll(-8f, 8f), Roll(-6f, 4f));
+        _from = worldPos;
+        _word = null;
         _timer = 0f;
         _boost = Systems.RoomLighting.EmissiveBoost();
         Modulate = _boost;

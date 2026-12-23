@@ -80,6 +80,8 @@ func foe(offset: Vector2, kind := "Fly", hp := 5000.0, still := true):
 	f.DebugSetHealth(hp)
 	return f
 
+const PAUSE = 23   # a little longer than BaseEnemy.FlashPause
+
 func run() -> void:
 	await frames(10)
 	await start(0)
@@ -377,7 +379,35 @@ func settings() -> void:
 	o.Explode()
 	ok("low_graphics_no_marks", fx.DebugRemains() == 0)
 	sm.SetLowGraphics(false)
+	# Settings, Hit Effects, Fewer: half the pieces, but the cap and the lights stay those of full graphics
 	fx.DebugClear()
+	sm.SetHitEffects(0)
+	await frames(PAUSE)
+	f.DebugTakeHit(1.0, HEAVY, false)
+	ok("fewer_effects_half", fx.DebugOf("Line") == 5 and fx.DebugOf("Round") == 1, fx.DebugOf("Line"))
+	for i in 100: f.DebugTakeHit(1.0, TICK, false)
+	ok("fewer_effects_keep_the_cap", fx.DebugPieces() > 100, fx.DebugPieces())
+	sm.SetHitEffects(1)
+	# A very fast build: one full flash, then a shimmer without a mark until the pause is over
+	fx.DebugClear()
+	await frames(PAUSE)
+	f.TakeDamage(1.0, false)
+	var first = [f.FlashedFully, fx.DebugOf("Round"), fx.DebugOf("Line")]
+	f.TakeDamage(1.0, false)
+	var second = [f.FlashedFully, fx.DebugOf("Round"), fx.DebugOf("Line")]
+	await frames(PAUSE)
+	fx.DebugClear()
+	f.TakeDamage(1.0, false)
+	ok("fast_hits_flash_once", first == [true, 1, 6] and second == [false, 1, 8] and f.FlashedFully, "%s %s %s" % [first, second, f.FlashedFully])
+	# Two shots land together: the second one's shimmer must not wipe out the first one's flash
+	await frames(PAUSE)
+	f.TakeDamage(1.0, false)
+	f.TakeDamage(1.0, false)
+	await frames(2)
+	var body: Sprite2D = f.get_node("Sprite2D")
+	ok("a_shimmer_leaves_a_running_flash_alone", body.modulate.r > 1.6, body.modulate)
+	fx.DebugClear()
+	await frames(PAUSE)
 	sm.SetScreenFlashes(0)
 	f.DebugTakeHit(1.0, HEAVY, false)
 	ok("flashes_off_no_shape", fx.DebugOf("Round") == 0 and fx.DebugOf("Line") == 10)

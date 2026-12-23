@@ -483,9 +483,12 @@ public partial class BaseEnemy : CharacterBody2D
     /// <summary>A plain light hit, for tests (the game states a weight and calls <see cref="TakeHit"/>).</summary>
     public float TakeDamage(float damage, bool spawnFct = true) => TakeHit(damage, new(Systems.HitWeight.Light, ShowNumber: spawnFct));
 
-    /// <summary>A hit of a given weight, from a blade or not (debug/test helper).</summary>
-    public float DebugTakeHit(float damage, int weight, bool blade) =>
-        TakeHit(damage, new((Systems.HitWeight)weight, Vector2.Right, Source: blade ? Player.HitSource.Blade : Player.HitSource.Tear));
+    /// <summary>A hit of a given weight, from a blade or not. It flashes fully, however soon it follows another (debug/test helper).</summary>
+    public float DebugTakeHit(float damage, int weight, bool blade)
+    {
+        _fullFlashAfter = 0;
+        return TakeHit(damage, new((Systems.HitWeight)weight, Vector2.Right, Source: blade ? Player.HitSource.Blade : Player.HitSource.Tear));
+    }
     /// <summary>The weights of the hits taken so far (debug/test helper).</summary>
     public Godot.Collections.Array<int> DebugHitWeights { get; } = new();
     public void DebugClearHits() => DebugHitWeights.Clear();
@@ -550,17 +553,32 @@ public partial class BaseEnemy : CharacterBody2D
         if (Sprite != null && _tintFlash?.IsRunning() != true) Sprite.Modulate = RestColour;
     }
 
+    /// <summary>Physics frames between two full flashes of one foe: at most three a second (WCAG 2.2). Hits in between only shimmer.</summary>
+    public const ulong FlashPause = 21;
+    private const float ShimmerShare = 0.2f;
+    /// <summary>Physics frames a full flash is seen (0.14 s).</summary>
+    private const ulong FlashFrames = 9;
+    private ulong _fullFlashAfter;
+    /// <summary>Whether the last hit was allowed the full flash: its mark and its pieces follow the same pause.</summary>
+    public bool FlashedFully { get; private set; } = true;
+
     private void FlashHit(bool heavy)
     {
-        _visual?.Flash(heavy ? 1.0f : 0.85f);
+        ulong now = Engine.GetPhysicsFrames();
+        FlashedFully = now >= _fullFlashAfter;
+        // Two shots together, or a power set off by the hit itself: the shimmer must not wipe out the flash that still runs
+        bool keep = !FlashedFully && now + FlashPause < _fullFlashAfter + FlashFrames;
+        if (FlashedFully) _fullFlashAfter = now + FlashPause;
+        float share = FlashedFully ? 1f : ShimmerShare;
+        if (!keep) _visual?.Flash((heavy ? 1.0f : 0.85f) * share);
         if (Sprite == null) return;
-        float strength = Systems.SettingsManager.FlashStrength;   // 0: stays in its own colour (pieces and squash still show the hit)
+        float strength = share * Systems.SettingsManager.FlashStrength;   // 0: stays in its own colour (pieces and squash still show the hit)
 
         // Bosses flash through their shader (crisp, and their attack tweens own Sprite.Scale)
         if (UsesShaderHitFlash && Sprite.Material is ShaderMaterial bossMat)
         {
             float flash = (heavy ? 1.0f : 0.8f) * strength;
-            if (flash <= 0f || ShowingCueFlash) return;
+            if (keep || flash <= 0f || ShowingCueFlash) return;
             _shaderFlashTween?.Kill();
             bossMat.SetShaderParameter("flash", flash);
             _shaderFlashTween = CreateTween();
@@ -569,10 +587,13 @@ public partial class BaseEnemy : CharacterBody2D
         }
 
         // White, then back to the resting colour of that moment
-        _tintFlash?.Kill();
-        _tintFlash = CreateTween();
-        var white = new Color(2.5f, 2.5f, 2.5f);
-        _tintFlash.TweenMethod(Callable.From<float>(v => Sprite.Modulate = RestColour.Lerp(white, v)), strength, 0.0f, 0.14);
+        if (!keep)
+        {
+            _tintFlash?.Kill();
+            _tintFlash = CreateTween();
+            var white = new Color(2.5f, 2.5f, 2.5f);
+            _tintFlash.TweenMethod(Callable.From<float>(v => Sprite.Modulate = RestColour.Lerp(white, v)), strength, 0.0f, 0.14);
+        }
 
         // Always back to the resting scale: hits in quick succession must not add up
         _stretchTween?.Kill();

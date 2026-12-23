@@ -171,8 +171,10 @@ func flashes():
 		sm.SetScreenFlashes(mode)
 		boss.TakeDamage(1.0, true)
 		peaks.append(flash())
+		boss.TakeDamage(1.0, true)   # another one in the same step
+		ok("second_hit_keeps_the_flash_%d" % mode, absf(flash() - peaks[-1]) < 0.01, flash())
 		ok("ordinary_hits_never_freeze_%d" % mode, Engine.time_scale > 0.99)
-		await secs(0.3)
+		await secs(0.45)   # longer than the pause between two full flashes
 	ok("hit_flash_follows_the_setting", peaks[0] > 0.7 and peaks[1] > 0.1 and peaks[1] < 0.4 and peaks[2] < 0.01, str(peaks))
 	# Flashes off: the parry cue is information, so it stays, and a hit doesn't hide it
 	boss.DebugForceAttack("sweep")
