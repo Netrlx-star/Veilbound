@@ -34,6 +34,28 @@ public static class AssetGenerator
     public static Texture2D GoliathWornBodyTexture => _goliathWornBody ??= ImageTexture.CreateFromImage(BuildGoliathPart(GoliathPart.Body, worn: true));
     public static Texture2D GoliathWornWholeTexture => _goliathWornWhole ??= ImageTexture.CreateFromImage(RenderGoliath(GoliathGrid(worn: true), 64, 64));
     private static Texture2D _goliathWornBody, _goliathWornWhole;
+    /// <summary>The Weaver's abdomen by damage: 0 whole, 1 a violet crack, 2 the crack is open.</summary>
+    public static Texture2D WeaverAbdomenTexture(int damage) => damage <= 0 ? ShadowWeaverAbdomenTexture :
+        _weaverCracked[Mathf.Min(damage, 2) - 1] ??= ImageTexture.CreateFromImage(CrackAbdomen(BuildShadowWeaverSprite(64, 64, withLegs: false, withTorso: false), damage));
+    private static readonly Texture2D[] _weaverCracked = new Texture2D[2];
+    /// <summary>A jagged crack down the left of the abdomen, clear of the rune; open it is wider and lit from inside.</summary>
+    private static Image CrackAbdomen(Image img, int damage)
+    {
+        var glow = new Color(0.80f, 0.42f, 1.0f);
+        var core = new Color(1.0f, 0.88f, 1.0f);
+        int[] at = { 24, 25, 25, 24, 23, 23, 24, 25, 26, 26, 25, 24, 24, 25 };   // x per row from y 39 on
+        for (int i = 0; i < at.Length; i++)
+        {
+            int y = 39 + i, wide = damage >= 2 ? 1 + (i is > 2 and < 11 ? 1 : 0) : 0;
+            for (int x = at[i] - wide; x <= at[i] + wide; x++)
+                if (img.GetPixel(x, y).A > 0f) img.SetPixel(x, y, damage >= 2 && x == at[i] ? core : glow);
+            if (damage >= 2 && i % 4 == 1)   // side cracks
+                for (int k = 1; k <= 3; k++)
+                    if (img.GetPixel(at[i] - wide - k, y + k / 2).A > 0f) img.SetPixel(at[i] - wide - k, y + k / 2, glow);
+        }
+        return img;
+    }
+
     public static Texture2D GoliathFistLeftTexture => _goliathFistL ??= ImageTexture.CreateFromImage(BuildGoliathPart(GoliathPart.FistLeft));
     public static Texture2D GoliathFistRightTexture => _goliathFistR ??= ImageTexture.CreateFromImage(BuildGoliathPart(GoliathPart.FistRight));
     private static Texture2D _goliathBody, _goliathFistL, _goliathFistR;

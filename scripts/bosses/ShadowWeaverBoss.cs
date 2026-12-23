@@ -852,6 +852,7 @@ public partial class ShadowWeaverBoss : SpineBoss
         StopTouching();   // she hangs over the floor: nobody bumps into an empty spot
         if (_puppet == null) return;
         _puppet.Tint = phase >= 2 ? new Color(1.0f, 0.72f, 0.88f) : new Color(1.0f, 0.88f, 1.0f);
+        _puppet.Damage = phase;
         _puppet.OnThread = true;
         _puppet.Eyes = 1f;
         Pose(Puppets.WeaverPuppet.Pose.Hang);

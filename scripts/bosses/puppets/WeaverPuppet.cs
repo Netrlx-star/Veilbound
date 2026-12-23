@@ -53,6 +53,16 @@ public partial class WeaverPuppet : Node2D
 
     public Pose CurrentPose => _pose;
 
+    /// <summary>0 whole, 1 the abdomen has a crack, 2 it is open and torn silk hangs from it.</summary>
+    public int Damage
+    {
+        get => _damage;
+        set { _damage = value; if (_abdomen != null) _abdomen.Texture = Systems.AssetGenerator.WeaverAbdomenTexture(value); }
+    }
+    private int _damage;
+    private readonly VerletChain[] _torn = new VerletChain[3];
+    private static Vector2 TornAt(int i) => new(-9f + i * 3f, 12f + i * 5f);   // along the crack
+
     /// <summary>How far (px) the body can pull a planted foot before it steps.</summary>
     public const float StepThreshold = 9f;
     public const float StepTime = 0.18f;
@@ -137,6 +147,7 @@ public partial class WeaverPuppet : Node2D
             _glow = new GlowFx { Name = "WeaverGlow", Puppet = this, Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
             body.CallDeferred(Node.MethodName.AddChild, _glow);
         }
+        for (int i = 0; i < _torn.Length; i++) _torn[i] = new VerletChain(ToGlobal(TornAt(i)), 6, 3.5f, Vector2.Down) { Gravity = new Vector2(-24f + 16f * i, 60f), Damping = 0.92f };
         _drag = new VerletChain(ToGlobal(Spinneret), DragPoints, 4f, Vector2.Down) { Gravity = new Vector2(0f, 30f), Damping = 0.93f };
     }
 
@@ -206,6 +217,12 @@ public partial class WeaverPuppet : Node2D
         Vector2 spinneret = ToGlobal(Spinneret + _abdomenLag.Value);
         if (_drag.Points[0].DistanceTo(spinneret) > 60f) _drag.Reset(spinneret, Vector2.Down);
         else _drag.Update(dt, spinneret);
+        for (int i = 0; _damage >= 2 && i < _torn.Length; i++)
+        {
+            Vector2 at = ToGlobal(TornAt(i) + _abdomenLag.Value);
+            if (_torn[i].Points[0].DistanceTo(at) > 60f) _torn[i].Reset(at, Vector2.Down);
+            else _torn[i].Update(dt, at);
+        }
 
         // The legs, thread and glow are drawn, not textured, so they copy what the body's shader is doing:
         // the hit flash and gold cue, and the death dissolve (the abdomen shares the shader itself)
@@ -291,6 +308,9 @@ public partial class WeaverPuppet : Node2D
     {
         for (int i = 0; i < DragPoints - 1; i++)
             DrawLine(ToLocal(_drag.Points[i]), ToLocal(_drag.Points[i + 1]), new Color(SilkFx.Silk, 0.55f * (1f - (float)i / DragPoints)), 1f);
+        for (int k = 0; _damage >= 2 && k < _torn.Length; k++)
+            for (int i = 0; i < _torn[k].Points.Length - 1; i++)
+                DrawLine(ToLocal(_torn[k].Points[i]), ToLocal(_torn[k].Points[i + 1]), new Color(SilkFx.Violet.Lerp(SilkFx.Silk, 0.6f), 0.8f - 0.12f * i), 2f);
         if (_thread <= 0f) return;
         // Taut from the ceiling to the top of her hood, with a slow sway in the middle
         Vector2 hood = new(0f, -24f);
