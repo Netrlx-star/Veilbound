@@ -186,6 +186,8 @@ public partial class RoomManager : Node2D
         if (_player is Player.PlayerController pc)
         {
             pc.Stats.Coins = data.Coins;
+            pc.Stats.Debt = data.Debt;
+            pc.Stats.DebtHalf = data.DebtHalf;
             pc.Stats.Bombs = data.Bombs;
             pc.Stats.Keys = data.Keys;
             pc.Stats.EnemiesKilled = data.EnemiesKilled;

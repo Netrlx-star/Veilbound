@@ -29,7 +29,7 @@ public partial class CoinFlight : Node2D
         if (Player.PlayerController.Instance is not { } hero || !IsInstanceValid(hero)) { QueueFree(); return; }
         while (_landed < _shown && _age >= _landed * Gap + Flight)
         {
-            if (_landed++ == 0) UI.FloatingCombatText.Spawn(GetTree().CurrentScene, hero.GlobalPosition + new Vector2(0, -30), $"+{_amount}¢", new Color(1.0f, 0.88f, 0.35f), true);
+            if (_landed++ == 0) UI.FloatingCombatText.Spawn(GetTree().CurrentScene, hero.GlobalPosition + new Vector2(0, -30), $"+{_amount}¢", ShopTab.PayColor, true);
             Systems.AudioManager.Instance?.PlayCoin();
         }
         if (_landed >= _shown) { QueueFree(); return; }

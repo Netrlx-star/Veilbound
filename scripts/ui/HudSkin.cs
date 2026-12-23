@@ -39,6 +39,16 @@ public static class HudSkin
                 Outline(l, 4);
             }
 
+        // What the hero owes the Broker, right of the coins
+        if (hud.FindChild("CoinLabel", true, false) is Label coins)
+        {
+            var debt = new DebtDisplay { Name = "DebtDisplay", Visible = false };
+            debt.AddThemeFontSizeOverride("font_size", 16);
+            debt.AddThemeColorOverride("font_color", Items.ShopTab.TabColor);
+            Outline(debt, 4);
+            coins.GetParent().AddChild(debt);
+        }
+
         // Lightless Descent (Trial): no minimap
         if (Systems.GameManager.Instance?.TrialIs("lightless_descent") == true && hud.FindChild("Minimap", true, false) is CanvasItem mini)
             mini.Visible = false;

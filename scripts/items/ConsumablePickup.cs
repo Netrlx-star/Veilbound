@@ -21,8 +21,12 @@ public partial class ConsumablePickup : Area2D
     [Export] public int Value { get; set; } = 1;
     [Export] public int Price { get; set; } = 0; // 0 = free pickup, > 0 = shop purchase
 
+    /// <summary>The price without the sale.</summary>
+    public int FullPrice { get; set; }
     /// <summary>Raised once when it is bought in the shop.</summary>
     public event System.Action Bought;
+    private TabRing _ring;
+
     private Sprite2D _sprite;
     private CollisionShape2D _colShape;
     private Label _priceLabel;
@@ -127,7 +131,7 @@ public partial class ConsumablePickup : Area2D
                 _priceLabel.AddThemeFontSizeOverride("font_size", 13);
                 AddChild(_priceLabel);
             }
-            _priceLabel.Text = $"{Price}¢";
+            _priceLabel.Text = ShopTab.Tag(Price, FullPrice);
             _priceLabel.Visible = true;
         }
         else if (_priceLabel != null)
@@ -182,6 +186,7 @@ public partial class ConsumablePickup : Area2D
     private void SetupAppraisalCard()
     {
         if (Price <= 0 || _appraisalCard != null) return;
+        AddChild(_ring = new TabRing());
 
         _appraisalCard = new PanelContainer
         {
@@ -219,7 +224,7 @@ public partial class ConsumablePickup : Area2D
         AddChild(_appraisalCard);
     }
 
-    private void UpdateAppraisalCard(bool show, bool canAfford)
+    private void UpdateAppraisalCard(bool show, ShopTab.Offer offer)
     {
         if (_appraisalCard == null || _appraisalLabel == null) return;
 
@@ -245,7 +250,7 @@ public partial class ConsumablePickup : Area2D
             _ => "Useful Item"
         };
 
-        string prompt = canAfford ? $"[Walk In: {Price}¢]" : $"[Need More: {Price}¢]";
+        string prompt = ShopTab.Prompt(offer, Price, FullPrice);
         _appraisalLabel.Text = $"{title}\n{desc} · {prompt}";
         _appraisalCard.Visible = true;
     }
@@ -273,18 +278,18 @@ public partial class ConsumablePickup : Area2D
             var player = GetTree().GetFirstNodeInGroup("player") as Player.PlayerController;
             if (player != null)
             {
-                bool canAfford = player.Stats.Coins >= Price;
+                var offer = ShopTab.For(player, Price);
                 if (_priceLabel != null)
                 {
-                    _priceLabel.AddThemeColorOverride("font_color", canAfford ? new Color(1.0f, 0.88f, 0.35f) : new Color(0.92f, 0.35f, 0.35f));
+                    _priceLabel.AddThemeColorOverride("font_color", ShopTab.ColorOf(offer));
                 }
                 if (_sprite != null)
                 {
-                    _sprite.Modulate = canAfford ? Colors.White : new Color(0.70f, 0.70f, 0.78f, 0.88f);
+                    _sprite.Modulate = offer != ShopTab.Offer.No ? Colors.White : new Color(0.70f, 0.70f, 0.78f, 0.88f);
                 }
 
                 float dist = GlobalPosition.DistanceTo(player.GlobalPosition);
-                UpdateAppraisalCard(dist < 46.0f, canAfford);
+                UpdateAppraisalCard(dist < 46.0f, offer);
             }
         }
     }
@@ -306,13 +311,18 @@ public partial class ConsumablePickup : Area2D
             if (body is Player.PlayerController player)
             {
                 heroHere = true;
+                _ring?.Tick(ShopTab.For(player, Price) == ShopTab.Offer.Tab, delta);
                 if (TryCollect(player))
                 {
                     break;
                 }
             }
         }
-        if (!heroHere) _refused = false;
+        if (!heroHere)
+        {
+            _refused = false;
+            _ring?.Tick(false, delta);
+        }
     }
 
     private void OnBodyEntered(Node2D body)
@@ -330,7 +340,9 @@ public partial class ConsumablePickup : Area2D
         // If it's a shop item, verify player can afford it
         if (Price > 0)
         {
-            if (player.Stats.Coins < Price)
+            var offer = ShopTab.For(player, Price);
+            if (offer == ShopTab.Offer.Tab && _ring?.Full != true) return false;
+            if (offer == ShopTab.Offer.No)
             {
                 if (_priceLabel != null && _flashCooldown <= 0.0f)
                 {
@@ -344,9 +356,8 @@ public partial class ConsumablePickup : Area2D
                 return false;
             }
 
-            // Deduct coins
-            player.Stats.Coins -= Price;
-            player.NotifyStatsChanged();
+            _ring?.Tick(false, 0);
+            ShopTab.Pay(player, Price);
         }
 
         // Verify if pickup can be collected

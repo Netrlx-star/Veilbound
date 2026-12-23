@@ -229,6 +229,7 @@ public partial class PlayerController : CharacterBody2D
             ["wards"] = Stats.Wards,
             ["regen_wards"] = Stats.RegenWards,
             ["coins"] = Stats.Coins,
+            ["debt"] = Stats.Debt,
             ["synergies"] = new Godot.Collections.Array<string>(Stats.ActiveSynergies),
             ["companions"] = CompanionNames(),
             ["trinket"] = Stats.HeldTrinket?.Id ?? "",
@@ -253,6 +254,9 @@ public partial class PlayerController : CharacterBody2D
 
     /// <summary>Sets coins (debug/test helper).</summary>
     public void DebugSetCoins(int coins) { Stats.Coins = coins; EmitSignal(SignalName.ConsumablesChanged, Stats.Coins, Stats.Bombs, Stats.Keys); }
+
+    /// <summary>Puts the hero in debt to the Broker (debug/test helper).</summary>
+    public void DebugSetDebt(int coins) { Stats.Debt = coins; NotifyStatsChanged(); }
 
     /// <summary>Sets current health (debug/test helper).</summary>
     public void DebugSetHealth(int hp) { Stats.CurrentHealth = Mathf.Clamp(hp, 1, Stats.MaxHealth); EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth); }
@@ -346,7 +350,14 @@ public partial class PlayerController : CharacterBody2D
 
     public void AddCoins(int amount)
     {
-        Stats.Coins += amount;
+        // On the Broker's tab: every second coin goes to him
+        for (int i = 0; i < amount; i++)
+        {
+            bool his = Stats.Debt > 0 && Stats.DebtHalf;
+            Stats.DebtHalf = Stats.Debt > 0 && !his;
+            if (!his) { Stats.Coins++; continue; }
+            if (--Stats.Debt == 0) UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -44), "Debt paid", Items.ShopTab.TabColor, true);
+        }
         EmitSignal(SignalName.ConsumablesChanged, Stats.Coins, Stats.Bombs, Stats.Keys);
     }
 

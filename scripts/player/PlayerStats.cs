@@ -72,6 +72,9 @@ public class PlayerStats
     public float RallyWindow { get; set; } = 2.5f;       // seconds to win back lost health (Bloodsworn: 4)
 
     // ── Per-run counters used by item effects ──
+    /// <summary>Coins owed to the Broker. While in debt every second coin goes there; DebtHalf: the next one does.</summary>
+    public int Debt { get; set; }
+    public bool DebtHalf { get; set; }
     public int KillCounter { get; set; } = 0;
     public int AttackCounter { get; set; } = 0;
     public int PowerAttacks { get; set; } = 0;   // hero powers (HeroPowers): attacks made (Bright Star)
@@ -116,6 +119,8 @@ public class PlayerStats
         Luck = 0.0f;
         Multishot = 1;
         Coins = 0;
+        Debt = 0;
+        DebtHalf = false;
         Bombs = 1;
         Keys = 1;
         EnemiesKilled = 0;

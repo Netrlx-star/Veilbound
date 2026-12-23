@@ -62,6 +62,8 @@ public class SavedRunData
     public List<int[]> TakenDrops { get; set; } = new();              // rooms whose drop was picked up
     public List<string> DroppedItems { get; set; } = new();           // "x,y|kind|id|charges|px|py": items the player swapped out and left
     public List<string> SoldWares { get; set; } = new();              // what was bought in this floor's shop and can come back there
+    public int Debt { get; set; }                                     // coins owed to the Broker
+    public bool DebtHalf { get; set; }                                // the next coin goes to him
     public int Wards { get; set; } = -1;                              // -1 = not saved (older save)
     public string Mode { get; set; } = "standard";                    // "daily" for the Daily Rite
     public string HeldTrinketId { get; set; } = "";
@@ -129,6 +131,8 @@ public static class SaveManager
             ProjectileRange = player.Stats.ProjectileRange,
             Multishot = player.Stats.Multishot,
             Coins = player.Stats.Coins,
+            Debt = player.Stats.Debt,
+            DebtHalf = player.Stats.DebtHalf,
             Bombs = player.Stats.Bombs,
             Keys = player.Stats.Keys,
             EnemiesKilled = player.Stats.EnemiesKilled,

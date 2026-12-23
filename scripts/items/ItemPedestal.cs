@@ -14,6 +14,10 @@ public partial class ItemPedestal : Node2D
     public OmenData Omen { get; set; }
     [Export] public int Price { get; set; } = 0; // 0 = free, > 0 = shop item
 
+    /// <summary>The price without the sale.</summary>
+    public int FullPrice { get; set; }
+    private TabRing _ring;
+
     /// <summary>Raised once when the player takes the item (rooms use it to not respawn it).</summary>
     public event System.Action Collected;
     private float _armTimer = 0.25f;   // seconds before touching the pedestal can collect it
@@ -123,7 +127,7 @@ public partial class ItemPedestal : Node2D
             _priceLabel = new Label
             {
                 Name = "PriceLabel",
-                Text = $"{Price}¢",
+                Text = ShopTab.Tag(Price, FullPrice),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Position = new Vector2(-30, 16),
                 Size = new Vector2(60, 20)
@@ -174,6 +178,7 @@ public partial class ItemPedestal : Node2D
     private void SetupAppraisalCard()
     {
         if (Price <= 0 || _appraisalCard != null) return;
+        AddChild(_ring = new TabRing { Position = new Vector2(0, -4) });
 
         _appraisalCard = new PanelContainer
         {
@@ -211,7 +216,7 @@ public partial class ItemPedestal : Node2D
         AddChild(_appraisalCard);
     }
 
-    private void UpdateAppraisalCard(bool show, bool canAfford)
+    private void UpdateAppraisalCard(bool show, ShopTab.Offer offer)
     {
         if (_appraisalCard == null || _appraisalLabel == null) return;
 
@@ -223,7 +228,7 @@ public partial class ItemPedestal : Node2D
 
         string itemName = DisplayName;
         string itemDesc = DisplayDesc;
-        string prompt = canAfford ? $"[Walk In: {Price}¢]" : $"[Need More: {Price}¢]";
+        string prompt = ShopTab.Prompt(offer, Price, FullPrice);
         var syn = GetCompletingSynergy(Player.PlayerController.Instance);
         string synergyLine = syn != null ? $"\n✦ Completes {syn.Name}!" : "";
 
@@ -248,18 +253,18 @@ public partial class ItemPedestal : Node2D
             var player = GetTree().GetFirstNodeInGroup("player") as Player.PlayerController;
             if (player != null)
             {
-                bool canAfford = player.Stats.Coins >= Price;
+                var offer = ShopTab.For(player, Price);
                 if (_priceLabel != null)
                 {
-                    _priceLabel.AddThemeColorOverride("font_color", canAfford ? new Color(1.0f, 0.88f, 0.35f) : new Color(0.92f, 0.35f, 0.35f));
+                    _priceLabel.AddThemeColorOverride("font_color", ShopTab.ColorOf(offer));
                 }
                 if (_itemSprite != null)
                 {
-                    _itemSprite.Modulate = canAfford ? Colors.White : new Color(0.68f, 0.68f, 0.74f, 0.85f);
+                    _itemSprite.Modulate = offer != ShopTab.Offer.No ? Colors.White : new Color(0.68f, 0.68f, 0.74f, 0.85f);
                 }
 
                 float dist = GlobalPosition.DistanceTo(player.GlobalPosition);
-                UpdateAppraisalCard(dist < 52.0f, canAfford);
+                UpdateAppraisalCard(dist < 52.0f, offer);
             }
         }
     }
@@ -349,13 +354,18 @@ public partial class ItemPedestal : Node2D
             if (body is Player.PlayerController player)
             {
                 heroHere = true;
+                _ring?.Tick(Price > 0 && ShopTab.For(player, Price) == ShopTab.Offer.Tab, delta);
                 if (TryCollect(player))
                 {
                     break;
                 }
             }
         }
-        if (!heroHere) _refused = false;
+        if (!heroHere)
+        {
+            _refused = false;
+            _ring?.Tick(false, delta);
+        }
     }
 
     private void OnBodyEntered(Node2D body)
@@ -376,7 +386,9 @@ public partial class ItemPedestal : Node2D
 
         if (Price > 0)
         {
-            if (player.Stats.Coins < Price)
+            var offer = ShopTab.For(player, Price);
+            if (offer == ShopTab.Offer.Tab && _ring?.Full != true) return false;
+            if (offer == ShopTab.Offer.No)
             {
                 if (_priceLabel != null && _flashCooldown <= 0.0f)
                 {
@@ -390,7 +402,8 @@ public partial class ItemPedestal : Node2D
                 return false;
             }
 
-            player.Stats.Coins -= Price;
+            _ring?.Tick(false, 0);
+            ShopTab.Pay(player, Price);
             if (_priceLabel != null)
             {
                 _priceLabel.Visible = false;
