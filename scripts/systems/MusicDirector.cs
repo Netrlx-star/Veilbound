@@ -412,8 +412,13 @@ public partial class MusicDirector : Node
         return over;
     }
 
-    /// <summary>Position of every part, all taken in one frame.</summary>
-    public float[] DebugPositions() => _players.Select(p => p.GetPlaybackPosition()).ToArray();
+    /// <summary>Position of every part at one moment: locked, or the sound thread moves on between two of them.</summary>
+    public float[] DebugPositions()
+    {
+        AudioServer.Lock();
+        try { return _players.Select(p => p.GetPlaybackPosition()).ToArray(); }
+        finally { AudioServer.Unlock(); }
+    }
     /// <summary>A loop's 16-bit data: 0 to 9 the parts (stereo, slow then driven), from 10 on the places (one channel).</summary>
     public byte[] DebugLoop(int index) => ((AudioStreamWav)(index < _players.Length ? _players[index] : _places[index - _players.Length]).Stream)?.Data;
 }
