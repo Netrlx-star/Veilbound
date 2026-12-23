@@ -38,6 +38,10 @@ public static class AssetGenerator
     public static Texture2D WeaverAbdomenTexture(int damage) => damage <= 0 ? ShadowWeaverAbdomenTexture :
         _weaverCracked[Mathf.Min(damage, 2) - 1] ??= ImageTexture.CreateFromImage(CrackAbdomen(BuildShadowWeaverSprite(64, 64, withLegs: false, withTorso: false), damage));
     private static readonly Texture2D[] _weaverCracked = new Texture2D[2];
+    /// <summary>The Sovereign's wing after its last fight: the long feathers are broken off halfway.</summary>
+    public static Texture2D SovereignBrokenWingTexture => _sovereignBrokenWing ??= ImageTexture.CreateFromImage(BreakWing(BuildSovereignWing(eclipse: true)));
+    private static Texture2D _sovereignBrokenWing;
+
     /// <summary>A jagged crack down the left of the abdomen, clear of the rune; open it is wider and lit from inside.</summary>
     private static Image CrackAbdomen(Image img, int damage)
     {
@@ -52,6 +56,18 @@ public static class AssetGenerator
             if (damage >= 2 && i % 4 == 1)   // side cracks
                 for (int k = 1; k <= 3; k++)
                     if (img.GetPixel(at[i] - wide - k, y + k / 2).A > 0f) img.SetPixel(at[i] - wide - k, y + k / 2, glow);
+        }
+        return img;
+    }
+
+    /// <summary>Cuts the feathers off along a jagged line and leaves glowing stumps.</summary>
+    private static Image BreakWing(Image img)
+    {
+        for (int y = 0; y < img.GetHeight(); y++)
+        {
+            int cut = 17 + (y * 5) % 4 - y / 6;   // everything left of it is gone
+            for (int x = 0; x < cut; x++) img.SetPixel(x, y, Colors.Transparent);
+            if (img.GetPixel(cut, y).A > 0f) img.SetPixel(cut, y, new Color(1.0f, 0.55f, 0.28f));
         }
         return img;
     }

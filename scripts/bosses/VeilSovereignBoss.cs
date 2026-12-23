@@ -637,6 +637,7 @@ public partial class VeilSovereignBoss : SpineBoss
         _riteTime = 0f;
         if (_puppet == null) return;
         _puppet.Eclipse = phase >= EclipsePhase;
+        _puppet.Damage = phase;
         _puppet.Halo = 1f;
         if (phase >= LastRitePhase) return;   // it kneels (ResetLooks)
         Pose(Puppets.SovereignPuppet.Pose.Spread);   // wings spread to ascend

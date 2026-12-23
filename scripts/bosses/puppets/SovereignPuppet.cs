@@ -44,6 +44,15 @@ public partial class SovereignPuppet : Node2D
         get => _eclipse;
         set { _eclipse = value; ApplyPalette(); }
     }
+    /// <summary>Phases it has lost: from 1 on two crown shards are missing, at 3 a wing is broken.</summary>
+    public int Damage
+    {
+        get => _damage;
+        set { _damage = value; ApplyPalette(); }
+    }
+    private int _damage;
+    private readonly bool[] _shardOff = new bool[Shards];
+    private bool ShardGone(int k) => _shardOff[k] || _damage >= 1 && (k == 1 || k == 2);
 
     private float _poseLeft, _time, _beat, _spread, _folded, _shardAngle;
     private Sprite2D _body;
@@ -117,7 +126,7 @@ public partial class SovereignPuppet : Node2D
     {
         if (_body == null) return;
         _body.Texture = Systems.AssetGenerator.SovereignBodyTexture(_eclipse);
-        foreach (var w in _wings) w.Texture = Systems.AssetGenerator.SovereignWingTexture(_eclipse);
+        for (int i = 0; i < 2; i++) _wings[i].Texture = i == 1 && _damage >= 3 ? Systems.AssetGenerator.SovereignBrokenWingTexture : Systems.AssetGenerator.SovereignWingTexture(_eclipse);
     }
 
     /// <summary>Where a pose wants a hand and which way its blade points.</summary>
@@ -240,6 +249,7 @@ public partial class SovereignPuppet : Node2D
         float halo = HaloNow;
         for (int k = 0; k < Shards; k++)
         {
+            if (ShardGone(k)) continue;
             float a = _shardAngle + k * Mathf.Tau / Shards;
             if ((Mathf.Sin(a) >= 0f) != front) continue;
             Vector2 at = (CrownCentre + new Vector2(Mathf.Cos(a) * (13f + 7f * halo), Mathf.Sin(a) * (4f + 2f * halo))).Round();
