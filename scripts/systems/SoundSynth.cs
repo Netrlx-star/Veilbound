@@ -112,10 +112,28 @@ public static class SoundSynth
         };
     }
 
-    /// <summary>The loudest 50 ms.</summary>
-    public static float LoudestRms(float[] s)
+    /// <summary>What lies within an octave around a pitch (two band-passes in a row).</summary>
+    public static float[] Octave(float[] s, float centre, int rate)
     {
-        int window = Mathf.Min(s.Length, SampleRate / 20);
+        var o = (float[])s.Clone();
+        float w = Mathf.Tau * centre / rate, alpha = Mathf.Sin(w) / (2f * 1.41f), a0 = 1f + alpha, c = 2f * Mathf.Cos(w);
+        for (int pass = 0; pass < 2; pass++)
+        {
+            float x1 = 0f, x2 = 0f, y1 = 0f, y2 = 0f;
+            for (int i = 0; i < o.Length; i++)
+            {
+                float x = o[i], y = (alpha * x - alpha * x2 + c * y1 - (1f - alpha) * y2) / a0;
+                x2 = x1; x1 = x; y2 = y1; y1 = y;
+                o[i] = y;
+            }
+        }
+        return o;
+    }
+
+    /// <summary>The loudest 50 ms.</summary>
+    public static float LoudestRms(float[] s, int rate = SampleRate)
+    {
+        int window = Mathf.Min(s.Length, rate / 20);
         double sum = 0, best = 0;
         for (int i = 0; i < s.Length; i++)
         {

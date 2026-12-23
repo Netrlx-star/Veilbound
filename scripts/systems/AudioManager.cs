@@ -177,7 +177,7 @@ public partial class AudioManager : Node
         _musicPlayer = new AudioStreamPlayer
         {
             Name = "AmbientMusicPlayer",
-            Bus = SoundMix.Bed,
+            Bus = SoundMix.Score,
             VolumeDb = -7.0f
         };
         AddChild(_musicPlayer);
@@ -299,7 +299,13 @@ public partial class AudioManager : Node
         if (_musicPlayer == null) return;
         _musicPlayer.Stream = _musicStream;
         _musicPlayer.Play();
+        Music = new MusicDirector { Name = "MusicDirector", Drone = _musicPlayer };
+        AddChild(Music);
     }
+
+    /// <summary>Conducts the music; the drone above sounds until its parts are calculated.</summary>
+    public MusicDirector Music { get; private set; }
+
 
     // ══════════════════════════════════════════════
     //  PUBLIC PLAYBACK TRIGGERS
@@ -377,6 +383,15 @@ public partial class AudioManager : Node
 
     /// <summary>The take a sound played last (debug/test helper).</summary>
     public int DebugLastTake(string type) => Enum.TryParse<SfxType>(type, out var t) ? _lastTake.GetValueOrDefault(t, -1) : -1;
+
+    /// <summary>The first take of a sound, -1 to 1 (debug/test helper).</summary>
+    public float[] DebugSamples(SfxType type)
+    {
+        var pcm = _sfxLibrary[type][0].Data;
+        var s = new float[pcm.Length / 2];
+        for (int i = 0; i < s.Length; i++) s[i] = BitConverter.ToInt16(pcm, i * 2) / 32768f;
+        return s;
+    }
 
     /// <summary>Plays a sound by its name / a hit by its numbers (debug/test helpers).</summary>
     public void DebugPlay(string type) { if (Enum.TryParse<SfxType>(type, out var t)) PlaySfx(t); }

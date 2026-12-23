@@ -13,7 +13,7 @@ public readonly record struct SoundInfo(int Priority, string Bus);
 public static class SoundMix
 {
     public const int Cue = 1;
-    public const string Hero = "Hero", Hits = "Hits", Enemies = "Enemies", Interface = "Interface", Cues = "Cues", Bed = "Bed";
+    public const string Hero = "Hero", Hits = "Hits", Enemies = "Enemies", Interface = "Interface", Cues = "Cues", Bed = "Bed", Score = "Score";
 
     public static SoundInfo Of(SfxType type) => type switch
     {
@@ -52,6 +52,14 @@ public static class SoundMix
         Ensure("Music", "Master");
         foreach (var name in new[] { Hero, Hits, Enemies, Interface, Cues }) Ensure(name, "SFX");
         Ensure(Bed, "Music");
+        // The music itself: the dip under a cue owns Bed, the slider owns Music, so dulling and fanfares work here
+        Ensure(Score, Bed);
+        int score = AudioServer.GetBusIndex(Score);
+        if (AudioServer.GetBusEffectCount(score) == 0)
+        {
+            AudioServer.AddBusEffect(score, new AudioEffectLowPassFilter { CutoffHz = 20000f });
+            AudioServer.SetBusEffectEnabled(score, 0, false);
+        }
         Limit(Hits, -7f);
         Limit(Enemies, -9f);
         Limit("Master", -1f);
