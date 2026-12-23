@@ -1076,12 +1076,26 @@ public partial class RoomManager : Node2D
             consumableSlots.RemoveAt(removeIdx);
         }
 
+        // One ware costs half. It is chosen among all that could be here, sold or not, so it stays the same all floor.
+        // A heart is three coins to the Tithe Warden: for them it is never cheaper than that
+        bool coinHealth = Player.PlayerController.Instance?.Hero?.CoinsAsHealth == true;
+        var omen = DrawOmen(shopRng);   // none if the pool is empty
+        var onOffer = new List<string> { "relic" };
+        if (omen != null) onOffer.Add("omen");
+        foreach (var slot in consumableSlots) if (!(coinHealth && slot.Type == Items.ConsumableType.Heart)) onOffer.Add(slot.Type.ToString());
+        using var saleRng = RunRng.ForRoom("sale", DifficultyScaler.CurrentFloor, gridPos);
+        string sale = onOffer[saleRng.RandiRange(0, onOffer.Count - 1)];
+        int Half(string ware, int price) => ware == sale ? (price + 1) / 2 : price;
+
         foreach (var slot in consumableSlots)
         {
             string ware = slot.Type.ToString();
             if (_soldWares.Contains(ware)) continue;
             var pickup = new Items.ConsumablePickup();
-            int price = Mathf.Max(1, Mathf.RoundToInt(DifficultyScaler.GetShopPrice(slot.BasePrice, mode) * Items.ItemEffects.ShopPriceMultiplier()));
+            int full = Mathf.Max(1, Mathf.RoundToInt(DifficultyScaler.GetShopPrice(slot.BasePrice, mode) * Items.ItemEffects.ShopPriceMultiplier()));
+            if (coinHealth && slot.Type == Items.ConsumableType.Heart) full = Mathf.Max(3, full);
+            int price = Half(ware, full);
+            pickup.FullPrice = full;
             pickup.Bought += () => _soldWares.Add(ware);
             pickup.Initialize(new Vector2(slot.PosX, centerY), slot.Type, price: price, value: 1);
             room.AddChild(pickup);
@@ -1095,18 +1109,19 @@ public partial class RoomManager : Node2D
             AssignItem(pedestal, ItemForRoom(gridPos));
             // Price by rarity (10 / 15 / 22), then the difficulty's shop multiplier
             var quality = pedestal.ActiveItem?.Quality ?? pedestal.Item?.Quality ?? Items.ItemQuality.Uncommon;
-            pedestal.Price = Mathf.Max(1, Mathf.RoundToInt(DifficultyScaler.GetShopPrice(Items.ItemPool.BasePrice(quality), mode) * Items.ItemEffects.ShopPriceMultiplier()));
+            pedestal.FullPrice = Mathf.Max(1, Mathf.RoundToInt(DifficultyScaler.GetShopPrice(Items.ItemPool.BasePrice(quality), mode) * Items.ItemEffects.ShopPriceMultiplier()));
+            pedestal.Price = Half("relic", pedestal.FullPrice);
             pedestal.Position = new Vector2(centerX + 180, centerY);
             pedestal.Collected += () => _takenItemRooms.Add(gridPos);
             if (!_takenItemRooms.Contains(gridPos)) room.AddChild(pedestal); else pedestal.QueueFree();
 
             // An Omen for sale below the counter, and with Pilgrim's Token a trinket too
-            var omen = DrawOmen(shopRng);
             if (omen != null && !_soldWares.Contains("omen"))
             {
                 var omenPed = pedestalScene.Instantiate<Items.ItemPedestal>();
                 omenPed.Omen = omen;
-                omenPed.Price = DifficultyScaler.GetShopPrice(omen.Quality == Items.ItemQuality.Common ? 5 : 7, mode);
+                omenPed.FullPrice = DifficultyScaler.GetShopPrice(omen.Quality == Items.ItemQuality.Common ? 5 : 7, mode);
+                omenPed.Price = Half("omen", omenPed.FullPrice);
                 omenPed.Collected += () => _soldWares.Add("omen");
                 omenPed.Position = new Vector2(centerX + 60, centerY + 120);
                 room.AddChild(omenPed);
