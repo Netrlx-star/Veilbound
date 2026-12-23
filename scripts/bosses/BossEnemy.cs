@@ -458,7 +458,7 @@ public partial class BossEnemy : SpineBoss
     {
         FinishDecal();
         Systems.CameraShaker.Shake(0.3f);
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Slash, 0.04f, 1.0f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.StoneSwing, 0.03f);
         if (_puppet != null)
         {
             _puppet.AimDir = Vector2.FromAngle(aim);
@@ -525,6 +525,7 @@ public partial class BossEnemy : SpineBoss
     {
         if (IsInstanceValid(decal)) decal.Finish();
         Systems.CameraShaker.Shake(0.15f);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.CinderBlast, 0.03f);
         // Not MakeMotes: its 2.2 s preprocess would play a 0.5 s burst out before the first frame
         var puff = new CpuParticles2D
         {

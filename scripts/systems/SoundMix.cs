@@ -22,7 +22,7 @@ public static class SoundMix
 
         SfxType.KillWet or SfxType.KillHeavy or SfxType.KillBrittle or SfxType.HitHeavy
             or SfxType.BombExplosion or SfxType.Fireball or SfxType.Censer => new(2, Hits),
-        SfxType.BossBurst or SfxType.ShooterWarn => new(2, Enemies),
+        SfxType.BossBurst or SfxType.ShooterWarn or (>= SfxType.StoneSwing and <= SfxType.CinderBlast) => new(2, Enemies),
         SfxType.Defeat or SfxType.Victory => new(2, Interface),
 
         SfxType.HitLight or SfxType.HitMedium or (>= SfxType.MatFlesh and <= SfxType.MatMetal)

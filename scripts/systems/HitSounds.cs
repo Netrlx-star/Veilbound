@@ -72,6 +72,9 @@ public partial class AudioManager
         Sound(SfxType.BossRush, 1, 0.26f, -17f, Hiss(700f, 330f, 1f, 8f, 0.8f), Tone(100f, 56f, 0.7f, 9f));
         Sound(SfxType.BossImpact, 1, 0.48f, -13.5f, Tone(98f, 44f, 1f, 7f) with { Drop = 12f, Drive = 1.4f }, Hiss(420f, 130f, 0.6f, 11f), Hiss(1200f, 700f, 0.4f, 40f));
         Sound(SfxType.BossBurst, 1, 0.32f, -17f, Hiss(1000f, 330f, 1f, 11f), Tone(130f, 52f, 0.7f, 12f));
+        // The Goliath: a heavy swing that ends in stone; a short, dull burst of fire
+        Sound(SfxType.StoneSwing, 1, 0.34f, -15f, Hiss(520f, 260f, 0.7f, 14f, 0.8f, attack: 0.02f), Tone(128f, 46f, 1f, 13f, delay: 0.035f) with { Drop = 18f, Drive = 1.6f }, Hiss(980f, 420f, 0.7f, 24f, 1.2f, delay: 0.035f) with { Crackle = 110f });
+        Sound(SfxType.CinderBlast, 3, 0.22f, -19f, Hiss(620f, 210f, 1f, 17f, 0.8f), Tone(112f, 48f, 0.7f, 18f) with { Drop = 20f }, Hiss(1700f, 1100f, 0.3f, 26f) with { Crackle = 120f });
 
         // ── Rooms and the run ──
         Sound(SfxType.DoorClose, 1, 0.24f, -20f, Tone(115f, 56f, 1f, 18f) with { Drop = 22f }, Hiss(560f, 260f, 0.6f, 20f), Hiss(1500f, 1000f, 0.35f, 60f, 2f, delay: 0.07f));
