@@ -203,8 +203,11 @@ public partial class Game : Node2D
         _hud?.UpdateHearts(currentHealth, maxHealth);
     }
 
+    private readonly int _run = Systems.GameManager.Instance?.RunNumber ?? 0;
+
     private void OnPlayerDied()
     {
+        if (Systems.GameManager.Instance is { } current && current.RunNumber != _run) return;   // a new run has begun already
         GD.Print("Player died! Recording run and showing Game Over summary.");
         if (Systems.GameManager.Instance != null)
         {

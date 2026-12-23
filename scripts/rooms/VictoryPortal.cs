@@ -10,6 +10,7 @@ namespace Veilbound.Rooms;
 /// </summary>
 public partial class VictoryPortal : Area2D
 {
+    private readonly int _run = GameManager.Instance?.RunNumber ?? 0;
     private bool _activated = false;
     private double _armTimer = 0.65;
     private Sprite2D _haloSprite;
@@ -113,7 +114,7 @@ public partial class VictoryPortal : Area2D
         tween.TweenProperty(player, "modulate", new Color(1.0f, 0.95f, 0.55f, 0.0f), 0.40);
         tween.Chain().TweenCallback(Callable.From(() =>
         {
-            GameManager.Instance?.EndRun(victory: true);
+            if (GameManager.Instance?.RunNumber == _run) GameManager.Instance.EndRun(victory: true);
         }));
     }
 }

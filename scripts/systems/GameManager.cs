@@ -201,6 +201,7 @@ public partial class GameManager : Node
         RoomsCleared = 0;
         RunElapsedSeconds = 0.0;
         IsRunActive = true;
+        RunNumber++;
 
         EmitSignal(SignalName.RunStarted);
         GameEvents.RaiseRunStarted(CharacterCatalog.Get(SelectedClass), SelectedDifficulty, false);
@@ -237,11 +238,15 @@ public partial class GameManager : Node
         RoomsCleared = data.RoomsCleared;
         RunElapsedSeconds = data.DurationSeconds;
         IsRunActive = true;
+        RunNumber++;
 
         EmitSignal(SignalName.RunStarted);
         GameEvents.RaiseRunStarted(CharacterCatalog.Get(SelectedClass), SelectedDifficulty, true);
         UI.ScreenFader.ChangeScene(GetTree(), "res://scenes/Game.tscn");
     }
+
+    /// <summary>Counts the runs since the start. While a restart fades, the old scene still plays and must not end the new run.</summary>
+    public int RunNumber { get; private set; }
 
     /// <summary>
     /// End the current run (death or victory).
