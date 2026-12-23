@@ -85,9 +85,9 @@ public partial class MusicDirector : Node
         if (_maker != null) return;
         _maker = new Thread(() =>
         {
-            for (int i = 0; i < Parts * Pieces && !_stop; i++)
+            for (int i = 0; i < Parts * Pieces + MusicMaker.Places && !_stop; i++)
             {
-                var pcm = MusicMaker.Part(i % Parts, i / Parts, () => _stop);
+                var pcm = i < Parts * Pieces ? MusicMaker.Part(i % Parts, i / Parts, () => _stop) : MusicMaker.Place(i - Parts * Pieces, () => _stop);
                 if (pcm != null) _made.Enqueue((i, pcm));
             }
         }) { IsBackground = true, Priority = ThreadPriority.Lowest, Name = "Music" };
@@ -238,6 +238,7 @@ public partial class MusicDirector : Node
             AudioManager.Instance?.PlaySfx(SfxType.Defeat, 0f);
         }
         MoveParts(seconds);
+        MovePlaces(seconds);
         MoveBus(seconds);
     }
 

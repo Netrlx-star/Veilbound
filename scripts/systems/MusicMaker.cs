@@ -80,6 +80,32 @@ public static class MusicMaker
         return stop() ? null : s.Finish(Hall[part], Level[part]);
     }
 
+    /// <summary>The sound of a place (one channel: it is hardly louder than silence), in the order of RoomThemeType: dripping stone, a far hum, dry wind, embers.</summary>
+    public static byte[] Place(int place, Func<bool> stop)
+    {
+        var s = new Sheet((int)(PlaceSeconds * Rate), 900 + place);
+        switch (place)
+        {
+            case 0:
+                s.Wind(170f, 60f, 1, 0.25f);
+                foreach (var (t, f) in new[] { (0.7f, 740f), (3.1f, 620f), (3.5f, 890f), (6.4f, 700f), (9.2f, 560f), (10.9f, 820f), (12.6f, 660f) })
+                    s.Drip(t, f, 0.45f + 0.4f * s.Dice(), s.Dice() * 1.4f - 0.7f);
+                break;
+            case 1:
+                foreach (var (f, a) in new[] { (146.8f, 0.5f), (220f, 0.35f), (293.7f, 0.22f), (440f, 0.10f) }) s.Hum(f, a);
+                s.Wind(700f, 250f, 2, 0.12f);
+                break;
+            case 2:
+                s.Wind(420f, 260f, 3, 1f);
+                break;
+            default:
+                s.Wind(120f, 40f, 2, 0.5f);
+                for (int i = 0; i < 90; i++) s.Snap(s.Dice() * PlaceSeconds, 0.1f + 0.7f * s.Dice() * s.Dice(), s.Dice() * 1.2f - 0.6f);
+                break;
+        }
+        return stop() ? null : s.Finish(place is 0 or 1 ? 0.5f : 0.15f, -44f, mono: true);
+    }
+
     /// <summary>Two channels of a loop. Everything is written round its end, so tails sound on into the start.</summary>
     private sealed class Sheet(int length, int seed)
     {

@@ -99,12 +99,12 @@ func pcm(i: int) -> PackedInt32Array:
 
 func loops() -> void:
 	var data := []
-	for i in 10: data.append(pcm(i))
+	for i in 14: data.append(pcm(i))
 	var n: int = data[0].size()
 	ok("parts_have_one_length", range(10).all(func(i): return data[i].size() == n) and absf(n / 2.0 / 22050.0 - 21.818) < 0.01, n)
 	# The step over the seam is no bigger than the steps beside it
 	var seams := []
-	for i in 10:
+	for i in 14:
 		var d: PackedInt32Array = data[i]
 		var m := d.size()
 		var step := 2 if i < 10 else 1   # the places have one channel
@@ -145,6 +145,8 @@ func moods() -> void:
 	await start(0)
 	await secs(0.8)
 	ok("walk", mood() == "Walk" and heard() == [STRINGS, HARP], "%s %s" % [mood(), heard()])
+	var places := Array(music.DebugPlaces())
+	ok("one_place_is_heard", places.count(0.0) == 3, str(places))
 	# A fight, at once
 	rm().EnterRoom(rm().DebugFindRoom(1), "center")
 	await secs(0.55)
@@ -170,6 +172,7 @@ func moods() -> void:
 	rm().EnterRoom(rm().DebugFindRoom(2), "center")
 	await secs(0.6)
 	ok("boss", mood() == "Boss" and heard().has(STROKES) and heard().has(DRUMS), "%s %s" % [mood(), gains()])
+	ok("no_place_sound_under_a_boss", music.DebugPlaces()[0] < 0.6)
 	rm().EnterRoom(rm().DebugFindRoom(3), "center")
 	await secs(0.8)
 	ok("leaving_a_fight_ends_its_music", mood() == "Walk", mood())
