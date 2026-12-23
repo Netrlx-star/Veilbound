@@ -35,6 +35,12 @@
 .PARAMETER Cloud
     Also run the cloud tests against a local Worker (needs Node.js and `npm install` in backend/).
 
+.PARAMETER Window
+    Also run the suites that need a real window (on a desktop of its own that nobody sees, and without sound): nothing freezes the first time it is seen (with Godot's
+    normal drawing and with ANGLE, each with an empty shader cache), and nothing flashes too fast on a large area.
+    Leave the computer alone meanwhile: the first ones measure single frames. One that fails is run once more, because a
+    freeze of the game comes back and one from another program doesn't.
+
 .PARAMETER Report
     Write a Markdown results table to this path (e.g. docs/test-results.md).
 
@@ -48,6 +54,7 @@ param(
     [switch]$Heavy,
     [switch]$BossMatrix,
     [switch]$Cloud,
+    [switch]$Window,
     [string]$Report = ""
 )
 
@@ -131,6 +138,26 @@ if ($Heavy) {
                      FIGHT_BOTS = "dodge,nodash,idle"; FIGHT_KITS = "kit,build"; FIGHT_SEEDS = "5" } }
     } }
 }
+# Suites with a window. Alone: they measure time, so nothing else may run beside them
+$windowSuites = @()
+if ($Window) {
+    $parts = [ordered]@{ heroes = "every hero, enemy, active item, omen and relic"; "1" = "the rooms and boss of floor 1"; "2" = "the rooms and boss of floor 2"; "3" = "the rooms and boss of floor 3" }
+    foreach ($driver in @("opengl3", "opengl3_angle")) {
+        $tag = if ($driver -eq "opengl3") { "" } else { "_angle" }
+        $how = if ($driver -eq "opengl3") { "normal drawing" } else { "drawing through ANGLE" }
+        foreach ($p in $parts.Keys) {
+            $windowSuites += @{ File = "tests/game/test_first_use.gd"; Name = "first_use_$p$tag"; Window = $true; Alone = $true; Driver = $driver
+                Area = "No freeze at first sight, empty shader cache, ${how}: $($parts[$p])"; Env = @{ FIRST_PART = $p }; Profile = "first_use_$p$tag" }
+        }
+        # The second launch, with what the first one left behind
+        $windowSuites += @{ File = "tests/game/test_first_use.gd"; Name = "first_use_again$tag"; Window = $true; Alone = $true; Driver = $driver
+            Area = "The second launch has nothing to prepare, $how"; Env = @{ FIRST_PART = "again" }; Profile = "first_use_heroes$tag"; KeepProfile = $true }
+    }
+    foreach ($mode in @("Full", "Reduced")) { foreach ($p in @("heroes", "goliath", "weaver", "sovereign", "build")) {
+        $windowSuites += @{ File = "tests/game/test_flashes.gd"; Name = "flashes_${p}_$($mode.ToLower())"; Window = $true; FixedFps = $true; Timeout = 400
+            Area = "Fast flashes stay on a small area, Screen Flashes ${mode}: $p"; Env = @{ FLASH_PART = $p; FLASH_MODE = $mode } }
+    } }
+}
 if ($BossMatrix) {
     $suites = @(foreach ($b in 0..2) { foreach ($h in 0..7) {
         $boss = @("goliath", "weaver", "sovereign")[$b]
@@ -147,7 +174,15 @@ if ($BossMatrix) {
     } })
 }
 function Get-SuiteName($Suite) { if ($Suite.Name) { $Suite.Name } else { [IO.Path]::GetFileNameWithoutExtension($Suite.File) } }
-if ($Filter) { $suites = @($suites | Where-Object { $_.File -like "*$Filter*" -or $_.Name -like "*$Filter*" }) }
+# A second launch needs the first one, which fills its profile
+$firstLaunch = @{}
+foreach ($s in $windowSuites) { if ($s.Profile -and -not $s.KeepProfile) { $firstLaunch[$s.Profile] = $s } }
+if ($Filter) {
+    $suites = @($suites | Where-Object { $_.File -like "*$Filter*" -or $_.Name -like "*$Filter*" })
+    $picked = @($windowSuites | Where-Object { $_.File -like "*$Filter*" -or $_.Name -like "*$Filter*" })
+    $needed = @($picked | Where-Object { $_.KeepProfile } | ForEach-Object { $_.Profile })
+    $windowSuites = @($windowSuites | Where-Object { $picked -contains $_ -or $needed -contains $_.Name })
+}
 
 $scratch = Join-Path $env:TEMP "veilbound-tests"
 New-Item -ItemType Directory -Force $scratch | Out-Null
@@ -158,16 +193,24 @@ $bench = New-Object System.Collections.Generic.List[string]
 
 # Starts Godot with its own %APPDATA%, which is where the game's user:// folder lives: processes that run
 # side by side never share a profile, and the player's real one is out of reach
-function Start-Godot([string[]]$GodotArgs, [string]$ProfileDir, [string]$Out, [string]$Err) {
-    if (Test-Path $ProfileDir) { Remove-Item $ProfileDir -Recurse -Force }
+function Start-Godot([string[]]$GodotArgs, [string]$ProfileDir, [string]$Out, [string]$Err, [bool]$KeepProfile = $false, [bool]$Hidden = $false) {
+    if (-not $KeepProfile -and (Test-Path $ProfileDir)) { Remove-Item $ProfileDir -Recurse -Force }
     New-Item -ItemType Directory -Force $ProfileDir | Out-Null
     $realAppData = $env:APPDATA
     try {
         $env:APPDATA = $ProfileDir
-        $p = Start-Process -FilePath $Godot -ArgumentList $GodotArgs -PassThru -NoNewWindow -RedirectStandardOutput $Out -RedirectStandardError $Err
+        $program = $Godot
+        if ($Hidden) { $program = "powershell.exe"; $GodotArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$PSScriptRoot\run_hidden.ps1`"", "`"$Godot`"") + $GodotArgs }
+        $p = Start-Process -FilePath $program -ArgumentList $GodotArgs -PassThru -NoNewWindow -RedirectStandardOutput $Out -RedirectStandardError $Err
     } finally { $env:APPDATA = $realAppData }
     $null = $p.Handle   # keeps the exit code readable in Windows PowerShell 5
     return $p
+}
+
+# Ends a program with everything it started. It may be gone already: taskkill's complaint must not end the run
+function Stop-Tree([int]$Id) {
+    $ErrorActionPreference = "Continue"
+    & taskkill.exe /PID $Id /T /F 2>&1 | Out-Null
 }
 
 function Start-Suite($Suite) {
@@ -175,14 +218,15 @@ function Start-Suite($Suite) {
     $run = [pscustomobject]@{
         Suite = $Suite; Name = $name; Process = $null; Watch = [Diagnostics.Stopwatch]::StartNew()
         Timeout = $(if ($Suite.Timeout) { $Suite.Timeout } else { 300 })
-        ProfileDir = Join-Path $profiles $name; Out = Join-Path $scratch "$name.log"; Err = Join-Path $scratch "$name.err"
+        ProfileDir = Join-Path $profiles $(if ($Suite.Profile) { $Suite.Profile } else { $name }); Out = Join-Path $scratch "$name.log"; Err = Join-Path $scratch "$name.err"
     }
     # FixedFps: the game runs as fast as the computer allows, 1/60 s of game time a frame (suites that count game time)
-    $godotArgs = @("--headless") + $(if ($Suite.FixedFps) { @("--fixed-fps", "60") } else { @() }) + @("--path", ".", "-s", "res://$($Suite.File)")
+    $screen = if ($Suite.Window) { @("--audio-driver", "Dummy", "--resolution", "1280x720", "--rendering-driver", $(if ($Suite.Driver) { $Suite.Driver } else { "opengl3" })) } else { @("--headless") }
+    $godotArgs = @($screen) + $(if ($Suite.FixedFps) { @("--fixed-fps", "60") } else { @() }) + @("--path", ".", "-s", "res://$($Suite.File)")
     $before = @{}   # the caller's own values, put back afterwards (null removes the variable)
     try {
         if ($Suite.Env) { foreach ($k in $Suite.Env.Keys) { $before[$k] = [Environment]::GetEnvironmentVariable($k); [Environment]::SetEnvironmentVariable($k, $Suite.Env[$k]) } }
-        $run.Process = Start-Godot $godotArgs $run.ProfileDir $run.Out $run.Err
+        $run.Process = Start-Godot $godotArgs $run.ProfileDir $run.Out $run.Err ([bool]$Suite.KeepProfile) ([bool]$Suite.Window)
     } finally { foreach ($k in $before.Keys) { [Environment]::SetEnvironmentVariable($k, $before[$k]) } }
     return $run
 }
@@ -201,7 +245,7 @@ function Complete-Suite($Run, [bool]$TimedOut) {
         -ForegroundColor $(if ($ok) { "Green" } else { "Red" })
     if ($TimedOut) { Write-Host "    timed out after $($Run.Timeout) s" -ForegroundColor DarkYellow }
     foreach ($l in ($fails + $errors + $aborted | Select-Object -First 6)) { Write-Host "    $l" -ForegroundColor DarkYellow }
-    Remove-Item $Run.ProfileDir -Recurse -Force -ErrorAction SilentlyContinue
+    if (-not $Run.Suite.Profile) { Remove-Item $Run.ProfileDir -Recurse -Force -ErrorAction SilentlyContinue }
     return [pscustomobject]@{ Suite = $Run.Name; Area = $Run.Suite.Area; Ok = $ok; Checks = $checks; Seconds = $seconds; Lines = $lines }
 }
 
@@ -218,7 +262,7 @@ function Invoke-Suites($List, [int]$MaxJobs) {
         foreach ($r in $running.ToArray()) {
             $timedOut = (-not $r.Process.HasExited) -and $r.Watch.Elapsed.TotalSeconds -gt $r.Timeout
             if (-not $r.Process.HasExited -and -not $timedOut) { continue }
-            if ($timedOut) { Stop-Process -Id $r.Process.Id -Force }
+            if ($timedOut) { Stop-Tree $r.Process.Id }   # with the programs it started
             $r.Process.WaitForExit()
             [void]$running.Remove($r)
             $done[$r.Name] = Complete-Suite $r $timedOut
@@ -249,6 +293,17 @@ try {
     foreach ($r in @(Invoke-Suites $suites $Jobs)) {
         $results.Add($r)
         foreach ($l in $r.Lines) { if ($l -match "^BENCH ") { $bench.Add($l) } }
+    }
+    # Side by side what counts pictures, one after the other what measures time
+    foreach ($r in @(Invoke-Suites @($windowSuites | Where-Object { -not $_.Alone }) $Jobs)) { $results.Add($r) }
+    foreach ($s in @($windowSuites | Where-Object { $_.Alone })) {
+        $r = @(Invoke-Suites @($s) 1)[0]
+        if (-not $r.Ok) {
+            Write-Host "    once more, in case another program was in the way" -ForegroundColor DarkYellow
+            if ($s.KeepProfile) { $null = Invoke-Suites @($firstLaunch[$s.Profile]) 1 }   # or it would be a third launch
+            $r = @(Invoke-Suites @($s) 1)[0]
+        }
+        $results.Add($r)
     }
     # The heroes compared with each other: no one more than 2.5x slower than the median
     $clear = @($bench | ForEach-Object { if ($_ -match '^BENCH (\S+) clear_s=([\d.]+)') { [pscustomobject]@{ Hero = $Matches[1]; Time = [double]::Parse($Matches[2], [Globalization.CultureInfo]::InvariantCulture) } } } | Sort-Object Time)
@@ -311,9 +366,9 @@ try {
     }
 }
 finally {
-    if ($wrangler) { & taskkill.exe /PID $wrangler.Id /T /F 2>&1 | Out-Null }
-    foreach ($r in $running.ToArray()) { if (-not $r.Process.HasExited) { Stop-Process -Id $r.Process.Id -Force; $r.Process.WaitForExit() } }   # interrupted
-    Remove-Item "override.cfg" -Force -ErrorAction SilentlyContinue
+    Remove-Item "override.cfg" -Force -ErrorAction SilentlyContinue   # first: it must never stay behind
+    if ($wrangler) { Stop-Tree $wrangler.Id }
+    foreach ($r in $running.ToArray()) { if (-not $r.Process.HasExited) { Stop-Tree $r.Process.Id; $r.Process.WaitForExit() } }   # interrupted
     if (Test-Path $profiles) { Remove-Item $profiles -Recurse -Force -ErrorAction SilentlyContinue }
     $env:VEILBOUND_API_URL = $oldApi
     Remove-Item Env:P5_DAILY -ErrorAction SilentlyContinue
