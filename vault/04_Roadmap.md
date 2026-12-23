@@ -14,7 +14,8 @@ Done items carry the commit that finished them. Order in "Open" is priority.
 Research and a proposal in 8 phases: repo `reports/Veilbound effects and game feel.md`.
 **Direction (user):** "weight, then spectacle". Phases 0 to 5 are built (designs in `docs/superpowers/specs/`: `2026-12-22-hit-weight-design.md`,
 `2026-12-22-movement-with-body-design.md`, `2026-12-23-hero-signatures-design.md`,
-`2026-12-23-music-and-rooms-design.md`). Next is phase 6 of the report, after the user has listened to phase 5.
+`2026-12-23-music-and-rooms-design.md`). Phase 6 is designed (`2026-12-23-boss-blows-and-finale-design.md`)
+and waits for approval.
 **Waits on the user:** can they name the hero from the sound or the grey picture (goal 6 of 8, `build/hero-powers-test.html`)?
 How the hit weight and the movement feel in play has not been reported.
 
@@ -25,6 +26,10 @@ the full run is green with `-Heavy` and `-Cloud`.
 Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 
 ## Open: bugs and gaps
+- [ ] **No way down:** whoever leaves the room of a beaten boss and returns finds no trapdoor (floor 3: no portal either). Reproduced
+  2026-12-23. Step 1 of the phase 6 design.
+- [ ] **Falling without the relic:** a hero within about 20 px of the trapdoor's spot at the kill is pulled down after 1.7 s. Same step.
+- [ ] **Coins:** floor 1 gives 4.4 coins on average, the cheapest relic costs 10. Design: `2026-12-23-coins-and-shops-design.md`.
 - [ ] **A run can be stored twice in the cloud:** if the server saves it but the answer takes longer than 3 s, the game sends
   it again later. Needs a run id that the Worker checks, so the user has to deploy. Found by reading the code.
 - [ ] In the third trial of the Stormcantor's balance benchmark the fight stands still until the 45 s limit, with foes left; the suite

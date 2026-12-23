@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "Phase 5, music and rooms, is built and tested; the user listens and plays"
-next_up: "Design phase 6 of the effects report, after the user's word on phase 5"
+active_step: "Two designs wait for approval: phase 6 (boss blows, kill) and coins and shops"
+next_up: "After approval: first the two boss room bugs, then coins, then the rest of phase 6"
 ---
 
 # Veilbound Vault Index
@@ -12,6 +12,7 @@ Top-down twin-stick roguelite (Godot 4.7.2 .NET, C#, Cloudflare Worker + D1, loc
 Read this note first. Paths are relative to the repo root.
 
 ## State (2026-12-23)
+- **Designs, not built:** `docs/superpowers/specs/2026-12-23-boss-blows-and-finale-design.md`, `docs/superpowers/specs/2026-12-23-coins-and-shops-design.md`.
 - **Phase 5 is built:** music and rooms (`docs/superpowers/specs/2026-12-23-music-and-rooms-design.md`). Five parts in two pieces follow the
   game and change over from time to time; short veil, sound of a place, one accent for the last kill, dark edge and heartbeat, bell after a death.
 - **Two rules changed with it:** enemy bullets leave with the room, and a room's last kill slows the game for 0.4 s.
