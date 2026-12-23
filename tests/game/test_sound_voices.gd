@@ -40,8 +40,11 @@ func _initialize() -> void:
 func ticks(n: int) -> void:
 	for i in n: await physics_frame
 
+# At least this long on the real clock too: after a stutter a timer ends early, and the game drops sounds that repeat too soon
 func secs(s: float) -> void:
+	var start := Time.get_ticks_msec()
 	await create_timer(s, true, false, true).timeout
+	while Time.get_ticks_msec() - start < s * 1000.0: await process_frame
 
 func pl():
 	for n in get_nodes_in_group("player"):
