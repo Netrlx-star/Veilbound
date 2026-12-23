@@ -53,6 +53,9 @@ public static class HudSkin
         if (Systems.GameManager.Instance?.TrialIs("lightless_descent") == true && hud.FindChild("Minimap", true, false) is CanvasItem mini)
             mini.Visible = false;
 
+        // The banner of a found item is small and closes at any key
+        ItemBannerCloser.Attach(hud);
+
         // Boss bar: phase ticks, the Veil Break meter and phase-driven colour for spine bosses
         BossBarOverlay.Attach(hud);
 
