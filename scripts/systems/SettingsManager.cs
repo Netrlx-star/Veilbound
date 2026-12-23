@@ -91,6 +91,7 @@ public partial class SettingsManager : Node
         ScreenShake = Mathf.Clamp((float)_config.GetValue("Comfort", "ScreenShake", 1.0f), 0f, 1f);
         ScreenFlashes = (ScreenFlashMode)Mathf.Clamp((int)_config.GetValue("Comfort", "ScreenFlashes", (int)ScreenFlashMode.Full), 0, 2);
         BossDamageNumbers = (bool)_config.GetValue("Comfort", "BossDamageNumbers", true);
+        LowHealthBeat = (bool)_config.GetValue("Comfort", "LowHealthBeat", true);
 
         // Keybindings
         foreach (var action in ConfigurableActions)
@@ -285,6 +286,8 @@ public partial class SettingsManager : Node
     public float ScreenShake { get; private set; } = 1f;
     public ScreenFlashMode ScreenFlashes { get; private set; } = ScreenFlashMode.Full;
     public bool BossDamageNumbers { get; private set; } = true;
+    /// <summary>The quiet heartbeat while the hero is nearly dead.</summary>
+    public bool LowHealthBeat { get; private set; } = true;
 
     /// <summary>
     /// How strong flashes made for impact are, 0 to 1. Cues the player needs (the gold flash before a
@@ -313,6 +316,12 @@ public partial class SettingsManager : Node
     {
         BossDamageNumbers = show;
         _config.SetValue("Comfort", "BossDamageNumbers", show);
+    }
+
+    public void SetLowHealthBeat(bool on)
+    {
+        LowHealthBeat = on;
+        _config.SetValue("Comfort", "LowHealthBeat", on);
     }
 
     // ── Keybindings ──

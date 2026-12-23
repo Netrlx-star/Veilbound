@@ -101,6 +101,10 @@ public partial class SettingsMenu : Control
         AddOptionRow(content, at++, "Boss Damage Numbers", new[] { "Off", "On" },
             sm?.BossDamageNumbers == false ? 0 : 1,
             i => sm?.SetBossDamageNumbers(i == 1));
+        AddOptionRow(content, at++, "Low-health Heartbeat", new[] { "Off", "On" },
+            sm?.LowHealthBeat == false ? 0 : 1,
+            i => sm?.SetLowHealthBeat(i == 1),
+            "The quiet heartbeat when you are nearly dead. The dark edge of the screen always stays.");
         _backButton.Pressed += OnBackPressed;
 
         BuildKeybindUI();

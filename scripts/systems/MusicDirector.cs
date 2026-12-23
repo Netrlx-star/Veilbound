@@ -331,7 +331,7 @@ public partial class MusicDirector : Node
     private void MoveBus(float seconds)
     {
         bool run = _mood is not Mood.Menu and < Mood.Falling;
-        bool dull = run && GetTree().Paused;
+        bool dull = run && (GetTree().Paused || UI.HudSkin.InDanger(Player.PlayerController.Instance));
         int bus = AudioServer.GetBusIndex(SoundMix.Score);
         float before = _dull;
         if (_mood != Mood.Falling) _dull = Mathf.MoveToward(_dull, dull ? 1f : 0f, seconds / 0.4f);   // it sinks as dull as it was

@@ -34,7 +34,7 @@ public static class SoundMix
         SfxType.Shoot or SfxType.Slash or SfxType.SlimeLeap or SfxType.SlimeLand or SfxType.EnemyDash or SfxType.ChargerCrash
             or SfxType.BossRush or SfxType.BossImpact or SfxType.EggLay => new(5, Enemies),
 
-        SfxType.HitTick => new(6, Hits),
+        SfxType.HitTick or SfxType.Heartbeat => new(6, Hits),   // the heartbeat gives way to every warning
         SfxType.PowerReady => new(6, Hero),
         SfxType.Coin or SfxType.Pickup or SfxType.DoorUnlock or SfxType.DoorOpen or SfxType.DoorClose
             or SfxType.UiClick or SfxType.UiHover or SfxType.NotPossible => new(6, Interface),

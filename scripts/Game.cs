@@ -56,6 +56,7 @@ public partial class Game : Node2D
         // Hits, kills and impacts: listens to GameEvents
         AddChild(new Systems.HitEffects { Name = "HitEffects" });
         AddChild(new Systems.PowerSigns { Name = "PowerSigns" });
+        AddChild(new UI.DangerEdge { Name = "DangerEdge" });
         AddChild(new UI.RoomVeil { Name = "RoomVeil" });
 
         // Create HUD

@@ -68,6 +68,7 @@ func run() -> void:
 	await ticks(10)
 	await rooms()
 	await last_kill()
+	await danger()
 	finish()
 
 func rooms() -> void:
@@ -166,6 +167,58 @@ func last_kill() -> void:
 		ok("the_dead_win_nothing_%s" % before, rm().CurrentRoom.IsCleared and audio.DebugPlayed("RoomClear") == chimes and audio.DebugPlayed("RoomSwell") == swells + (0 if before else 1))
 		await secs(1.2)
 		paused = false
+
+# health, wards, coins -> in danger?
+func danger() -> void:
+	var rows := [[0, 6, 0, 0, false], [0, 2, 0, 0, true], [0, 2, 1, 0, false], [1, 3, 0, 0, false], [1, 2, 0, 0, true], [2, 2, 0, 9, true],
+		[3, 1, 2, 0, false], [3, 1, 0, 0, true], [4, 1, 0, 0, true], [5, 1, 0, 0, true], [6, 1, 0, 3, false], [6, 1, 0, 0, true], [7, 2, 0, 0, true]]
+	var wrong := []
+	var hero := -1
+	for row in rows:
+		if row[0] != hero:
+			hero = row[0]
+			await start(hero)
+			pl().DebugInvincible = true
+		pl().DebugSetDanger(row[1], row[2], row[3])
+		await secs(0.5)
+		if (edge().DebugLow() == 1.0) != row[4] or (edge().DebugDark() > 0.0) != row[4]: wrong.append("%s %.2f" % [row, edge().DebugLow()])
+	ok("danger_of_every_hero", wrong.is_empty(), str(wrong))
+	# A hit darkens the edge for 0.3 s, also when a Ward pays; and not with flashes off
+	await start(0)
+	pl().DebugSetDanger(6, 1, 0)
+	pl().DebugInvincible = false
+	pl().TakeDamage(1)
+	await process_frame
+	await process_frame
+	var dark: float = edge().DebugDark()
+	await secs(0.4)
+	ok("a_ward_that_pays_darkens_too", dark > 0.4 and edge().DebugDark() == 0.0, "%.2f %.2f" % [dark, edge().DebugDark()])
+	sm.SetScreenFlashes(0)
+	await secs(0.8)
+	pl().TakeDamage(1)
+	await process_frame
+	await process_frame
+	ok("flashes_off_no_hurt_edge", edge().DebugDark() == 0.0, edge().DebugDark())
+	pl().DebugInvincible = true
+	pl().DebugSetDanger(1, 0, 0)
+	await secs(0.6)
+	ok("flashes_off_keeps_the_low_edge", edge().DebugDark() > 0.3)
+	sm.SetScreenFlashes(2)
+	# The heartbeat: about once a second, and it can be switched off for good
+	var beats: int = audio.DebugPlayed("Heartbeat")
+	await secs(3.0)
+	ok("heart_beats_once_a_second", absi(audio.DebugPlayed("Heartbeat") - beats - 3) <= 1, audio.DebugPlayed("Heartbeat") - beats)
+	ok("music_is_dulled", audio.get_node("MusicDirector").DebugDull() == 1.0)
+	sm.SetLowHealthBeat(false)
+	sm.SaveSettings()
+	sm.LoadSettings()
+	beats = audio.DebugPlayed("Heartbeat")
+	await secs(1.4)
+	ok("heartbeat_stays_off", sm.LowHealthBeat == false and audio.DebugPlayed("Heartbeat") == beats and edge().DebugDark() > 0.3)
+	sm.SetLowHealthBeat(true)
+	pl().DebugSetDanger(6, 0, 0)
+	await secs(0.6)
+	ok("healed_and_clear_again", edge().DebugDark() == 0.0 and audio.get_node("MusicDirector").DebugDull() < 0.6)
 
 func pickups() -> void:
 	await start(0)

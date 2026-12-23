@@ -257,6 +257,14 @@ public partial class PlayerController : CharacterBody2D
     /// <summary>Sets current health (debug/test helper).</summary>
     public void DebugSetHealth(int hp) { Stats.CurrentHealth = Mathf.Clamp(hp, 1, Stats.MaxHealth); EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth); }
 
+    /// <summary>Sets what decides whether the hero is in danger (debug/test helper).</summary>
+    public void DebugSetDanger(int hp, int wards, int coins)
+    {
+        Stats.Wards = wards;
+        Stats.Coins = coins;
+        DebugSetHealth(hp);
+    }
+
     /// <summary>Fills a health bar of any size, so a bot can take hits that would kill the hero and the fight
     /// still runs to its end. The next stat change puts the real maximum back (debug/test helper).</summary>
     public void DebugSetHealthPool(int hp) { Stats.MaxHealth = hp; DebugSetHealth(hp); }

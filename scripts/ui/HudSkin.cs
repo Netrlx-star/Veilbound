@@ -15,6 +15,18 @@ public static class HudSkin
     /// <summary>Whether the hearts beat as an alarm: at most a third of the maximum (but at least 1), never at full health.</summary>
     public static bool IsLowHealth(int health, int max) => health > 0 && health < max && health <= Mathf.Max(1, max / 3);
 
+    /// <summary>
+    /// Whether the next hits could kill: edge of the screen, music and heartbeat follow it. Never while a Ward is left. Beside
+    /// the rule of the hearts, the Tithe Warden is in danger without coins, which take the hits for them.
+    /// </summary>
+    public static bool InDanger(Player.PlayerController hero)
+    {
+        if (hero == null || !GodotObject.IsInstanceValid(hero)) return false;
+        var s = hero.Stats;
+        if (s.CurrentHealth <= 0 || s.Wards > 0) return false;
+        return hero.Hero?.CoinsAsHealth == true ? s.Coins <= 0 : IsLowHealth(s.CurrentHealth, s.MaxHealth);
+    }
+
     public static void Apply(Node hud)
     {
         if (hud == null) return;

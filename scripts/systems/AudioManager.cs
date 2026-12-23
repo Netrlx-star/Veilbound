@@ -73,6 +73,7 @@ public enum SfxType
     PowerReady,   // "the next one counts"
     FormBody, FormSoul,
     RoomSwell,    // the last kill of a room, just before the chime
+    Heartbeat,    // low health
     // New ones at the end: the noise of a recording depends on its place in this list
 }
 

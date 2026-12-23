@@ -312,5 +312,6 @@ func dice() -> void:
 	var clean := randi()
 	seed(99)
 	music.DebugStep(1500.0)
+	for i in 100: audio.DebugPlay("Heartbeat")
 	ok("music_leaves_the_dice_alone", randi() == clean)
 	music.DebugHold(false)
