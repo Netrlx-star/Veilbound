@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "Phase 6 (boss blows, kill) and coins and shops are built; waits on a playtest"
-next_up: "Design phase 7 of reports/Veilbound effects and game feel.md"
+active_step: "Phase 7 (comfort and proof) is designed and waits for the user's approval"
+next_up: "Build docs/superpowers/specs/2026-12-23-comfort-and-proof-design.md once approved"
 ---
 
 # Veilbound Vault Index
