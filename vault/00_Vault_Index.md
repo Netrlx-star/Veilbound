@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "Phase 3, movement with body: the design waits for the user's approval, nothing is built"
-next_up: "Build phase 3 after the approval; then the user's long play session"
+active_step: "Phase 3, movement with body, is built; the user's long play session comes next"
+next_up: "After the play session: fix what felt wrong, then design phase 4"
 ---
 
 # Veilbound Vault Index
@@ -11,15 +11,16 @@ next_up: "Build phase 3 after the approval; then the user's long play session"
 Top-down twin-stick roguelite (Godot 4.7.2 .NET, C#, Cloudflare Worker + D1, local SQLite), diploma project 2026.
 Read this note first. Paths are relative to the repo root.
 
-## State (2026-12-22)
-- **Active step:** phase 3, movement with body. `docs/superpowers/specs/2026-12-22-movement-with-body-design.md` waits for approval.
+## State (2026-12-23)
+- **Active step:** none in work. Phase 3, movement with body, is built with its two fairness changes (Shooter warning, safe room
+  entry); design in `docs/superpowers/specs/2026-12-22-movement-with-body-design.md`. **Don't start phase 4 before the user has played.**
 - **Built before it:** the hit weight, phases 0 to 2 of `reports/Veilbound effects and game feel.md`, design in
   `docs/superpowers/specs/2026-12-22-hit-weight-design.md`. One stated weight per hit decides pause, camera kick, pieces and sound.
 - **Next up:** the user plays for a while and names the sounds that are fake (`build/sounds-before-and-now.html` plays old and new).
-  The user chose to start phase 3 before that. If fights feel weaker or harder, light hits get a 20 ms pause back.
-- **Tests:** 55 of 55 suites, with `-Heavy` and `-Cloud` (`docs/test-results.md`). Boss fights take as long as before.
-- **Build:** `build/windows/Veilbound.exe` (2026-12-22, 20:20) has everything up to `9b91636`.
-- **Not judged by a person yet:** boss balance, hero powers, the hero sounds, all of the hit weight.
+  If fights feel weaker or harder, light hits get a 20 ms pause back.
+- **Tests:** 57 of 57 suites, with `-Heavy` and `-Cloud` (`docs/test-results.md`). Boss fights take as long as before.
+- **Build:** `build/windows/Veilbound.exe` (2026-12-23) has everything up to `09c1a0e`.
+- **Not judged by a person yet:** boss balance, hero powers, the hero sounds, all of the hit weight and the movement.
 
 ## WIP
 Nothing uncommitted from finished or half-done work. The user's own changes stay out of commits: `scripts/ui/HUD.cs`,

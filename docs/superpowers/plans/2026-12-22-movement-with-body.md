@@ -13,24 +13,24 @@ picture's offset, tilt and squash, dust goes through `GameEvents` to `HitEffects
 ## Task 1: heroes
 Files: `ArtLibrary.cs`, `ActorVisual.cs`, new `BodyMotion.cs`, `PlayerController.cs`, `SwordSlashArc.cs`, `HitEffects.cs`, `GameEvents.cs`,
 manifest, new `tests/game/test_body_motion.gd`.
-- [ ] Test: strike column at once for all eight heroes and the body form; the swing ends within 85% of the interval, also at twice the rate
-- [ ] Test: two swings differ, same hit area, order starts again after 0.6 s; dash pose as long as the dash; charge pose after 0.15 s
-- [ ] Test: recoil 3 units (fireball 4) and back within 0.1 s, body and spawn point unmoved; hurt breaks a swing; dust for steps and dash
-- [ ] Build; all pass; commit
+- [x] Test: strike column at once for all eight heroes and the body form; the swing ends within 85% of the interval, also at twice the rate
+- [x] Test: two swings differ, same hit area, order starts again after 0.6 s; dash pose as long as the dash; charge pose after 0.15 s
+- [x] Test: recoil 3 units (fireball 4) and back within 0.1 s, body and spawn point unmoved; hurt breaks a swing; dust for steps and dash
+- [x] Build; all pass; commit
 
 ## Task 2: enemies
 Files: `BaseEnemy.cs`, the six enemies, manifest, the same test.
-- [ ] Confirm the Turret's glow in a picture before fixing it
-- [ ] Test: hover, lean, dust, recoil, Turret squeeze, appearing; frozen foes don't bob; everything returns to rest; same draws
-- [ ] Build; all pass; commit
+- [x] Confirm the Turret's glow in a picture before fixing it
+- [x] Test: hover, lean, dust, recoil, Turret squeeze, appearing; frozen foes don't bob; everything returns to rest; same draws
+- [x] Build; all pass; commit
 
 ## Task 3: fairer moments, one commit each
-- [ ] Shooter: `ShooterWarn` 0.3 s before each shot, shot times unchanged, hits don't break the picture
-- [ ] No contact damage in the first 0.5 s of a room, none of the enemies' first shots falls into it
+- [x] Shooter: `ShooterWarn` 0.3 s before each shot, shot times unchanged, hits don't break the picture
+- [x] No contact damage in the first 0.5 s of a room, none of the enemies' first shots falls into it
 
 ## Task 4: proof
-- [ ] Pictures before and after, looked at; independent review, each real fault with a test; full run `-Heavy -Cloud`
-- [ ] Wave of eight, boss medians, frame time; vault, build, push; then the user's play session
+- [x] Pictures before and after, looked at; independent review, each real fault with a test; full run `-Heavy -Cloud`
+- [x] Wave of eight, boss medians, frame time; vault, build, push; then the user's play session
 
 ## Most likely to bite
 - A light hit during a heavy hold must not start the picture again (`SpeedScale`).

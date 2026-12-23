@@ -144,3 +144,6 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - Context: "6 damage or more" was a crit, and burn ticks stopped the game. The weight now decides pause, kick, pieces and sound.
 - Decision: one pause per 200 ms, as long as its strongest hit. All short pieces are data in one layer: 208 draw calls, not 330.
 - Rejected: guessing from damage; a node per effect. If fights feel weaker in play, light hits get a 20 ms pause back.
+
+**Movement is only in the picture** (`946a4c2`, `1f112b3`): `BodyMotion` leans, hovers and recoils the art; bodies, hit areas,
+  shot times and random draws stay. Rejected: moving the bodies (unfair hits, other runs from the same seed).

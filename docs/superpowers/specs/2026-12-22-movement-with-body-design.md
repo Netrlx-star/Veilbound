@@ -73,8 +73,8 @@ Being hurt and dying always win over these poses. Without the private art, recoi
 - A frozen or held enemy doesn't bob. Bosses are left out.
 - **Appearing.** When a room loads, each enemy drops into place: 1.2 times as high and 0.8 as wide, normal after 0.2 s, with a ring of
   dust. It is fully visible from the first frame, because it is dangerous from the first frame.
-- **Repair on the way:** the Turret's glow makes its old drawn sprite show through the pack art (seen in the code, to be confirmed
-  in a picture first). The glow moves to the art itself.
+- **Repairs on the way:** the Turret's warning glow could not be seen with the pack art, because it was set on the hidden drawn
+  sprite (confirmed in pictures); it moves to the art itself. Enemies also looked the wrong way: the packs' rows were mixed up.
 
 ## Step 3, only with a separate yes: two fairer moments
 

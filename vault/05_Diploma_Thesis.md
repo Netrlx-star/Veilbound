@@ -35,6 +35,7 @@ exists yet. Suites are in `tests/game/`.
 
 ## Quality
 - [Thesis-Evidence] Hit feedback from one stated weight: `HitWeight.cs`, `HitEffects.cs`, `SoundMix.cs` + to draw + `test_hit_weight`, `test_hit_effects`, `test_sound_voices`
+- [Thesis-Evidence] Movement in the picture only, bodies untouched: `BodyMotion.cs`, `ActorVisual.cs` + to draw + `test_body_motion`
 - [Thesis-Evidence] End-to-end tests in an isolated profile: `tests/run_tests.ps1` + to draw + `docs/test-results.md`
 - [Thesis-Evidence] Balance measured by bots: `SpineBoss.cs` (`GuardFactor`) + to draw + `test_boss_fights`, `test_balance_benchmark`
 - [Thesis-Evidence] Comfort settings that keep the parry cue: `SettingsManager.cs` + to draw + `test_boss_juice`

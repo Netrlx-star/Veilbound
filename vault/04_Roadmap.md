@@ -12,9 +12,8 @@ Done items carry the commit that finished them. Order in "Open" is priority.
 **Outcome:** better boss fights to play and watch, for every hero and difficulty, still fair, seeded and tested.
 **Scope (user, 2026-12-22):** effects, sounds, animation and everything around them, for the whole game and not only bosses.
 Research and a proposal in 8 phases: repo `reports/Veilbound effects and game feel.md`.
-**Direction (user):** "weight, then spectacle". Phases 0 to 2 are built (design: `docs/superpowers/specs/2026-12-22-hit-weight-design.md`).
-**Waits on the user:** a long play session, and which sounds are fake (`build/sounds-before-and-now.html`),
-and the approval of phase 3 (`docs/superpowers/specs/2026-12-22-movement-with-body-design.md`), which the user started before playing.
+**Direction (user):** "weight, then spectacle". Phases 0 to 3 are built (designs: `docs/superpowers/specs/2026-12-22-hit-weight-design.md`, `2026-12-22-movement-with-body-design.md`).
+**Waits on the user:** a long play session before phase 4, and which sounds are fake (`build/sounds-before-and-now.html`).
 
 It is done when the agreed changes can be seen in play or in the measurements, every attack passes `BossAudit`, the same seed
 gives the same fight, nothing on Normal needs the dash, the Wanderer's times stay on target (or new targets are agreed), and
@@ -33,6 +32,8 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [ ] Playtest: boss balance (also the guard on Hard and Nightmare), hero powers, and the 18 hero sounds, by ear.
 - [ ] Wave of eight after the hit weight: 2.3% longer in all; the Tithe Warden takes 1.0 more damage (0.8 to 1.8) and the Sundered needs
   1.2 s more (9 trials each). Do they feel weaker? Then light hits get a 20 ms pause back.
+- [ ] After phase 3 the wave of eight takes 98.9 s instead of 100.3 s with about the same damage taken, and boss fights are identical in
+  100 pairs. Do the Shooter's warning (`08046dd`) and the safe half second (`9b5632b`) feel right? Each can be undone alone.
 - [ ] Bladesmith boss fights take 0.28–0.47 of the Wanderer's time, planned was 0.6–1.1. Decide after a playtest.
 - [ ] Register the tester account `Netrlx` in the game, and decide whether its runs may be ranked.
 - [ ] Is the live Worker up to date? An old one drops Omen entries in the codex. Only the user deploys.
@@ -74,3 +75,7 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [x] Hit sounds by weight and material, warnings never drowned, sounds for silent events (2026-12-22, `2a2d46f`, `05f80f5`)
 - [x] Pieces for hits, kills, walls and bombs; victims stop and jump (2026-12-22, `68d78e3`, `be055a2`), reviewed (`09895e4`, `b2db4f2`, `57a0325`)
 - [x] A floor whose rooms form a ring (about 1 in 4000) had no boss and no way on (2026-12-22, `9b91636`)
+- [x] Movement with body: heroes (2026-12-22, `946a4c2`), enemies (`1f112b3`), Shooter warning (`08046dd`), safe room entry (`9b5632b`),
+  reviewed twice (2026-12-22, `8ac4f91`, `939d1ae`, `d9cdf2f`; 2026-12-23, `16d5787`)
+- [x] Enemies look at the hero; the packs' direction rows were mixed up (2026-12-22, `b30946e`)
+- [x] Three suites no longer fail when the PC stutters (2026-12-23, `4c0554d`, `09c1a0e`)

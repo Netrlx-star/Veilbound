@@ -77,6 +77,8 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   see the test fail.** `53b0d86`
 - A sound counted in a `FixedFps` suite never repeats → sounds have a shortest gap in real time, and that suite runs faster than real
   time → **test repeats in a suite without `FixedFps`.** `test_sound_voices`
+- A suite fails once and passes alone → it waited a fixed clock time, but in a stutter the game gets only a part of it (0.16 of 0.48 s)
+  → **wait for the event, with a limit.** `09c1a0e`
 - A test hits the wrong target → a shot from the step before is still in the air → **clear shots or wait before placing foes.**
 
 ## Time and randomness
@@ -107,4 +109,8 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 ## Heroes and art
 - An orange round shot looks like an enemy bullet → orange is also an enemy colour → **hero effects never use a plain round
   dot, gold, violet, red or pink.** Design: `docs/superpowers/specs/2026-12-22-hero-elements-design.md`
+- An enemy turns its back on the hero → the packs order their rows differently: Swordsman down, left, right, up; vampires and slimes down,
+  up, left, right → **look at every sheet before mapping `directions` in `assets/art_manifest.json`.** `b30946e`
+- A tint or glow is not seen with the packs → it was set on the drawn sprite, which is hidden under them → **use `BaseEnemy.Picture`.** `1f112b3`
+- The same animation doesn't start over → `Play()` on a running one just goes on → **`Stop()` first (`ActorVisual`).** `946a4c2`
 - A clone looks different → the art packs aren't in the repo → **not a bug; check that the drawn fallback still looks right.**
