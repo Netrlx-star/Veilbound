@@ -49,6 +49,8 @@ public class HitContext
     public string Label;
     /// <summary>Labels that come together stand above each other: 0 is the lowest.</summary>
     public int LabelRow;
+    /// <summary>What the foe really lost: 0 if it couldn't be hurt. Known once the hit has landed.</summary>
+    public float Dealt;
 
     /// <summary>Set by a PreHit listener to stop the hit entirely.</summary>
     public bool Cancelled;
@@ -98,6 +100,7 @@ public static class CombatPipeline
 
         enemy.HitElement = ctx.Element ?? ctx.Attack?.Element;
         float dealt = enemy.TakeHit(damage, new(ctx.Weight ?? Systems.HitWeights.Of(ctx, damage), ctx.Direction, enemy.HitElement, ctx.Source, ctx.Label == null));
+        ctx.Dealt = dealt;
         if (ctx.Label != null && dealt > 0f && enemy.ShowsDamageNumbers)
             UI.FloatingCombatText.SpawnPower(enemy.GetTree().CurrentScene, enemy.OverHead + new Vector2(0, -20f * ctx.LabelRow),
                 $"{ctx.Label} {Mathf.Max(1, Mathf.RoundToInt(dealt))}", ctx.Element?.Color ?? Colors.White);

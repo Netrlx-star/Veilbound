@@ -88,6 +88,9 @@ public sealed class HeroPowers
 
         switch (attack.Element.Power)
         {
+            case HeroPower.BrightStar:
+                if (attack.Star && firstFoe && hit.Dealt > 0f) GameEvents.RaisePowerStruck(new(attack.Element, foe.GlobalPosition, hit.Direction) { HalfWidth = foe.HalfWidth });
+                break;
 
             case HeroPower.Icebreak:
                 // A killing hit counts too: the ice still breaks over the foes around

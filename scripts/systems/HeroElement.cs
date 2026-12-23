@@ -46,6 +46,7 @@ public static class ElementCatalog
                 Shape = ElementShape.Star, Power = HeroPower.BrightStar, PowerName = "Bright Star",
                 PowerText = $"every {Player.HeroPowers.StarEvery}th attack hits for {Player.HeroPowers.StarDamage:0.0#}x and pierces a foe",
                 AttackSfx = SfxType.StarAttack, DashSfx = SfxType.StarDash,
+                PowerSfx = SfxType.StarPower,
                 },
         new() { Id = "steel", Name = "Steel", Color = new(0.78f, 0.81f, 0.86f), Core = new(1f, 1f, 1f),
                 Shape = ElementShape.Steel, Power = HeroPower.Rupture, PowerName = "Rupture",

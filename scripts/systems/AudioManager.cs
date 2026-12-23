@@ -63,6 +63,7 @@ public enum SfxType
     ShooterWarn,
     // One sound per power (recipes in HeroSounds.cs)
     SteelPower,
+    StarPower,
     // New ones at the end: the noise of a recording depends on its place in this list
 }
 

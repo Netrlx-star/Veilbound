@@ -20,6 +20,7 @@ public static class SignatureArt
                 switch (s.Element.Shape)
                 {
                     case ElementShape.Steel: Cut(c, s, k, outward); break;
+                    case ElementShape.Star: Flare(c, s, k, outward); break;
                 }
                 break;
         }
@@ -46,6 +47,22 @@ public static class SignatureArt
         }
     }
 
+    /// <summary>Bright Star: four long rays with four short ones between them, and a ring that runs out.</summary>
+    private static void Flare(CanvasItem c, in PowerSign s, float k, float outward)
+    {
+        float a = Solid(k), length = 38f * s.Size * (0.9f + 0.1f * outward), wide = 7f * s.Size * (1f - 0.8f * k);
+        Color bright = Bright(s.Element);
+        if (!s.Small) c.DrawArc(Vector2.Zero, (16f + 18f * outward) * s.Size, 0f, Mathf.Tau, 28, Fade(s.Element.Color, 0.8f * (1f - k)), 2f);
+        for (int i = 0; i < 8; i++)
+        {
+            bool main = i % 2 == 0;
+            if (!main && GraphicsQuality.Low) continue;
+            Vector2 d = Dir(i * Mathf.Pi / 4f), n = d.Orthogonal();
+            float l = main ? length : length * 0.5f;
+            Tri(c, d * l, n * wide, -n * wide, Fade(s.Element.Color, a));
+            if (main) Tri(c, d * l * 0.8f, n * wide * 0.5f, -n * wide * 0.5f, Fade(bright, a));
+        }
+    }
 
 
 
