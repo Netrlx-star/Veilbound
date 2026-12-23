@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "Phase 7 (comfort and proof) is designed and waits for the user's approval"
-next_up: "Build docs/superpowers/specs/2026-12-23-comfort-and-proof-design.md once approved"
+active_step: "Phase 7 (comfort and proof) is built; its freeze tests still need a run on a quiet PC"
+next_up: "run_tests.ps1 -Filter first_use -Window with no other game open, then the drawing time old against now"
 ---
 
 # Veilbound Vault Index
@@ -12,15 +12,15 @@ Top-down twin-stick roguelite (Godot 4.7.2 .NET, C#, Cloudflare Worker + D1, loc
 Read this note first. Paths are relative to the repo root.
 
 ## State (2026-12-23)
+- **Phase 7 is built** (`docs/superpowers/specs/2026-12-23-comfort-and-proof-design.md`): effects are prepared at launch, settings "Hit Effects"
+  and "Calm Picture", fewer fast flashes. **Not proven yet:** see the first open item in [[04_Roadmap]].
 - **Phase 6 is built:** each boss has its own sounds, shows its damage and falls apart in a staged kill; the room opens after it
   (`docs/superpowers/specs/2026-12-23-boss-blows-and-finale-design.md`).
 - **Coins and shops are built:** a fixed purse per floor, one ware at half price, one on the tab
   (`docs/superpowers/specs/2026-12-23-coins-and-shops-design.md`). The item banner is small and closes at any key.
-- **Phase 5 is built:** music and rooms (`docs/superpowers/specs/2026-12-23-music-and-rooms-design.md`). Five parts in two pieces follow the
-  game and change over from time to time; short veil, sound of a place, one accent for the last kill, dark edge and heartbeat, bell after a death.
+- **Phase 5 is built:** music and rooms (`docs/superpowers/specs/2026-12-23-music-and-rooms-design.md`).
 - **Two rules changed with it:** enemy bullets leave with the room, and a room's last kill slows the game for 0.4 s.
-- **Phase 4 is built:** hero signatures (`docs/superpowers/specs/2026-12-23-hero-signatures-design.md`): every power has
-  its own sign and sound, "the next one counts" is shown on the hero or the foe, and the Sundered's change of form is seen and heard.
+- **Phase 4 is built:** hero signatures (`docs/superpowers/specs/2026-12-23-hero-signatures-design.md`).
 - **Waits on the user:** the guessing test in `build/hero-powers-test.html` (not in git; goal 6 of 8 by ear and by eye).
 - **Phase 3 is built:** movement with body, with the Shooter warning and the safe room entry
   (`docs/superpowers/specs/2026-12-22-movement-with-body-design.md`).
@@ -28,8 +28,8 @@ Read this note first. Paths are relative to the repo root.
   `docs/superpowers/specs/2026-12-22-hit-weight-design.md`. One stated weight per hit decides pause, camera kick, pieces and sound.
 - **Judged by the user (2026-12-23):** the new sounds on the page with buttons are liked; no list of fake sounds is needed. The user
   chose to start phase 4 without a report on how fights feel. If they feel weaker, light hits get a 20 ms pause back.
-- **Tests:** 67 of 67 suites, with `-Heavy` and `-Cloud` (`docs/test-results.md`). Boss fights take as long as before.
-- **Build:** `build/windows/Veilbound.exe` (2026-12-23) has everything up to `790f75f`.
+- **Tests:** all 67 suites without a window and all 10 flash suites pass; 7 of 10 freeze suites failed beside a running game (`docs/test-results.md`).
+- **Build:** `build/windows/Veilbound.exe` (2026-12-23) has everything up to `b9fc7b4`.
 - **Not judged by a person yet:** boss balance, hero powers and their signs, the feel of the hit weight and of the movement, music in play.
 
 ## WIP

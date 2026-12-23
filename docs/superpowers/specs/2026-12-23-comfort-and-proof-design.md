@@ -1,6 +1,6 @@
 # Comfort and proof: design of phase 7
 
-Status: waits for approval. The user asked for it on 2026-12-23, after phase 6.
+Status: approved on 2026-12-23. The comparison of an old and a new build with testers was part of it; the user removed it the same day.
 Background: `reports/Veilbound effects and game feel.md` (phase 7). This is the last phase of that plan.
 
 ## Measured first (2026-12-23, Radeon RX 6800, in a window)
@@ -28,7 +28,7 @@ and shadows away, and leaves out some parts of a power's sign. Whoever only want
 
 ## Goal
 
-Nobody loses a fight to a freeze, everybody can calm the picture, and there is evidence that the seven phases made the game better.
+Nobody loses a fight to a freeze, everybody can calm the picture, and both are proven by tests that stay.
 
 **Not in this part:** new effects, balance, tests on an old school laptop (the user is not worried about those), thesis text.
 **It fails if** a warning gets weaker, if the game starts noticeably later on a normal PC, or if boss fights change.
@@ -87,27 +87,11 @@ adds nothing to the shader cache: that proves the list is complete.
 - `test_flashes` plays three heroes, three bosses with their kills, a bomb among eight foes, and one full build with fast attacks, at "Full" and "Reduced". Red
   flashes are counted on their own.
 - Limit: 80% of the allowed area in any second. If the full build goes over it, repeated hit flashes on the same foe get weaker, not fewer
-  hits. The counter first has to find a made-up picture that breaks the rule, or its result doesn't count.
+  hits. Built: one full flash per foe in 0.35 s, and a word that still stands isn't written again. The full build (17 relics against eight
+  foes that never die) is only held to 100%, the limit of the standard itself. The counter first has to find a made-up picture that breaks the rule, or its result doesn't count.
 - The game is never called "safe for epilepsy", in no text.
 
-## Step 4: proof with people
-
-- **Two builds, "A" and "B":** today's game, and the one from before the effects work (`d232fa5`). Neither name says which is which. Both have their
-  own save folder, no accounts and no cloud, so nothing reaches a real save or the live server.
-- **That doesn't come by itself.** An exported game uses the real save folder and the live server, also when the address is left empty. So both are built in throw-away folders
-  outside the repo, from commits (not from the user's open changes), with the same small patch that never goes to `main`: a dead address
-  (`http://127.0.0.1:1`) in `cloud_config.json`, their own save folder, no sign-in window, a fixed hero, and one fixed seed for every run, also after a death.
-- The private art is copied into both folders. Without it the old game would show drawn stand-ins, and people would compare the art.
-- **Checked before anyone gets them:** only their own save folder appears, nothing leaves the PC, a picture of each shows the same art, and the seed
-  gives the same first floor with a boss room in both.
-- **What a tester does:** ten minutes with each, same hero, same seed; half of them start with A, half with B. Afterwards a page with six questions: What killed
-  you? Did you see it coming? What covered something important? What tired your eyes? Which one hits harder? Which one would you play on?
-- The page `tools/compare/questions.html` (copied to `build/compare/`, which is not in git) works offline, asks for no name, and gives a line of text to copy. A small script turns the lines into a table.
-- **An honest limit:** the old build also has the old coins, music and Shooter. The test compares two versions of the game, not only effects, and with 5 to 10
-  people it shows a tendency, no proof.
-- The user finds the testers. Phase 7 counts as built when builds, page and script are ready; the answers can come later.
-
-## Step 5: the closing numbers
+## Step 4: the closing numbers
 
 - Drawing time per frame, old against today's build, in the wave of eight and in each boss fight: at most 1 ms more on average.
 - One line of evidence each in `vault/05_Diploma_Thesis.md`. No thesis text.
@@ -128,8 +112,7 @@ adds nothing to the shader cache: that proves the list is complete.
 2. Preparing the effects at launch
 3. "Hit Effects" and "Calm picture"
 4. Weaker repeated flashes, only if step 3 of this design finds a reason
-5. Builds A and B, the page, the script
-6. Closing numbers, vault, build
+5. Closing numbers, vault, build
 
 ## Uncertain
 

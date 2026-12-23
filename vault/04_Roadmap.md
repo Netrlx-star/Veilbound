@@ -12,9 +12,9 @@ Done items carry the commit that finished them. Order in "Open" is priority.
 **Outcome:** better boss fights to play and watch, for every hero and difficulty, still fair, seeded and tested.
 **Scope (user, 2026-12-22):** effects, sounds, animation and everything around them, for the whole game and not only bosses.
 Research and a proposal in 8 phases: repo `reports/Veilbound effects and game feel.md`.
-**Direction (user):** "weight, then spectacle". Phases 0 to 6 are built (designs in `docs/superpowers/specs/`: `2026-12-22-hit-weight-design.md`,
+**Direction (user):** "weight, then spectacle". Phases 0 to 7 are built (designs in `docs/superpowers/specs/`: `2026-12-22-hit-weight-design.md`,
 `2026-12-22-movement-with-body-design.md`, `2026-12-23-hero-signatures-design.md`,
-`2026-12-23-music-and-rooms-design.md`, `2026-12-23-boss-blows-and-finale-design.md`). Phase 7 is designed (`2026-12-23-comfort-and-proof-design.md`), not approved yet.
+`2026-12-23-music-and-rooms-design.md`, `2026-12-23-boss-blows-and-finale-design.md`, `2026-12-23-comfort-and-proof-design.md`).
 **Waits on the user:** can they name the hero from the sound or the grey picture (goal 6 of 8, `build/hero-powers-test.html`)?
 How the hit weight and the movement feel in play has not been reported.
 
@@ -25,6 +25,9 @@ the full run is green with `-Heavy` and `-Cloud`.
 Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 
 ## Open: bugs and gaps
+- [ ] **Phase 7 is not proven:** run `-Filter first_use -Window` on a quiet PC (frames up to 43 ms when boss 1 appears through ANGLE), then
+  compare the drawing time with the game before `74730b4` (at most 1 ms more). Beside another game both only gave noise.
+- [ ] With every relic at once some frames take 30 to 60 ms, before phase 7 too. No player gets there; the cause is not known.
 - [ ] **A run can be stored twice in the cloud:** if the server saves it but the answer takes longer than 3 s, the game sends
   it again later. Needs a run id that the Worker checks, so the user has to deploy. Found by reading the code.
 - [ ] In the third trial of the Stormcantor's balance benchmark the fight stands still until the 45 s limit, with foes left; the suite
@@ -99,3 +102,5 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [x] Phase 6: sounds of the Goliath `91b778d`, the Weaver `62d3e2a`, the Sovereign `808150f`, bullets `7bbc737`; dust and wall `9709e54`,
   strikes on time `fd2cb38`, dark floor `eee6476`, damage on their bodies `3087659`, `4fcaa9b`, `cc5e7c3`, the kill `c0dbeac` (2026-12-23)
 - [x] The item banner is small and closes at any key (2026-12-23, `790f75f`)
+- [x] Phase 7: effects prepared at launch `a0d3e91`, "Hit Effects" and "Calm Picture" `0918a6d`, fewer fast flashes `654a982`,
+  window tests `b9fc7b4` (2026-12-23); proof still open, see above

@@ -14,7 +14,7 @@ projectile rules, smoke tour of every hero and item, balance benchmark), plus `t
 (Worker API and game-against-server, local Worker only).
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Godot <Godot console exe> [-Filter name] [-Jobs 4] [-Heavy] [-BossMatrix] [-Cloud] [-Report docs/test-results.md]
+powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Godot <Godot console exe> [-Filter name] [-Jobs 4] [-Heavy] [-BossMatrix] [-Cloud] [-Window] [-Report docs/test-results.md]
 ```
 
 The runner builds, imports, regenerates `docs/balance.md`, then runs each suite in its own

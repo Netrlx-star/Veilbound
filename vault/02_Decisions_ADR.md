@@ -73,8 +73,7 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
   once a run, so one that was already found is replaced.
 
 **Tab opens the stats, `M` the map** (2026-12-22, `051f392`)
-- Context: both were on Tab.
-- Decision: the stats keep Tab and the map gets its own key that can be changed. Who had moved the stats to `M` keeps Tab for the map.
+- The stats keep Tab and the map gets its own key that can be changed. Who had moved the stats to `M` keeps Tab for the map.
 
 ## Bosses
 
@@ -120,9 +119,6 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - Rejected: effect packs (eight matching ones are hard to find), and only recolouring the old effects.
 
 **Powers keep fight times** (`52ccdc4`): within 15% on Normal; only the Stormcantor, the slowest, became 14–27% faster on purpose.
-
-## Project memory
-
 **The index has no `last_commit`** (2026-12-22): committing the note makes a newer commit, so it would always be out of date.
 
 **Weight first, then spectacle; free recordings allowed** (user, 2026-12-22)
@@ -148,3 +144,6 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **A boss's kill is a show, the victory counts at the blow** (`c0dbeac`): coins, cleared room and relic are saved before it.
   The hero can't be hurt meanwhile. Rejected: saving after the show (quitting would lose the reward).
 **The item banner stays at least 0.6 s and never takes the key** (`790f75f`): or a held W would close it unseen, or stop the hero.
+**Effects are prepared at launch, keys wait for it** (`a0d3e91`). Rejected: quietly in the menu (it stutters, a quick player still freezes).
+**One full flash per foe in 0.35 s** (`654a982`): faster hits only shimmer. Rejected: fewer hits, or a dimmer flash for everyone.
+**No comparison of two builds with testers** (user, 2026-12-23): it was part of phase 7 and taken out.

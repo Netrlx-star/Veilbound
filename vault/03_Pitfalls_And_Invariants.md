@@ -79,6 +79,10 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   time → **test repeats in a suite without `FixedFps`.** `test_sound_voices`
 - A suite fails once and passes alone → it waited a fixed clock time, but in a stutter the game gets only a part of it (0.16 of 0.48 s)
   → **wait for the event, with a limit.** `09c1a0e`
+- Freeze tests fail beside another game → the driver holds programs in the background back (an empty window took 30.6 ms a frame) →
+  **time an empty window first; judge frame times only on a quiet PC.** `test_first_use`
+- A test window pops up or takes the keyboard, even off screen or with `no_focus` → Windows pulls it back → **`tests/run_hidden.ps1`.** `b9fc7b4`
+- A fast build looks calmer or wilder in a test than in play → `DebugAttack` knows no pause → **strike at the hero's `fire_rate`.** `654a982`
 - A test hits the wrong target → a shot from the step before is still in the air → **clear shots or wait before placing foes.**
 
 ## Time and randomness
@@ -131,3 +135,5 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - A menu fades in very slowly → its tween follows the slow motion of a kill → **`SetIgnoreTimeScale` on every menu tween.** `c0dbeac`
 - Music can be lowered in four places → `Music` is the slider, `Bed` the dip under warnings, `Score` dulling and fanfares, the players the
   parts → **never set another's volume.** `72492aa`
+- An effect freezes although its material was prepared → a material that ignores light has a second shader where a lamp reaches it → **prepare
+  new kinds of drawing with and without a lamp in `EffectWarmup`.** `a0d3e91`
