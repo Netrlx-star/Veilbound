@@ -22,6 +22,7 @@ public static class SignatureArt
                     case ElementShape.Steel: Cut(c, s, k, outward); break;
                     case ElementShape.Star: Flare(c, s, k, outward); break;
                     case ElementShape.Flame: Blaze(c, s, k, outward); break;
+                    case ElementShape.Frost: Spikes(c, s, k); break;
                 }
                 break;
         }
@@ -87,6 +88,30 @@ public static class SignatureArt
         }
     }
 
+    /// <summary>Icebreak: spikes of ice around the foe, each with a bright and a dark side. They stand, then break outwards.</summary>
+    private static void Spikes(CanvasItem c, in PowerSign s, float k)
+    {
+        const float breaks = 0.35f;
+        float broken = Mathf.Max(0f, (k - breaks) / (1f - breaks)), grown = 0.86f + 0.14f * Mathf.Min(1f, k / 0.15f), a = 1f - broken * broken;
+        Color light = Bright(s.Element), dark = s.Element.Color.Darkened(0.35f);
+        int spikes = Detail(s.Small ? 5 : 9);
+        for (int i = 0; i < spikes; i++)
+        {
+            Vector2 d = Dir(i * Mathf.Tau / spikes - Mathf.Pi / 2f + 0.12f * (i % 3 - 1)), n = d.Orthogonal() * 6.5f * s.Size;
+            float tip = (i % 2 == 0 ? 42f : 31f) * s.Size * grown, foot = 12f * s.Size;
+            if (broken <= 0f)
+            {
+                Tri(c, d * foot + n, d * tip, d * foot, Fade(light, a));
+                Tri(c, d * foot - n, d * tip, d * foot, Fade(dark, a));
+                continue;
+            }
+            // The upper half flies off, the lower half falls aside
+            float mid = Mathf.Lerp(foot, tip, 0.5f), shrink = 1f - 0.4f * broken;
+            Vector2 off = d * 20f * broken * s.Size, aside = off * 0.4f + n * broken;
+            Tri(c, off + d * mid + n * 0.5f * shrink, off + d * tip, off + d * mid - n * 0.5f * shrink, Fade(light, a));
+            Tri(c, aside + d * foot + n * shrink, aside + d * mid, aside + d * foot - n * shrink, Fade(dark, a));
+        }
+    }
 
 
 

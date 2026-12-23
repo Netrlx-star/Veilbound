@@ -64,6 +64,7 @@ public static class ElementCatalog
                 Shape = ElementShape.Frost, Power = HeroPower.Icebreak, PowerName = "Icebreak",
                 PowerText = $"the {Player.HeroPowers.IceHits}th hit on a foe breaks ice for {Player.HeroPowers.IceDamage:0.#}, chilling others near",
                 AttackSfx = SfxType.FrostAttack, DashSfx = SfxType.FrostDash,
+                PowerSfx = SfxType.FrostPower,
                 },
         new() { Id = "foxfire", Name = "Foxfire", Color = new(0.20f, 0.85f, 0.75f), Core = new(0.03f, 0.20f, 0.22f),
                 Shape = ElementShape.Foxfire, Power = HeroPower.Wisp, PowerName = "Wisp",

@@ -97,6 +97,8 @@ public sealed class HeroPowers
                 if (foe.StatusManager == null || foe.StatusManager.AddPowerCount(attack.Element, IceHits) < IceHits) break;
                 foe.StatusManager.ClearPowerCount();
                 Vector2 at = foe.GlobalPosition;
+                // ... and so does its sign: Strike shows none for a foe that is already dead
+                if (foe.Dead) GameEvents.RaisePowerStruck(new(attack.Element, at, hit.Direction) { HalfWidth = foe.HalfWidth });
                 Strike(foe, IceDamage, attack.Element, "ICEBREAK!", HitWeight.Heavy, hit.Direction);
                 Items.ItemEffects.Ring(at, ChillRadius, attack.Element.Color);
                 foreach (Node n in _hero.GetTree().GetNodesInGroup("enemies"))
@@ -138,12 +140,14 @@ public sealed class HeroPowers
     /// <summary>Damage from a power: no power and no on-hit relic reacts to it.</summary>
     public static void Strike(BaseEnemy foe, float damage, HeroElement element, string label, HitWeight weight, Vector2 direction, int volley = 0, int row = 0)
     {
+        var sign = new PowerHit(element, foe.GlobalPosition, direction) { HalfWidth = foe.HalfWidth };
         var hit = new HitContext
         {
             Damage = damage, Weight = weight, Direction = direction, Source = HitSource.Proc, ProcCoefficient = 0f, ProcDepth = 1,
             Element = element, Label = label, LabelRow = row
         };
         CombatPipeline.HitEnemy(foe, hit);
+        if (hit.Dealt > 0f) GameEvents.RaisePowerStruck(sign);
     }
 
     private void Hunt(HeroElement element, float damage, string label, HitWeight weight, float side, BaseEnemy target, int volley = 0, int row = 0)

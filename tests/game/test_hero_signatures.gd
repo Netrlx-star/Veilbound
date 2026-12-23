@@ -17,6 +17,7 @@ const POWERS := [
 	[BLADESMITH, "rupture", 35, 3, "steel", "SteelPower", 1, 0],
 	[WANDERER, "bright_star", 70, 4, "starlight", "StarPower", 1, 0],
 	[PYRE, "fireball", 90, 1, "fire", "FlamePower", 1, 0],
+	[VOW, "icebreak", 35, 4, "frost", "FrostPower", 1, 0],
 ]
 
 var gm
@@ -109,6 +110,7 @@ func run() -> void:
 	ok("content_valid", gm.DebugContentErrorCount() == 0)
 	for p in POWERS: await power(p)
 	await same_game()
+	await kills()
 	await hero_dies()
 	await crowd()
 	await relics()
@@ -199,6 +201,17 @@ func hero_dies() -> void:
 		if left == 0: break
 	ok("ends_when_hero_dies", was == 1 and left == 0, "%d %d" % [was, left])
 	paused = false
+
+# The 4th hit kills: the ice breaks all the same, and shows it
+func kills() -> void:
+	await start(VOW)
+	var f = foe(Vector2(35, 0))
+	f.DebugSetHealth(dmg() * 3.5)
+	var quiet := heard("FrostPower")
+	for i in 4:
+		pl().DebugAttack(Vector2.RIGHT)
+		await ticks(20)
+	ok("icebreak_that_kills_shows", count("frost") == Vector2i(1, 0) and heard("FrostPower") - quiet == 1, count("frost"))
 
 # Four Ruptures in one swing: one full sign, the others small and silent; half a second later the next is full again
 func crowd() -> void:

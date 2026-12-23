@@ -59,6 +59,7 @@ public partial class AudioManager
         // A deep burst with crackle
         HeroPower(SfxType.FlamePower, 0.35f, Hiss(380f, 150f, 1f, 8f, 0.8f), Tone(90f, 38f, 0.9f, 8f) with { Drop = 12f }, Hiss(1900f, 1100f, 0.45f, 8f) with { Crackle = 70f });
         // Three cracks within 40 ms, then splinters
+        HeroPower(SfxType.FrostPower, 0.24f, Hiss(4600f, 3600f, 1f, 75f, 1.4f), Hiss(5600f, 4300f, 0.9f, 70f, 1.4f, delay: 0.018f), Hiss(3900f, 3000f, 1f, 55f, 1.4f, delay: 0.038f), Hiss(5200f, 3600f, 0.4f, 16f, 1.2f, delay: 0.05f) with { Crackle = 170f });
         // A breath that swells, then a soft puff
         // Snap and a short crackle
         // A dull iron toll, nothing like the bright coin pickup
