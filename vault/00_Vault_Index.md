@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "None: phase 4, hero signatures, is built and waits for the user's eyes and ears"
-next_up: "Phase 5 of the effects report: music and rooms (needs a design and the user's approval)"
+active_step: "Phase 5, music and rooms: the design waits for the user's approval, nothing is built"
+next_up: "Build phase 5 after the approval"
 ---
 
 # Veilbound Vault Index
@@ -12,7 +12,9 @@ Top-down twin-stick roguelite (Godot 4.7.2 .NET, C#, Cloudflare Worker + D1, loc
 Read this note first. Paths are relative to the repo root.
 
 ## State (2026-12-23)
-- **Active step:** none. Phase 4, hero signatures, is built (`docs/superpowers/specs/2026-12-23-hero-signatures-design.md`): every power has
+- **Active step:** phase 5, music and rooms. `docs/superpowers/specs/2026-12-23-music-and-rooms-design.md` waits for approval. The user chose
+  both sample pieces (`build/music-sample.html`, not in git), mixed in every situation, with parts that change from time to time.
+- **Phase 4 is built:** hero signatures (`docs/superpowers/specs/2026-12-23-hero-signatures-design.md`): every power has
   its own sign and sound, "the next one counts" is shown on the hero or the foe, and the Sundered's change of form is seen and heard.
 - **Waits on the user:** the guessing test in `build/hero-powers-test.html` (not in git; goal 6 of 8 by ear and by eye).
 - **Phase 3 is built:** movement with body, with the Shooter warning and the safe room entry
