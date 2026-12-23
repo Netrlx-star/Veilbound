@@ -268,7 +268,7 @@ Health on each boss's first floor. **Guard**: outside its openings a boss weaken
 | Shrine-Touched | Accept a dark bargain | Discovery | Gambler's Eye, Bargain of Bones |
 | Slayer | Kill 500 enemies | Cumulative | Bloodlust Sigil |
 | Chain Reaction | Kill 4 enemies within 2 seconds | Challenge | The Stormcantor |
-| Hoarder | Hold 30 coins at once | Challenge | The Tithe Warden |
+| Hoarder | Hold 40 coins at once | Challenge | The Tithe Warden |
 | Two Souls, One Road | Win with both the Wanderer and the Bladesmith | Mastery | The Sundered |
 | Stormcantor's Mark | Win as the Stormcantor | Mastery | Cracked Bell |
 | Tithe Warden's Mark | Win as the Tithe Warden | Mastery | Gilded Edge |

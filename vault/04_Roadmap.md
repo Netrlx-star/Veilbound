@@ -12,10 +12,9 @@ Done items carry the commit that finished them. Order in "Open" is priority.
 **Outcome:** better boss fights to play and watch, for every hero and difficulty, still fair, seeded and tested.
 **Scope (user, 2026-12-22):** effects, sounds, animation and everything around them, for the whole game and not only bosses.
 Research and a proposal in 8 phases: repo `reports/Veilbound effects and game feel.md`.
-**Direction (user):** "weight, then spectacle". Phases 0 to 5 are built (designs in `docs/superpowers/specs/`: `2026-12-22-hit-weight-design.md`,
+**Direction (user):** "weight, then spectacle". Phases 0 to 6 are built (designs in `docs/superpowers/specs/`: `2026-12-22-hit-weight-design.md`,
 `2026-12-22-movement-with-body-design.md`, `2026-12-23-hero-signatures-design.md`,
-`2026-12-23-music-and-rooms-design.md`). Phase 6 is designed (`2026-12-23-boss-blows-and-finale-design.md`)
-and waits for approval.
+`2026-12-23-music-and-rooms-design.md`, `2026-12-23-boss-blows-and-finale-design.md`). Phase 7 is next.
 **Waits on the user:** can they name the hero from the sound or the grey picture (goal 6 of 8, `build/hero-powers-test.html`)?
 How the hit weight and the movement feel in play has not been reported.
 
@@ -26,19 +25,18 @@ the full run is green with `-Heavy` and `-Cloud`.
 Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 
 ## Open: bugs and gaps
-- [ ] **No way down:** whoever leaves the room of a beaten boss and returns finds no trapdoor (floor 3: no portal either). Reproduced
-  2026-12-23. Step 1 of the phase 6 design.
-- [ ] **Falling without the relic:** a hero within about 20 px of the trapdoor's spot at the kill is pulled down after 1.7 s. Same step.
-- [ ] **Coins:** floor 1 gives 4.4 coins on average, the cheapest relic costs 10. Design: `2026-12-23-coins-and-shops-design.md`.
 - [ ] **A run can be stored twice in the cloud:** if the server saves it but the answer takes longer than 3 s, the game sends
   it again later. Needs a run id that the Worker checks, so the user has to deploy. Found by reading the code.
 - [ ] In the third trial of the Stormcantor's balance benchmark the fight stands still until the 45 s limit, with foes left; the suite
   passes all the same. Also before phase 5. Is it the bot, or can a player get stuck too?
+- [ ] **The Weaver's fight depends on the art packs:** without `assets/licensed/` the same seed gives other fights (16 fights, 7 differ, one takes
+  58 s instead of 91). Older than phase 6. The build has the art, a clone of the repo doesn't. Why is not known yet.
 - [ ] Hard, Nightmare and floors 4–9 were not measured again after the hero powers (`-BossMatrix`).
 - [ ] Rare .NET crash while Godot closes, cause unknown. See [[03_Pitfalls_And_Invariants]].
 - [ ] Out of date: `docs/architecture.md` section 7 (number of suites) and `README.md` section 3 (enemies and bosses).
 
 ## Open: waits on the user
+- [ ] Phase 6 and coins in play: is the kill too long, do the bosses' sounds fit, are 10 coins on floor 1 enough, is the tab understood?
 - [ ] Phase 5 by ear and in play: does the music fit, does it disturb after an hour, are heartbeat and dark edge too much?
 - [ ] Playtest: boss balance (also the guard on Hard and Nightmare), hero powers, and the 18 hero sounds, by ear.
 - [ ] Wave of eight after the hit weight: 2.3% longer in all; the Tithe Warden takes 1.0 more damage (0.8 to 1.8) and the Sundered needs
@@ -96,3 +94,8 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [x] A death during a restart no longer ends or silences the new run (2026-12-23, `90f983b`)
 - [x] Phase 5, music and rooms: bullets (`8af9728`), music (`72492aa`), changing parts (`b878169`), veil (`f0a9b6e`), places (`4ecb852`), last kill (`889b924`),
   hurt and low health (`5b2d2e2`), death (`46ae1bd`), pickups (`34ab3d7`) (2026-12-23)
+- [x] The way down is there after returning and takes nobody who stood there (2026-12-23, `68e0d62`); shop prices after Continue (`2608dce`)
+- [x] Coins and shops: purse `5af46dc`, sold wares `52d5bc0`, tab `0486200`, sale `40c637b` (2026-12-23)
+- [x] Phase 6: sounds of the Goliath `91b778d`, the Weaver `62d3e2a`, the Sovereign `808150f`, bullets `7bbc737`; dust and wall `9709e54`,
+  strikes on time `fd2cb38`, dark floor `eee6476`, damage on their bodies `3087659`, `4fcaa9b`, `cc5e7c3`, the kill `c0dbeac` (2026-12-23)
+- [x] The item banner is small and closes at any key (2026-12-23, `790f75f`)

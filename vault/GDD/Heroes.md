@@ -18,7 +18,7 @@ Two start unlocked; each unlock condition rehearses how the hero plays.
 | The Vow-Keeper | Blade | one heart that never grows; 2 Wards regenerate each room | **Unscarred** — beat a floor's boss without being hit on that floor |
 | The Mummer | random | random attack style, stats ±20%, random starting kit | **Gatherer** — pick up 15 different relics |
 | The Stormcantor | Tears | shots chain to a second enemy; the dash stuns | **Chain Reaction** — 4 kills in 2 seconds |
-| The Tithe Warden | Blade | coins are health (a hit costs 3); more coins, cheaper shops | **Hoarder** — hold 30 coins |
+| The Tithe Warden | Blade | coins are health (a hit costs 3); more coins, cheaper shops | **Hoarder** — hold 40 coins |
 | The Sundered | Both | each dash swaps a ranged soul form and a melee body form | **Two Souls, One Road** — win with both starting heroes |
 
 ## Elements and powers

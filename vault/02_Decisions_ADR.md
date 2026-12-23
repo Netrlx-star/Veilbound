@@ -94,18 +94,14 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - Rejected: async/await with timers. It follows the wall clock and is not repeatable.
 
 **Fairness is checked by code** (2026-12-20, `dabfee7`)
-- Context: an unfair attack is easily added while tuning numbers.
-- Decision: `BossAudit` steps through every attack at every tier. Its limits are this project's own, not a standard.
+- Tuning easily makes an attack unfair, so `BossAudit` steps through each at every tier, with this project's own limits.
 
 **Animation in code, rigid parts** (2026-12-20, `e3340ff`)
-- Context: there is no animator, and bent pixel art looks bad.
-- Decision: springs, ropes and two-bone IK move rigid sprites and never decide when damage happens.
+- No animator, and bent pixel art looks bad: springs, ropes and two-bone IK move rigid sprites, never the time of damage.
 - Rejected: Skeleton2D with its experimental 2D IK.
 
 **Pooled bullet nodes** (2026-12-20, `dabfee7`)
-- Context: patterns make many bullets, but the limit is about 120 at once.
-- Decision: normal nodes, reused from a pool per fight.
-- Rejected: an array drawn with a MultiMesh. It stays an option if profiling shows a need.
+- At most about 120 at once, so normal nodes from a pool per fight. Rejected: a MultiMesh, unless profiling shows a need.
 
 **A guard instead of much more health** (2026-12-22, `44b8543`; `abbee26`)
 - Context: the Bladesmith killed the Goliath in about 9 s.
@@ -120,8 +116,7 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 ## Hero elements (2026-12-22)
 
 **Effects and sounds are made in code** (`9116f93`)
-- Context: eight heroes need looks and sounds that match and differ.
-- Decision: one element entry per hero, drawn and synthesised. Gold, violet, red and pink stay reserved for warnings.
+- One element entry per hero, drawn and synthesised. Gold, violet, red and pink stay reserved for warnings.
 - Rejected: effect packs (eight matching ones are hard to find), and only recolouring the old effects.
 
 **Powers keep fight times** (`52ccdc4`): within 15% on Normal; only the Stormcantor, the slowest, became 14–27% faster on purpose.
@@ -147,3 +142,9 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **The music looks at the game instead of being told** (`72492aa`): `MusicDirector` reads room, boss and hero every frame, so no mood can hang.
   Rejected: `AudioStreamSynchronized` (its volumes jump and click in 4.7.2) and a mixer of our own (ten players start in step).
 **The edge of danger is black and reads no screen** (`5b2d2e2`). Rejected: red (enemies) and grey (lighter than dark rooms).
+**Every floor pays a fixed purse, however many rooms it has** (`5af46dc`): 10, 10 and 16 coins from its rooms, 4 from the boss.
+  Rejected: coins by luck (some floors stay empty), lower prices, and 12/14/16 with 6 (the Weaver fell 13% sooner, limit 10%).
+**One ware on the tab, only by standing on it** (`0486200`): every second coin pays it back. Rejected: buying on credit in passing.
+**A boss's kill is a show, the victory counts at the blow** (`c0dbeac`): coins, cleared room and relic are saved before it.
+  The hero can't be hurt meanwhile. Rejected: saving after the show (quitting would lose the reward).
+**The item banner stays at least 0.6 s and never takes the key** (`790f75f`): or a held W would close it unseen, or stop the hero.

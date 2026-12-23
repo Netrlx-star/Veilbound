@@ -124,5 +124,10 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   `GameManager.RunNumber`, or ignore events until the first `RoomEntered`.** `90f983b`
 - A test stands still after many rooms → 90 or more rooms built in one frame take the engine minutes to free → **one frame per room.** `b878169`
 - An overlay "darkens" by the numbers but not on the screen → its colour is lighter than the dark rooms → **black, and measure a picture.** `5b2d2e2`
+- The music's parts seem out of step now and then → the sound thread moves on between two reads → **read positions under
+  `AudioServer.Lock`.** `415683e`
+- A sound of a blow is taken for a warning → its ringing outlasts the low hit, so it ends higher → **`test_sound_voices` after every
+  new sound; tune the ring lower.** `808150f`
+- A menu fades in very slowly → its tween follows the slow motion of a kill → **`SetIgnoreTimeScale` on every menu tween.** `c0dbeac`
 - Music can be lowered in four places → `Music` is the slider, `Bed` the dip under warnings, `Score` dulling and fanfares, the players the
   parts → **never set another's volume.** `72492aa`

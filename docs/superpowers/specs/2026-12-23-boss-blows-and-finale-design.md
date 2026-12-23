@@ -1,6 +1,6 @@
 # Boss blows and the big show: design of phase 6
 
-Status: waits for the user's approval. The user asked for it on 2026-12-23, after phase 5.
+Status: approved and built 2026-12-23. The user asked for it on 2026-12-23, after phase 5.
 Background: `reports/Veilbound effects and game feel.md` (phase 6). The numbers are starting points, to be tuned by eye and ear.
 
 ## Why

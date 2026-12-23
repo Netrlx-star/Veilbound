@@ -9,7 +9,7 @@ tags:
 
 ## Shared base (`BossBase`)
 Boss HP scaling, health bar signal, outline/dissolve shader, aura light, ground shadow, ambient
-particles, entrance, death sequence (bullets cleared, burst, ~1 s slow motion). Bosses neither
+particles, entrance, and the staged kill (`BossFinale`): the body comes apart, bursts and drops its reward, then the room opens. Bosses neither
 act nor take damage during the 2.4 s intro splash. Each fight has seeded streams (`BossRng`).
 Time scale is owned by `TimeScaleService` (hit-stop and slow motion can't cancel each other).
 

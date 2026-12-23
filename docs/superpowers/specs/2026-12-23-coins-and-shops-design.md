@@ -1,6 +1,6 @@
 # Coins and shops: design
 
-Status: waits for the user's approval. The user's request (2026-12-23): a shop in the second room of floor 1 is useless, because there are no
+Status: approved and built 2026-12-23. The user's request (2026-12-23): a shop in the second room of floor 1 is useless, because there are no
 coins yet; perhaps a fixed amount for each floor, or something better.
 
 ## What was measured
@@ -40,12 +40,15 @@ None of the pages I could read states a planned sum per floor. Hades' page could
 ## Step 1: rooms pay
 
 - Each floor has a **purse**, shared evenly among its ordinary rooms without the start room; a leftover coin goes to the rooms cleared first. It is paid once, when the room is won.
-- **The boss pays 6 coins,** so nobody arrives at the next floor empty-handed.
+- **The boss pays 4 coins,** so nobody arrives at the next floor empty-handed.
 
 | | Floor 1 | Floor 2 | Floor 3 and deeper |
 |---|---|---|---|
-| Purse of the rooms | 12 | 14 | 16 |
-| With today's drops, before the boss | about 16 | about 20 | about 23 |
+| Purse of the rooms | 10 | 10 | 16 |
+| With today's drops, before the boss | about 14 | about 14 | about 21 |
+
+Planned were 12, 14, 16 and 6 from the boss. Measured with the relics those coins buy, the Weaver fell 13% sooner, over the limit of 10%
+under "Balance" below, so the amounts were lowered.
 
 So one floor pays for one relic, or for several small things. Not for everything: choosing should stay interesting. Drops from foes and pots stay as they are.
 
@@ -95,7 +98,7 @@ costs 3. This is a change to a rule: a shop no longer has endless hearts.
 - The achievement "Hold 30 coins at once" gets easier. Without buying, 30 coins are reached about halfway through
   floor 2. It unlocks the Tithe Warden, so it goes up to 40 for those who don't have it yet.
 
-**Commits:** the price bug, rooms and boss pay, sold wares, the tab, the sale. Independent of phase 6: the boss's 6 coins are paid at the blow.
+**Commits:** the price bug, rooms and boss pay, sold wares, the tab, the sale. Independent of phase 6: the boss's 4 coins are paid at the blow.
 
 A fresh reader has checked both designs against the code; the 13 findings are worked in.
 
