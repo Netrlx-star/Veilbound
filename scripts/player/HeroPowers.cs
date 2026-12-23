@@ -116,7 +116,6 @@ public sealed class HeroPowers
             case HeroPower.Grounding:
                 // The arc to a second foe is the hero's ChainShots rule (ItemEffects); this is what a lone foe gets
                 if (foe.Dead || hit.Arced) break;
-                _hero.GetTree().CurrentScene?.AddChild(new Items.LightningBolt(foe.GlobalPosition + new Vector2(0, -46), foe.GlobalPosition));
                 Strike(foe, hit.Damage * GroundShare, attack.Element, null, HitWeight.Light, hit.Direction);
                 break;
 

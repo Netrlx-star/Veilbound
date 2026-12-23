@@ -19,6 +19,7 @@ const POWERS := [
 	[PYRE, "fireball", 90, 1, "fire", "FlamePower", 1, 0],
 	[VOW, "icebreak", 35, 4, "frost", "FrostPower", 1, 0],
 	[MUMMER, "wisp", 35, 3, "foxfire", "FoxfirePower", 1, 1],
+	[STORM, "grounding", 70, 1, "lightning", "BoltPower", 1, 0],
 ]
 
 var gm
@@ -112,10 +113,12 @@ func run() -> void:
 	for p in POWERS: await power(p)
 	await same_game()
 	await kills()
+	await refused()
 	await hero_dies()
 	await crowd()
 	await relics()
 	await ends()
+	await fast()
 	await words()
 	sounds()
 	finish()
@@ -214,6 +217,19 @@ func kills() -> void:
 		await ticks(20)
 	ok("icebreak_that_kills_shows", count("frost") == Vector2i(1, 0) and heard("FrostPower") - quiet == 1, count("frost"))
 
+# A boss that can't be hurt yet is struck by nothing
+func refused() -> void:
+	await start(STORM)
+	var boss = load("res://scenes/bosses/BossEnemy.tscn").instantiate()
+	rm().CurrentRoom.add_child(boss)
+	boss.global_position = pl().global_position + Vector2(70, 100)
+	var f = foe(Vector2(70, 0))
+	await ticks(2)
+	await attack(f)
+	ok("no_sign_on_the_unhurt", boss.IsInvulnerable and count("lightning") == Vector2i.ZERO, count("lightning"))
+	boss.queue_free()
+	await ticks(5)
+
 # Four Ruptures in one swing: one full sign, the others small and silent; half a second later the next is full again
 func crowd() -> void:
 	await start(BLADESMITH)
@@ -282,6 +298,24 @@ func ends() -> void:
 	rm().EnterRoom(rm().CurrentRoomPos, "center")
 	ok("gone_in_next_room", was == 1 and signs().DebugSigns().is_empty(), was)
 	await ticks(10)
+
+# Twice the limit's rate: every hit still counts, most signs are small
+func fast() -> void:
+	await start(STORM)
+	var f = foe(Vector2(70, 0))
+	for i in 8: await attack(f, 15)
+	await ticks(20)
+	var n := count("lightning")
+	ok("limit_holds", n.x + n.y == 8 and n.x >= 3 and n.x <= 4, n)
+	ok("limit_changes_no_damage", near(lost(f), 8 * dmg() * 1.25), lost(f))
+	await ticks(30)
+	var second = foe(Vector2(70, 90))
+	await attack(f, 9)
+	var at := []
+	for i in 12:
+		await physics_frame
+		for s in signs().DebugSigns(): at.append(s.at.distance_to(second.global_position) < 2.0)
+	ok("arc_has_the_sign", at.size() > 0 and not at.has(false), str(at))
 
 # The power's name stands over the foe, not on the effect
 func words() -> void:

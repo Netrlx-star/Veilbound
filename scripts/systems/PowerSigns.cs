@@ -12,6 +12,8 @@ public readonly record struct PowerHit(HeroElement Element, Vector2 At, Vector2 
     public float Reach { get; init; }
     /// <summary>It only sets off: a small, silent sign that doesn't use up the next full one.</summary>
     public bool Launch { get; init; }
+    /// <summary>Where a bolt comes from, if not from the sky.</summary>
+    public Vector2? From { get; init; }
 }
 
 public enum SignKind { Power, ToBody, ToSoul }
@@ -28,6 +30,7 @@ public struct PowerSign
     /// <summary>The frame it was made in: it doesn't age before that frame is on screen.</summary>
     public ulong Born;
     public float Reach;
+    public Vector2? From;
 }
 
 /// <summary>
@@ -89,6 +92,7 @@ public partial class PowerSigns : Node2D
             Element = hit.Element, At = hit.At, Angle = hit.Way.Angle(), Small = !full, Life = full ? FullLife : SmallLife,
             Size = Mathf.Clamp(hit.HalfWidth / CommonHalfWidth, 1f, 1.6f) * (full ? 1f : 0.55f),
             Reach = hit.Reach * (full ? 1f : 0.55f),
+            From = hit.From,
         });
     }
 

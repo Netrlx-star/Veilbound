@@ -28,7 +28,7 @@ public static class SoundMix
         SfxType.HitLight or SfxType.HitMedium or (>= SfxType.MatFlesh and <= SfxType.MatMetal)
             or SfxType.WardBreak or SfxType.CoinHit or SfxType.WallHit or SfxType.PotBreak or SfxType.RockBreak
             or SfxType.OrbPop or SfxType.WebBreak or SfxType.EggBreak => new(3, Hits),
-        >= SfxType.SteelPower and <= SfxType.FoxfirePower => new(3, Hero),
+        >= SfxType.SteelPower and <= SfxType.BoltPower => new(3, Hero),
 
         SfxType.RoomClear or SfxType.NextFloor or SfxType.ItemFanfare => new(4, Interface),
         SfxType.Shoot or SfxType.Slash or SfxType.SlimeLeap or SfxType.SlimeLand or SfxType.EnemyDash or SfxType.ChargerCrash

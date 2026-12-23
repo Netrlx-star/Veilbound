@@ -24,6 +24,7 @@ public static class SignatureArt
                     case ElementShape.Flame: Blaze(c, s, k, outward); break;
                     case ElementShape.Frost: Spikes(c, s, k); break;
                     case ElementShape.Foxfire: Spiral(c, s, k, outward); break;
+                    case ElementShape.Bolt: Strike(c, s, k); break;
                 }
                 break;
         }
@@ -139,6 +140,40 @@ public static class SignatureArt
         }
     }
 
+    /// <summary>Grounding: a forked bolt from the sky, or from the first foe to the second, and a flash where it strikes.</summary>
+    private static void Strike(CanvasItem c, in PowerSign s, float k)
+    {
+        Vector2 from = s.From is { } start ? start - s.At : new Vector2(26f, -112f) * s.Size;
+        float a = Solid(k), width = 6f * s.Size * (1f - 0.7f * k);
+        Color outer = Fade(s.Element.Color, a), inner = Fade(Bright(s.Element), a);
+        Vector2 along = from.Normalized(), n = along.Orthogonal();
+        const int steps = 6;
+        Vector2 last = from;
+        for (int i = 1; i <= steps; i++)
+        {
+            // Its own zigzag: from the number of the sign, so nothing random is drawn
+            float jag = i == steps ? 0f : ((s.Seed + i) % 2 == 0 ? 1f : -1f) * (5f + 3f * ((s.Seed * 7 + i * 5) % 4));
+            Vector2 at = from.Lerp(Vector2.Zero, i / (float)steps) + n * jag;
+            c.DrawLine(last, at, outer, width);
+            c.DrawLine(last, at, inner, width * 0.45f);
+            if (!s.Small && !GraphicsQuality.Low && i is 2 or 4)
+            {
+                Vector2 knee = at + (n * Mathf.Sign(jag) * 0.8f - along).Normalized() * 13f;
+                c.DrawLine(at, knee, outer, width * 0.5f);
+                c.DrawLine(knee, knee - along * 12f + n * Mathf.Sign(jag) * 3f, outer, width * 0.35f);
+            }
+            last = at;
+        }
+        if (s.Small) return;
+        // The flash on the floor follows the setting for screen flashes
+        Color flash = Fade(s.Element.Color, a * SettingsManager.FlashStrength);
+        int rays = Detail(6);
+        for (int i = 0; i < rays; i++)
+        {
+            Vector2 d = Dir(i * Mathf.Tau / rays + 0.3f), flat = new(1f, 0.45f);   // lies on the floor
+            Tri(c, d * 34f * s.Size * flat + new Vector2(0, 10f), d.Orthogonal() * 6f * (1f - k) * flat + new Vector2(0, 10f), -d.Orthogonal() * 6f * (1f - k) * flat + new Vector2(0, 10f), flash);
+        }
+    }
 
 
 }

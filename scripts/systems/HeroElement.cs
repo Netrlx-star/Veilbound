@@ -76,6 +76,7 @@ public static class ElementCatalog
                 Shape = ElementShape.Bolt, Power = HeroPower.Grounding, PowerName = "Grounding",
                 PowerText = $"with no 2nd foe near, the same foe takes {Player.HeroPowers.GroundShare * 100:0}% more",
                 AttackSfx = SfxType.BoltAttack, DashSfx = SfxType.BoltDash,
+                PowerSfx = SfxType.BoltPower,
                 },
         new() { Id = "coin", Name = "Coin", Color = new(0.10f, 0.70f, 0.42f), Core = new(0.72f, 0.96f, 0.82f),
                 Shape = ElementShape.Coin, Power = HeroPower.Toll, PowerName = "Toll",

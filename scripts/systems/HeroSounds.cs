@@ -63,6 +63,7 @@ public partial class AudioManager
         // A breath that swells, then a soft puff
         HeroPower(SfxType.FoxfirePower, 0.34f, Hiss(760f, 640f, 0.9f, 1f, 3f, attack: 0.16f), Hiss(420f, 200f, 0.9f, 18f, 1.5f, delay: 0.17f), Tone(262f, 175f, 0.45f, 8f, delay: 0.16f));
         // Snap and a short crackle
+        HeroPower(SfxType.BoltPower, 0.24f, Hiss(3400f, 1900f, 1f, 45f), Hiss(3000f, 1700f, 0.7f, 13f) with { Crackle = 260f }, Tone(110f, 62f, 0.6f, 18f, WaveType.Square));
         // A dull iron toll, nothing like the bright coin pickup
         // A breath that turns into a low cut
 

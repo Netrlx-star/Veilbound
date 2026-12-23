@@ -448,13 +448,16 @@ public static class ItemEffects
         var target = Nearest(from, HeroPowers.ArcRange, exclude);
         if (target == null) return false;
         var tree = Engine.GetMainLoop() as SceneTree;
-        tree?.CurrentScene?.AddChild(new LightningBolt(from, target.GlobalPosition));
+        // The Stormcantor's own arc has the sign of the power; a relic's keeps the plain line
+        Vector2 at = target.GlobalPosition;
+        if (element == null) tree?.CurrentScene?.AddChild(new LightningBolt(from, target.GlobalPosition));
         var hit = new HitContext
         {
             Damage = damage, Source = HitSource.Proc, Direction = (target.GlobalPosition - from).Normalized(),
             ProcCoefficient = 0f, ProcDepth = depth, Element = element
         };
         CombatPipeline.HitEnemy(target, hit);
+        if (element != null && hit.Dealt > 0f) GameEvents.RaisePowerStruck(new(element, at, at - from) { From = from, HalfWidth = target.HalfWidth });
         return true;
     }
 
