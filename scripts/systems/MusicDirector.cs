@@ -59,6 +59,8 @@ public partial class MusicDirector : Node
         if (Drone != null) _droneVolume = Drone.VolumeDb;
         GameEvents.RunStarted += OnRunStarted;
         GameEvents.RoomEntered += OnRoomEntered;
+        GameEvents.PlayerDamaged += OnPlayerDamaged;
+        GameEvents.RunEnded += OnRunEnded;
         _ticks = Time.GetTicksUsec();
         if (!Headless) StartMaking();   // 58 test suites would each calculate the music while they measure time
     }
@@ -67,6 +69,8 @@ public partial class MusicDirector : Node
     {
         GameEvents.RunStarted -= OnRunStarted;
         GameEvents.RoomEntered -= OnRoomEntered;
+        GameEvents.PlayerDamaged -= OnPlayerDamaged;
+        GameEvents.RunEnded -= OnRunEnded;
         _stop = true;
         _maker?.Join(1000);
         foreach (var p in _players.Concat(_places))

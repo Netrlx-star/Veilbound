@@ -1435,7 +1435,7 @@ public partial class PlayerController : CharacterBody2D
 
     private void OnDeath()
     {
-        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Defeat);
+        // The bell follows when the music has sunk (MusicDirector)
         // Disable player input and collision
         SetPhysicsProcess(false);
         _collisionShape.SetDeferred("disabled", true);

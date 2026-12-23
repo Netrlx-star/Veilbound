@@ -84,6 +84,7 @@ func run() -> void:
 	if OS.get_environment("MUSIC_PART") != "2":
 		loops()
 		await together()
+		await deaths()
 	if OS.get_environment("MUSIC_PART") != "1":
 		await moods()
 		await changing()

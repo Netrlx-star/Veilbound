@@ -77,7 +77,8 @@ public partial class AudioManager
         Sound(SfxType.DoorClose, 1, 0.24f, -20f, Tone(115f, 56f, 1f, 18f) with { Drop = 22f }, Hiss(560f, 260f, 0.6f, 20f), Hiss(1500f, 1000f, 0.35f, 60f, 2f, delay: 0.07f));
         Sound(SfxType.DoorOpen, 1, 0.26f, -23f, Hiss(520f, 420f, 1f, 7f, 1.2f) with { Crackle = 70f }, Tone(92f, 78f, 0.5f, 9f));
         Sound(SfxType.NextFloor, 1, 0.75f, -17f, Tone(330f, 110f, 0.8f, 3.5f), Hiss(900f, 240f, 0.8f, 4f, 1.4f, attack: 0.05f), Tone(74f, 44f, 0.9f, 8f, delay: 0.40f));
-        Sound(SfxType.Defeat, 1, 1.40f, -15.5f, Tone(220f, 218f, 0.8f, 4f, WaveType.Triangle), Tone(174.6f, 173f, 0.9f, 4f, WaveType.Triangle, 0.28f), Tone(146.8f, 138.6f, 1f, 2.6f, WaveType.Triangle, 0.58f), Tone(73.4f, 69.3f, 0.8f, 2.4f, delay: 0.58f));
+        // One low bell in the key of the music, after it has sunk (MusicDirector)
+        Sound(SfxType.Defeat, 1, 2.60f, -15.5f, [Tone(73.4f, 73f, 0.9f, 1.3f), .. Ring(146.8f, 1f, 1.5f, 0f, 1f, 1.19f, 1.5f, 2.0f, 2.74f), Hiss(420f, 260f, 0.25f, 30f)]);
         Sound(SfxType.RoomSwell, 1, 0.34f, -22f, Hiss(520f, 480f, 1f, 3f, 1.4f, attack: 0.24f), new Layer(WaveType.Sine, 146.8f, 146.8f, 0.8f, 3f, Attack: 0.24f));
         Sound(SfxType.Heartbeat, 1, 0.42f, -21f, Tone(62f, 46f, 1f, 20f) with { Drop = 25f }, Tone(56f, 42f, 0.75f, 22f, delay: 0.19f) with { Drop = 25f });
 
