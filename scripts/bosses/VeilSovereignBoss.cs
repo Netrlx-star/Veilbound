@@ -658,6 +658,9 @@ public partial class VeilSovereignBoss : SpineBoss
         base.Die();
     }
 
+    /// <summary>How far (radians) the blades still are from crossing their aim.</summary>
+    public float DebugStrikeGap() => _puppet?.DebugStrikeGap() ?? 0f;
+
     public override void _ExitTree()
     {
         // The lanes live in the scene, not under it: take them along if it is removed mid-move

@@ -134,8 +134,10 @@ public partial class GoliathPuppet : Node2D
 
         // Fists follow their pose targets through springs
         var (tl, tr) = PoseTargets();
-        _fistAtL = HeldFist(ShoulderLeft, _fistL.Update(dt, tl));
-        _fistAtR = HeldFist(ShoulderRight, _fistR.Update(dt, tr));
+        // A blow lands faster than the arms swing otherwise: the fist is there when it hurts
+        float quick = _pose is Pose.Slam or Pose.ChestSlam or Pose.SweepStrike ? 1.6f : 1f;
+        _fistAtL = HeldFist(ShoulderLeft, _fistL.Update(dt * quick, tl));
+        _fistAtR = HeldFist(ShoulderRight, _fistR.Update(dt * quick, tr));
         if (_fistSpriteL != null) _fistSpriteL.Position = PixelSnap.Snap(_fistAtL);
         if (_fistSpriteR != null) _fistSpriteR.Position = PixelSnap.Snap(_fistAtR);
         // Fists on the chest: the arms cross in front of the torso, else they would vanish behind it
@@ -255,6 +257,16 @@ public partial class GoliathPuppet : Node2D
     public float FurnaceNow => Mathf.Clamp(_furnace.Value, 0f, 1f);
     /// <summary>Jaw opening in steps (0, 1 or 2).</summary>
     public int JawStep => Mathf.Clamp(Mathf.RoundToInt(Jaw * 2f), 0, 2);
+    /// <summary>How far (px) the striking fist, or the further of both in a slam, is from where its pose wants it.</summary>
+    public float StrikeGap
+    {
+        get
+        {
+            var (l, r) = PoseTargets();
+            float left = _fistAtL.DistanceTo(HeldFist(ShoulderLeft, l)), right = _fistAtR.DistanceTo(HeldFist(ShoulderRight, r));
+            return _pose == Pose.SweepStrike ? (AimDir.X >= 0f ? right : left) : Mathf.Max(left, right);
+        }
+    }
     /// <summary>Largest distance (px) between an arm's drawn end and the wrist of its fist sprite.</summary>
     public float ArmGap
     {

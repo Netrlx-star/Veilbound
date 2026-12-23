@@ -641,6 +641,8 @@ public partial class BossEnemy : SpineBoss
     public string DebugSquash() => _puppet == null ? "" : System.FormattableString.Invariant($"{_puppet.Squash.X:0.00},{_puppet.Squash.Y:0.00}");
     /// <summary>Largest gap (px) between an arm's end and its fist right now.</summary>
     public float DebugArmGap() => _puppet?.ArmGap ?? 0f;
+    /// <summary>Distance (px) of the striking fist from its target.</summary>
+    public float DebugStrikeGap() => _puppet?.StrikeGap ?? 0f;
     /// <summary>Lift of the body (px) as the rig shows it.</summary>
     public float DebugHeight() => _puppet?.Height ?? 0f;
     /// <summary>The rig's pose name, jaw step and furnace level: "Pose:jaw:furnace".</summary>

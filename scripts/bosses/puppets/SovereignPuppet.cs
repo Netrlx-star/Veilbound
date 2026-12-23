@@ -266,6 +266,8 @@ public partial class SovereignPuppet : Node2D
 
     /// <summary>The most a ribbon is stretched, relative to its length.</summary>
     public float DebugRibbonStretch() => Mathf.Max(_ribbons[0].MaxStretch(), _ribbons[1].MaxStretch());
+    /// <summary>How far (radians) the later of the two blades still is from crossing the line of its sweep; 0 = it has crossed.</summary>
+    public float DebugStrikeGap() => Mathf.Max(0f, Mathf.Max(Side * Mathf.AngleDifference(_bladeAngle[0], Aim), Side * Mathf.AngleDifference(_bladeAngle[1], Aim)));
     /// <summary>Which way the right blade points (radians).</summary>
     public float DebugBladeAngle() => _bladeAngle[1];
 }
