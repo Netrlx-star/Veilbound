@@ -86,6 +86,7 @@ func run() -> void:
 		await together()
 	if OS.get_environment("MUSIC_PART") != "1":
 		await moods()
+		await changing()
 		await dice()
 	finish()
 

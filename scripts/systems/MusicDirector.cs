@@ -225,8 +225,10 @@ public partial class MusicDirector : Node
         TakeFinished();
         var before = _mood;
         var next = Look();
+        ChangeForNewRoom(next);
         Follow(next);
         if (before == Mood.Falling && _mood is not (Mood.Falling or Mood.Silence) && _playing) StopAll();   // a new run: from bar 1, not back up
+        ChangeWithTime();
 
         if (_mood == Mood.Silence && _playing) StopAll();
         if (_mood is not (Mood.Falling or Mood.Silence) && !_playing && _missing == 0) StartAll();
@@ -286,6 +288,7 @@ public partial class MusicDirector : Node
     {
         var wanted = Wanted(_mood);
         if (_drumsCut) wanted[MusicMaker.Drums] = 0f;
+        if (HarpRests) wanted[MusicMaker.Harp] = 0f;
         float fall = _mood == Mood.Falling ? Mathf.Clamp((float)(_now - _fallAt) / FallTime, 0f, 1f) : 0f;
         if (_mood == Mood.Falling) _gain.CopyTo(wanted, 0);   // they sink together
 
