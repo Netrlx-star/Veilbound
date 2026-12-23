@@ -263,6 +263,10 @@ public static class DifficultyScaler
     public static int GetShopMissingSlots(DifficultyMode mode)
         => GetProfile(mode).ShopMissingSlots;
 
+    /// <summary>What the ordinary rooms of a floor pay together when they are won, and what its boss pays.</summary>
+    public static int GetRoomPurse(int floor) => floor switch { <= 2 => 10, _ => 16 };
+    public const int BossPurse = 4;
+
     public static int GetShopPrice(int basePrice, DifficultyMode mode)
     {
         float mult = GetProfile(mode).ShopPriceMult;

@@ -86,7 +86,7 @@ func _process(_d):
 			for i in 4:
 				var f = spawn_fly(Vector2(150 + i * 25, 120)); f.TakeDamage(999.0, false)
 			ok("chain_reaction_unlocks_storm", gm.DebugHasAchievement("chain_reaction") and gm.DebugIsUnlocked("char:stormcantor"))
-			pl().DebugSetCoins(31)
+			pl().DebugSetCoins(41)
 			next_stage()
 		2:
 			if ms < 600: return false

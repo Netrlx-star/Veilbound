@@ -36,7 +36,7 @@ single health rule. Veilbound follows that cost ladder:
 | Vow-Keeper | one heart that can never grow; protection from Wards that regenerate each room | the Bladesmith's arc | **Unscarred**: clear a floor without being hit (the Vow-Keeper's whole game) |
 | Mummer | random attack mode, stats ±20%, two random relics and an active | both existing heroes | **Gatherer**: find 15 different relics (item variety is the Mummer) |
 | Stormcantor | shots arc to a second enemy; the dash stuns | Lightning Mage art | **Chain Reaction**: 4 kills in 2 seconds (crowd clearing) |
-| Tithe Warden | coins are health: a hit costs 3 coins | the Bladesmith's arc | **Hoarder**: hold 30 coins (valuing coins) |
+| Tithe Warden | coins are health: a hit costs 3 coins | the Bladesmith's arc | **Hoarder**: hold 40 coins (valuing coins) |
 | The Sundered | each dash swaps a ranged soul form and a melee body form | both attack systems | **Two Souls, One Road**: win with both starting heroes (play both styles) |
 
 Two starting heroes and six to unlock matches the small starting rosters of the reference games

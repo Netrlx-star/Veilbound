@@ -536,6 +536,7 @@ public partial class RoomManager : Node2D
         {
             room.RoomCleared += () =>
             {
+                if (_grid[gridPos.X, gridPos.Y] == 1) PayHero(room, room.LastFoeAt, RoomShare());
                 _clearedRooms.Add(gridPos);
                 // Award 1 Active Item charge pip upon clearing a room!
                 if (_player is Player.PlayerController pc)
@@ -1330,6 +1331,7 @@ public partial class RoomManager : Node2D
         boss.EnemyDied += () =>
         {
             _clearedRooms.Add(gridPos);
+            PayHero(room, boss.GlobalPosition, Items.ItemEffects.PurseValue(DifficultyScaler.BossPurse));
             EmitSignal(SignalName.BossDefeated);
             GameEvents.RaiseBossDefeated(bossName, DifficultyScaler.CurrentFloor);
             GameManager.Instance?.OnRoomCleared();
@@ -1339,6 +1341,30 @@ public partial class RoomManager : Node2D
         };
 
         room.AddChild(boss);
+    }
+
+    /// <summary>This room's part of the floor's purse: an equal share, and what is left over goes to the rooms won first.</summary>
+    private int RoomShare()
+    {
+        int rooms = 0, won = 0;
+        var start = new Vector2I(GridCenter, GridCenter);
+        for (int y = 0; y < GridSize; y++)
+            for (int x = 0; x < GridSize; x++)
+                if (_grid[x, y] == 1 && new Vector2I(x, y) != start)
+                {
+                    rooms++;
+                    if (_clearedRooms.Contains(new Vector2I(x, y))) won++;
+                }
+        int purse = Items.ItemEffects.PurseValue(DifficultyScaler.GetRoomPurse(DifficultyScaler.CurrentFloor));
+        return purse / rooms + (won < purse % rooms ? 1 : 0);
+    }
+
+    /// <summary>Coins for a won fight. They are the hero's at once, so quitting loses nothing; what flies is only the picture.</summary>
+    private static void PayHero(Room room, Vector2 from, int coins)
+    {
+        if (Player.PlayerController.Instance is not { } hero || hero.Stats.CurrentHealth <= 0) return;
+        hero.AddCoins(coins);
+        Items.CoinFlight.Fly(room, from, coins);
     }
 
     /// <summary>The trapdoor to the next floor, from floor 3 on beside the portal that ends the run. For every visit to a beaten boss's room.</summary>

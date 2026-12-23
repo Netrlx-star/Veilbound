@@ -93,8 +93,8 @@ public static class AchievementCatalog
         // ── Wave 2 heroes ──
         new() { Id = "chain_reaction", Name = "Chain Reaction", Description = "Kill 4 enemies within 2 seconds", Kind = AchievementKind.Challenge,
                 CounterKey = "chain4", Target = 1, Rewards = new[] { "char:stormcantor" } },
-        new() { Id = "hoarder", Name = "Hoarder", Description = "Hold 30 coins at once", Kind = AchievementKind.Challenge,
-                CounterKey = "max_coins", Target = 30, Rewards = new[] { "char:tithe_warden" } },
+        new() { Id = "hoarder", Name = "Hoarder", Description = "Hold 40 coins at once", Kind = AchievementKind.Challenge,
+                CounterKey = "max_coins", Target = 40, Rewards = new[] { "char:tithe_warden" } },
         new() { Id = "two_souls", Name = "Two Souls, One Road", Description = "Win with both the Wanderer and the Bladesmith", Kind = AchievementKind.Mastery,
                 CounterKey = "both_starters", Target = 1, Rewards = new[] { "char:sundered" } },
         new() { Id = "stormcantor_mark", Name = "Stormcantor's Mark", Description = "Win as the Stormcantor", Kind = AchievementKind.Mastery,

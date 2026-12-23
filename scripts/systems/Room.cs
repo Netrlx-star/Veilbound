@@ -750,7 +750,7 @@ public partial class Room : Node2D
                 rng.RandfRange(margin, RoomHeight - margin)
             );
 
-            enemy.EnemyDied += OnEnemyDied;
+            enemy.EnemyDied += () => { LastFoeAt = enemy.GlobalPosition; OnEnemyDied(); };
             _enemiesContainer.AddChild(enemy);
             _enemies.Add(enemy);
         }
@@ -770,6 +770,9 @@ public partial class Room : Node2D
                 if (n is Environments.RoomObstacle o) parts.Add($"{o.Type}@{o.Position.X:0},{o.Position.Y:0}");
         return (IsCursed ? "cursed " : "") + string.Join(" ", parts);
     }
+
+    /// <summary>Where the last enemy fell.</summary>
+    public Vector2 LastFoeAt { get; private set; }
 
     private void OnEnemyDied()
     {

@@ -366,12 +366,18 @@ public static class ItemEffects
     /// (0 to 1) decides whether half a coin is rounded up; it comes from the enemy's own seed.</summary>
     public static int CoinDropValue(int baseValue, float roll)
     {
-        var p = P;
-        if (p == null) return baseValue;
-        float v = baseValue * (p.Stats.HasRelic("gamblers_eye") ? 2f : 1f) * (p.Hero?.CoinsAsHealth == true ? 1.5f : 1f);
+        float v = baseValue * CoinMultiplier();
         int whole = (int)v;
         return whole + (roll < v - whole ? 1 : 0);
     }
+
+    private static float CoinMultiplier() =>
+        P is not { } p ? 1f : (p.Stats.HasRelic("gamblers_eye") ? 2f : 1f) * (p.Hero?.CoinsAsHealth == true ? 1.5f : 1f);
+
+    /// <summary>Coins a won room or boss pays, from the sum meant for everyone. The Tithe Warden, whose coins are health, gets half
+    /// of it before their 50% more.</summary>
+    public static int PurseValue(int sum) =>
+        Mathf.RoundToInt(sum * CoinMultiplier() * (P?.Hero?.CoinsAsHealth == true ? 0.5f : 1f));
 
     /// <summary>Shop price multiplier (Gambler's Eye +50%; the Tithe Warden pays 25% less).</summary>
     public static float ShopPriceMultiplier()
