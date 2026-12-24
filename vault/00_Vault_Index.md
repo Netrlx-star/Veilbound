@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "Phase 7 (comfort and proof) is built and proven; all 8 phases of the effects plan are done"
-next_up: "the user plays the new build (also on a school laptop) and reports; then the next item in the roadmap"
+active_step: "Plan for the whole game is written: `reports/Veilbound whole game advancement.md`; nothing of it is built"
+next_up: "the user answers the open decisions (hand-in date, aiming, menu labels, Trials), then release 1, step 1.1"
 ---
 
 # Veilbound Vault Index

@@ -8,7 +8,14 @@ tags:
 
 Done items carry the commit that finished them. Order in "Open" is priority.
 
-## Next: Boss Change
+## Next: the whole game
+Research and one plan (2026-12-24): repo `reports/Veilbound whole game advancement.md`, 13 decisions for the user in it. School starts on 4 January 2027.
+- [ ] Release 1, a fair start: nothing gets lost, free aiming, text before taking, cause of death, more goals (no seed changes)
+- [ ] Release 2, rooms with a face: 18 layouts, 18 planned groups of foes (all seeds change once)
+- [ ] Release 3, show and check: showcase, run log, friends play, weak laptop, then hero numbers
+- [ ] Release 4, choice of two relics, safe win, relics that change the power. Release 5, the Grave Guard and bone grates
+
+## Before it: Boss Change
 **Outcome:** better boss fights to play and watch, for every hero and difficulty, still fair, seeded and tested.
 **Scope (user, 2026-12-22):** effects, sounds, animation and everything around them, for the whole game and not only bosses.
 Research and a proposal in 8 phases: repo `reports/Veilbound effects and game feel.md`.
@@ -25,6 +32,9 @@ the full run is green with `-Heavy` and `-Cloud`.
 Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 
 ## Open: bugs and gaps
+- [ ] A frozen Shooter still shoots and a frozen Charger still rushes: freeze only sets the speed to 0 (read in the code, `BaseEnemy.CanAct`).
+- [ ] New Run, Daily, Trial and Restart delete a saved run without asking (`GameManager.StartNewRun`).
+- [ ] After Continue the Soul Ash of bosses beaten before is lost (`ProgressionManager._bossesThisRun` is only in memory).
 - [ ] Speed on a weak laptop without a graphics card is not measured, only estimated. Needs a play test by the user.
 - [ ] **A run can be stored twice in the cloud:** if the server saves it but the answer takes longer than 3 s, the game sends
   it again later. Needs a run id that the Worker checks, so the user has to deploy. Found by reading the code.
