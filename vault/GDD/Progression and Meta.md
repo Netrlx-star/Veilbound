@@ -29,7 +29,7 @@ Every run earns Soul Ash: 2 per floor, 3 per boss, 10 for a win, ×1.5 Hard / ×
 - **Trials** (6, never ranked): Glass Pilgrimage, Pauper's Road, Lightless Descent, Bloodtide,
   Oath of Steel, Ember Rite.
 - **Daily Rite**: one seeded run per UTC day, fixed hero, full item pool, own leaderboard.
-- **Showcase demo profile** (`Ctrl+Shift+D`): unlock-all, fixed seed, runs not recorded.
+- **Showcase demo profile** (`Ctrl+Shift+D`): unlock-all, fixed seed, runs not recorded, save and settings untouched. Three stations (F5 starts again), Glass View (F3); `Showcase.bat` shows only the stations.
 - **Tester account** (`Netrlx`): signing in unlocks every hero, item and difficulty, but no achievements. Its runs are
   normal runs: they are recorded and can reach the leaderboards.
 

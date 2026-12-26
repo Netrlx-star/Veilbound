@@ -143,8 +143,8 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   after `BossBarContainer` in the HUD, and attach `ParryHint` last: it must be the bar's neighbour.** `test_parry_hint`
 - A test's mouse event misses the control under it → events count in window pixels, and a headless window is tiny → **multiply by
   `root.get_final_transform()`; events arrive with the next drawn frame.** `7e38587`
-- A frame is 6 to 10 ms longer when a room appears → the save was written there, and a safe swap of files is slow → **`SaveManager` writes on
-  another thread; whoever reads or deletes the save calls `FinishWriting` first, tests too (`DebugFinishSaving`).**
+- A frame is 6 to 10 ms longer when a room appears → saving is slow → **`SaveManager` writes on another thread; call `FinishWriting` before reading or deleting, tests too.**
 - The flash test fails without a new flash → 90 own shots flew along the same lines at foes that stood still → **`Projectile.SwarmFade`.**
-- A synced counter stops growing → the server caps counters at 10,000,000 (`COUNTER_MAX`) → **store dates as days since 1970, not as
-  20261226 (`daily_last`).** `3903c55`
+- A synced counter stops growing → the server caps counters at 10,000,000 (`COUNTER_MAX`) → **store dates as days since 1970 (`daily_last`).** `3903c55`
+- A test of frame times proves nothing → `FrameClock` skips 0.5 s of real time after a fade, and a test is faster → **`OS.delay_msec(600)`, then wait for
+  `process_frame`; two physics ticks can fall into one drawn frame.** `test_glass_view`

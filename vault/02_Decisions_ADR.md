@@ -145,4 +145,6 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **Drawn rooms and planned groups are dealt apart** (`22dd12a`): 6 layouts and 6 groups a floor give 108 different fights. Rejected:
   rooms made by rules (nobody remembers one) and stones and foes drawn together (only 18 fights).
 **A run keeps the dungeon version it began with** (`e23619d`): an old Daily Rite is on no board. Rejected: throwing old saves away.
+**In a showcase station the hero stands up again** (`00948be`): caught at the killing blow, so the fight goes on. Rejected: a restart after each death.
+**The Play Log is off by default, local, with a letter for the player** (`66f0b59`). Rejected: sending runs to the server (consent, privacy).
 **Foes keep a hand on the stone instead of finding paths** (`22dd12a`). Rejected: a navigation mesh for six kinds of foes in open rooms.

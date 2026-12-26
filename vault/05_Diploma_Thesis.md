@@ -49,6 +49,8 @@ exists yet. Suites are in `tests/game/`.
 - [Thesis-Evidence] Rooms dealt by a pure function and checked by rule: `FloorPlan.cs`, `RoomLayoutCatalog.cs` + to draw + `test_floor_plan`, `test_room_layouts`, `docs/fight-rooms.md`
 - [Thesis-Evidence] A fingerprint that notices every change of the dungeon: `ContentVersion.cs` + to draw + `test_content_version`
 - [Thesis-Evidence] Aiming compared by bots with a stated aiming error: `MouseAim.cs` + to draw + `test_boss_fights` (`mouse3`, `mouse8`), `test_mouse_aim`
+- [Thesis-Evidence] Watching doesn't change the game: seeded fights off, off, on with equal checksums per tick: `GlassView.cs`, `PlayLog.cs` + to draw + `test_only_looking`
+- [Thesis-Evidence] The game shows its own fairness limits live: `GlassView.cs`, `BossAudit.cs` + to draw + `test_glass_view`
 
 **Careful:** the seed fixes floors, rooms, items and boss patterns. How enemies wander and luck-based relics still differ, so don't
 claim that a whole run repeats exactly.

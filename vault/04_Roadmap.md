@@ -14,8 +14,9 @@ Research and one plan (2026-12-24): repo `reports/Veilbound whole game advanceme
   more goals `3903c55`, mouse `7e38587` (no seed changes)
 - [x] Release 2, rooms with a face (2026-12-26): measured `b7b3f1f`, dungeon version `e23619d`, foes and stones `1b0a3a2`, 18 layouts, 18 groups and
   two fights before each boss `22dd12a`, Fly and Turret `0096f09`, review `eb181a7`, `a563ce9`, `6457b64` (all seeds changed once)
-- [ ] Release 3, show and check: showcase, run log, friends play, weak laptop, then hero numbers. Design waits for the yes
-- [ ] Bug: a demo run (Ctrl+Shift+D) overwrites the real saved run and uses up the hints; first step of release 3
+- [x] Release 3, show and check, what could be built (2026-12-26): demo runs leave save, settings and hints alone `e4696cc`, three stations `00948be`,
+  Glass View `e6951bf`, Play Log `66f0b59`, pages for laptop, playtest and show day `abaa76d`, review `6dc2394` (no seed changes)
+- [ ] Release 3, what needs people: two + two friends, weak laptop, backup video, supervisor's answers; then hero numbers
 - [ ] Release 4, choice of two relics, safe win, relics that change the power. Release 5, the Grave Guard and bone grates
 
 ## Before it: Boss Change
@@ -35,10 +36,11 @@ the full run is green with `-Heavy` and `-Cloud`.
 Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 
 ## Open: bugs and gaps
+- [ ] Run the six `first_use_*` suites on a quiet PC: on 2026-12-26 another game was running (`-Window -Filter first_use`)
 - [x] A frozen Shooter still shot and a frozen Charger still rushed `cd5040f`
 - [x] New Run, Daily, Trial and Restart deleted a saved run without asking `49a37fe`
 - [x] After Continue the Soul Ash of bosses beaten before was lost `49a37fe`
-- [ ] Speed on a weak laptop without a graphics card is not measured, only estimated. Needs a play test by the user.
+- [ ] Speed on a weak laptop without a graphics card is not measured, only estimated. Four short fights with the Play Log: `docs/laptop-test.md`.
 - [ ] **A run can be stored twice in the cloud:** if the server saves it but the answer takes longer than 3 s, the game sends
   it again later. Needs a run id that the Worker checks, so the user has to deploy. Found by reading the code.
 - [ ] In the third trial of the Stormcantor's balance benchmark the fight stands still until the 45 s limit, with foes left; the suite

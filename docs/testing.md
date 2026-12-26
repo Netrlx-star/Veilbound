@@ -79,7 +79,10 @@ with `-Jobs 4`. Each suite's output is kept in `%TEMP%\veilbound-tests\<suite>.l
 | Freeze and champions | `test_freeze_and_champions` | a frozen enemy neither shoots nor rushes; Plague leaves a cloud that hurts; Volatile swells before it bursts |
 | The first minutes | `test_first_minutes` | arrows aim and win over the attack key, old settings move once, the keys on the first floor name what is bound and fade once used, one hint at a time, every item text fits its card, no text under 12 px, the end screen names what felled the hero |
 | Meta-progression | `test_meta_progression` | Soul Ash earned and spent, vestments, skins, seals, consecration, all 6 Trials' rules, titles, persistence after reload |
-| Showcase demo profile | `test_showcase_demo` | unlock-all profile, fixed seed, demo runs never recorded |
+| Showcase demo profile | `test_showcase_demo`, `test_demo_no_trace` | unlock-all profile, fixed seed, demo runs never recorded, save and settings untouched |
+| Showcase stations | `test_stations` (`stations_*`) | each starts as planned, starts again, can't be lost, leads back to the menu |
+| Glass View | `test_glass_view`, `test_only_looking` | shows the running attack and its limits; fights are identical tick by tick with and without it |
+| Play Log | `test_play_log` | one file per run, right order and times, off by default |
 | Cloud API | `api_test` (with `-Cloud`) | accounts, score submission and validation, partitioned leaderboards, progress merge (union and max), Daily Rite validation |
 | Runs waiting for the cloud | `test_offline_queue` (with `-Cloud`) | after the sign-in has expired, runs stay in the queue and the player is told to sign in; the next sign-in uploads them; only a run the server itself rejects is dropped, and the player is told so; signing out while a run is being sent doesn't lose it |
 | Game and server together | `test_cloud_sync_game`, `verify_game_sync` (with `-Cloud`) | the game's Daily Rite values match the server's, guest progress merges into a new account, the server holds the synced progress and the Daily Rite run |
