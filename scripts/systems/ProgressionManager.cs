@@ -51,7 +51,6 @@ public partial class ProgressionManager : Node
     // In-run toast queue
     private readonly Queue<(string Title, string Subtitle, Color Color)> _toasts = new();
     private double _toastCooldown;
-    public const double ToastGap = 3.4;
 
     public override void _Ready()
     {
@@ -113,7 +112,7 @@ public partial class ProgressionManager : Node
         var (title, subtitle, color) = _toasts.Dequeue();
         hud.ShowEscalationBanner(title, subtitle, color);
         AudioManager.Instance?.PlaySfx(SfxType.ItemFanfare, 0.0f, -6.0f);
-        _toastCooldown = ToastGap;
+        _toastCooldown = UI.HUD.BannerSeconds(title, subtitle) + 0.8;   // with the fades
     }
 
     // ══════════════════════════════════════════════

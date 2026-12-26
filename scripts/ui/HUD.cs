@@ -1177,7 +1177,7 @@ public partial class HUD : CanvasLayer
     }
 
     /// <summary>Long enough to read during a fight: about 16 letters a second, after a moment to look up.</summary>
-    private static float BannerSeconds(string title, string subtitle) => Mathf.Clamp(0.6f + (title.Length + (subtitle?.Length ?? 0)) / 16f, 2.6f, 6f);
+    public static float BannerSeconds(string title, string subtitle) => Mathf.Clamp(0.6f + (title.Length + (subtitle?.Length ?? 0)) / 16f, 2.6f, 6f);
 
     public void ShowEscalationBanner(string title, string subtitle, Color accentColor)
     {
