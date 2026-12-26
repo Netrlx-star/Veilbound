@@ -1176,6 +1176,9 @@ public partial class HUD : CanvasLayer
         AddChild(_escalationBanner);
     }
 
+    /// <summary>Long enough to read during a fight: about 16 letters a second, after a moment to look up.</summary>
+    private static float BannerSeconds(string title, string subtitle) => Mathf.Clamp(0.6f + (title.Length + (subtitle?.Length ?? 0)) / 16f, 2.6f, 6f);
+
     public void ShowEscalationBanner(string title, string subtitle, Color accentColor)
     {
         if (_escalationBanner == null || _escalationTitle == null || _escalationSubtitle == null) return;
@@ -1194,7 +1197,7 @@ public partial class HUD : CanvasLayer
         _escalationTween = CreateTween();
         _escalationTween.TweenProperty(_escalationBanner, "modulate:a", 1.0f, 0.22)
             .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-        _escalationTween.TweenInterval(2.6);
+        _escalationTween.TweenInterval(BannerSeconds(title, subtitle));
         _escalationTween.TweenProperty(_escalationBanner, "modulate:a", 0.0f, 0.35)
             .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
         _escalationTween.TweenCallback(Callable.From(() => _escalationBanner.Visible = false));
