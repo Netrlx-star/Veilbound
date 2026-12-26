@@ -424,7 +424,7 @@ public partial class SettingsManager : Node
     }
 
     public const int MaxHints = 3;
-    private static readonly string[] Hints = { "move", "attack", "dash", "rally", "bomb", "recharge" };
+    private static readonly string[] Hints = { "move", "attack", "dash", "rally", "bomb", "recharge", "guard" };
 
     /// <summary>How often a hint (<see cref="UI.GuideHints"/>) or key mark (<see cref="UI.FloorKeys"/>) may still be shown; 0 once it was followed.</summary>
     public int HintsLeft(string id) => Mathf.Clamp((int)_config.GetValue("Hints", id, MaxHints), 0, MaxHints);

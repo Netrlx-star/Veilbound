@@ -7,12 +7,14 @@ namespace Veilbound.UI;
 /// Adds the spine boss's state to the HUD boss bar (attached by <see cref="HudSkin"/>):
 /// gold ticks where each phase begins, a thin Veil Break meter under the bar (cyan; it pulses when
 /// the boss is Broken and dims while it is locked), and a bar colour that follows the boss's real
-/// phase (the final phase runs hot) instead of a fixed 30% line. Hidden for bosses that are not on
+/// phase (the final phase runs hot) instead of a fixed 30% line. A steel edge shows the guard, thicker the more
+/// it holds back; in an opening the edge is white. It only reads the boss. Hidden for bosses that are not on
 /// the spine.
 /// </summary>
 public partial class BossBarOverlay : Control
 {
     private static readonly Color Tick = new(1.0f, 0.84f, 0.38f);
+    private static readonly Color Steel = new(0.56f, 0.62f, 0.70f);
     private static readonly Color BreakColor = new(0.45f, 0.95f, 1.0f);
     private static readonly Color HealthyColor = new(0.85f, 0.15f, 0.22f);
     private static readonly Color FinalPhaseColor = new(1.0f, 0.32f, 0.18f);
@@ -61,6 +63,9 @@ public partial class BossBarOverlay : Control
             meter.Locked = boss.BreakLocked && !boss.IsBroken;
             meter.QueueRedraw();
         }
+        bool open = boss.IsExposed || boss.IsBroken;
+        Edge = boss.InTransition || !open && !boss.HasGuard ? "" : open ? "open" : "guard";
+        EdgeWidth = Edge == "" ? 0f : open ? 2f : 1f + Mathf.Round(2f * boss.GuardStiffness);
         QueueRedraw();
     }
 
@@ -90,6 +95,7 @@ public partial class BossBarOverlay : Control
     {
         var boss = _shownFor;
         if (boss == null || !IsInstanceValid(boss) || boss.Def == null) return;
+        DrawEdge(boss);
         // A gold tick (with a dark edge) where each later phase begins
         for (int i = 1; i < boss.PhaseCount; i++)
         {
@@ -97,6 +103,16 @@ public partial class BossBarOverlay : Control
             DrawRect(new Rect2(x - 2, 1, 4, Size.Y - 2), new Color(0, 0, 0, 0.75f));
             DrawRect(new Rect2(x - 1, 2, 2, Size.Y - 4), i <= boss.PhaseIndex ? Tick.Darkened(0.45f) : Tick);
         }
+    }
+
+    /// <summary>What the edge shows now: "open", "guard" or "".</summary>
+    public string Edge { get; private set; } = "";
+    public float EdgeWidth { get; private set; }
+
+    private void DrawEdge(SpineBoss boss)
+    {
+        if (Edge == "") return;
+        DrawRect(new Rect2(Vector2.Zero, Size).Grow(-EdgeWidth / 2f), Edge == "open" ? Colors.White : Steel.Lerp(Steel.Lightened(0.35f), boss.GuardStiffness), false, EdgeWidth);
     }
 
     /// <summary>The thin Veil Break meter under the boss bar.</summary>

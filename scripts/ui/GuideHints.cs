@@ -5,8 +5,8 @@ using Veilbound.Systems;
 namespace Veilbound.UI;
 
 /// <summary>
-/// Three hints and no more, each shown at most <see cref="SettingsManager.MaxHints"/> times and never again once done:
-/// hit back to regain health, a bomb opens a cracked wall, won rooms recharge the item. One label, so never two at once,
+/// Four hints and no more, each shown at most <see cref="SettingsManager.MaxHints"/> times and never again once done:
+/// hit back to regain health, a bomb opens a cracked wall, won rooms recharge the item, and (only once) a boss has a guard. One label, so never two at once,
 /// and it gives way to the <see cref="ParryHint"/>. Attached by <see cref="HudSkin"/>.
 /// </summary>
 public partial class GuideHints : Label
@@ -85,22 +85,26 @@ public partial class GuideHints : Label
                     break;
                 }
 
+        if (Bosses.SpineBoss.Active is { } boss && IsInstanceValid(boss) && boss.GuardStiffness > 0.5f && Tell("guard", "Its guard is up. Strike in the openings."))
+            SettingsManager.Instance.SetHintsLeft("guard", 0);
+
         if (GetParent()?.GetNodeOrNull<CanvasItem>("ParryHint")?.Visible == true) _left = 0f;
         _left -= (float)delta;
         Visible = _left > 0f;
         if (Visible) Modulate = new Color(1, 1, 1, Mathf.Min(1f, _left * 3f));
     }
 
-    private void Tell(string id, string text)
+    private bool Tell(string id, string text)
     {
         var settings = SettingsManager.Instance;
-        if (settings == null || _left > 0f || settings.HintsLeft(id) <= 0 || _toldHere.Contains(id)) return;
-        if (GetParent()?.GetNodeOrNull<CanvasItem>("ParryHint")?.Visible == true) return;
+        if (settings == null || _left > 0f || settings.HintsLeft(id) <= 0 || _toldHere.Contains(id)) return false;
+        if (GetParent()?.GetNodeOrNull<CanvasItem>("ParryHint")?.Visible == true) return false;
         _toldHere.Add(id);
         settings.SetHintsLeft(id, settings.HintsLeft(id) - 1);
         _shown = id;
         Text = text;
         _left = Seconds;
+        return true;
     }
 
     private void Done(string id)

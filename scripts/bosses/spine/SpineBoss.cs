@@ -269,6 +269,11 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
         return slack <= 0f ? 1f : Mathf.Clamp(2f - load / slack, GuardFloor, 1f);
     }
 
+    /// <summary>For the boss bar: 0 without a guard (an opening, or a boss that has none), else how stiff it is, from 0 (hits land whole) to 1 (at its floor).</summary>
+    public float GuardStiffness => IsBroken || IsExposed ? 0f : (1f - GuardFactor(_guardLoad, GuardRate)) / (1f - GuardFloor);
+    /// <summary>This boss guards itself outside its openings.</summary>
+    public bool HasGuard => GuardRate > 0f;
+
     /// <summary>
     /// The damage a second the guard lets through untouched. It follows the floor's share of the boss's health but
     /// not the difficulty's: if it did, Hard and Nightmare would hand their extra health straight back to a blade.
