@@ -8,6 +8,7 @@ namespace Veilbound.Enemies;
 /// </summary>
 public partial class ChaserEnemy : BaseEnemy
 {
+    protected override Player.HurtCause TouchCause => Player.HurtCause.Chaser;
     [Export] public float ActivationRange { get; set; } = 400.0f;
 
     private Node2D _player;

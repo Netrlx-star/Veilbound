@@ -28,6 +28,8 @@ public partial class EnemyProjectile : Area2D
     public BulletKind Kind { get; private set; } = BulletKind.Normal;
     /// <summary>The boss that fired it (Break meter gains from popping or parrying it).</summary>
     public Node2D Shooter { get; private set; }
+    /// <summary>What the end screen says when it kills the hero. Kept here because the shooter may be dead by then.</summary>
+    public Player.HurtCause Cause { get; set; } = Player.HurtCause.Unknown;
 
     private float _lifetime = 0.0f;
     private Sprite2D _sprite;
@@ -70,6 +72,7 @@ public partial class EnemyProjectile : Area2D
         Damage = damage;
         Kind = kind;
         Shooter = shooter;
+        Cause = (shooter as Bosses.SpineBoss)?.AttackCause ?? Player.HurtCause.Unknown;
         IsDeflected = false;
         _lifetime = 0f;
         MaxLifetime = _baseLifetime;   // a boss may have let its last flight run longer
@@ -159,7 +162,7 @@ public partial class EnemyProjectile : Area2D
         // Hit player
         if (body is Player.PlayerController player)
         {
-            player.TakeDamage(Damage);
+            player.HurtBy(Damage, Cause);
             Despawn();
         }
     }

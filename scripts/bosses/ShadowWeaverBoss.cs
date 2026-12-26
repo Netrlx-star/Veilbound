@@ -744,7 +744,7 @@ public partial class ShadowWeaverBoss : SpineBoss
             foreach (var t in _threads)
                 if (t.DistanceTo(pc.GlobalPosition) <= LoomThread.HalfWidth + GoliathShockwave.HeroHalfSize)
                 {
-                    pc.TakeDamage(ProjectileDamage);
+                    pc.HurtBy(ProjectileDamage, AttackCause);
                     break;
                 }
         if (elapsed + 1e-4f < PluckTime) return false;

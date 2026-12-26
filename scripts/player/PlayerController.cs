@@ -1228,6 +1228,22 @@ public partial class PlayerController : CharacterBody2D
     //  DAMAGE & HEALTH
     // ══════════════════════════════════════════════
 
+    /// <summary>Who dealt the last blow that cost health; on the end screen that is the killer. Null if nobody said.</summary>
+    public HurtCause LastHurtBy { get; private set; }
+    private HurtCause _cause;
+
+    /// <summary>Like <see cref="TakeDamage"/>, and says who did it. A blocked blow is not remembered, or it would hide the real killer.</summary>
+    public void HurtBy(int amount, HurtCause cause)
+    {
+        _cause = cause;
+        TakeDamage(amount);
+        _cause = null;
+    }
+
+    /// <summary>For tests.</summary>
+    public string DebugHurtBy => LastHurtBy?.Name ?? "";
+    public int DebugHealth() => Stats.CurrentHealth;
+
     public void TakeDamage(int amount = 1)
     {
         if (IsInvincible) return;
@@ -1280,6 +1296,7 @@ public partial class PlayerController : CharacterBody2D
         }
 
         int lostHp = Mathf.Min(amount, Stats.CurrentHealth);
+        LastHurtBy = _cause;
         bool died = Stats.TakeDamage(amount);
         _invincibilityTimer = InvincibilityDuration;
 

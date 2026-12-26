@@ -66,7 +66,7 @@ public partial class GoliathShockwave : Node2D
             if (Mathf.Abs(d - Radius) <= Thickness / 2f + HeroHalfSize)
             {
                 HitHero = true;
-                pc.TakeDamage(Damage);
+                pc.HurtBy(Damage, Player.HurtCause.OfBoss(BossEnemy.BossName, "crater_leap"));
             }
         }
         if (_t >= Gather + Duration) QueueFree();

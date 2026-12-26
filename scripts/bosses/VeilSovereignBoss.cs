@@ -413,7 +413,7 @@ public partial class VeilSovereignBoss : SpineBoss
             Vector2 toPlayer = pc.GlobalPosition - GlobalPosition;
             if (toPlayer.Length() <= SweepRadius + GoliathShockwave.HeroHalfSize &&
                 Mathf.Abs(Mathf.AngleDifference(aim, toPlayer.Angle())) <= SweepHalfAngle)
-                pc.TakeDamage(_sweepDamage); // the dash's i-frames still protect
+                pc.HurtBy(_sweepDamage, AttackCause); // the dash's i-frames still protect
         }
         return true;
     }
@@ -501,7 +501,7 @@ public partial class VeilSovereignBoss : SpineBoss
         Systems.CameraShaker.Shake(0.18f);
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossBurst);
         if (HasPlayer && Target is Player.PlayerController pc && pc.GlobalPosition.DistanceTo(at) <= LanceRadius + GoliathShockwave.HeroHalfSize)
-            pc.TakeDamage(ProjectileDamage);
+            pc.HurtBy(ProjectileDamage, AttackCause);
     }
 
     // ── Verdict Wall ──

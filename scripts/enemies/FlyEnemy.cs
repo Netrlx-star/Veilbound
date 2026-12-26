@@ -8,6 +8,7 @@ namespace Veilbound.Enemies;
 /// </summary>
 public partial class FlyEnemy : BaseEnemy
 {
+    protected override Player.HurtCause TouchCause => Player.HurtCause.Fly;
     public override Systems.HitMaterial Material => Systems.HitMaterial.Wings;
 
     private enum FlyState { Idle, Wandering, Chasing }

@@ -9,6 +9,7 @@ namespace Veilbound.Enemies;
 /// </summary>
 public partial class TurretEnemy : BaseEnemy
 {
+    protected override Player.HurtCause TouchCause => Player.HurtCause.Turret;
     public override Systems.HitMaterial Material => Systems.HitMaterial.Stone;
 
     private const double GlowTime = 0.35;
@@ -91,6 +92,7 @@ public partial class TurretEnemy : BaseEnemy
             proj.Direction = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
             proj.Speed = 190.0f * _projectileSpeedMult;
             proj.Damage = _projectileDamage;
+            proj.Cause = Player.HurtCause.TurretShot;
             proj.GlobalPosition = GlobalPosition;
 
             var sprite = proj.GetNodeOrNull<Sprite2D>("Sprite2D");

@@ -9,6 +9,7 @@ namespace Veilbound.Enemies;
 /// </summary>
 public partial class ShooterEnemy : BaseEnemy
 {
+    protected override Player.HurtCause TouchCause => Player.HurtCause.Shooter;
     [Export] public float PreferredDistance { get; set; } = 280.0f;
     [Export] public float FireInterval { get; set; } = 1.8f;
 
@@ -118,6 +119,7 @@ public partial class ShooterEnemy : BaseEnemy
         proj.Direction = direction;
         proj.Speed *= _projectileSpeedMult;
         proj.Damage = _projectileDamage;
+        proj.Cause = Player.HurtCause.ShooterShot;
         proj.GlobalPosition = GlobalPosition;
 
         GetTree().CurrentScene.AddChild(proj);

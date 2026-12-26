@@ -448,7 +448,7 @@ public partial class BossEnemy : SpineBoss
         // Inside the warned circle: hit. Then the edge glows for a moment and the band rolls outward from it
         if (HasPlayer && Target is Player.PlayerController pc &&
             pc.GlobalPosition.DistanceTo(GlobalPosition) <= LandingRadius + GoliathShockwave.HeroHalfSize)
-            pc.TakeDamage(ProjectileDamage);
+            pc.HurtBy(ProjectileDamage, AttackCause);
         var wave = GoliathShockwave.Spawn(this, GlobalPosition, ProjectileDamage);
         wave.StartRadius = LandingRadius;
         wave.EndRadius = ShockwaveEnd;
@@ -471,7 +471,7 @@ public partial class BossEnemy : SpineBoss
             Vector2 to = pc.GlobalPosition - GlobalPosition;
             float diff = Mathf.Abs(Mathf.AngleDifference(aim, to.Angle()));
             if (to.Length() <= SweepRadius + GoliathShockwave.HeroHalfSize && diff <= Mathf.DegToRad(SweepHalfAngleDeg))
-                pc.TakeDamage(_sweepDamage);
+                pc.HurtBy(_sweepDamage, AttackCause);
         }
     }
 
@@ -552,7 +552,7 @@ public partial class BossEnemy : SpineBoss
         puff.Emitting = true;
         GetTree().CreateTimer(1.0).Timeout += () => { if (IsInstanceValid(puff)) puff.QueueFree(); };
         if (HasPlayer && Target is Player.PlayerController pc && pc.GlobalPosition.DistanceTo(at) <= CinderRadius + GoliathShockwave.HeroHalfSize)
-            pc.TakeDamage(ProjectileDamage);
+            pc.HurtBy(ProjectileDamage, AttackCause);
     }
 
     public override void Emit(AttackRunner run, EmitterDef e, int burst)

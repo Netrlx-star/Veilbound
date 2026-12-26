@@ -400,9 +400,12 @@ public partial class BaseEnemy : CharacterBody2D
     }
 
     /// <summary>Contact damage. Items can change it (Ember Covenant) and strike back (Bramble Mail).</summary>
+    /// <summary>What the end screen says when this enemy's touch killed the hero.</summary>
+    protected virtual Player.HurtCause TouchCause => Player.HurtCause.Unknown;
+
     protected void TouchPlayer(Player.PlayerController player)
     {
-        player.TakeDamage(Mathf.Max(1, (int)(ContactDamage * Items.ItemEffects.ContactDamageMultiplier(this))));
+        player.HurtBy(Mathf.Max(1, (int)(ContactDamage * Items.ItemEffects.ContactDamageMultiplier(this))), TouchCause);
         Items.ItemEffects.OnEnemyContact(this);
     }
 

@@ -53,7 +53,7 @@ public partial class PoisonCloud : DeathRemains
         if (Player.PlayerController.Instance is not { } hero || !IsInstanceValid(hero) || !hero.CanBeHurt) return;
         if (hero.GlobalPosition.DistanceTo(GlobalPosition) > Radius) return;
         _spent = true;
-        hero.TakeDamage(1);
+        hero.HurtBy(1, Player.HurtCause.Plague);
     }
 
     public override void _Draw()
@@ -95,6 +95,7 @@ public partial class SwellingBody : DeathRemains
             shot.Direction = Vector2.FromAngle(i * Mathf.Tau / 6f);
             shot.Speed = ShotSpeed;
             shot.Damage = ShotDamage;
+            shot.Cause = Player.HurtCause.Volatile;
             shot.Position = Position;
             GetParent().AddChild(shot);
         }

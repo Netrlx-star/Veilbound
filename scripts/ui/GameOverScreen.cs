@@ -173,7 +173,9 @@ public partial class GameOverScreen : Control
         {
             _subtitleLabel.Text = victory
                 ? "— You ascended victorious from the abyss —"
-                : "— Your journey ends in darkness —";
+                : Player.PlayerController.Instance?.LastHurtBy is { } cause ? $"Felled by {cause.Name}\n{cause.Tip}" : "— Your journey ends in darkness —";
+            _subtitleLabel.HorizontalAlignment = HorizontalAlignment.Center;
+            _subtitleLabel.AddThemeColorOverride("font_color", new Color(0.88f, 0.84f, 0.94f));
         }
 
         UpdateRecordOutcome(outcome);

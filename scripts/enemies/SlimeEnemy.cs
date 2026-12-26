@@ -8,6 +8,7 @@ namespace Veilbound.Enemies;
 /// </summary>
 public partial class SlimeEnemy : BaseEnemy
 {
+    protected override Player.HurtCause TouchCause => Player.HurtCause.Slime;
     public override Systems.HitMaterial Material => Systems.HitMaterial.Slime;
 
     private enum SlimeState { Idle, Windup, Leaping, Landing }

@@ -101,7 +101,7 @@ public partial class BombEntity : Node2D
                 var dist = GlobalPosition.DistanceTo(player.GlobalPosition);
                 if (dist < BlastRadius * HeroShare)
                 {
-                    player.TakeDamage(1);
+                    player.HurtBy(1, Player.HurtCause.Bomb);
                 }
             }
         }
