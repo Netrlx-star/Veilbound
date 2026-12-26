@@ -86,9 +86,18 @@ public partial class Projectile : Area2D
         AreaEntered += OnAreaEntered;
     }
 
+    // Dozens of bright shots along the same lines flicker (measured by test_flashes), so a swarm is drawn softer
+    private const int SwarmFrom = 16, SwarmFull = 40;
+    private const float SwarmAlpha = 0.35f;
+    private static int _flying;
+    public override void _EnterTree() => _flying++;
+    public override void _ExitTree() => _flying--;
+    private static float SwarmFade => Mathf.Lerp(1f, SwarmAlpha, Mathf.Clamp((_flying - SwarmFrom) / (float)(SwarmFull - SwarmFrom), 0f, 1f));
+
     public override void _PhysicsProcess(double delta)
     {
         if (_dead) return;
+        SelfModulate = new Color(1f, 1f, 1f, SwarmFade);
         float dt = (float)delta;
         foreach (var b in Behaviours) b.OnTick(this, dt);
         Rotation = Direction.Angle();
