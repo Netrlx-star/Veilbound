@@ -693,7 +693,6 @@ public partial class BaseEnemy : CharacterBody2D
         }
         bool open = Systems.RoomManager.Instance?.CurrentRoom?.IsCleared == false;
         EmitSignal(SignalName.EnemyDied);
-        bool wonRoom = open && Systems.RoomManager.Instance?.CurrentRoom?.IsCleared == true;
 
         var player = GetTree().GetFirstNodeInGroup("player") as Player.PlayerController;
         if (!IsSummon)
@@ -705,8 +704,8 @@ public partial class BaseEnemy : CharacterBody2D
             if (!StagesDeath) SpawnDrops(player);
         }
 
-        // The last foe of a room leaves nothing dangerous behind
-        if (!wonRoom)
+        // The last foe of a room leaves nothing dangerous behind. Asked only now: a power set off by this kill may have won the room
+        if (!(open && Systems.RoomManager.Instance?.CurrentRoom?.IsCleared == true))
         {
             if (Champion == ChampionType.Volatile || SecondaryChampion == ChampionType.Volatile)
                 LeaveBehind(new SwellingBody
