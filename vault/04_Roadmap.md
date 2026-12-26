@@ -17,7 +17,9 @@ Research and one plan (2026-12-24): repo `reports/Veilbound whole game advanceme
 - [x] Release 3, show and check, what could be built (2026-12-26): demo runs leave save, settings and hints alone `e4696cc`, three stations `00948be`,
   Glass View `e6951bf`, Play Log `66f0b59`, pages for laptop, playtest and show day `abaa76d`, review `6dc2394` (no seed changes)
 - [ ] Release 3, what needs people: two + two friends, weak laptop, backup video, supervisor's answers; then hero numbers
-- [ ] Release 4, choice of two relics, safe win, relics that change the power. Release 5, the Grave Guard and bone grates
+- [ ] Releases 4 to 8 were planned again (2026-12-26): repo `reports/Veilbound depth and challenge.md`, 12 decisions for the user in it. Proposed:
+  4 a hit costs something (steady Chaser and Slime, Rally after 3 swings, honest Hard), 5 Grave Guard and one relic of two (seeds change),
+  6 list of runs and burdens, 7 second ways to play three heroes, 8 event rooms (optional). No new content after 2 April 2027.
 
 ## Before it: Boss Change
 **Outcome:** better boss fights to play and watch, for every hero and difficulty, still fair, seeded and tested.
@@ -36,6 +38,9 @@ the full run is green with `-Heavy` and `-Cloud`.
 Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 
 ## Open: bugs and gaps
+- [ ] On Hard floors 1 to 3 a normal hit costs half a heart as on Normal: 1.25x is rounded away (`DifficultyScaler.ScaleIntegerDamage`).
+- [ ] Hourglass of Time says "Freeze" but only slows; Winter's Hymn does nothing without a slowing relic.
+- [ ] One of about 100 bot programs, each playing 12 whole runs, crashed in the middle of floor 3 (exit 139, on a changed copy of the game). Cause not looked into.
 - [ ] The frame in which the Goliath dies is at the limit through ANGLE: 34 to 40 ms in some runs, 33 allowed. Older than release 3 (`c03c85a` too).
 - [x] A frozen Shooter still shot and a frozen Charger still rushed `cd5040f`
 - [x] New Run, Daily, Trial and Restart deleted a saved run without asking `49a37fe`
@@ -58,6 +63,7 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
   master volume was 0 at the end, so sounds and music are still not judged. One more run with log and sound.
   The user: too easy, relics stacked up. Bots (10 seeds, Normal): with 2 relics a floor the Bladesmith needs 18.4 > 18.3 s (Goliath), 22.1 > 20.6 (Weaver),
   48.1 > 34.7 (Sovereign). So floors 1 and 2 are easy because of the sword itself, and relics matter on floor 3. No number changed.
+  Whole runs by a bot say the same: 24 of 24 won with a sword, with and without relics, on Hard and Nightmare too.
 - [ ] Release 2 in play: two runs, then describe one room from memory (the design's test). Is the Shooter on floor 1 too much? Against a hero who
   never steps aside floors 1 and 2 hurt more than before and floor 3 less (`docs/fight-rooms.md`); if so, a Fly takes its place.
 - [ ] When boss 3 appears one frame takes about 31 ms (21 before release 1, limit 33; once 38): a memory cleanup of 10 ms falls into it.

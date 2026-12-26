@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "Release 3 (show it and check it) is built, reviewed, tested and pushed; now it needs people"
-next_up: "two runs by the user, then two friends (docs/playtest-guide.md) and the weak laptop (docs/laptop-test.md)"
+active_step: "Second big research is finished and checked: a plan for releases 4 to 8. Nothing of it is built or decided"
+next_up: "the user decides (questions 1 and 2 of the report first), then release 4. Still open: two runs by the user, two friends (docs/playtest-guide.md) and the weak laptop (docs/laptop-test.md)"
 ---
 
 # Veilbound Vault Index
@@ -12,6 +12,8 @@ Top-down twin-stick roguelite (Godot 4.7.2 .NET, C#, Cloudflare Worker + D1, loc
 Read this note first. Paths are relative to the repo root.
 
 ## State (2026-12-26)
+- **Plan for depth and challenge:** repo `reports/Veilbound depth and challenge.md`, notes and scripts in `research_notes/Veilbound depth and challenge/`.
+  Finding: a sword is safe because foes hardly reach it and Rally heals at once, not because of relics. Proposal, not a decision.
 - **Release 3, show and check, is built** (`e4696cc` to `b76134d`; design `docs/superpowers/specs/2026-12-26-show-and-check-design.md`). No seed changes.
   - Three stations on the demo profile (Ctrl+Shift+D or `Showcase.bat`), F5 starts again, F3 opens the Glass View; demo runs leave save and settings alone.
   - Play Log (Settings, off by default) writes one text file per run to `user://playlog`. Pages for people: `docs/show-day.md`, `docs/playtest-guide.md`.
