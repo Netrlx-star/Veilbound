@@ -258,7 +258,7 @@ public partial class ItemPedestal : Node2D
     {
         string text = $"{DisplayName}\n{CardKind}\n{DisplayDesc}";
         var s = hero.Stats;
-        var owned = SynergyData.OwnedIds(s);
+        var owned = SynergyData.OwnedBeside(ItemId, s);
         if (!owned.Contains(ItemId))
             foreach (var syn in SynergyData.ForRelic(ItemId))
             {

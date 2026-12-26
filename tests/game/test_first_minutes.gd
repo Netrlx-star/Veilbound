@@ -95,6 +95,13 @@ func floor_marks() -> void:
 	ok("a_rebound_key_shows_its_name", cap("move").begins_with("I "), cap("move"))
 	ok("no_dash_mark_without_a_dash", cap("dash") == "" and cap("attack") != "")
 	sm.ApplyKeybind("move_up", KEY_W, false)
+	paused = true
+	sm.SetShootingMode(0)
+	await process_frame
+	paused = false
+	await ticks(2)
+	ok("marks_follow_a_change_in_the_pause", cap("attack") == "F" and cap("move") == "W A S D", "%s | %s" % [cap("attack"), cap("move")])
+	sm.SetShootingMode(2)
 
 func cards() -> void:
 	hero().DebugInvincible = true
@@ -139,6 +146,15 @@ func cards() -> void:
 	hero().GrantActiveItem("Bellshatter", -1)
 	a.SetActive("Hourglass of Time")
 	hero().global_position = mid + Vector2(0, 120)
+	await ticks(4)
+	var chalice := "Crimson Chalice"
+	hero().GrantRelic("thorned_rosary")
+	hero().GrantActiveItem(chalice, -1)
+	a.SetActive("Bloodbound Dagger")
+	await ticks(4)
+	ok("a_replaced_item_no_longer_counts_for_its_set", a.CardText.contains("Bloodsworn 2 of 3") and not a.CardText.contains("Completes"), a.CardText.replace("\n", " / "))
+	hero().GrantActiveItem("Bellshatter", -1)
+	a.SetActive("Hourglass of Time")
 	await ticks(4)
 	ok("it_names_what_it_replaces", a.CardText.contains("Replaces your Bellshatter"), a.CardText.replace("\n", " / "))
 	a.queue_free()
@@ -209,6 +225,19 @@ func hints() -> void:
 		await physics_frame
 		if parry().visible and guide().visible: both = true
 	ok("never_two_hints_at_once", not both)
+	parry().visible = false
+	await start()
+	hero().GrantActiveItem("Rite Candle", -1)
+	hero().DebugUseActive()
+	await ticks(5)
+	ok("a_burnt_out_item_is_not_said_to_recharge", not guide().visible and sm.HintsLeft("recharge") > 0, guide().text)
+	hero().GrantActiveItem("Bellshatter", -1)
+	hero().DebugUseActive()
+	await ticks(5)
+	ok("a_used_item_explains_recharging", guide().visible and guide().text.contains("recharge"), guide().text)
+	hero().GrantActiveItem("Hourglass of Time", -1)
+	await ticks(5)
+	ok("another_item_is_no_recharge", sm.HintsLeft("recharge") > 0)
 
 func texts() -> void:
 	var bad := small_texts(current_scene, "game")

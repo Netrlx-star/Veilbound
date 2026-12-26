@@ -35,6 +35,15 @@ public partial class FloorKeys : Node2D
         GameEvents.PlayerDashed -= OnDashed;
     }
 
+    /// <summary>The keys may have been changed in the pause menu.</summary>
+    public override void _Notification(int what)
+    {
+        if (what != NotificationUnpaused || SettingsManager.Instance is not { } sm) return;
+        foreach (var (id, mark) in _marks)
+            if (mark.GetNodeOrNull<Label>("Keys") is { } keys)
+                keys.Text = id switch { "move" => sm.KeyNames("move_up", "move_left", "move_down", "move_right"), "attack" => sm.AttackKeys(), _ => sm.DashKeys() };
+    }
+
     private void Add(string id, string keys, string word, float x)
     {
         if (SettingsManager.Instance.HintsLeft(id) <= 0) return;

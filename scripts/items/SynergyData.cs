@@ -204,6 +204,15 @@ public class SynergyData
         return owned;
     }
 
+    /// <summary>What stays when this item is taken: there is one place for an active item and one for a trinket.</summary>
+    public static HashSet<string> OwnedBeside(string itemId, Player.PlayerStats stats)
+    {
+        var owned = OwnedIds(stats);
+        if (stats.HeldActiveItem is { } active && active.Id != itemId && ActiveItemData.FindById(itemId) != null) owned.Remove(active.Id);
+        if (stats.HeldTrinket is { } trinket && trinket.Id != itemId && TrinketData.Catalog.Exists(t => t.Id == itemId)) owned.Remove(trinket.Id);
+        return owned;
+    }
+
     /// <summary>How many distinct members the player owns.</summary>
     public int OwnedCount(HashSet<string> owned)
     {
@@ -216,7 +225,7 @@ public class SynergyData
     public bool WouldComplete(string itemId, Player.PlayerStats stats)
     {
         if (stats.ActiveSynergies.Contains(Id) || System.Array.IndexOf(Members, itemId) < 0) return false;
-        var owned = OwnedIds(stats);
+        var owned = OwnedBeside(itemId, stats);
         return !owned.Contains(itemId) && OwnedCount(owned) + 1 >= Required;
     }
 

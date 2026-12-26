@@ -18,7 +18,7 @@ public partial class GuideHints : Label
     private float _left;
     private string _shown = "";
     private int _rally, _health, _charges;
-    private bool _waitsForCharge;
+    private Items.ActiveItemData _waitsForCharge;   // the used item, until it has recharged
 
     public static void Attach(Node hud)
     {
@@ -53,9 +53,9 @@ public partial class GuideHints : Label
     private void OnSecret() => Done("bomb");
     private void OnItemUsed(Items.ActiveItemData item)
     {
-        if (item?.Charge != Items.ChargeKind.Rooms) return;
+        if (item?.Charge != Items.ChargeKind.Rooms || item.SingleUse) return;
         Tell("recharge", "Clear rooms to recharge your item.");
-        _waitsForCharge = true;
+        _waitsForCharge = item;
         _charges = int.MaxValue;   // read anew when the use has been paid
     }
 
@@ -70,9 +70,10 @@ public partial class GuideHints : Label
         _rally = s.RallyHealth;
         _health = s.CurrentHealth;
 
-        if (_waitsForCharge)
+        if (_waitsForCharge != null && s.HeldActiveItem != _waitsForCharge) _waitsForCharge = null;   // another item comes full: that taught nothing
+        if (_waitsForCharge != null)
         {
-            if (s.ActiveItemCharges > _charges) { Done("recharge"); _waitsForCharge = false; }
+            if (s.ActiveItemCharges > _charges) { Done("recharge"); _waitsForCharge = null; }
             _charges = s.ActiveItemCharges;
         }
 
