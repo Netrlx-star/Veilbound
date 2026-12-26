@@ -23,6 +23,8 @@ public static class ContentValidator
         CheckItems(problems);
         CheckSynergies(problems);
         CheckMeta(problems);
+        problems.AddRange(Environments.RoomLayoutCatalog.Audit());
+        problems.AddRange(EncounterCatalog.Audit());
         problems.AddRange(Bosses.Spine.BossCatalog.AuditAll()); // boss warnings, gaps and phases (fairness rules)
         CheckHeroes(problems);
         CheckAchievements(problems);

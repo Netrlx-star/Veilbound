@@ -230,7 +230,8 @@ public static class DifficultyScaler
         return f >= 11 ? 0.45f : 0.25f;
     }
 
-    public static int GetEnemyCount(int floor, DifficultyMode mode, bool isCursedRoom, RandomNumberGenerator rng)
+    /// <summary>How many foes a fight has on average. The groups of EncounterCatalog are filled up to it.</summary>
+    public static float GetMeanEnemyCount(int floor, DifficultyMode mode, bool isCursedRoom)
     {
         int f = Mathf.Max(1, floor);
         int tier = GetMilestoneTier(f);
@@ -254,7 +255,7 @@ public static class DifficultyScaler
             maxCount = Mathf.Min(10, maxCount + 1);
         }
 
-        return rng.RandiRange(minCount, maxCount);
+        return (minCount + maxCount) / 2.0f;
     }
 
     public static float GetHeartDropMultiplier(DifficultyMode mode)
@@ -278,52 +279,6 @@ public static class DifficultyScaler
         return mode == DifficultyMode.Nightmare && floor >= 5 && rng.Randf() < 0.30f;
     }
 
-    /// <summary>
-    /// Floor- and difficulty-gated enemy roster selection:
-    ///   Normal F1-2: Slime, Fly | F3+: + Chaser, Shooter
-    ///   Hard   F1: Slime, Fly | F2: + Chaser | F3+: + Shooter
-    ///   Nightmare F1: Slime, Fly, Chaser | F2+: + Shooter
-    /// Horned Charger joins on Floor 2+ (Nightmare: Floor 1+),
-    /// Stone Eye Turret on Floor 3+ (Nightmare: Floor 2+).
-    /// </summary>
-    public static PackedScene[] GetAvailableEnemyPool(
-        int floor,
-        DifficultyMode mode,
-        PackedScene slime,
-        PackedScene fly,
-        PackedScene chaser,
-        PackedScene shooter,
-        PackedScene charger = null,
-        PackedScene turret = null)
-    {
-        var pool = new List<PackedScene>();
-        if (slime != null) pool.Add(slime);
-        if (fly != null) pool.Add(fly);
-
-        bool unlockChaser = mode switch
-        {
-            DifficultyMode.Nightmare => true,
-            DifficultyMode.Hard => floor >= 2,
-            _ => floor >= 3
-        };
-
-        bool unlockShooter = mode switch
-        {
-            DifficultyMode.Nightmare => floor >= 2,
-            _ => floor >= 3
-        };
-
-        if (unlockChaser && chaser != null) pool.Add(chaser);
-        if (unlockShooter && shooter != null) pool.Add(shooter);
-
-        bool unlockCharger = mode == DifficultyMode.Nightmare || floor >= 2;
-        bool unlockTurret = mode == DifficultyMode.Nightmare ? floor >= 2 : floor >= 3;
-        if (unlockCharger && charger != null) pool.Add(charger);
-        if (unlockTurret && turret != null) pool.Add(turret);
-
-        return pool.ToArray();
-    }
-
     public static int GetBossAttackTier(int floor, DifficultyMode mode)
     {
         int f = Mathf.Max(1, floor);
@@ -336,7 +291,7 @@ public static class DifficultyScaler
     public static string GetMilestoneDescription(int floor)
     {
         int f = Mathf.Max(1, floor);
-        if (f == 3) return "Chasers & Shooters Awaken · Larger Swarms · +Champions";
+        if (f == 3) return "Stone Eyes Awaken · Larger Swarms · +Champions";
         if (f == 5) return "Titan Fury Phase · +Champions · Abyssal Scaling";
         if (f == 8) return "Dual-Trait Elites Awaken · Relentless Swarms";
         if (f == 11) return "Deep Veil Surge · High Champion Saturation";

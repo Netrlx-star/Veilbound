@@ -139,10 +139,18 @@ func run() -> void:
 	ok("the_end_deletes_every_copy", not FileAccess.file_exists(SAVE) and not FileAccess.file_exists(SAVE + ".bak") and gm.DebugSavedFloor() == 0)
 
 	# Continue in an open fight: the hero stands at a door, not in the stones in the middle of this room
-	gm.DebugSetNextSeed("1")
-	gm.StartNewRun()
-	await ticks(110)
-	rooms().EnterRoom(Vector2i(2, 5), "center")
+	var stony := Vector2i.ZERO          # floor 3 has a room with a block of stones in the middle
+	for s in range(1, 20):
+		gm.DebugSetNextSeed(str(s))
+		gm.StartNewRun()
+		await ticks(110)
+		for i in 2:
+			gm.NextFloor()
+			await ticks(4)
+		for line: String in rooms().DebugPlan().split("\n"):
+			if line.contains(" heart_stone"): stony = Vector2i(int(line.get_slice(",", 0)), int(line.get_slice(" ", 0).get_slice(",", 1)))
+		if stony != Vector2i.ZERO: break
+	rooms().EnterRoom(stony, "center")
 	ok("stones_in_the_middle", rooms().CurrentRoom.find_children("*", "StaticBody2D", true, false).any(func(o: Node) -> bool: return o.is_in_group("obstacles") and o.position.distance_to(Vector2(640, 360)) < 40.0))
 	await to_menu()
 	gm.ContinueSavedRun()

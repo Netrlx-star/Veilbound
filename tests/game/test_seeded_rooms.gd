@@ -15,9 +15,10 @@ var cells: Array[Vector2i] = []
 var layout := ""
 var entered := false
 var results: Array[String] = []
+# Seed 606: here no two rooms want the same trinket. Where they do, the first one visited gets it (RoomManager.DrawTrinket).
 # seed, walk the rooms backwards, difficulty (0 Normal, 2 Nightmare), rooms, floors (cursed rooms: Nightmare, floor 5 and deeper)
-const PLAN := [["4242", false, 0, ALL, 3], ["4242", true, 0, ALL, 3], ["123123", false, 0, ALL, 2], ["4242", false, 2, ALL, 6],
-	["4242", true, 2, ALL, 6], ["4242", false, 0, LAST, 3]]
+const PLAN := [["606", false, 0, ALL, 3], ["606", true, 0, ALL, 3], ["123123", false, 0, ALL, 2], ["606", false, 2, ALL, 6],
+	["606", true, 2, ALL, 6], ["606", false, 0, LAST, 3]]
 var shop_changes := 0
 
 func ok(label: String, cond: bool, detail := "") -> void:

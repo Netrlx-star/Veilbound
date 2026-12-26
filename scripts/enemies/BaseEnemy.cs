@@ -109,6 +109,8 @@ public partial class BaseEnemy : CharacterBody2D
     public override void _Ready()
     {
         AddToGroup("enemies");
+        // Godot's default is for platform games: a corner touched from above counts as floor, and the body stops on it
+        if (this is not Bosses.BossBase) MotionMode = MotionModeEnum.Floating;
         CollisionMask |= EnemyBarrierLayer; // enemies can't leave the room through an open doorway
 
         Sprite = GetNodeOrNull<Sprite2D>("Sprite2D");
@@ -301,10 +303,11 @@ public partial class BaseEnemy : CharacterBody2D
     }
 
     // ── Around a stone ──
-    private const float GiveUpAfter = 0.5f, OtherSideAfter = 3f;
+    private const float GiveUpAfter = 0.5f, LongestWay = 600f, LostStone = 40f;   // seconds, pixels, pixels
     private KinematicCollision2D _touch;
-    private float _pressing, _walkingAround;
-    private Vector2 _alongStone;   // zero: straight at the target
+    private float _pressing, _stuckDistance, _walked, _sinceTurn;
+    private Vector2 _along, _intoStone, _walkedFrom;   // _along zero: straight at the target
+    private bool _holdsStone, _otherWay;
 
     /// <summary>The stone or pot in the way when this foe goes that far, or null.</summary>
     private Environments.RoomObstacle StoneAhead(Vector2 motion)
@@ -314,37 +317,62 @@ public partial class BaseEnemy : CharacterBody2D
     }
 
     /// <summary>
-    /// The direction to a target. Foes have no path finding: one that presses against a stone without getting anywhere for
-    /// `patience` seconds walks along its side until the way is free. Without this a hero behind any stone is safe.
+    /// The direction to a target. Foes have no path finding: one that presses against a stone without getting anywhere for `patience`
+    /// seconds keeps a hand on it and walks around its corners, until the way is free and it is nearer to the target than where it was
+    /// stuck. Without this a hero behind any stone is safe.
     /// </summary>
     protected Vector2 Toward(Vector2 target, double delta, float patience = GiveUpAfter)
     {
         Vector2 want = GlobalPosition.DirectionTo(target);
-        if (_alongStone != Vector2.Zero)
-        {
-            _walkingAround += (float)delta;
-            if (StoneAhead(want * 20f) == null) _alongStone = Vector2.Zero;
-            // Only what faces it is a wall: in the gap between two stones it also touches the corner of the next one
-            else if (_walkingAround > OtherSideAfter || (TestMove(GlobalTransform, _alongStone * 6f, _touch) && _touch.GetNormal().Dot(_alongStone) < -0.7f))
-            {
-                _alongStone = -_alongStone;   // a wall or another stone: the other way round
-                _walkingAround = 0f;
-            }
-            return _alongStone != Vector2.Zero ? _alongStone : want;
-        }
+        return _along != Vector2.Zero && KeepWalkingAround(want, target) ? _along
+            : StartWalkingAround(want, target, delta, patience) ? _along : want;
+    }
 
-        if (StoneAhead(want * 6f) == null) { _pressing = 0f; return want; }
+    private bool StartWalkingAround(Vector2 want, Vector2 target, double delta, float patience)
+    {
+        if (StoneAhead(want * 6f) == null) { _pressing = 0f; return false; }
         Vector2 normal = _touch.GetNormal();
-        if (want.Slide(normal).Length() > 0.5f) { _pressing = 0f; return want; }   // it slides past by itself
+        if (want.Slide(normal).Length() > 0.5f) { _pressing = 0f; return false; }   // it slides on by itself
         _pressing += (float)delta;
-        if (_pressing < patience) return want;
+        if (_pressing < patience) return false;
 
         // Stones stand in rows with small gaps: along the row, not along the corner it touches
-        Vector2 side = Mathf.Abs(normal.X) > Mathf.Abs(normal.Y) ? Vector2.Down : Vector2.Right;
+        bool upright = Mathf.Abs(normal.X) > Mathf.Abs(normal.Y);
+        _intoStone = upright ? new Vector2(-Mathf.Sign(normal.X), 0) : new Vector2(0, -Mathf.Sign(normal.Y));
+        Vector2 side = upright ? Vector2.Down : Vector2.Right;
         float lean = want.Dot(side);
-        _alongStone = Mathf.Abs(lean) > 0.05f ? side * Mathf.Sign(lean) : GetIndex() % 2 == 0 ? side : -side;
-        _pressing = _walkingAround = 0f;
-        return _alongStone;
+        _along = Mathf.Abs(lean) > 0.05f ? side * Mathf.Sign(lean) : GetIndex() % 2 == 0 ? side : -side;
+        if (_otherWay) _along = -_along;
+        _stuckDistance = GlobalPosition.DistanceTo(target);
+        _walkedFrom = GlobalPosition;
+        _walked = _sinceTurn = _pressing = 0f;
+        _holdsStone = true;
+        return true;
+    }
+
+    private bool KeepWalkingAround(Vector2 want, Vector2 target)
+    {
+        float step = GlobalPosition.DistanceTo(_walkedFrom);
+        _walkedFrom = GlobalPosition;
+        _walked += step;
+        _sinceTurn += step;
+        bool beside = StoneAhead(_intoStone * 20f) != null;   // as wide as itself, or it would turn into the corner
+        _holdsStone |= beside;
+
+        bool free = GlobalPosition.DistanceTo(target) < _stuckDistance - 4f && StoneAhead(want * 20f) == null;
+        bool lost = !_holdsStone && _sinceTurn > LostStone;   // a hop went far past the corner, or the pot is broken
+        if (_walked > LongestWay) _otherWay = !_otherWay;
+        if (free || lost || _walked > LongestWay) { _along = Vector2.Zero; return false; }
+
+        if (!beside && _holdsStone)
+        {
+            (_along, _intoStone) = (_intoStone, -_along);   // around the corner
+            _holdsStone = false;
+            _sinceTurn = 0f;
+        }
+        // Only what faces it is a wall: in the gap between two stones it also touches the corner of the next one
+        else if (TestMove(GlobalTransform, _along * 6f, _touch) && _touch.GetNormal().Dot(_along) < -0.7f) _along = -_along;
+        return true;
     }
 
     /// <summary>

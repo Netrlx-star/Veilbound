@@ -682,13 +682,9 @@ public partial class Room : Node2D
         _doors.Add(door);
     }
 
-    /// <summary>
-    /// Applies an Isaac-style obstacle layout pattern (Rocks and Pots).
-    /// </summary>
-    public void SetObstacleLayout(Environments.RoomLayoutType type, RandomNumberGenerator rng)
-    {
-        Environments.RoomLayoutGenerator.GenerateLayout(this, type, rng);
-    }
+    /// <summary>Puts down the stones and pots of the plan. The generator decides what is in the pots.</summary>
+    public void BuildLayout(RoomPlan plan, RandomNumberGenerator rng)
+        => Environments.RoomLayoutGenerator.Build(this, plan.Layout, plan.FlipX, plan.FlipY, rng);
 
     // ══════════════════════════════════════════════
     //  ENEMY MANAGEMENT
@@ -716,36 +712,29 @@ public partial class Room : Node2D
     public const float HarmlessEntry = 0.5f;
 
     /// <summary>
-    /// Spawn enemies in the room. Call this after room is built. The room's generator decides who stands
-    /// where and gives each enemy its own seed.
+    /// Puts the foes of the plan on their places. Call this after the room is built. The room's generator gives each its own seed.
     /// </summary>
-    public void SpawnEnemies(PackedScene[] enemyScenes, int count, RandomNumberGenerator rng, int floor = 0, DifficultyMode? difficulty = null, bool guaranteeChampion = false)
+    public void SpawnEnemies(RoomPlan plan, System.Func<FoeKind, PackedScene> sceneOf, RandomNumberGenerator rng, int floor, DifficultyMode difficulty)
     {
-        if (enemyScenes == null || enemyScenes.Length == 0 || count <= 0)
+        if (plan.Foes.Count == 0)
         {
             SetCleared();
             return;
         }
 
-        EnemiesRemaining = count;
+        EnemiesRemaining = plan.Foes.Count;
+        // The certain champion of a cursed room is the first of the group, not a Turret that was only placed first
+        var champion = plan.Cursed ? plan.Group.Foes[0] : (FoeKind?)null;
 
-        for (int i = 0; i < count; i++)
+        foreach (var (kind, at) in plan.Foes)
         {
-            var scene = enemyScenes[rng.RandiRange(0, enemyScenes.Length - 1)];
-            var enemy = scene.Instantiate<BaseEnemy>();
+            var enemy = sceneOf(kind).Instantiate<BaseEnemy>();
             enemy.SpawnSeed = rng.Randi() + 1ul;   // never 0, which means "none"
-            if (floor > 0) enemy.SpawnFloor = floor;
-            if (difficulty.HasValue) enemy.SpawnDifficulty = difficulty.Value;
-            if (guaranteeChampion && i == 0) enemy.ForceChampion = true;
+            enemy.SpawnFloor = floor;
+            enemy.SpawnDifficulty = difficulty;
+            if (champion == kind) { enemy.ForceChampion = true; champion = null; }
             enemy.HarmlessFor = HarmlessEntry;
-
-            // Random position within playable area
-            float margin = WallThickness + 40.0f;
-            enemy.GlobalPosition = new Vector2(
-                rng.RandfRange(margin, RoomWidth - margin),
-                rng.RandfRange(margin, RoomHeight - margin)
-            );
-
+            enemy.Position = at;
             enemy.EnemyDied += () => { LastFoeAt = enemy.GlobalPosition; OnEnemyDied(); };
             _enemiesContainer.AddChild(enemy);
             _enemies.Add(enemy);

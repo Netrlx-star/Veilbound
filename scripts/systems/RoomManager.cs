@@ -252,7 +252,19 @@ public partial class RoomManager : Node2D
     //  FLOOR GENERATION
     // ══════════════════════════════════════════════
 
+    /// <summary>A new map. A boss right behind the start is no floor: with fewer than two fights on the way it is drawn again.</summary>
     private void GenerateFloor(RandomNumberGenerator rng)
+    {
+        for (int i = 0; i <= MostRedraws; i++)
+        {
+            DrawFloor(rng);
+            if (FloorPlan.FightsBeforeBoss(_grid) >= FightsBeforeBoss) break;
+        }
+        _plan = null;
+    }
+    private const int FightsBeforeBoss = 2, MostRedraws = 20;
+
+    private void DrawFloor(RandomNumberGenerator rng)
     {
         _grid = new int[GridSize, GridSize];
         _roomThemes.Clear();
@@ -284,7 +296,7 @@ public partial class RoomManager : Node2D
                 // Each chapter is its own place: mostly its own areas, with the odd room from the
                 // previous chapter. (Theme ids are historical: DesertTomb = Ossuary,
                 // Spaceship = Astral Sanctum, SweetDessert = Blood Chapel.)
-                int currentFloor = DifficultyScaler.CurrentFloor;
+                int currentFloor = LookOf(DifficultyScaler.CurrentFloor);
                 RoomThemeType[] floorWeightedThemes = currentFloor switch
                 {
                     // Chapter II · Astral Sanctum
@@ -398,11 +410,14 @@ public partial class RoomManager : Node2D
         _secretRoomPos = pos;
     }
 
+    /// <summary>From floor 4 on the looks of the first three floors take turns.</summary>
+    private static int LookOf(int floor) => (Mathf.Max(1, floor) - 1) % 3 + 1;
+
     /// <summary>
     /// The look for a chapter's special rooms (treasure, secret): Ossuary in the Sunken Crypt,
     /// Astral Sanctum on floor 2, Blood Chapel in the Veil Core.
     /// </summary>
-    private static RoomThemeType ChapterAccentTheme(int floor) => floor switch
+    private static RoomThemeType ChapterAccentTheme(int floor) => LookOf(floor) switch
     {
         2 => RoomThemeType.Spaceship,
         >= 3 => RoomThemeType.SweetDessert,
@@ -651,6 +666,34 @@ public partial class RoomManager : Node2D
         return sb.ToString();
     }
 
+    /// <summary>The plan of every fight, one line each: "x,y layout group foes" (debug/test helper).</summary>
+    public string DebugPlan() => string.Join("\n", System.Linq.Enumerable.Select(Plan, p => $"{p.Key.X},{p.Key.Y} {p.Value}"));
+
+    /// <summary>The map and the plan a seed gives on a floor, without entering it: the map on the first line (debug/test helper).</summary>
+    public string DebugPlanFor(int seed, int floor, int mode)
+    {
+        string map = DebugGenerateFloor(seed * 100 + floor);
+        _plan = FloorPlan.Make((ulong)seed, floor, _grid, (DifficultyMode)mode);
+        return $"{map} {FloorPlan.FightsBeforeBoss(_grid)}\n{DebugPlan()}";
+    }
+
+    public string[] DebugLayoutIds() => System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(Environments.RoomLayoutCatalog.All, l => l.Id));
+
+    /// <summary>Puts a layout and a group into a room before it is entered; no group: only the stones (debug/test helper).</summary>
+    public void DebugPlanRoom(Vector2I cell, string layout, string group, bool flipX, bool flipY)
+    {
+        using var rng = RunRng.ForRoom("debug", DifficultyScaler.CurrentFloor, cell);
+        var found = Environments.RoomLayoutCatalog.Find(layout);
+        Plan[cell] = EncounterCatalog.Find(group) is { } e
+            ? FloorPlan.Room(found, flipX, flipY, e, false, DifficultyScaler.CurrentFloor, DifficultyScaler.CurrentMode, rng)
+            : new RoomPlan(found, flipX, flipY, EncounterCatalog.All[0], false, System.Array.Empty<(FoeKind, Vector2)>());
+        _clearedRooms.Remove(cell);
+    }
+
+    /// <summary>Where foes may stand in the room of the plan (debug/test helper).</summary>
+    public Vector2[] DebugFoePlaces(Vector2I cell) => Plan[cell].Layout.FoePlaces(Plan[cell].FlipX, Plan[cell].FlipY).ToArray();
+    public Vector2 DebugRewardPlace(Vector2I cell) => Plan[cell].RewardPlace;
+
     /// <summary>Enemies and obstacles of the current room (debug/test helper).</summary>
     public string DebugRoomContent() => _currentRoom?.DebugContent() ?? "";
 
@@ -752,6 +795,7 @@ public partial class RoomManager : Node2D
         if (ped.ItemId == "") { ped.QueueFree(); return; }
         ped.Position = parts[0] == "curse"
             ? new Vector2(Room.RoomWidth / 2.0f + 150.0f, Room.RoomHeight / 2.0f - 20.0f)   // beside the secret room's relic
+            : Plan.TryGetValue(gridPos, out var plan) ? plan.RewardPlace   // stones can stand in the middle
             : new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f);
         ped.Collected += () => _takenDrops.Add(gridPos);
         room.CallDeferred(Node.MethodName.AddChild, ped);
@@ -1253,6 +1297,20 @@ public partial class RoomManager : Node2D
         }
     }
 
+    /// <summary>Drawn room and group of every fight on this floor, dealt when first asked for.</summary>
+    private Dictionary<Vector2I, RoomPlan> Plan => _plan ??= FloorPlan.Make(RunRng.Seed, DifficultyScaler.CurrentFloor, _grid, DifficultyScaler.CurrentMode);
+    private Dictionary<Vector2I, RoomPlan> _plan;
+
+    private PackedScene SceneOf(FoeKind kind) => kind switch
+    {
+        FoeKind.Fly => _flyEnemyScene,
+        FoeKind.Shooter => _shooterEnemyScene,
+        FoeKind.Chaser => _chaserEnemyScene,
+        FoeKind.Charger => _chargerEnemyScene,
+        FoeKind.Turret => _turretEnemyScene,
+        _ => _slimeEnemyScene
+    };
+
     private void SpawnRoomContent(Room room, int roomType)
     {
         int floor = DifficultyScaler.CurrentFloor;
@@ -1260,27 +1318,17 @@ public partial class RoomManager : Node2D
 
         switch (roomType)
         {
-            case 1: // Normal room (scaled roster, count & optional Nightmare Floor 5+ Curse)
-                var enemyScenes = DifficultyScaler.GetAvailableEnemyPool(
-                    floor, mode, _slimeEnemyScene, _flyEnemyScene, _chaserEnemyScene, _shooterEnemyScene,
-                    _chargerEnemyScene, _turretEnemyScene);
+            case 1: // Fight: a drawn room and a planned group (FloorPlan)
+                var plan = Plan[_currentRoomPos];
+                if (plan.Cursed)
+                {
+                    room.SetCursed(true);
+                    UI.HUD.Instance?.ShowEscalationBanner("☠ CURSED CHAMBER ☠", "Elite ambush awaits · Vanquish all to escape", new Color(0.95f, 0.25f, 0.40f));
+                }
                 using (var rng = RunRng.ForRoom("content", floor, _currentRoomPos))
                 {
-                    bool isCursed = DifficultyScaler.RollCursedRoom(floor, mode, rng);
-                    int enemyCount = DifficultyScaler.GetEnemyCount(floor, mode, isCursed, rng);
-
-                    if (isCursed)
-                    {
-                        room.SetCursed(true);
-                        UI.HUD.Instance?.ShowEscalationBanner("☠ CURSED CHAMBER ☠", "Elite ambush awaits · Vanquish all to escape", new Color(0.95f, 0.25f, 0.40f));
-                    }
-
-                    room.SpawnEnemies(enemyScenes, enemyCount, rng, floor, mode, guaranteeChampion: isCursed);
-
-                    // Varied Isaac-style room obstacle layout
-                    var layouts = (Environments.RoomLayoutType[])System.Enum.GetValues(typeof(Environments.RoomLayoutType));
-                    var randomLayout = layouts[rng.RandiRange(0, layouts.Length - 1)];
-                    room.SetObstacleLayout(randomLayout, rng);
+                    room.BuildLayout(plan, rng);
+                    room.SpawnEnemies(plan, SceneOf, rng, floor, mode);
                 }
                 break;
 
