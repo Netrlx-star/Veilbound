@@ -311,8 +311,8 @@ public partial class GameManager : Node
     {
         IsRunActive = false;
         SaveManager.ClearSavedRun();
+        GameEvents.RaiseRunEnded(victory, CurrentFloor);   // first: the end screen shows what this run earned and unlocked
         EmitSignal(SignalName.RunEnded, victory);
-        GameEvents.RaiseRunEnded(victory, CurrentFloor);
     }
 
     /// <summary>

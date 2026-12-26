@@ -24,6 +24,7 @@ public partial class GameOverScreen : Control
     private Label _durationStatLabel;
 
     private Button _restartButton;
+    private Button _harderButton;
     private Button _leaderboardButton;
     private Button _menuButton;
     private LeaderboardModal _leaderboardModal;
@@ -55,6 +56,8 @@ public partial class GameOverScreen : Control
         _menuButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
 
         _restartButton.Pressed += OnRestartPressed;
+        _harderButton = GetNode<Button>("%HarderButton");
+        _harderButton.Pressed += OnHarderPressed;
         _menuButton.Pressed += OnMenuPressed;
         if (_leaderboardButton != null)
         {
@@ -75,6 +78,27 @@ public partial class GameOverScreen : Control
 
         StyleModal(victory: false);
         Visible = false;
+    }
+
+    private void OnHarderPressed()
+    {
+        Systems.GameManager.Instance.SelectedDifficulty = Systems.DifficultyMode.Hard;
+        OnRestartPressed();
+    }
+
+    /// <summary>The same hero on the next difficulty: only after a won Normal run that was a plain one.</summary>
+    private static bool OffersHarder(bool victory) =>
+        victory && Systems.GameManager.Instance is { SelectedDifficulty: Systems.DifficultyMode.Normal, IsDailyRun: false, ActiveTrial: null, ActiveStation: null, DemoMode: false }
+        && Systems.ProgressionManager.Instance?.IsModeUnlocked(Systems.DifficultyMode.Hard) == true;
+
+    /// <summary>How close a won run was: "Lowest: one heart, floor 3". Null for the heroes whose life is not in hearts.</summary>
+    private static string LowestLine()
+    {
+        var hero = Player.PlayerController.Instance;
+        if (hero?.Stats?.Tally is not { } tally || hero.Hero?.Class is Systems.PlayerClass.VowKeeper or Systems.PlayerClass.TitheWarden) return null;
+        if (tally.LowestFloor == 0) return "Not one heart lost";
+        string left = tally.Lowest switch { 1 => "half a heart", 2 => "one heart", int n when n % 2 == 0 => $"{n / 2} hearts", int n => $"{n / 2}½ hearts" };
+        return $"Lowest: {left}, floor {tally.LowestFloor}";
     }
 
     private MenuBackdrop _mist;
@@ -119,6 +143,7 @@ public partial class GameOverScreen : Control
         {
             StyleButton(_restartButton, new Color(0.65f, 0.15f, 0.25f, 0.9f), new Color(0.90f, 0.25f, 0.35f, 1.0f));
         }
+        StyleButton(_harderButton, new Color(0.52f, 0.26f, 0.08f, 0.95f), new Color(0.80f, 0.42f, 0.12f, 1.0f));
         StyleButton(_leaderboardButton, new Color(0.14f, 0.12f, 0.24f, 0.95f), new Color(0.26f, 0.22f, 0.40f, 1.0f));
         StyleButton(_menuButton, new Color(0.18f, 0.15f, 0.25f, 0.9f), new Color(0.35f, 0.30f, 0.45f, 1.0f));
     }
@@ -180,6 +205,7 @@ public partial class GameOverScreen : Control
             _subtitleLabel.AddThemeColorOverride("font_color", new Color(0.88f, 0.84f, 0.94f));
         }
 
+        _harderButton.Visible = OffersHarder(victory);
         UpdateRecordOutcome(outcome);
 
         var chapter = Systems.DifficultyScaler.GetFloorChapter(floor);
@@ -197,7 +223,7 @@ public partial class GameOverScreen : Control
             int totalSecs = Mathf.Max(0, (int)durationSeconds);
             int mins = totalSecs / 60;
             int secs = totalSecs % 60;
-            _durationStatLabel.Text = $"⏱️  Descent Time: {mins:D2}:{secs:D2}";
+            _durationStatLabel.Text = $"⏱️  Descent Time: {mins:D2}:{secs:D2}{(victory && LowestLine() is { } lowest ? "   ·   " + lowest : "")}";
         }
 
         ShowProgress();
