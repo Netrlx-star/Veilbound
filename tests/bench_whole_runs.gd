@@ -125,9 +125,17 @@ func play(blade: bool, reach: float):
 		if a[1]: Input.action_press(a[0])
 		else: Input.action_release(a[0])
 	var want := ("shoot_right" if d.x > 0 else "shoot_left") if absf(d.x) > absf(d.y) else ("shoot_down" if d.y > 0 else "shoot_up")
+	if charging:   # a fireball: hold until it is charged and a foe is in line, then let go for one step
+		charge_t += 1.0 / 60.0
+		if charge_t > 0.1 and held != "": want = held
+		if charge_t > 0.85 and (minf(absf(d.x), absf(d.y)) < 34.0 or charge_t > 1.6): charge_t = 0.0; let_go_attack(); return
 	if want != held:
 		if held != "": Input.action_release(held)
 		Input.action_press(want); held = want
+
+func let_go_attack():
+	if held != "": Input.action_release(held)
+	held = ""
 
 func fetch_hearts():     # a player walks over the hearts he needs
 	for i in 20: await physics_frame; tick()
@@ -153,6 +161,7 @@ func room_fight(cell):
 	var s = hero.DebugSnapshot()
 	var t := 0.0
 	while not foes().is_empty() and t < 60.0:
+		charging = s["attack"] == 2
 		play(s["attack"] == 1, s["range"])
 		await physics_frame
 		t += 1.0 / 60.0
