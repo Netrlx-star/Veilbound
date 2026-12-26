@@ -91,6 +91,27 @@ func run() -> void:
 			await ticks(1)
 		ok(kind + "_reaches_every_standing_hero", never.is_empty(), "longest %.1f s, never: %s" % [longest, never])
 
+	# The hero steps back when the foe has started around the stone: it comes after the hero and doesn't circle
+	for kind: String in ["ChaserEnemy", "SlimeEnemy"]:
+		var one: Node = stones(1, 1)[0]
+		hero.global_position = MID + Vector2(0, 29)
+		hero.DebugSetHealthPool(40)
+		hero.DebugSetHealth(40)
+		await ticks(100)
+		var e := foe(kind, MID - Vector2(0, 32))
+		for i in 48:
+			await physics_frame
+			hero.global_position = MID + Vector2(0, 29)
+		var t := -1.0
+		for i in 60 * 7:
+			await physics_frame
+			hero.global_position = MID + Vector2(0, 200)
+			if hero.DebugSnapshot()["hp"] < 40: t = i / 60.0; break
+		ok(kind + "_follows_a_hero_who_steps_back", t >= 0.0, "%.1f s" % t)
+		e.queue_free()
+		one.queue_free()
+		await ticks(2)
+
 	# A Chaser on the other side of the room comes at once
 	hero.global_position = Vector2(150, 360)
 	var far := foe("ChaserEnemy", Vector2(1130, 200))

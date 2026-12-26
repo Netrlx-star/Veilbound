@@ -306,7 +306,7 @@ public partial class BaseEnemy : CharacterBody2D
     private const float GiveUpAfter = 0.5f, LongestWay = 600f, LostStone = 40f;   // seconds, pixels, pixels
     private KinematicCollision2D _touch;
     private float _pressing, _stuckDistance, _walked, _sinceTurn;
-    private Vector2 _along, _intoStone, _walkedFrom;   // _along zero: straight at the target
+    private Vector2 _along, _intoStone, _walkedFrom, _stuckAt;   // _along zero: straight at the target
     private bool _holdsStone, _otherWay;
 
     /// <summary>The stone or pot in the way when this foe goes that far, or null.</summary>
@@ -344,7 +344,7 @@ public partial class BaseEnemy : CharacterBody2D
         _along = Mathf.Abs(lean) > 0.05f ? side * Mathf.Sign(lean) : GetIndex() % 2 == 0 ? side : -side;
         if (_otherWay) _along = -_along;
         _stuckDistance = GlobalPosition.DistanceTo(target);
-        _walkedFrom = GlobalPosition;
+        _walkedFrom = _stuckAt = GlobalPosition;
         _walked = _sinceTurn = _pressing = 0f;
         _holdsStone = true;
         return true;
@@ -359,7 +359,8 @@ public partial class BaseEnemy : CharacterBody2D
         bool beside = StoneAhead(_intoStone * 20f) != null;   // as wide as itself, or it would turn into the corner
         _holdsStone |= beside;
 
-        bool free = GlobalPosition.DistanceTo(target) < _stuckDistance - 4f && StoneAhead(want * 20f) == null;
+        float toBeat = Mathf.Max(_stuckDistance, _stuckAt.DistanceTo(target));   // the target may have stepped back since
+        bool free = GlobalPosition.DistanceTo(target) < toBeat - 4f && StoneAhead(want * 20f) == null;
         bool lost = !_holdsStone && _sinceTurn > LostStone;   // a hop went far past the corner, or the pot is broken
         if (_walked > LongestWay) _otherWay = !_otherWay;
         if (free || lost || _walked > LongestWay) { _along = Vector2.Zero; return false; }
