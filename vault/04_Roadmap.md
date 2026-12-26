@@ -54,6 +54,8 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [x] Continue in an open fight could put the hero into stones; now at a door. Its pots are empty, or they would pay twice `a563ce9`
 
 ## Open: waits on the user
+- [ ] User's first run with release 3 (2026-12-26): **won**, Mummer on Normal, 7:48, 15 rooms, 49 kills; "pretty good". No Play Log (it was off) and the
+  master volume was 0 at the end, so sounds and music are still not judged. One more run with log and sound.
 - [ ] Release 2 in play: two runs, then describe one room from memory (the design's test). Is the Shooter on floor 1 too much? Against a hero who
   never steps aside floors 1 and 2 hurt more than before and floor 3 less (`docs/fight-rooms.md`); if so, a Fly takes its place.
 - [ ] When boss 3 appears one frame takes about 31 ms (21 before release 1, limit 33; once 38): a memory cleanup of 10 ms falls into it.
