@@ -26,6 +26,7 @@ public partial class TurretEnemy : BaseEnemy
     private PackedScene _projectileScene;
     private static Texture2D _orbTexture;
 
+    public override int ShotDamage => _projectileDamage;
     protected override string ArtActorId => "enemy_turret";
 
     protected override bool WindingUp => _glowing;
@@ -47,7 +48,7 @@ public partial class TurretEnemy : BaseEnemy
     {
         _fireInterval = Mathf.Max(1.0, _fireInterval / Systems.DifficultyScaler.GetAttackCadenceMultiplier(floor, mode));
         _projectileSpeedMult = Systems.DifficultyScaler.GetProjectileSpeedMultiplier(floor, mode);
-        _projectileDamage = Systems.DifficultyScaler.ScaleIntegerDamage(1.0f, floor, mode);
+        _projectileDamage = Systems.DifficultyScaler.AnnouncedDamage(Systems.DifficultyScaler.ScaleIntegerDamage(1.0f, floor, mode), mode);
     }
 
     protected override float KnockbackResist => 1f;

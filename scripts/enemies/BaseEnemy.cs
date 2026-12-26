@@ -481,8 +481,25 @@ public partial class BaseEnemy : CharacterBody2D
 
     protected void TouchPlayer(Player.PlayerController player)
     {
-        player.HurtBy(Mathf.Max(1, (int)(ContactDamage * Items.ItemEffects.ContactDamageMultiplier(this))), TouchCause);
+        player.HurtBy(TouchDamage, TouchCause);
         Items.ItemEffects.OnEnemyContact(this);
+    }
+
+    /// <summary>Its body is part of an attack it announced: a rush, a leap.</summary>
+    protected virtual bool AnnouncedTouch => false;
+
+    /// <summary>What its shot costs, in half hearts; 0 for a foe that doesn't shoot.</summary>
+    public virtual int ShotDamage => 0;
+
+    /// <summary>What touching it costs now, in half hearts.</summary>
+    public int TouchDamage
+    {
+        get
+        {
+            int touch = (int)ContactDamage;
+            if (AnnouncedTouch) touch = Systems.DifficultyScaler.AnnouncedDamage(touch, EffectiveDifficulty);
+            return Mathf.Max(1, (int)(touch * Items.ItemEffects.ContactDamageMultiplier(this)));
+        }
     }
 
     /// <summary>Test helper: what items do when this enemy touches the player, without the damage.</summary>

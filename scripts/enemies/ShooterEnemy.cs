@@ -24,6 +24,7 @@ public partial class ShooterEnemy : BaseEnemy
     private float _projectileSpeedMult = 1.0f;
     private int _projectileDamage = 1;
 
+    public override int ShotDamage => _projectileDamage;
     protected override string ArtActorId => "enemy_shooter";
     protected override float Lean => 3f;
     protected override bool WindingUp => _warning;

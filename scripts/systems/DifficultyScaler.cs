@@ -58,7 +58,7 @@ public static class DifficultyScaler
             ShortName: "HARD",
             Title: "Veil Fracture",
             Subtitle: "The boundary cracks. Foes strike harder and heal drops dwindle.",
-            StatSummary: "1.35× HP · 1.25× DMG · 1.15× SPD · +10% Champs · -25% Hearts · -1 Shop Item",
+            StatSummary: "1.35× HP · Big hits cost a heart · 1.15× SPD · +10% Champs · -25% Hearts · -1 Shop Item",
             HpMult: 1.35f,
             DamageMult: 1.25f,
             SpeedMult: 1.15f,
@@ -74,7 +74,7 @@ public static class DifficultyScaler
             ShortName: "NIGHTMARE",
             Title: "The Veil Consumes",
             Subtitle: "No mercy. Faster tears, scarcer relics, and cursed chambers below Floor 5.",
-            StatSummary: "1.75× HP · 1.5× DMG · 1.3× SPD · +25% Champs · -50% Hearts · +20% Prices · Cursed F5+",
+            StatSummary: "1.75× HP · Hits cost a heart · 1.3× SPD · +25% Champs · -50% Hearts · +20% Prices · Cursed F5+",
             HpMult: 1.75f,
             DamageMult: 1.50f,
             SpeedMult: 1.30f,
@@ -165,7 +165,7 @@ public static class DifficultyScaler
 
     /// <summary>
     /// +7.5% damage per floor × mode damage multiplier.
-    /// Breakpoints: Floor 9 Normal = 2 dmg; Floor 4 Hard = 2 dmg; Floor 1 Nightmare = 2 dmg.
+    /// Breakpoints: Floor 8 Normal = 2 dmg; Floor 4 Hard = 2 dmg; Floor 1 Nightmare = 2 dmg.
     /// </summary>
     public static float GetEnemyDamageMultiplier(int floor, DifficultyMode mode)
     {
@@ -180,6 +180,12 @@ public static class DifficultyScaler
         float raw = baseDamage * GetEnemyDamageMultiplier(floor, mode);
         return Mathf.Max(1, (int)MathF.Round(raw, MidpointRounding.AwayFromZero));
     }
+
+    /// <summary>A rush, a leap, a Stone Eye's orb: what a foe announces costs at least a whole heart above Normal.</summary>
+    public static int AnnouncedDamage(int scaled, DifficultyMode mode) => HeavyHits(mode) ? Mathf.Max(2, scaled) : scaled;
+
+    /// <summary>Hard and Nightmare: a hit of a whole heart takes two Wards, or six coins.</summary>
+    public static bool HeavyHits(DifficultyMode mode) => mode != DifficultyMode.Normal;
 
     public static float GetProjectileSpeedMultiplier(int floor, DifficultyMode mode)
     {

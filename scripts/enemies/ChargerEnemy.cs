@@ -29,6 +29,7 @@ public partial class ChargerEnemy : BaseEnemy
     private Label _alert;
 
     protected override Player.HurtCause TouchCause => _state == ChargerState.Charging ? Player.HurtCause.ChargerRush : Player.HurtCause.Charger;
+    protected override bool AnnouncedTouch => _state == ChargerState.Charging;
     protected override string ArtActorId => "enemy_charger";
     protected override float Lean => _state == ChargerState.Charging ? 5f : 0f;
     protected override float DustEvery => _state == ChargerState.Charging ? 0.05f : 0.35f;

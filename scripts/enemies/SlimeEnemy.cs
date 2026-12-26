@@ -24,6 +24,7 @@ public partial class SlimeEnemy : BaseEnemy
     private Vector2 _own;   // its own speed. Velocity still has the last push in it, which would add up from step to step
     private float _jigglePhase = 0.0f;
 
+    protected override bool AnnouncedTouch => _state == SlimeState.Leaping;
     protected override string ArtActorId => "enemy_slime";
 
     protected override float KnockbackResist => 0.4f;

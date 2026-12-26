@@ -440,6 +440,7 @@ public partial class MainMenu : Control
         gm.SelectedClass = Systems.CharacterCatalog.Next(gm.SelectedClass).Class;
 
         UpdateCharacterDisplay(animate: true);
+        UpdateDifficultyDisplay(animate: false);   // Hard costs some heroes something else than hearts
     }
 
     private void UpdateCharacterDisplay(bool animate)
@@ -590,7 +591,9 @@ public partial class MainMenu : Control
 
         if (_difficultyDescLabel != null)
         {
-            _difficultyDescLabel.Text = profile.StatSummary;
+            var hero = Systems.CharacterCatalog.Get(Systems.GameManager.Instance?.SelectedClass ?? Systems.PlayerClass.Wanderer);
+            string cost = hero.CoinsAsHealth ? "6 coins" : hero.RegenWards > 0 ? "2 Wards" : "a heart";
+            _difficultyDescLabel.Text = profile.StatSummary.Replace("cost a heart", "cost " + cost);
         }
     }
 
