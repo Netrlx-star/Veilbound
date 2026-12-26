@@ -1328,6 +1328,9 @@ public partial class RoomManager : Node2D
                 using (var rng = RunRng.ForRoom("content", floor, _currentRoomPos))
                 {
                     room.BuildLayout(plan, rng);
+                    // The save doesn't know which pots were broken, so a continued fight has empty ones: no loot twice
+                    if (_restoring)
+                        foreach (var pot in System.Linq.Enumerable.OfType<Environments.RoomObstacle>(room.GetNode("Obstacles").GetChildren())) pot.DropRoll = 1f;
                     room.SpawnEnemies(plan, SceneOf, rng, floor, mode);
                 }
                 break;

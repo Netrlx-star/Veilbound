@@ -151,10 +151,13 @@ func run() -> void:
 			if line.contains(" heart_stone"): stony = Vector2i(int(line.get_slice(",", 0)), int(line.get_slice(" ", 0).get_slice(",", 1)))
 		if stony != Vector2i.ZERO: break
 	rooms().EnterRoom(stony, "center")
+	var rolls := func() -> Array: return rooms().CurrentRoom.get_node("Obstacles").get_children().filter(func(o: Node) -> bool: return o.Type == 1).map(func(o: Node) -> float: return o.DropRoll)
+	ok("pots_can_hold_something", rolls.call().any(func(r: float) -> bool: return r < 1.0), rolls.call())
 	ok("stones_in_the_middle", rooms().CurrentRoom.find_children("*", "StaticBody2D", true, false).any(func(o: Node) -> bool: return o.is_in_group("obstacles") and o.position.distance_to(Vector2(640, 360)) < 40.0))
 	await to_menu()
 	gm.ContinueSavedRun()
 	await ticks(110)
+	ok("no_pot_pays_twice", not rolls.call().is_empty() and rolls.call().all(func(r: float) -> bool: return r == 1.0), rolls.call())
 	var hero: Node2D = get_first_node_in_group("player")
 	var stood := hero.global_position
 	hero.DebugInvincible = true
