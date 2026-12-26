@@ -102,6 +102,7 @@ $suites = @(
     @{ File = "tests/game/test_strike_back.gd"; Area = "A struck Chaser stands firm, Rally takes three swings or two shots, one attack counts once, a heart fills the wound, nobody is stuck in a corner"; FixedFps = $true },
     @{ File = "tests/game/test_again_harder.gd"; Area = "After a won Normal run the end screen tells the lowest health and offers Hard; never otherwise, and it still fits"; FixedFps = $true },
     @{ File = "tests/game/test_guard_edge.gd"; Area = "The boss bar shows the guard and its openings, one hint once, Winter's Hymn works alone, banners stay as long as their text needs"; FixedFps = $true },
+    @{ File = "tests/game/test_honest_hard.gd"; Area = "What every foe costs on floors 1 to 9 in the three modes; a whole heart takes two Wards or six coins on Hard"; FixedFps = $true },
     @{ File = "tests/game/test_play_log.gd"; Name = "play_log_showcase"; Area = "Play Log: always off with --showcase"; FixedFps = $true; Timeout = 60; Env = @{ LOG_PART = "showcase" }; UserArgs = @("--showcase") },
     @{ File = "tests/game/test_only_looking.gd"; Name = "only_looking_goliath"; Area = "Watching changes nothing: four seeded Goliath fights are the same tick by tick with and without it"; FixedFps = $true; Env = @{ LOOK_BOSS = "0"; LOOK_SEEDS = "4" } },
     @{ File = "tests/game/test_only_looking.gd"; Name = "only_looking_weaver"; Area = "Watching changes nothing: three seeded Weaver fights are the same tick by tick with and without it"; FixedFps = $true; Env = @{ LOOK_BOSS = "1"; LOOK_SEEDS = "3" } },

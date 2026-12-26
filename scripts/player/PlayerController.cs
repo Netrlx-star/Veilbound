@@ -1263,11 +1263,12 @@ public partial class PlayerController : CharacterBody2D
     public void TakeDamage(int amount = 1)
     {
         if (IsInvincible) return;
+        bool heavy = amount >= 2 && Systems.DifficultyScaler.HeavyHits(Systems.DifficultyScaler.CurrentMode);   // counts double
 
-        // Tithe Warden: coins take the hit (3 per hit) while any are left
+        // Tithe Warden: coins take the hit (3, or 6 for a heavy one) while any are left
         if (Hero?.CoinsAsHealth == true && Stats.Coins > 0 && amount > 0)
         {
-            int pay = Mathf.Min(3, Stats.Coins);
+            int pay = Mathf.Min(heavy ? 6 : 3, Stats.Coins);
             Stats.Coins -= pay;
             EmitSignal(SignalName.ConsumablesChanged, Stats.Coins, Stats.Bombs, Stats.Keys);
             _invincibilityTimer = InvincibilityDuration;
@@ -1280,10 +1281,11 @@ public partial class PlayerController : CharacterBody2D
             return;
         }
 
-        // A Ward takes the hit instead of health
+        // A Ward takes the hit instead of health; a heavy one takes two, but the last one still stops it whole
         if (Stats.Wards > 0 && amount > 0)
         {
-            Stats.Wards--;
+            bool two = heavy && Stats.Wards > 1;
+            Stats.Wards -= two ? 2 : 1;
             _invincibilityTimer = InvincibilityDuration;
             FeelHurt();
             Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.WardBreak);
@@ -1292,7 +1294,7 @@ public partial class PlayerController : CharacterBody2D
             ring.GlobalPosition = GlobalPosition;
             _visual?.Flash(0.7f);
             Systems.GameEvents.RaiseWardBroken();
-            Systems.GameEvents.RaiseHeroHit(_cause, "a Ward", Stats.CurrentHealth, Stats.MaxHealth);
+            Systems.GameEvents.RaiseHeroHit(_cause, two ? "2 Wards" : "a Ward", Stats.CurrentHealth, Stats.MaxHealth);
             NotifyStatsChanged();
             return;
         }
