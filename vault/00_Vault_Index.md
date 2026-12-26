@@ -27,8 +27,8 @@ Read this note first. Paths are relative to the repo root.
   hit weight and movement, music in play.
 
 ## WIP
-Nothing uncommitted from finished or half-done work. The user's own changes stay out of commits: `scripts/ui/HUD.cs`,
-`.gitignore`, `vault/Welcome.md`.
+Nothing uncommitted from finished or half-done work. The user's own changes stay out of commits: `.gitignore`,
+`vault/Welcome.md`.
 
 ## Routing table: open only what the task needs
 

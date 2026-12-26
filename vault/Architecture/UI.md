@@ -21,9 +21,6 @@ tags:
 - **Look:** `UiTheme`, `GothicStyleBox`, `GothicBarFill`, `UiFonts`, `UiGlyphs` (pixel glyphs),
   `UiIcons`, `MenuBackdrop`, `ScreenFader`, `UiAnim`.
 
-> [!danger] HUD.cs rule
-> The working copy of `scripts/ui/HUD.cs` differs from the repo only by the developer's own
-> re-indent: keep it out of commits and don't revert it. New HUD parts are attached through
-> `HudSkin.cs` (e.g. `WardDisplay`, `SlotDisplay`, `BossBarOverlay`).
+New HUD parts can be attached through `HudSkin.cs` (e.g. `WardDisplay`, `SlotDisplay`, `BossBarOverlay`) or go in `HUD.cs`.
 
 Related: [[Project Overview]] · [[Bosses]]

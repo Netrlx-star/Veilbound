@@ -31,7 +31,7 @@ The Obsidian vault in `vault/` is the project's memory: state, decisions, pitfal
 ## Git
 - Commit and push finished, building work to `main` without asking.
 - No Claude attribution or Co-Authored-By lines.
-- Stage files by name. Leave my uncommitted changes alone, including `scripts/ui/HUD.cs`; HUD additions go in `scripts/ui/HudSkin.cs`.
+- Stage files by name. Leave my uncommitted changes alone.
 - Never touch the branch `before-ui-update`.
 
 ## Limits
