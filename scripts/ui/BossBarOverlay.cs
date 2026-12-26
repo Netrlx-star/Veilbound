@@ -14,7 +14,7 @@ namespace Veilbound.UI;
 public partial class BossBarOverlay : Control
 {
     private static readonly Color Tick = new(1.0f, 0.84f, 0.38f);
-    private static readonly Color Steel = new(0.56f, 0.62f, 0.70f);
+    private static readonly Color Steel = new(0.40f, 0.48f, 0.60f);
     private static readonly Color BreakColor = new(0.45f, 0.95f, 1.0f);
     private static readonly Color HealthyColor = new(0.85f, 0.15f, 0.22f);
     private static readonly Color FinalPhaseColor = new(1.0f, 0.32f, 0.18f);
@@ -95,7 +95,7 @@ public partial class BossBarOverlay : Control
     {
         var boss = _shownFor;
         if (boss == null || !IsInstanceValid(boss) || boss.Def == null) return;
-        DrawEdge(boss);
+        DrawEdge();
         // A gold tick (with a dark edge) where each later phase begins
         for (int i = 1; i < boss.PhaseCount; i++)
         {
@@ -109,10 +109,10 @@ public partial class BossBarOverlay : Control
     public string Edge { get; private set; } = "";
     public float EdgeWidth { get; private set; }
 
-    private void DrawEdge(SpineBoss boss)
+    private void DrawEdge()
     {
         if (Edge == "") return;
-        DrawRect(new Rect2(Vector2.Zero, Size).Grow(-EdgeWidth / 2f), Edge == "open" ? Colors.White : Steel.Lerp(Steel.Lightened(0.35f), boss.GuardStiffness), false, EdgeWidth);
+        DrawRect(new Rect2(Vector2.Zero, Size).Grow(-EdgeWidth / 2f), Edge == "open" ? Colors.White : Steel, false, EdgeWidth);
     }
 
     /// <summary>The thin Veil Break meter under the boss bar.</summary>
