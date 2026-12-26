@@ -2,7 +2,7 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "Release 3 (show it and check it) is built, reviewed and pushed; the frame-time suites need a quiet PC"
+active_step: "Release 3 (show it and check it) is built, reviewed, tested and pushed; now it needs people"
 next_up: "two runs by the user, then two friends (docs/playtest-guide.md) and the weak laptop (docs/laptop-test.md)"
 ---
 
@@ -23,14 +23,14 @@ Read this note first. Paths are relative to the repo root.
 - **Before it:** effects plan phases 0 to 7, coins and shops, parry hint. Designs in `docs/superpowers/specs/2026-12-2*`.
 - **Rules worth knowing:** enemy bullets leave with the room, a room's last kill slows the game for 0.4 s, a swarm of own shots is drawn softer.
 - **Judged by the user (2026-12-23):** the new sounds are liked. If fights feel weaker, light hits get a 20 ms pause back.
-- **Tests:** 103 of 110 suites pass (`docs/test-results.md`). Six `first_use_*` suites had single frames of 33 to 70 ms while another game ran on
-  the PC; `c03c85a`, green before, fails the same way under that load. `flashes_build_full` failed after 3 s, passed when run again.
+- **Tests:** full run 103 of 110 (`docs/test-results.md`, another game was running). The seven red suites were run again: six passed at once, on a quiet PC where needed;
+  `first_use_1_angle` failed there twice (33 and 40 ms, limit 33), then passed three times in a row.
 - **Build:** `build/windows/Veilbound.exe` (2026-12-26, 12:52) has everything up to `b76134d`, starts with both drivers and through `Showcase.bat`.
 - **Not judged by a person yet:** releases 1 to 3 in play, the guessing test in `build/hero-powers-test.html` (not in git), boss balance, hero powers,
   hit weight and movement, music in play.
 
 ## WIP
-Nothing uncommitted. Open: run `-Window -Filter first_use` again while no other game runs.
+Nothing.
 
 ## Routing table: open only what the task needs
 

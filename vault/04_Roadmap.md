@@ -36,7 +36,7 @@ the full run is green with `-Heavy` and `-Cloud`.
 Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 
 ## Open: bugs and gaps
-- [ ] Run the six `first_use_*` suites on a quiet PC: on 2026-12-26 another game was running (`-Window -Filter first_use`)
+- [ ] The frame in which the Goliath dies is at the limit through ANGLE: 34 to 40 ms in some runs, 33 allowed. Older than release 3 (`c03c85a` too).
 - [x] A frozen Shooter still shot and a frozen Charger still rushed `cd5040f`
 - [x] New Run, Daily, Trial and Restart deleted a saved run without asking `49a37fe`
 - [x] After Continue the Soul Ash of bosses beaten before was lost `49a37fe`
