@@ -54,7 +54,7 @@ public partial class FlyEnemy : BaseEnemy
         if (distToPlayer < ChaseRange)
         {
             _state = FlyState.Chasing;
-            ChasePlayer();
+            ChasePlayer(delta);
         }
         else
         {
@@ -85,9 +85,9 @@ public partial class FlyEnemy : BaseEnemy
         Velocity = _wanderDirection * MoveSpeed * 0.5f;
     }
 
-    private void ChasePlayer()
+    private void ChasePlayer(double delta)
     {
-        var dirToPlayer = (_player.GlobalPosition - GlobalPosition).Normalized();
+        var dirToPlayer = Toward(_player.GlobalPosition, delta);
 
         // Add slight randomness to make movement less perfectly linear
         var noise = new Vector2(

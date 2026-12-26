@@ -4,7 +4,7 @@ namespace Veilbound.Enemies;
 
 /// <summary>
 /// Stone Eye Turret: an immovable obsidian totem. Its eye glows as a warning, then it fires a
-/// 4-way cross of orbs that rotates 22.5 degrees each volley, so players use rocks as cover
+/// 4-way cross of orbs that turns on with each volley and never repeats, so players use rocks as cover
 /// and step between the arms.
 /// </summary>
 public partial class TurretEnemy : BaseEnemy
@@ -13,6 +13,9 @@ public partial class TurretEnemy : BaseEnemy
     public override Systems.HitMaterial Material => Systems.HitMaterial.Stone;
 
     private const double GlowTime = 0.35;
+    /// <summary>The golden section of 90 degrees: every volley falls into the widest gap left by the ones before it. With 22.5 the same 16 lines
+    /// came again and again, and a hero between two of them was never hit.</summary>
+    private static readonly float Turn = Mathf.DegToRad(34.4f);
 
     private double _fireInterval = 1.7;
     private double _fireTimer;
@@ -101,7 +104,7 @@ public partial class TurretEnemy : BaseEnemy
             GetTree().CurrentScene?.AddChild(proj);
         }
 
-        _volleyAngle += Mathf.Pi / 8.0f; // rotate 22.5 degrees per volley
+        _volleyAngle += Turn;
         PlayArtAttack(Vector2.Down);
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Shoot, 0.05f, -4.0f);
     }

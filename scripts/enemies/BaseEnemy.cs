@@ -300,6 +300,53 @@ public partial class BaseEnemy : CharacterBody2D
         StatusManager?.RefreshBaseSpeed(MoveSpeed);
     }
 
+    // ── Around a stone ──
+    private const float GiveUpAfter = 0.5f, OtherSideAfter = 3f;
+    private KinematicCollision2D _touch;
+    private float _pressing, _walkingAround;
+    private Vector2 _alongStone;   // zero: straight at the target
+
+    /// <summary>The stone or pot in the way when this foe goes that far, or null.</summary>
+    private Environments.RoomObstacle StoneAhead(Vector2 motion)
+    {
+        _touch ??= new KinematicCollision2D();
+        return TestMove(GlobalTransform, motion, _touch) ? _touch.GetCollider() as Environments.RoomObstacle : null;
+    }
+
+    /// <summary>
+    /// The direction to a target. Foes have no path finding: one that presses against a stone without getting anywhere for
+    /// `patience` seconds walks along its side until the way is free. Without this a hero behind any stone is safe.
+    /// </summary>
+    protected Vector2 Toward(Vector2 target, double delta, float patience = GiveUpAfter)
+    {
+        Vector2 want = GlobalPosition.DirectionTo(target);
+        if (_alongStone != Vector2.Zero)
+        {
+            _walkingAround += (float)delta;
+            if (StoneAhead(want * 20f) == null) _alongStone = Vector2.Zero;
+            // Only what faces it is a wall: in the gap between two stones it also touches the corner of the next one
+            else if (_walkingAround > OtherSideAfter || (TestMove(GlobalTransform, _alongStone * 6f, _touch) && _touch.GetNormal().Dot(_alongStone) < -0.7f))
+            {
+                _alongStone = -_alongStone;   // a wall or another stone: the other way round
+                _walkingAround = 0f;
+            }
+            return _alongStone != Vector2.Zero ? _alongStone : want;
+        }
+
+        if (StoneAhead(want * 6f) == null) { _pressing = 0f; return want; }
+        Vector2 normal = _touch.GetNormal();
+        if (want.Slide(normal).Length() > 0.5f) { _pressing = 0f; return want; }   // it slides past by itself
+        _pressing += (float)delta;
+        if (_pressing < patience) return want;
+
+        // Stones stand in rows with small gaps: along the row, not along the corner it touches
+        Vector2 side = Mathf.Abs(normal.X) > Mathf.Abs(normal.Y) ? Vector2.Down : Vector2.Right;
+        float lean = want.Dot(side);
+        _alongStone = Mathf.Abs(lean) > 0.05f ? side * Mathf.Sign(lean) : GetIndex() % 2 == 0 ? side : -side;
+        _pressing = _walkingAround = 0f;
+        return _alongStone;
+    }
+
     /// <summary>
     /// Applies floor + difficulty multipliers cleanly once after enemy initialization.
     /// </summary>

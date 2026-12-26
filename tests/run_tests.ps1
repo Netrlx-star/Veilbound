@@ -114,6 +114,7 @@ $suites = @(
     @{ File = "tests/game/test_way_down.gd";         Area = "The way down: trapdoor, portal and relic after returning, continuing and quitting at the kill; nobody falls who stood there; shop prices after continuing"; FixedFps = $true },
     @{ File = "tests/game/test_coins_and_shops.gd";  Area = "Coins and shops: every room pays its share of the purse once, a boss pays, one ware at half price, bought wares stay sold, the tab and its debt"; FixedFps = $true },
     @{ File = "tests/game/test_secret_room.gd";        Area = "Secret room generation, bomb reveal, loot" },
+    @{ File = "tests/game/test_foes_and_stones.gd";   Area = "No stone is a safe place: Chaser, Slime and Fly reach a standing hero on every side of every block, Chasers are awake at once, a Turret has no spot it never hits, shots break pots"; FixedFps = $true },
     @{ File = "tests/game/test_enemies.gd";            Area = "Charger telegraph and charge, stationary Turret" },
     @{ File = "tests/game/test_sovereign_boss.gd";     Area = "Veil Sovereign on the spine: rig, sweeps and parries, charge through the hero, Triple Verdict, fragile rings, Judgement Lances, Verdict Wall's safe lane, phase locks, Last Rite"; Timeout = 300 },
     @{ File = "tests/game/test_sovereign_fight.gd";    Area = "Veil Sovereign's free fight at the hardest attack tier: at most 120 tears in the air, no move over a passing Verdict Wall, clean death"; Timeout = 300 },

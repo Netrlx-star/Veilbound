@@ -150,6 +150,7 @@ public partial class Projectile : Area2D
         // Walls: a behaviour may bounce it; otherwise it breaks
         if (body is StaticBody2D)
         {
+            if (body is Environments.RoomObstacle obstacle) obstacle.TakeDamage(Damage);   // a pot breaks, a stone doesn't
             foreach (var b in Behaviours)
                 if (b.OnHitWall(this, body)) return;
             EndedOnWall = true;

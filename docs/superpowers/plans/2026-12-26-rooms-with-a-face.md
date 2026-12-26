@@ -10,12 +10,12 @@ floor. `RoomManager` asks the plan when a room is entered; `Room` only puts down
 no write to the live server; nothing on Normal needs the dash.
 
 ## Tasks
-- [ ] **1. Measure today.** `tests/bench_fight_rooms.gd`, numbers in `docs/fight-rooms.md` ("before").
-- [ ] **2. Version.** `ContentVersion.Current`; `GameManager.RunContentVersion` (set by StartNewRun, restored by ContinueSavedRun, missing = 1);
+- [x] **1. Measure today.** `tests/bench_fight_rooms.gd`, numbers in `docs/fight-rooms.md` ("before").
+- [x] **2. Version.** `ContentVersion.Current`; `GameManager.RunContentVersion` (set by StartNewRun, restored by ContinueSavedRun, missing = 1);
   `SavedRunData.ContentVersion`; migration 3 `RunScores.ContentVersion`; a Daily across versions is stored as `daily_old`, Synced = 1, and
   never sent; notice from `Game.cs`. Tests: `test_content_version.gd`, schema 3 in `test_progression.gd` and `test_cloud_sync_game.gd`.
-- [ ] **3. Foes and stones.** `BaseEnemy.Toward(target, delta)`: the way to the hero, sideways along a stone after 0.5 s without progress; used
-  by Chaser, Slime, Fly. Chasers awake from the start. Turret 29.5 degrees. `Projectile.OnBodyEntered` breaks a pot. Test:
+- [x] **3. Foes and stones.** `BaseEnemy.Toward(target, delta)`: the way to the hero, sideways along a stone after 0.5 s without progress; used
+  by Chaser, Slime, Fly. Chasers awake from the start. Turret 34.4 degrees. `Projectile.OnBodyEntered` breaks a pot. Test:
   `test_foes_and_stones.gd`.
 - [ ] **4. Layouts.** `RoomLayoutCatalog.All` (Id, Floor, Grid), `RoomLayoutGenerator.Build(room, layout, flipX, flipY, rng)`, origin (154, 108),
   three pots with something inside. Rules in `ContentValidator`. Test: `test_room_layouts.gd`.

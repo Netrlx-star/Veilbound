@@ -60,7 +60,7 @@ public partial class SlimeEnemy : BaseEnemy
                 {
                     _state = SlimeState.Windup;
                     _stateTimer = 0.25; // Windup duration
-                    _leapDirection = (_player.GlobalPosition - GlobalPosition).Normalized();
+                    _leapDirection = Toward(_player.GlobalPosition, HopInterval, 0f);   // a hop at a stone is wasted: it hops along it
 
                     // Windup squash wide
                     if (Sprite != null)

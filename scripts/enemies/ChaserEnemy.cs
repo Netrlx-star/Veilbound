@@ -9,10 +9,7 @@ namespace Veilbound.Enemies;
 public partial class ChaserEnemy : BaseEnemy
 {
     protected override Player.HurtCause TouchCause => Player.HurtCause.Chaser;
-    [Export] public float ActivationRange { get; set; } = 400.0f;
-
     private Node2D _player;
-    private bool _activated = false;
 
     protected override string ArtActorId => "enemy_chaser";
     protected override float Lean => 3f;
@@ -35,27 +32,8 @@ public partial class ChaserEnemy : BaseEnemy
             return;
         }
 
-        float distToPlayer = GlobalPosition.DistanceTo(_player.GlobalPosition);
-
-        if (!_activated && distToPlayer < ActivationRange)
-        {
-            _activated = true;
-        }
-
-        if (_activated)
-        {
-            var dirToPlayer = (_player.GlobalPosition - GlobalPosition).Normalized();
-            Velocity = dirToPlayer * MoveSpeed;
-
-            // Flip sprite
-            if (Sprite != null && Velocity.X != 0)
-            {
-                Sprite.FlipH = Velocity.X < 0;
-            }
-        }
-        else
-        {
-            Velocity = Vector2.Zero;
-        }
+        // Awake from the start of the fight: nobody can wait at the door
+        Velocity = Toward(_player.GlobalPosition, delta) * MoveSpeed;
+        if (Sprite != null && Velocity.X != 0) Sprite.FlipH = Velocity.X < 0;
     }
 }

@@ -443,7 +443,7 @@ Foes walk straight at the hero, so a hero standing behind one stone holds them t
 that the best way to play.
 - Chaser, Slime and Fly: no progress for 0.5 s with a stone between them and the hero → they walk along the stone's side for a moment.
 - Chasers wake when the fight starts, not within 400 px, so nobody can wait at the door.
-- The Turret's cross turns 29.5 degrees a volley instead of 22.5. Today it repeats after four volleys and has spots it never hits.
+- The Turret's cross turns 34.4 degrees a volley instead of 22.5 (the draft said 29.5, but that nearly repeats after three volleys). Today it repeats after four volleys and has spots it never hits.
 
 ## 6. Looks
 - The Fly gets drawn wings, the Turret a stone base with an eye. Both are recoloured slimes today, and a planned group needs foes that can
