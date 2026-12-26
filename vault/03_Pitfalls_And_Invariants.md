@@ -14,8 +14,6 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   add a migration.** `SettingsManager.cs`, `c1cfea8`
 - Two actions share a key without a warning → `ApplyKeybind` only looks at its own action → **don't assume keys are unique;
   show keys with `GetActionKeyName`, never as fixed text.**
-- A saved volume returns to its default → the key was read with other capitals than it was written → **read exactly the key
-  `SetBusVolume` writes; test each setting with a save and a reload.** `ac6752e`
 - `AudioManager._Ready` seems to load the settings twice → its buses don't exist when `SettingsManager` loads first → **keep
   `LoadSettings` after `EnsureAudioBuses`.** `519ecc0`
 
@@ -27,6 +25,8 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   it to the scene; boss brood is `IsSummon`.**
 - An enemy stays slow or frozen for good → nothing ran after the last effect ended → **give back what an effect changed in the
   step that removes it.** `d49cb59`
+- A struck foe flies further with every hit, or goes on leaping after a thaw → its own movement starts from the pushed or kept Velocity →
+  **keep its own speed apart and clear it in `OnFrozen`.** `SlimeEnemy._own`, `f8fdc14`
 - An enemy keeps a wrong size after quick hits → a tween returned to a scale read in the middle of another tween → **tween back
   to a stored resting value and kill the old tween.** `53b0d86`
 
@@ -67,11 +67,10 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   don't add migrated columns to `InitializeSchema`.** `ProgressionStore.cs`, `07743a0`
 
 ## Tests and builds
-- The build fails while tests run → Godot locks the DLL → **never build during a test run.**
 - A GDScript test can't call a C# method → default arguments don't exist there → **pass every argument.**
 - The runner refuses to start → a leftover `override.cfg` from a hard stop → **delete it only when no run is active; never
   commit it.** `9afb23c`
-- A suite fails only with `-Jobs` → suites measure real time → **rerun it alone before believing it.**
+- State worked out in `_Draw` stays empty in a headless test → nothing is drawn there → **work it out in `_Process`.** `5b314e8`
 - A test passes even when the rule is broken → it never proved that the situation happened → **break the rule on purpose once and
   see the test fail.** `53b0d86`
 - A sound counted in a `FixedFps` suite never repeats → sounds have a shortest gap in real time, and that suite runs faster than real
@@ -125,7 +124,6 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - A power looks or sounds as if it hit, but nothing was hurt → `CombatPipeline.HitEnemy` returns the damage asked for → **use `HitContext.Dealt`.** `168e876`
 - The second of two equal sounds in one frame is missing → `PlaySfx` drops repeats within 25 ms → **`PlayPower` for sounds that must all be heard.** `11d6b7c`
 - The same animation doesn't start over → `Play()` on a running one just goes on → **`Stop()` first (`ActorVisual`).** `946a4c2`
-- A clone looks different → the art packs aren't in the repo → **not a bug; check that the drawn fallback still looks right.**
 - An event of the old run hits the new one → after `StartNewRun` the old scene plays on for 0.25 s while it fades out → **compare
   `GameManager.RunNumber`, or ignore events until the first `RoomEntered`.** `90f983b`
 - A test stands still after many rooms → 90 or more rooms built in one frame take the engine minutes to free → **one frame per room.** `b878169`
@@ -144,7 +142,8 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - A test's mouse event misses the control under it → events count in window pixels, and a headless window is tiny → **multiply by
   `root.get_final_transform()`; events arrive with the next drawn frame.** `7e38587`
 - A frame is 6 to 10 ms longer when a room appears → saving is slow → **`SaveManager` writes on another thread; call `FinishWriting` before reading or deleting, tests too.**
-- The flash test fails without a new flash → 90 own shots flew along the same lines at foes that stood still → **`Projectile.SwarmFade`.**
+- The flash test fails without a new flash → own shots fly along the same lines at foes that stand still (again since Chasers stand firm) → **`Projectile.SwarmFade`,
+  `BaseEnemy.FlashRest`; find the culprit by hiding one kind of node per run, don't guess.**
 - A synced counter stops growing → the server caps counters at 10,000,000 (`COUNTER_MAX`) → **store dates as days since 1970 (`daily_last`).** `3903c55`
 - A test of frame times proves nothing → `FrameClock` skips 0.5 s of real time after a fade, and a test is faster → **`OS.delay_msec(600)`, then wait for
   `process_frame`; two physics ticks can fall into one drawn frame.** `test_glass_view`

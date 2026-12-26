@@ -12,16 +12,13 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 ## Foundations
 
 **Cloud first, SQLite as fallback and queue** (2026-12-14, `c6a27a3`)
-- Context: scores are shared between PCs, but the game must work without the server.
-- Decision: the Worker with D1 is the main store; SQLite mirrors runs, allows offline sign-in and queues unsent runs.
+- Scores are shared, but the game must work without the server: the Worker with D1 is the main store; SQLite mirrors runs, allows offline sign-in and queues unsent runs.
 
 **Stay on the Compatibility renderer** (2026-12-18, `171740e`)
-- Context: would another renderer make the pixel art look better?
-- Decision: no. It has the 2D lighting the game needs and runs on old school PCs. Price: no HDR 2D, no particle trails.
+- It has the 2D lighting the game needs and runs on old school PCs. Price: no HDR 2D, no particle trails.
 - Rejected: Forward+ and Mobile. They need Vulkan or Direct3D 12, and a weak PC can silently fall back and look different.
 
 **1280×720 base, only the world art is scaled** (2026-12-18, `171740e`)
-- Context: pixel art needs one grid, but the HUD has fixed sizes in 1280×720.
 - Decision: one art pixel is two world units; UI and gameplay numbers stay. Other screen shapes get black bars.
 - Rejected: a 640×360 base (doubles the UI), 1:1 art (uneven on 1080p), the `expand` aspect (shows the void around rooms).
 
@@ -42,24 +39,20 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - Rejected: separate damage paths with each effect checked by hand.
 
 **Effects chain at most two deep** (2026-12-19, `c61b005`; powers 2026-12-22, `9116f93`)
-- Context: items that deal damage on a hit could set each other off forever.
 - Decision: every hit has a proc coefficient and a depth. Hero powers use 0; a kill still counts as a kill.
 
 **Named random streams** (2026-12-19, `c61b005`): each system has its own (FNV-1a of seed and name), saved with the run.
 - Rejected: `string.GetHashCode`, because .NET changes it for every process.
 
 **Cloud progress merges by union and maximum** (2026-12-20, `034f8b2`)
-- Context: progress from several devices must merge in any order, even twice.
 - Decision: sets are joined and counters keep the larger value; Soul Ash is two growing totals (earned, spent).
 - Rejected: syncing the balance. Known price: counts made on two devices are not added together.
 
 **Soul Ash buys options, never strength** (2026-12-20, `0310e2b`)
-- Context: there is a ranked leaderboard.
-- Decision: it buys starting kits, skins and control over the item pool. The Daily Rite ignores kits and sealed items.
+- Because of the ranked leaderboard it buys starting kits, skins and control over the item pool. The Daily Rite ignores kits and sealed items.
 - Rejected: permanent stat upgrades.
 
 **A shop costs a key, but only at a dead end** (2026-12-22, `3efc690`)
-- Context: shop doors were only drawn locked.
 - Decision: one key opens a shop for good; a shop with more than one neighbouring room is never locked.
 - Rejected: locking every shop. On 101 of 1,200 floors a hero without a key could not have reached the boss.
 
@@ -80,10 +73,8 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **Fights are seeded and ignore where the player stands** (2026-12-20, `d794fdd`, `dabfee7`)
 - Context: everyone should meet the same fight in the Daily Rite.
 - Decision: fresh streams per fight and a shuffle bag; a move out of range is skipped without using a random number.
-- Rejected: Godot's global random calls.
 
 **Attacks are data on the physics tick** (2026-12-20, `dabfee7`)
-- Context: each boss had hand-written states and no shared idea of a warning.
 - Decision: a `BossDef` holds steps (warning, damage, recovery), played by one `AttackRunner`.
 - Rejected: async/await with timers. It follows the wall clock and is not repeatable.
 
@@ -147,4 +138,9 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **A run keeps the dungeon version it began with** (`e23619d`): an old Daily Rite is on no board. Rejected: throwing old saves away.
 **In a showcase station the hero stands up again** (`00948be`): caught at the killing blow, so the fight goes on. Rejected: a restart after each death.
 **The Play Log is off by default, local, with a letter for the player** (`66f0b59`). Rejected: sending runs to the server (consent, privacy).
+**On Normal a hit costs something, also for a sword** (user, 2026-12-26; `c4de25d`): struck Chasers stand, Slimes give 40%, Rally needs three swings
+  or two shots. Shooters shoot every 2.1 s instead of 1.8 to pay the others back. Rejected: weaker relics (the bots win without any).
+**Every finished run is stored on this PC, guests too** (user, 2026-12-26; `0424075`): nothing is sent; the delete button comes with the list of runs.
+**On Hard what a foe announces costs a whole heart from floor 1** (`5d0aab2`), and a whole heart takes six coins. Rejected after measuring: two Wards for
+  such a hit (the Vow-Keeper's bot won 4 of 24; with one Ward 11, before release 4 all 24).
 **Foes keep a hand on the stone instead of finding paths** (`22dd12a`). Rejected: a navigation mesh for six kinds of foes in open rooms.

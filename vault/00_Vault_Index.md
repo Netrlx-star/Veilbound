@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "Second big research is finished and checked: a plan for releases 4 to 8. Nothing of it is built or decided"
-next_up: "the user decides (questions 1 and 2 of the report first), then release 4. Still open: two runs by the user, two friends (docs/playtest-guide.md) and the weak laptop (docs/laptop-test.md)"
+active_step: "Release 4, a hit costs something, is built, tested and in the Windows build"
+next_up: "three runs by the user with the Play Log and sound on, then the decisions for release 5. Still open: two friends (docs/playtest-guide.md) and the weak laptop (docs/laptop-test.md)"
 ---
 
 # Veilbound Vault Index
@@ -12,8 +12,11 @@ Top-down twin-stick roguelite (Godot 4.7.2 .NET, C#, Cloudflare Worker + D1, loc
 Read this note first. Paths are relative to the repo root.
 
 ## State (2026-12-26)
-- **Plan for depth and challenge:** repo `reports/Veilbound depth and challenge.md`, notes and scripts in `research_notes/Veilbound depth and challenge/`.
-  Finding: a sword is safe because foes hardly reach it and Rally heals at once, not because of relics. Proposal, not a decision.
+- **Release 4, a hit costs something, is built** (`6651dad` to `80fa1c4`; design `docs/superpowers/specs/2026-12-26-a-hit-costs-something-design.md`). No seed changes.
+  - Struck Chasers stand, Rally needs three swings or two shots, Hard's announced attacks cost a heart, the boss bar shows the guard, runs are stored locally.
+  - Bots, health lost on Normal: Bladesmith 5.7 → 10.0 half hearts, 0.4 → 4.7 stay lost; Wanderer 23.8 → 21.9, 8.5 → 11.3 stay lost. Boss times are the same.
+  - Two weak spots, no numbers changed: Vow-Keeper on Hard, Stormcantor on Normal ([[04_Roadmap]]).
+- **Plan for releases 5 to 8:** repo `reports/Veilbound depth and challenge.md`, a proposal; ten decisions are open.
 - **Release 3, show and check, is built** (`e4696cc` to `b76134d`; design `docs/superpowers/specs/2026-12-26-show-and-check-design.md`). No seed changes.
   - Three stations on the demo profile (Ctrl+Shift+D or `Showcase.bat`), F5 starts again, F3 opens the Glass View; demo runs leave save and settings alone.
   - Play Log (Settings, off by default) writes one text file per run to `user://playlog`. Pages for people: `docs/show-day.md`, `docs/playtest-guide.md`.
@@ -25,10 +28,9 @@ Read this note first. Paths are relative to the repo root.
 - **Before it:** effects plan phases 0 to 7, coins and shops, parry hint. Designs in `docs/superpowers/specs/2026-12-2*`.
 - **Rules worth knowing:** enemy bullets leave with the room, a room's last kill slows the game for 0.4 s, a swarm of own shots is drawn softer.
 - **Judged by the user (2026-12-23):** the new sounds are liked. If fights feel weaker, light hits get a 20 ms pause back.
-- **Tests:** full run 103 of 110 (`docs/test-results.md`, another game was running). The seven red suites were run again: six passed at once, on a quiet PC where needed;
-  `first_use_1_angle` failed there twice (33 and 40 ms, limit 33), then passed three times in a row.
-- **Build:** `build/windows/Veilbound.exe` (2026-12-26, 12:52) has everything up to `b76134d`, starts with both drivers and through `Showcase.bat`.
-- **Not judged by a person yet:** releases 1 to 3 in play, the guessing test in `build/hero-powers-test.html` (not in git), boss balance, hero powers,
+- **Tests:** full run 112 of 115 (`docs/test-results.md`). The three red ones were fixed (too many flashes with 17 relics, an old check of the database version) and pass.
+- **Build:** `build/windows/Veilbound.exe` (2026-12-26) has release 4.
+- **Not judged by a person yet:** releases 1 to 4 in play, the guessing test in `build/hero-powers-test.html` (not in git), boss balance, hero powers,
   hit weight and movement, music in play.
 
 ## WIP

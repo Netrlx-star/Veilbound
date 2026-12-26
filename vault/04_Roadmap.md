@@ -17,8 +17,9 @@ Research and one plan (2026-12-24): repo `reports/Veilbound whole game advanceme
 - [x] Release 3, show and check, what could be built (2026-12-26): demo runs leave save, settings and hints alone `e4696cc`, three stations `00948be`,
   Glass View `e6951bf`, Play Log `66f0b59`, pages for laptop, playtest and show day `abaa76d`, review `6dc2394` (no seed changes)
 - [ ] Release 3, what needs people: two + two friends, weak laptop, backup video, supervisor's answers; then hero numbers
-- [ ] Releases 4 to 8 were planned again (2026-12-26): repo `reports/Veilbound depth and challenge.md`, 12 decisions for the user in it. Proposed:
-  4 a hit costs something (steady Chaser and Slime, Rally after 3 swings, honest Hard), 5 Grave Guard and one relic of two (seeds change),
+- [x] Release 4, a hit costs something (2026-12-26, no seed changes): run history `0424075`, steady foes and earned Rally `c4de25d`, "Again, on Hard" `a23b8d9`,
+  guard on the boss bar `5b314e8`, true item texts `b662bf1`, banners `e8d5abb`, honest Hard `5d0aab2` `8576753` `bf3e09f`, review `f8fdc14` to `ddae7b4`, flashes `80fa1c4`
+- [ ] Releases 5 to 8 are proposed, 10 decisions of the user are open: repo `reports/Veilbound depth and challenge.md`. 5 Grave Guard and one relic of two (seeds change),
   6 list of runs and burdens, 7 second ways to play three heroes, 8 event rooms (optional). No new content after 2 April 2027.
 
 ## Before it: Boss Change
@@ -38,8 +39,10 @@ the full run is green with `-Heavy` and `-Cloud`.
 Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 
 ## Open: bugs and gaps
-- [ ] On Hard floors 1 to 3 a normal hit costs half a heart as on Normal: 1.25x is rounded away (`DifficultyScaler.ScaleIntegerDamage`).
-- [ ] Hourglass of Time says "Freeze" but only slows; Winter's Hymn does nothing without a slowing relic.
+- [x] On Hard floors 1 to 3 every hit cost half a heart as on Normal; announced attacks now cost a whole one `5d0aab2`
+- [x] Hourglass of Time said "Freeze" but only slows; Winter's Hymn did nothing without a slowing relic `b662bf1`
+- [ ] The Vow-Keeper on Hard: bots win 11 of 24, 14 when they step aside, and 24 before release 4. Rushes and leaps kill a hero with one heart. Too hard in play?
+- [ ] The Stormcantor's bot, which never steps aside, wins 14 of 24 on Normal (16 before release 4; 18 were the aim). No hero numbers changed.
 - [ ] One of about 100 bot programs, each playing 12 whole runs, crashed in the middle of floor 3 (exit 139, on a changed copy of the game). Cause not looked into.
 - [ ] The frame in which the Goliath dies is at the limit through ANGLE: 34 to 40 ms in some runs, 33 allowed. Older than release 3 (`c03c85a` too).
 - [x] A frozen Shooter still shot and a frozen Charger still rushed `cd5040f`
@@ -48,8 +51,7 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [ ] Speed on a weak laptop without a graphics card is not measured, only estimated. Four short fights with the Play Log: `docs/laptop-test.md`.
 - [ ] **A run can be stored twice in the cloud:** if the server saves it but the answer takes longer than 3 s, the game sends
   it again later. Needs a run id that the Worker checks, so the user has to deploy. Found by reading the code.
-- [ ] In the third trial of the Stormcantor's balance benchmark the fight stands still until the 45 s limit, with foes left; the suite
-  passes all the same. Also before phase 5. Is it the bot, or can a player get stuck too?
+- [x] The Stormcantor's benchmark no longer stands still: 24 of 24 trials ended in 14 to 22 s, 12 of them in real time (since foes walk around stones, `22dd12a`?)
 - [ ] **The Weaver's fight depends on the art packs:** without `assets/licensed/` the same seed gives other fights (16 fights, 7 differ, one takes
   58 s instead of 91). Older than phase 6. The build has the art, a clone of the repo doesn't. Why is not known yet.
 - [ ] Hard, Nightmare and floors 4–9 were not measured again after the hero powers (`-BossMatrix`).
