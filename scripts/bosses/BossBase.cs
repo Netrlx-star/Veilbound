@@ -82,6 +82,7 @@ public partial class BossBase : Enemies.BaseEnemy
     }
 
     protected override bool CanAct => !InIntro;
+    protected override bool StopsWhenFrozen => false;
     public override bool IsInvulnerable => InIntro;
     protected override float KnockbackResist => 0.85f;
     protected override bool HitstopOnHit => false;

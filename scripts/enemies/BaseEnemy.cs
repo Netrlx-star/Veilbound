@@ -7,8 +7,8 @@ public enum ChampionType
     None,
     Crimson, // +60% HP, deals 2 damage, drops guaranteed Red Heart
     Zephyr,  // +40% Speed, agile pursuit, drops guaranteed Coin
-    Plague,  // Leaves poison cloud/trail, drops guaranteed Bomb
-    Volatile // Explodes into 6 projectiles upon death, drops guaranteed Key
+    Plague,  // Leaves a poison cloud, drops guaranteed Bomb
+    Volatile // Its body swells, then bursts into 6 projectiles, drops guaranteed Key
 }
 
 /// <summary>
@@ -345,7 +345,10 @@ public partial class BaseEnemy : CharacterBody2D
             _knockbackVelocity = Vector2.Zero;
         }
 
-        if (CanAct) EnemyPhysicsProcess(delta);
+        bool frozen = StopsWhenFrozen && StatusManager?.HasEffect(StatusEffectType.Freeze) == true;
+        if (frozen && !_wasFrozen) OnFrozen();
+        _wasFrozen = frozen;
+        if (CanAct && !frozen) EnemyPhysicsProcess(delta);
         else Velocity = Vector2.Zero;
 
         // Combine movement velocity with knockback
@@ -652,6 +655,14 @@ public partial class BaseEnemy : CharacterBody2D
     /// <summary>False while the enemy should stand still and not act (a boss's intro).</summary>
     protected virtual bool CanAct => true;
 
+    /// <summary>A frozen foe does nothing and its timers wait. Bosses only slow down.</summary>
+    protected virtual bool StopsWhenFrozen => true;
+    /// <summary>Freeze has just begun: end what must not go on, and let a warning start anew.</summary>
+    protected virtual void OnFrozen() { }
+    private bool _wasFrozen;
+    /// <summary>Whether it warns of a strike (debug/test helper).</summary>
+    public bool DebugWindingUp => WindingUp;
+
     /// <summary>How far a hit of this weight kicks the camera.</summary>
     protected virtual float KickFor(Systems.HitWeight weight) => Systems.HitWeights.Kick(weight);
 
@@ -677,7 +688,9 @@ public partial class BaseEnemy : CharacterBody2D
             _glowTween.Kill();
             Picture.SelfModulate = Colors.White;   // the dead warn of nothing
         }
+        bool open = Systems.RoomManager.Instance?.CurrentRoom?.IsCleared == false;
         EmitSignal(SignalName.EnemyDied);
+        bool wonRoom = open && Systems.RoomManager.Instance?.CurrentRoom?.IsCleared == true;
 
         var player = GetTree().GetFirstNodeInGroup("player") as Player.PlayerController;
         if (!IsSummon)
@@ -689,10 +702,16 @@ public partial class BaseEnemy : CharacterBody2D
             if (!StagesDeath) SpawnDrops(player);
         }
 
-        // Volatile champion (or Elite secondary Volatile) death explosion
-        if (Champion == ChampionType.Volatile || SecondaryChampion == ChampionType.Volatile)
+        // The last foe of a room leaves nothing dangerous behind
+        if (!wonRoom)
         {
-            SpawnVolatileBurst();
+            if (Champion == ChampionType.Volatile || SecondaryChampion == ChampionType.Volatile)
+                LeaveBehind(new SwellingBody
+                {
+                    ShotSpeed = 220.0f * Systems.DifficultyScaler.GetProjectileSpeedMultiplier(EffectiveFloor, EffectiveDifficulty),
+                    ShotDamage = Systems.DifficultyScaler.ScaleIntegerDamage(1.0f, EffectiveFloor, EffectiveDifficulty)
+                });
+            if (Champion == ChampionType.Plague || SecondaryChampion == ChampionType.Plague) LeaveBehind(new PoisonCloud());
         }
 
         // Caustic Flame synergy: poisoned or burning foes burst on death, hurting their neighbours
@@ -819,33 +838,11 @@ public partial class BaseEnemy : CharacterBody2D
         };
     }
 
-    private static PackedScene _volatileBulletScene;
-
-    private void SpawnVolatileBurst()
+    private void LeaveBehind(DeathRemains remains)
     {
-        var targetParent = GetParent() ?? (Node)GetTree().CurrentScene;
-        int floor = EffectiveFloor;
-        var mode = EffectiveDifficulty;
-        float burstSpeed = 220.0f * Systems.DifficultyScaler.GetProjectileSpeedMultiplier(floor, mode);
-        int burstDamage = Systems.DifficultyScaler.ScaleIntegerDamage(1.0f, floor, mode);
-        int projectileCount = 6;
-        float step = Mathf.Tau / projectileCount;
-
-        for (int i = 0; i < projectileCount; i++)
-        {
-            float angle = i * step;
-            var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            // The real bullet scene (it used to be a bare `new EnemyProjectile`: no shape, no sprite,
-            // so the burst was invisible and never hit anything)
-            var enemyProj = (_volatileBulletScene ??= GD.Load<PackedScene>("res://scenes/enemies/EnemyProjectile.tscn")).Instantiate<EnemyProjectile>();
-            enemyProj.Direction = dir;
-            enemyProj.Speed = burstSpeed;
-            enemyProj.Damage = burstDamage;
-            enemyProj.Position = targetParent is Node2D p2d ? p2d.ToLocal(GlobalPosition) : GlobalPosition;
-            targetParent.CallDeferred(Node.MethodName.AddChild, enemyProj);
-        }
-
-        Systems.CameraShaker.Shake(0.35f);
+        var parent = GetParent() ?? (Node)GetTree().CurrentScene;
+        remains.Position = parent is Node2D p ? p.ToLocal(GlobalPosition) : GlobalPosition;
+        parent.AddChild(remains);   // now: the same blow may win the room, and that must sweep it away
     }
 
     private void SpawnDrops(Player.PlayerController player)

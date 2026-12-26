@@ -46,6 +46,14 @@ public partial class ShooterEnemy : BaseEnemy
         _projectileDamage = Systems.DifficultyScaler.ScaleIntegerDamage(1.0f, floor, mode);
     }
 
+    protected override void OnFrozen()
+    {
+        if (!_warning) return;
+        _warning = false;
+        _fireTimer = WarnTime;
+        Glow(Colors.White, 0.1);
+    }
+
     protected override void EnemyPhysicsProcess(double delta)
     {
         _player ??= GetTree().GetFirstNodeInGroup("player") as Node2D;

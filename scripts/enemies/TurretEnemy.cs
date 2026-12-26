@@ -46,10 +46,19 @@ public partial class TurretEnemy : BaseEnemy
         _projectileDamage = Systems.DifficultyScaler.ScaleIntegerDamage(1.0f, floor, mode);
     }
 
+    protected override float KnockbackResist => 1f;
+
+    protected override void OnFrozen()
+    {
+        if (!_glowing) return;
+        _glowing = false;
+        _fireTimer = GlowTime;
+        Glow(Colors.White, 0.1);
+    }
+
     protected override void EnemyPhysicsProcess(double delta)
     {
-        // Rooted in place: ignore knockback and never move
-        ApplyKnockback(Vector2.Zero, 0.0f);
+        // Rooted in place
         Velocity = Vector2.Zero;
 
         _fireTimer -= delta;

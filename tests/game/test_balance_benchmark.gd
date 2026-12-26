@@ -7,6 +7,8 @@ extends SceneTree
 # hero backs away from enemies that get too close. Measured: time to clear and damage taken
 # (hearts, Wards and coin-health). Each hero plays 3 trials with the wave rotated. Results print
 # as BENCH lines and go to the test report.
+# BENCH_RELIC and BENCH_ACTIVE give the hero one item, to see what a change of a rule does to it; the active one is used
+# whenever it is charged, and is full again every 8 s.
 # The checks are sanity bounds, not exact numbers: every hero clears the wave, and no hero is
 # more than 2.5x slower than the median.
 
@@ -39,6 +41,7 @@ var last_wards := 0
 var last_coins := 0
 var charge_t := 0.0
 var held := ""
+var next_use := 0.0
 
 func ok(label, cond, detail = ""):
 	results.append("%s %s %s" % ["PASS" if cond else "FAIL", label, detail])
@@ -110,6 +113,8 @@ func spawn_wave():
 		var e = load(w[0]).instantiate()
 		rm().CurrentRoom.add_child(e)
 		e.global_position = p.global_position + (w[1] as Vector2).rotated(angle) * 0.9
+	for r in OS.get_environment("BENCH_RELIC").split(",", false): p.GrantRelic(r)
+	next_use = 0.0
 	var s = p.DebugSnapshot()
 	last_hp = s["hp"]; last_wards = s["wards"]; last_coins = s["coins"]
 	damage = 0.0
@@ -188,6 +193,13 @@ func _process(delta):
 		2:
 			if ms < 200: return false   # let the wave enter the tree
 			game_s += delta
+			var active := OS.get_environment("BENCH_ACTIVE")
+			if active != "" and pl() != null:
+				Input.action_release("use_item")
+				if game_s >= next_use:
+					next_use = game_s + 8.0
+					pl().GrantActiveItem(active, 9)
+					Input.action_press("use_item")
 			track_damage()
 			aim(delta)
 			var elapsed = (Time.get_ticks_msec() - wave_start) / 1000.0

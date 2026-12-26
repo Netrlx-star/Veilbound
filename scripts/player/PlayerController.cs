@@ -22,6 +22,8 @@ public partial class PlayerController : CharacterBody2D
     // ── Invincibility after being hit ──
     private double _invincibilityTimer = 0.0;
     private const double InvincibilityDuration = 1.0;
+    /// <summary>False while a hit would do nothing (after a hit, in a dash, during a boss's end).</summary>
+    public bool CanBeHurt => !IsInvincible;
     private bool IsInvincible => DebugInvincible || _invincibilityTimer > 0 || _dashIFrameTimer > 0 || Bosses.BossFinale.Playing;
 
     /// <summary>Test/benchmark switch: the player takes no damage (not reachable from any game UI).</summary>

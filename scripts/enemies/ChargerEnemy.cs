@@ -62,6 +62,14 @@ public partial class ChargerEnemy : BaseEnemy
         }
     }
 
+    protected override void OnFrozen()
+    {
+        if (_state == ChargerState.Telegraph) _stateTimer = TelegraphTime;
+        if (_state != ChargerState.Charging) return;
+        _state = ChargerState.Dazed;
+        _stateTimer = DazedTime * 0.5;
+    }
+
     private void HandleWander(double delta)
     {
         _wanderTimer -= delta;
