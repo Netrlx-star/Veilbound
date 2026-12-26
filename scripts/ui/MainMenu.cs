@@ -255,7 +255,7 @@ public partial class MainMenu : Control
         _demoBadge.AddThemeColorOverride("font_outline_color", new Color(0.03f, 0.02f, 0.05f, 0.95f));
         AddChild(_demoBadge);
         _demoBadge.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom);
-        _demoBadge.OffsetTop = -52; _demoBadge.OffsetBottom = -30;
+        _demoBadge.OffsetTop = -36; _demoBadge.OffsetBottom = -14;
         _demoBadge.OffsetLeft = -360; _demoBadge.OffsetRight = 360;
 
         BuildStations();

@@ -76,6 +76,8 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     }
     protected bool HasPlayer => Target != null && IsInstanceValid(Target);
     protected AttackRunner Runner => _runner;
+    /// <summary>The running attack, only to look at (Glass View).</summary>
+    public AttackRunner Running => _runner;
     /// <summary>What the end screen says when the running attack kills the hero (its body, between attacks).</summary>
     public Player.HurtCause AttackCause => Player.HurtCause.OfBoss(DisplayName, _runner?.Attack.Id);
     protected override Player.HurtCause TouchCause => AttackCause;

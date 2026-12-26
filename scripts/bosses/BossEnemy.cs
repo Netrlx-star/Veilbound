@@ -155,7 +155,7 @@ public partial class BossEnemy : SpineBoss
                     new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, CinderSlam, Cue: Systems.SfxType.WarnSky)),   // chest slam and roar
                     // Each blast has its own 0.9 s marker; the step runs until the last one lands
                     new CustomStep("cinder", CinderStagger * (CinderCount - 1) + CinderLead + 0.2f, Damaging: true,
-                        NominalSeconds: CinderStagger * (CinderCount - 1) + CinderLead),
+                        NominalSeconds: CinderStagger * (CinderCount - 1) + CinderLead, MarkerLead: CinderLead),
                 }, Recovery: 0.5f, ParamDraws: 6),
                 new AttackDef("twin_leap", new[] { LeapWarning(LeapCrouch), Land(), Embers(), LeapWarning(TwinCrouch), Land(), Embers() },
                     Recovery: 1.3f, ExposedTime: 1.3f, Signature: true, ParamDraws: 1),

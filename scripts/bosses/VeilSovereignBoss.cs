@@ -181,7 +181,7 @@ public partial class VeilSovereignBoss : SpineBoss
                 new AttackDef("judgement_lances", new AttackStep[]
                 {
                     new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, LanceWindup, Cue: Systems.SfxType.WarnSky)),
-                    new CustomStep("lances", lances + 0.1f, Damaging: true, NominalSeconds: lances),   // every lance has its own circle
+                    new CustomStep("lances", lances + 0.1f, Damaging: true, NominalSeconds: lances, MarkerLead: LanceLead),   // every lance has its own circle
                 }, Recovery: 0.8f, ParamDraws: 1),
                 new AttackDef("verdict_wall", new AttackStep[]
                 {

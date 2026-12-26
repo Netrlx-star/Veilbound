@@ -55,6 +55,14 @@ public partial class RoomManager : Node2D
     /// <summary>The room node the player is currently in.</summary>
     public Room CurrentRoom => _currentRoom;
 
+    /// <summary>The plan of the fight in this room, or null (start, treasure, shop, secret and boss room).</summary>
+    public RoomPlan PlanHere => _grid != null && Plan.TryGetValue(_currentRoomPos, out var p) ? p : null;
+    /// <summary>The drawn room's id, or what kind of room this is.</summary>
+    public string RoomName => PlanHere?.Layout.Id ?? _grid[_currentRoomPos.X, _currentRoomPos.Y] switch
+    {
+        BossRoomType => "boss", 3 => "treasure", 4 => "shop", SecretRoomType => "secret", _ => "start"
+    };
+
     public bool IsSecretRevealed => _secretRevealed;
     public Vector2I? SecretRoomPos => _secretRoomPos;
 

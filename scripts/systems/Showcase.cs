@@ -52,12 +52,14 @@ public partial class Showcase : Node
     private Label _sign;
     private ulong _signUntil;
 
+    public UI.GlassView Glass { get; private set; }
     public int Falls { get; set; }   // set by tests
 
     public override void _Ready()
     {
         Instance = this;
         ProcessMode = ProcessModeEnum.Always;
+        AddChild(Glass = new UI.GlassView { Name = "GlassView" });
         var layer = new CanvasLayer { Name = "Sign", Layer = 90 };
         AddChild(layer);
         _sign = new Label { Name = "Text", Visible = false, HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -139,11 +141,11 @@ public partial class Showcase : Node
     public override void _Input(InputEvent e)
     {
         _lastInput = Time.GetTicksMsec();
-        if (Active != null && e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F5 })
-        {
-            StartAgain();
-            GetViewport().SetInputAsHandled();
-        }
+        if (e is not InputEventKey { Pressed: true, Echo: false } key || GameManager.Instance?.DemoMode != true) return;
+        if (key.Keycode == Key.F5 && Active != null) StartAgain();
+        else if (key.Keycode == Key.F3 && IsInstanceValid(RoomManager.Instance)) Glass.Toggle();
+        else return;
+        GetViewport().SetInputAsHandled();
     }
 
     public override void _Process(double delta)

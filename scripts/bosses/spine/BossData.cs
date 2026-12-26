@@ -70,8 +70,9 @@ public sealed record WaitStep(float Seconds) : AttackStep;
 /// Boss-specific behaviour (a charge, a sweep strike). The boss runs it each tick until it reports
 /// done or <see cref="MaxSeconds"/> passes. <see cref="Damaging"/> marks steps that can hurt the player,
 /// which must come after a telegraph; <see cref="NominalSeconds"/> is its usual length (for audits).
+/// <see cref="MarkerLead"/>: how long before each single hit its own mark shows, where a step has several.
 /// </summary>
-public sealed record CustomStep(string Name, float MaxSeconds, bool Damaging = false, float NominalSeconds = 0f) : AttackStep;
+public sealed record CustomStep(string Name, float MaxSeconds, bool Damaging = false, float NominalSeconds = 0f, float MarkerLead = 0f) : AttackStep;
 
 /// <summary>
 /// A move. <see cref="Recovery"/>: seconds the boss stands still afterwards; the first

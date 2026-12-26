@@ -191,6 +191,7 @@ public partial class PauseMenu : Control
             _restartButton.Text = "START AGAIN  [F5]";
             _menuButton.Text = "BACK TO THE STATIONS";
         }
+        if (Systems.GameManager.Instance?.DemoMode == true) AddGlassButton();
 
         // Slide in from center with scale pop
         if (_pausePanel != null)
@@ -634,6 +635,18 @@ public partial class PauseMenu : Control
         if (!_isOpen || _settingsMenu?.Visible == true || !@event.IsActionPressed("ui_cancel")) return;
         Close();
         GetViewport().SetInputAsHandled();
+    }
+
+    /// <summary>Only on the demo profile: the Glass View, for whoever doesn't know its key.</summary>
+    private void AddGlassButton()
+    {
+        if (_menuButton.GetParent().HasNode("GlassButton")) return;
+        var glass = new Button { Name = "GlassButton", Text = "GLASS VIEW  [F3]", CustomMinimumSize = _menuButton.CustomMinimumSize };
+        glass.AddThemeFontSizeOverride("font_size", _menuButton.GetThemeFontSize("font_size"));
+        StyleGothicButton(glass);
+        glass.Pressed += () => { OnResumePressed(); Systems.Showcase.Instance?.Glass.Toggle(); };
+        _menuButton.GetParent().AddChild(glass);
+        _menuButton.GetParent().MoveChild(glass, _menuButton.GetIndex());
     }
 
     private void OnSettingsPressed() => _settingsMenu?.Open();
