@@ -39,3 +39,6 @@ player never steps aside. If people struggle too, `watcher` and `cover` get a Fl
 | `volley` (floor 2) | 3.47 | 0.71 |
 | `siege` (floor 3) | 1.86 | 0.23 |
 | `gauntlet` (floor 3, the hardest) | 6.42 | 1.26 |
+
+Pots: a fight's pots hold 0.88 (floor 1) to 0.99 things (floor 3) on average; it was 1.12. In return every hero can break them now, not only
+blades and bombs.

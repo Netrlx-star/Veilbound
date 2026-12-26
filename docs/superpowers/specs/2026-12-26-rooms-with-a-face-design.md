@@ -1,6 +1,6 @@
 # Release 2: rooms with a face
 
-Date: 2026-12-26. Plan: `reports/Veilbound whole game advancement.md`, release 2. Status: waits for the user's yes.
+Date: 2026-12-26. Plan: `reports/Veilbound whole game advancement.md`, release 2. Status: built (2026-12-26); waits for the user's two runs.
 
 ## Why
 Rooms are the thin part of the game: five layouts, and foes drawn at random. Many rooms feel the same. After this release no layout and

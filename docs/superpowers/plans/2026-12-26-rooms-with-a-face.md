@@ -17,14 +17,14 @@ no write to the live server; nothing on Normal needs the dash.
 - [x] **3. Foes and stones.** `BaseEnemy.Toward(target, delta)`: the way to the hero, sideways along a stone after 0.5 s without progress; used
   by Chaser, Slime, Fly. Chasers awake from the start. Turret 34.4 degrees. `Projectile.OnBodyEntered` breaks a pot. Test:
   `test_foes_and_stones.gd`.
-- [ ] **4. Layouts.** `RoomLayoutCatalog.All` (Id, Floor, Grid), `RoomLayoutGenerator.Build(room, layout, flipX, flipY, rng)`, origin (154, 108),
+- [x] **4. Layouts.** `RoomLayoutCatalog.All` (Id, Floor, Grid), `RoomLayoutGenerator.Build(room, layout, flipX, flipY, rng)`, origin (154, 108),
   three pots with something inside. Rules in `ContentValidator`. Test: `test_room_layouts.gd`.
-- [ ] **5. Groups and dealing.** `EncounterCatalog.All`, `FloorPlan.Make(seed, floor, grid, mode)` gives per fight: layout, flips, foes with
+- [x] **5. Groups and dealing.** `EncounterCatalog.All`, `FloorPlan.Make(seed, floor, grid, mode)` gives per fight: layout, flips, foes with
   places, cursed. `Room.SpawnEnemies(plan)`. Reward on the nearest free place. Test: `test_floor_plan.gd`, fingerprint in
   `test_content_version.gd`.
-- [ ] **6. Way to the boss.** `GenerateFloor` draws again until two fights lie on the shortest way, at most 20 times.
-- [ ] **7. Looks.** Fly with wings, Turret of stone with an eye, banner of floor 3.
-- [ ] **8. Proof.** "After" numbers, fixed seeds of old tests, full run, review, Windows build, merge, vault.
+- [x] **6. Way to the boss.** `GenerateFloor` draws again until two fights lie on the shortest way, at most 20 times.
+- [x] **7. Looks.** Fly with wings, Turret of stone with an eye, banner of floor 3.
+- [x] **8. Proof.** "After" numbers, fixed seeds of old tests, full run, review, Windows build, merge, vault.
 
 ## Review focus
 - An old save with a grid of the old version, open fight, Continue twice.
