@@ -3,7 +3,7 @@ title: Veilbound Vault Index
 tags:
   - index
 active_step: "Release 2 (rooms with a face) is built and tested; the user plays it"
-next_up: "two runs by the user, then the first two friends; then release 3, show and check"
+next_up: "the user's yes to the design of release 3 (docs/superpowers/specs/2026-12-26-show-and-check-design.md); two runs by the user, then two friends"
 ---
 
 # Veilbound Vault Index

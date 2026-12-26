@@ -14,7 +14,8 @@ Research and one plan (2026-12-24): repo `reports/Veilbound whole game advanceme
   more goals `3903c55`, mouse `7e38587` (no seed changes)
 - [x] Release 2, rooms with a face (2026-12-26): measured `b7b3f1f`, dungeon version `e23619d`, foes and stones `1b0a3a2`, 18 layouts, 18 groups and
   two fights before each boss `22dd12a`, Fly and Turret `0096f09`, review `eb181a7`, `a563ce9`, `6457b64` (all seeds changed once)
-- [ ] Release 3, show and check: showcase, run log, friends play, weak laptop, then hero numbers
+- [ ] Release 3, show and check: showcase, run log, friends play, weak laptop, then hero numbers. Design waits for the yes
+- [ ] Bug: a demo run (Ctrl+Shift+D) overwrites the real saved run and uses up the hints; first step of release 3
 - [ ] Release 4, choice of two relics, safe win, relics that change the power. Release 5, the Grave Guard and bone grates
 
 ## Before it: Boss Change
