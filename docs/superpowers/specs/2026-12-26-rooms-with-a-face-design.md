@@ -19,7 +19,7 @@ hang behind a stone, a version number for the content.
 ## 1. Version number first
 - `ContentVersion.Current = 2`; saves without the field are version 1. The run keeps the version it **started** with: set by StartNewRun,
   restored by Continue, written back unchanged. It is in the save and, as migration 3, in the local run table.
-- An old saved run opens and says: "The dungeon has changed since you saved. Rooms you have not cleared are new."
+- An old saved run opens and says: "The dungeon has changed since this run began. Rooms you had not cleared then are new."
   `Game.cs` shows it once the HUD exists.
 - A Daily Rite started on one version and ended on another isn't sent. It is stored with Synced = 1 and Mode `daily_old`, so no queue
   and no board takes it. Players of the old and new build share one Daily board until the server is next deployed; accepted for now.
