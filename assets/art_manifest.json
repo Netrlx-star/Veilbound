@@ -169,149 +169,33 @@
                                                       }
                                    },
                    "enemy_fly":  {
-                                     "frame":  [
-                                                   64,
-                                                   64
-                                               ],
-                                     "scale":  2,
-                                     "offset":  [
-                                                    -2,
-                                                    2
-                                                ],
-                                     "hitboxRadius":  15,
-                                     "animations":  {
-                                                        "idle":  {
-                                                                     "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime2/With_shadow/Slime2_Idle_with_shadow.png",
-                                                                     "count":  6,
-                                                                     "fps":  6,
-                                                                     "directions":  {
-                                                                                        "down":  0,
-                                                                                        "left":  2,
-                                                                                        "right":  3,
-                                                                                        "up":  1
-                                                                                    }
-                                                                 },
-                                                        "run":  {
-                                                                    "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime2/With_shadow/Slime2_Run_with_shadow.png",
-                                                                    "count":  8,
-                                                                    "fps":  12,
-                                                                    "directions":  {
-                                                                                       "down":  0,
-                                                                                       "left":  2,
-                                                                                       "right":  3,
-                                                                                       "up":  1
-                                                                                   }
-                                                                },
-                                                        "attack":  {
-                                                                       "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime2/With_shadow/Slime2_Attack_with_shadow.png",
-                                                                       "count":  11,
-                                                                       "fps":  18,
-                                                                       "loop":  false,
-                                                                       "directions":  {
-                                                                                          "down":  0,
-                                                                                          "left":  2,
-                                                                                          "right":  3,
-                                                                                          "up":  1
-                                                                                      }
-                                                                   },
-                                                        "hurt":  {
-                                                                     "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime2/With_shadow/Slime2_Hurt_with_shadow.png",
-                                                                     "count":  5,
-                                                                     "fps":  14,
-                                                                     "loop":  false,
-                                                                     "directions":  {
-                                                                                        "down":  0,
-                                                                                        "left":  2,
-                                                                                        "right":  3,
-                                                                                        "up":  1
-                                                                                    }
-                                                                 },
-                                                        "death":  {
-                                                                      "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime2/With_shadow/Slime2_Death_with_shadow.png",
-                                                                      "count":  10,
-                                                                      "fps":  12,
-                                                                      "loop":  false,
-                                                                      "directions":  {
-                                                                                         "down":  0,
-                                                                                         "left":  2,
-                                                                                         "right":  3,
-                                                                                         "up":  1
-                                                                                     }
-                                                                  }
-                                                    }
-                                 },
+      "sheet": "res://assets/enemies/fly_sheet.png",
+      "frame": [32, 32],
+      "scale": 2,
+      "offset": [0, -1],
+      "hitboxRadius": 15,
+      "animations": {
+        "idle": { "count": 4, "fps": 14, "directions": { "down": 0, "up": 1, "left": 2, "right": 3 } },
+        "run": { "count": 4, "fps": 18, "directions": { "down": 0, "up": 1, "left": 2, "right": 3 } },
+        "attack": { "count": 4, "fps": 20, "loop": false, "directions": { "down": 0, "up": 1, "left": 2, "right": 3 } },
+        "hurt": { "count": 3, "fps": 14, "loop": false, "directions": { "down": 4, "up": 5, "left": 6, "right": 7 } },
+        "death": { "count": 6, "fps": 12, "loop": false, "directions": { "down": 8, "up": 9, "left": 10, "right": 11 } }
+      }
+    },
                    "enemy_turret":  {
-                                        "frame":  [
-                                                      64,
-                                                      64
-                                                  ],
-                                        "scale":  2,
-                                        "offset":  [
-                                                       -2,
-                                                       4
-                                                   ],
-                                        "hitboxRadius":  16,
-                                        "animations":  {
-                                                           "idle":  {
-                                                                        "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime3/With_shadow/Slime3_Idle_with_shadow.png",
-                                                                        "count":  6,
-                                                                        "fps":  6,
-                                                                        "directions":  {
-                                                                                           "down":  0,
-                                                                                           "left":  2,
-                                                                                           "right":  3,
-                                                                                           "up":  1
-                                                                                       }
-                                                                    },
-                                                           "run":  {
-                                                                       "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime3/With_shadow/Slime3_Run_with_shadow.png",
-                                                                       "count":  8,
-                                                                       "fps":  12,
-                                                                       "directions":  {
-                                                                                          "down":  0,
-                                                                                          "left":  2,
-                                                                                          "right":  3,
-                                                                                          "up":  1
-                                                                                      }
-                                                                   },
-                                                           "attack":  {
-                                                                          "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime3/With_shadow/Slime3_Attack_with_shadow.png",
-                                                                          "count":  9,
-                                                                          "fps":  18,
-                                                                          "loop":  false,
-                                                                          "directions":  {
-                                                                                             "down":  0,
-                                                                                             "left":  2,
-                                                                                             "right":  3,
-                                                                                             "up":  1
-                                                                                         }
-                                                                      },
-                                                           "hurt":  {
-                                                                        "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime3/With_shadow/Slime3_Hurt_with_shadow.png",
-                                                                        "count":  5,
-                                                                        "fps":  14,
-                                                                        "loop":  false,
-                                                                        "directions":  {
-                                                                                           "down":  0,
-                                                                                           "left":  2,
-                                                                                           "right":  3,
-                                                                                           "up":  1
-                                                                                       }
-                                                                    },
-                                                           "death":  {
-                                                                         "sheet":  "res://assets/licensed/craftpix/slime/PNG/Slime3/With_shadow/Slime3_Death_with_shadow.png",
-                                                                         "count":  10,
-                                                                         "fps":  12,
-                                                                         "loop":  false,
-                                                                         "directions":  {
-                                                                                            "down":  0,
-                                                                                            "left":  2,
-                                                                                            "right":  3,
-                                                                                            "up":  1
-                                                                                        }
-                                                                     }
-                                                       }
-                                    }
+      "sheet": "res://assets/enemies/turret_sheet.png",
+      "frame": [32, 32],
+      "scale": 2,
+      "offset": [0, -4],
+      "hitboxRadius": 16,
+      "animations": {
+        "idle": { "count": 4, "fps": 4, "directions": { "down": 0, "up": 1, "left": 2, "right": 3 } },
+        "run": { "count": 4, "fps": 4, "directions": { "down": 0, "up": 1, "left": 2, "right": 3 } },
+        "attack": { "count": 4, "fps": 12, "loop": false, "directions": { "down": 4, "up": 5, "left": 6, "right": 7 } },
+        "hurt": { "count": 3, "fps": 14, "loop": false, "directions": { "down": 8, "up": 9, "left": 10, "right": 11 } },
+        "death": { "count": 6, "fps": 12, "loop": false, "directions": { "down": 12, "up": 13, "left": 14, "right": 15 } }
+      }
+    }
                },
     "textures":  {
                      "floor_dungeon":  {
