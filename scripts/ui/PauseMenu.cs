@@ -633,12 +633,12 @@ public partial class PauseMenu : Control
 
     private void OnSettingsPressed() => _settingsMenu?.Open();
 
-    private void OnRestartPressed()
+    private void OnRestartPressed() => AskFirst.Show(this, $"This ends your run on floor {Systems.GameManager.Instance?.CurrentFloor ?? 1}.", "RESTART", () =>
     {
         _isOpen = false;
         GetTree().Paused = false;
-        Systems.GameManager.Instance?.StartNewRun();
-    }
+        Systems.GameManager.Instance?.RestartRun();
+    });
 
     private void OnMenuPressed()
     {

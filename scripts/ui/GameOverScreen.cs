@@ -281,7 +281,7 @@ public partial class GameOverScreen : Control
     {
         GetTree().Paused = false;
         Visible = false;
-        Systems.GameManager.Instance?.StartNewRun();
+        Systems.GameManager.Instance?.RestartRun();
     }
 
     private void OnMenuPressed()

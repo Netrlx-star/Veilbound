@@ -26,6 +26,10 @@ public partial class ProgressionManager : Node
     private HashSet<string> _runUnlocks;   // snapshot taken at run start
     private HashSet<string> _runSeals;
     private int _bossesThisRun;
+    /// <summary>Bosses beaten in this run; saved with it, because each pays Soul Ash at the end.</summary>
+    public int BossesThisRun => _bossesThisRun;
+    /// <summary>What closing the game does to them (debug/test helper).</summary>
+    public void DebugForgetBosses() => _bossesThisRun = 0;
 
     private HashSet<string> CurrentSeals()
     {
@@ -446,7 +450,8 @@ public partial class ProgressionManager : Node
         _runSeals = CurrentSeals();
         // The Daily Rite is the same run for everyone: every item is in its pool, no curation
         if (GameManager.Instance?.IsDailyRun == true) { _runUnlocks.UnionWith(LockedByDefault); _runSeals.Clear(); }
-        if (!continued) { _bossesThisRun = 0; RunAshEarned = 0; }
+        _bossesThisRun = continued ? GameManager.Instance?.CachedSavedRun?.BossCount() ?? 0 : 0;
+        if (!continued) RunAshEarned = 0;
         _hitThisFloor = continued; // a continued floor might already have been hit
         _secretsThisFloor.Clear();
         _recentKills.Clear();

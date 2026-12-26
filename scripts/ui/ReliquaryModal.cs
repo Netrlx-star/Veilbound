@@ -101,6 +101,9 @@ public partial class ReliquaryModal : Control
 
     public void Close() => Visible = false;
 
+    /// <summary>Shows the Trials (debug/test helper).</summary>
+    public void DebugShowTrials() { _tab = Tab.Trials; Rebuild(); }
+
     public override void _UnhandledInput(InputEvent e)
     {
         if (!Visible || !e.IsActionPressed("ui_cancel")) return;
@@ -313,7 +316,7 @@ public partial class ReliquaryModal : Control
             string who = t.ForcedHero is PlayerClass forced ? CharacterCatalog.Get(forced).Title : hero.Title + " (menu hero)";
             var row = Row((done ? "★ " : "") + t.Name, $"{t.Description}   ·   {who}   ·   first win: +{t.AshReward} Soul Ash", done ? Gold : Text);
             var id = t.Id;
-            AddButton(row, "BEGIN", () => { Close(); TrialStarted?.Invoke(); GameManager.Instance?.StartTrial(id); });
+            AddButton(row, "BEGIN", () => AskFirst.BeforeNewRun(this, () => { Close(); TrialStarted?.Invoke(); GameManager.Instance?.StartTrial(id); }));
         }
         var note = new Label { Text = "Trials are never ranked on the leaderboards.", HorizontalAlignment = HorizontalAlignment.Center };
         note.AddThemeFontSizeOverride("font_size", 11);

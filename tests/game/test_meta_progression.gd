@@ -126,6 +126,7 @@ func _process(_d):
 			# Trials need a Hard win
 			gm.DebugUnlockAll()
 			ok("trials_unlocked", gm.DebugIsUnlocked("mode:trials"))
+			gm.SelectedClass = 0   # not the Daily hero, who changes every day
 			gm.DebugStartTrial("glass_pilgrimage")
 			next_stage()
 		4:

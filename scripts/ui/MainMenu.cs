@@ -217,7 +217,7 @@ public partial class MainMenu : Control
             dailyBox.AddChild(_dailyButton);
             dailyBox.MoveChild(_dailyButton, metaRow.GetIndex());
         }
-        _dailyButton.Pressed += () => Systems.GameManager.Instance?.StartDailyRun();
+        _dailyButton.Pressed += () => AskFirst.BeforeNewRun(this, () => Systems.GameManager.Instance?.StartDailyRun());
         StyleGothicButton(_dailyButton, isGoldAccent: true);
 
         // Asked once per account: merge the guest progress made on this device into it?
@@ -607,7 +607,7 @@ public partial class MainMenu : Control
             Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.NotPossible, 0.0f, 0.0f, 0.3);
             return;
         }
-        gm.StartNewRun();
+        AskFirst.BeforeNewRun(this, gm.StartNewRun);
     }
 
     // ── Progression (locks, marks) ──
@@ -752,12 +752,20 @@ public partial class MainMenu : Control
         }
     }
 
+    private string _continueText;
+
     private void CheckSavedRunStatus()
     {
         if (_continueButton == null) return;
 
         bool hasSave = Systems.SaveManager.HasSavedRun();
         _continueButton.Visible = hasSave;
+        // Said, not hidden: a run that is simply gone looks like a bug
+        bool damaged = hasSave && Systems.SaveManager.LoadRun() == null;
+        _continueButton.Disabled = damaged;
+        _continueText ??= _continueButton.Text;
+        _continueButton.Text = damaged ? "SAVED RUN IS DAMAGED" : _continueText;
+        if (damaged) hasSave = false;
 
         if (hasSave && (_accountModal == null || !_accountModal.Visible))
         {

@@ -23,6 +23,7 @@ public partial class RoomManager : Node2D
 
     private int[,] _grid;                     // 0 = empty, 1 = normal, 2 = boss, 3 = treasure, 4 = shop, 5 = secret
     public const int SecretRoomType = 5;
+    public const int BossRoomType = 2;
     private Vector2I? _secretRoomPos = null;
     private bool _secretRevealed = false;
     private Dictionary<Vector2I, Room> _rooms = new();

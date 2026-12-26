@@ -168,9 +168,19 @@ public partial class GameManager : Node
     private bool _startingDaily;
 
     /// <summary>Starts today's Daily Rite: the day's hero and seed on Normal, with every item in the pool.</summary>
-    public void StartDailyRun()
+    public void StartDailyRun() => StartDailyRun(DailyRite.Today);
+
+    /// <summary>Starts the same kind of run again: this Daily Rite, this Trial, or a new run with this hero.</summary>
+    public void RestartRun()
     {
-        string date = DailyRite.Today;
+        // The server takes a Daily Rite until the end of the next day
+        if (IsDailyRun) StartDailyRun(string.CompareOrdinal(DailyDate, System.DateTime.UtcNow.AddDays(-1).ToString("yyyy-MM-dd")) >= 0 ? DailyDate : DailyRite.Today);
+        else if (ActiveTrial != null) StartTrial(ActiveTrial.Id);
+        else StartNewRun();
+    }
+
+    private void StartDailyRun(string date)
+    {
         SelectedClass = DailyRite.Hero(date).Class;
         SelectedDifficulty = DifficultyMode.Normal;
         NextRunSeed = DailyRite.Seed(date);
@@ -359,6 +369,10 @@ public partial class GameManager : Node
     public bool DebugConsecrate(string id) => ProgressionManager.Instance?.Consecrate(id) ?? false;
     public string DebugSkin(string heroId) => ProgressionManager.Instance?.SelectedSkin(heroId)?.Id ?? "";
     public string DebugVestment(string heroId) => ProgressionManager.Instance?.SelectedVestment(heroId)?.Id ?? "";
+    /// <summary>The saved run's floor: 0 without one, -1 when it can't be read.</summary>
+    public int DebugSavedFloor() => SaveManager.HasSavedRun() ? SaveManager.LoadRun()?.CurrentFloor ?? -1 : 0;
+    public int DebugBosses() => ProgressionManager.Instance?.BossesThisRun ?? -1;
+    public void DebugBossDefeated(int floor) => GameEvents.RaiseBossDefeated("test", floor);
     public string DebugTrial() => ActiveTrial?.Id ?? "";
     public string DebugBestTitle() => ProgressionManager.Instance?.BestTitle() ?? "";
 

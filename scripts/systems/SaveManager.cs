@@ -2,6 +2,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using IOFile = System.IO.File;
 
 namespace Veilbound.Systems;
 
@@ -74,6 +75,20 @@ public class SavedRunData
     public int AttackCounter { get; set; } = 0;
     public int PowerAttacks { get; set; } = 0;
     public int PowerHits { get; set; } = 0;
+    public int BossesBeaten { get; set; } = -1;                       // -1 = not saved (older save)
+
+    /// <summary>A file cut off by a crash or a full disk can still be valid JSON, but not a run.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsUsable => CurrentFloor >= 1 && GridFlat is { Length: 81 } && VisitedRooms is { Count: > 0 };
+
+    /// <summary>Bosses beaten in this run. An older save doesn't say: every floor above had one, this one if its boss room is won.</summary>
+    public int BossCount()
+    {
+        if (BossesBeaten >= 0) return BossesBeaten;
+        int n = CurrentFloor - 1;
+        foreach (var r in ClearedRooms ?? new()) if (r is { Length: 2 } && r[0] is >= 0 and < 9 && r[1] is >= 0 and < 9 && GridFlat[r[1] * 9 + r[0]] == RoomManager.BossRoomType) n++;
+        return n;
+    }
 
     /// <summary>The relics to restore: ids when present (v3+), otherwise the old names.</summary>
     public List<string> RelicKeys() => RelicIds is { Count: > 0 } ? RelicIds : (RelicNames ?? new List<string>());
@@ -98,7 +113,24 @@ public static class SaveManager
 
     public static bool HasSavedRun()
     {
-        return FileAccess.FileExists(GetSavePath());
+        return FileAccess.FileExists(GetSavePath()) || FileAccess.FileExists(GetSavePath() + Copy);
+    }
+
+    /// <summary>The last good save before the newest one, and the one being written.</summary>
+    private const string Copy = ".bak", Unfinished = ".tmp";
+
+    /// <summary>Written beside the old file and swapped in when it is complete, so a crash never leaves half a save.</summary>
+    private static void WriteSafely(string path, string json)
+    {
+        string file = ProjectSettings.GlobalizePath(path), next = file + Unfinished;
+        using (var stream = new System.IO.FileStream(next, System.IO.FileMode.Create))
+        {
+            stream.Write(System.Text.Encoding.UTF8.GetBytes(json));
+            stream.Flush(true);
+        }
+        if (!IOFile.Exists(file)) { IOFile.Move(next, file); return; }
+        try { IOFile.Replace(next, file, file + Copy); }
+        catch (System.IO.IOException) { IOFile.Copy(next, file, true); IOFile.Delete(next); }   // a virus scanner can hold the copy for a moment
     }
 
     public static void SaveCurrentRun()
@@ -163,6 +195,7 @@ public static class SaveManager
         data.AttackCounter = player.Stats.AttackCounter;
         data.PowerAttacks = player.Stats.PowerAttacks;
         data.PowerHits = player.Stats.PowerHits;
+        data.BossesBeaten = ProgressionManager.Instance?.BossesThisRun ?? -1;
         data.Seed = RunRng.Seed;
         data.RngStates = RunRng.CaptureStates();
         data.PoolRemoved.AddRange(gm.ItemPool.Removed);
@@ -199,12 +232,8 @@ public static class SaveManager
         try
         {
             string json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
-            using var file = FileAccess.Open(GetSavePath(), FileAccess.ModeFlags.Write);
-            if (file != null)
-            {
-                file.StoreString(json);
-                GD.Print($"[SaveManager] Run auto-saved at Floor {data.CurrentFloor}, Room ({data.CurrentRoomX},{data.CurrentRoomY})");
-            }
+            WriteSafely(GetSavePath(), json);
+            GD.Print($"[SaveManager] Run auto-saved at Floor {data.CurrentFloor}, Room ({data.CurrentRoomX},{data.CurrentRoomY})");
         }
         catch (Exception ex)
         {
@@ -212,31 +241,37 @@ public static class SaveManager
         }
     }
 
+    /// <summary>The saved run, or the last good copy when the newest file is broken. Null when there is none or neither can be read.</summary>
     public static SavedRunData LoadRun()
     {
-        if (!HasSavedRun()) return null;
+        string path = GetSavePath();
+        if (Read(path) is { } run) return run;
+        if (Read(path + Copy) is not { } older) return null;
+        GD.Print("[SaveManager] The newest save can't be read; using the copy before it.");
+        try { IOFile.Copy(ProjectSettings.GlobalizePath(path + Copy), ProjectSettings.GlobalizePath(path), true); }   // or the next save would replace the good copy with the broken file
+        catch (Exception ex) { GD.PrintErr($"[SaveManager] Could not repair the save: {ex.Message}"); }
+        return older;
+    }
 
+    private static SavedRunData Read(string path)
+    {
+        if (!FileAccess.FileExists(path)) return null;
         try
         {
-            using var file = FileAccess.Open(GetSavePath(), FileAccess.ModeFlags.Read);
-            if (file == null) return null;
-            string json = file.GetAsText();
-            return JsonSerializer.Deserialize<SavedRunData>(json);
+            return JsonSerializer.Deserialize<SavedRunData>(IOFile.ReadAllText(ProjectSettings.GlobalizePath(path))) is { IsUsable: true } run ? run : null;
         }
         catch (Exception ex)
         {
-            GD.PrintErr($"[SaveManager] Failed to load run: {ex.Message}");
+            GD.Print($"[SaveManager] {path} can't be read: {ex.Message}");
             return null;
         }
     }
 
     public static void ClearSavedRun()
     {
-        string savePath = GetSavePath();
-        if (FileAccess.FileExists(savePath))
-        {
-            DirAccess.RemoveAbsolute(savePath);
-            GD.Print("[SaveManager] Saved run cleared (permadeath/completion).");
-        }
+        bool any = false;
+        foreach (string end in new[] { Copy, Unfinished, "" })
+            if (FileAccess.FileExists(GetSavePath() + end)) { DirAccess.RemoveAbsolute(GetSavePath() + end); any = true; }
+        if (any) GD.Print("[SaveManager] Saved run cleared (permadeath/completion).");
     }
 }
