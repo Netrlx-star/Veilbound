@@ -13,6 +13,9 @@ public partial class ChaserEnemy : BaseEnemy
 
     protected override string ArtActorId => "enemy_chaser";
     protected override float Lean => 3f;
+    /// <summary>A blow doesn't stop it: whoever strikes it has to give way.</summary>
+    protected override float KnockbackResist => 1f;
+    protected override bool Braces => true;
 
     protected override void EnemyReady()
     {

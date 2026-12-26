@@ -16,13 +16,18 @@ public partial class SlimeEnemy : BaseEnemy
     [Export] public float HopInterval { get; set; } = 1.2f;
     [Export] public float LeapSpeed { get; set; } = 180.0f;
 
+    private const float Windup = 0.35f;   // time to step aside: a blow no longer pushes it away
     private SlimeState _state = SlimeState.Idle;
     private double _stateTimer = 0.5;
     private Node2D _player;
     private Vector2 _leapDirection = Vector2.Zero;
+    private Vector2 _own;   // its own speed. Velocity still has the last push in it, which would add up from step to step
     private float _jigglePhase = 0.0f;
 
     protected override string ArtActorId => "enemy_slime";
+
+    protected override float KnockbackResist => 0.4f;
+    protected override bool Braces => true;
 
     protected override bool WindingUp => _state == SlimeState.Windup;
 
@@ -44,6 +49,7 @@ public partial class SlimeEnemy : BaseEnemy
         _player ??= GetTree().GetFirstNodeInGroup("player") as Node2D;
         _stateTimer -= delta;
         _jigglePhase += (float)delta * 6.0f;
+        Velocity = _own;
 
         switch (_state)
         {
@@ -59,14 +65,14 @@ public partial class SlimeEnemy : BaseEnemy
                 if (_stateTimer <= 0 && _player != null)
                 {
                     _state = SlimeState.Windup;
-                    _stateTimer = 0.25; // Windup duration
+                    _stateTimer = Windup;
                     _leapDirection = Toward(_player.GlobalPosition, HopInterval, 0f);   // a hop at a stone is wasted: it hops along it
 
                     // Windup squash wide
                     if (Sprite != null)
                     {
                         var tween = CreateTween();
-                        tween.TweenProperty(Sprite, "scale", new Vector2(1.35f, 0.65f), 0.22)
+                        tween.TweenProperty(Sprite, "scale", new Vector2(1.35f, 0.65f), Windup - 0.03)
                             .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
                     }
                 }
@@ -130,5 +136,6 @@ public partial class SlimeEnemy : BaseEnemy
                 }
                 break;
         }
+        _own = Velocity;
     }
 }

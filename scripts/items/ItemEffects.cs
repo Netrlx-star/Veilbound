@@ -74,13 +74,13 @@ public static class ItemEffects
         if (s.HasRelic("thorned_rosary") && GD.Randf() < ThornedRosaryChance * hit.ProcCoefficient)
         {
             enemy.StatusManager?.ApplyEffect(StatusEffectType.Bleed, 4f, hit.Damage * 0.35f);
-            // Bloodletter synergy: each bleed feeds Bloodlust and wins back Rally health
+            // Bloodletter synergy: each bleed feeds Bloodlust and counts for Rally like a swing
             if (s.HasSynergy("bloodletter"))
             {
                 int stacks = 0;
                 foreach (var m in s.Block.Mods) if (m.Source == "buff:bloodlust") stacks++;
                 if (stacks < BloodlustMaxStacks) { s.Block.Add(new StatMod(Stat.FireDelay, ModKind.PercentAdd, -0.04f, "buff:bloodlust")); s.Recalculate(); }
-                P.WinBack();
+                P.StrikeBack(P.Rally.Worth(blade: true, charged: false));
             }
         }
 
@@ -280,6 +280,7 @@ public static class ItemEffects
         EnsureAura(p, "BloodswornAura", s.HasSynergy("bloodsworn"), new Color(0.85f, 0.1f, 0.15f, 0.85f));
         EnsureAura(p, "OssuaryAura", s.HasSynergy("ossuary"), new Color(0.92f, 0.88f, 0.75f, 0.8f));
         s.RallyWindow = s.HasSynergy("bloodsworn") ? 4.0f : 2.5f;
+        p.Rally.Quick = s.HasSynergy("bloodsworn") || Systems.GameManager.Instance?.TrialIs("bloodtide") == true;
     }
 
     private static void Ensure<T>(Node parent, string name, bool wanted) where T : Node, new()

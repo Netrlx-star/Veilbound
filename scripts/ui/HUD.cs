@@ -667,7 +667,7 @@ public partial class HUD : CanvasLayer
 
             var heartRect = new TextureRect
             {
-                Texture = HudArt.Heart(state),               // crisp 2x pixel hearts (26x24)
+                Texture = HudArt.Heart(state, currentHealth / 2 == i ? Player.PlayerController.Instance?.Rally.Points ?? 0 : 0),   // crisp 2x pixel hearts (26x24)
                 CustomMinimumSize = new Vector2(26, 24),
                 StretchMode = TextureRect.StretchModeEnum.KeepCentered,
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,

@@ -128,7 +128,7 @@ public class SynergyData
         new SynergyData
         {
             Id = "bloodletter", Name = "Bloodletter",
-            Description = "Each bleed feeds Bloodlust and wins back Rally health",
+            Description = "Each bleed feeds Bloodlust and counts for Rally like a swing",
             Members = new[] { "thorned_rosary", "bloodlust_sigil" },
             Color = new Color(0.90f, 0.15f, 0.25f)
         },
@@ -167,7 +167,7 @@ public class SynergyData
         new SynergyData
         {
             Id = "bloodsworn", Name = "Bloodsworn",
-            Description = "Crimson trail · Rally lasts 4s · clearing a room after a hit heals half a heart",
+            Description = "Crimson trail · Rally lasts 4s, 2 swings win half a heart · clearing a room after a hit heals half a heart",
             Members = new[] { "thorned_rosary", "bloodlust_sigil", "vampiric_thorn", "last_vigil", "crimson_chalice", "bloodbound_dagger" },
             Threshold = 3,
             Color = new Color(0.85f, 0.10f, 0.18f)

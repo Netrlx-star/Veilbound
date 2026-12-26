@@ -106,8 +106,8 @@ public partial class AudioManager
     private readonly HitCrowd _crowd = new();
     private int _bodyVoice = -1;
 
-    /// <summary>A hit on an enemy: click and body by weight, the enemy's material, and its fall.</summary>
-    public void PlayHit(HitWeight weight, HitMaterial material, bool killed)
+    /// <summary>A hit on an enemy: click and body by weight, the enemy's material, and its fall. Dull: it stands its ground.</summary>
+    public void PlayHit(HitWeight weight, HitMaterial material, bool killed, bool dull = false)
     {
         var heard = _crowd.Hit((long)Time.GetTicksMsec(), weight, material, killed);
         if (heard.Body)
@@ -123,7 +123,7 @@ public partial class AudioManager
                 _sfxPool[_bodyVoice].Stop();
                 _voices.Release(_bodyVoice);
             }
-            int voice = PlayVoice(type, 0.03f, 0f);
+            int voice = PlayVoice(type, 0.03f, 0f, dull ? 0.78f : 1f);
             if (weight != HitWeight.Tick) _bodyVoice = voice;
         }
         if (heard.Material)

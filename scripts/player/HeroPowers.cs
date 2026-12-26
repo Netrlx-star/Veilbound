@@ -19,6 +19,10 @@ public sealed class HeroAttack
     public bool Star { get; init; }
     /// <summary>True once it has hit anything (powers that count attacks count it once).</summary>
     public bool HasHit { get; set; }
+    /// <summary>A fully charged fireball.</summary>
+    public bool Charged { get; init; }
+    /// <summary>It has counted for Rally (RallyCount).</summary>
+    public bool StruckBack { get; set; }
     private readonly HashSet<ulong> _foes = new();
     /// <summary>True the first time this attack hits that foe: a second tear or a returning shot doesn't count again.</summary>
     public bool FirstHitOn(BaseEnemy foe) => _foes.Add(foe.GetInstanceId());
@@ -63,10 +67,10 @@ public sealed class HeroPowers
     public HeroPowers(PlayerController hero) => _hero = hero;
 
     /// <summary>Starts an attack: call once per slash or shot, and hand the result to everything it sends out.</summary>
-    public HeroAttack Begin(HeroElement element)
+    public HeroAttack Begin(HeroElement element, bool charged = false)
     {
         Counts.PowerAttacks++;
-        return new HeroAttack { Element = element, BaseDamage = Counts.Damage, Star = element?.Power == HeroPower.BrightStar && Counts.PowerAttacks % StarEvery == 0 };
+        return new HeroAttack { Element = element, BaseDamage = Counts.Damage, Charged = charged, Star = element?.Power == HeroPower.BrightStar && Counts.PowerAttacks % StarEvery == 0 };
     }
 
     /// <summary>The next attack (Bright Star) or hit (Wisp, Toll) sets off the power.</summary>

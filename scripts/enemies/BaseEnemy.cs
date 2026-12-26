@@ -537,7 +537,7 @@ public partial class BaseEnemy : CharacterBody2D
             UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition, damage, heavy ? UI.NumberKind.Heavy : UI.NumberKind.Normal);
 
         // A boss's death has its own sound
-        Systems.AudioManager.Instance?.PlayHit(hit.Weight, Material, killed && HitstopOnHit);
+        Systems.AudioManager.Instance?.PlayHit(hit.Weight, Material, killed && HitstopOnHit, dull: Braces && !killed);
 
         // Burn and poison only hurt: a foe that burns must not make the game stutter
         if (hit.Weight != Systems.HitWeight.Tick)
@@ -697,6 +697,9 @@ public partial class BaseEnemy : CharacterBody2D
     public void ApplyKnockback(Vector2 direction, float force)
     {
         _knockbackVelocity = direction.Normalized() * force * (1f - Mathf.Clamp(KnockbackResist, 0f, 1f));
+        if (!Braces || IsDead || direction == Vector2.Zero) return;
+        KickDust(direction, 3);
+        if (!WindingUp) _motion?.Recoil(direction.Normalized() * 5f, 0.16f);
     }
 
     // ── Hooks bosses override ──
@@ -706,6 +709,9 @@ public partial class BaseEnemy : CharacterBody2D
 
     /// <summary>Share of knockback ignored (bosses resist most of it).</summary>
     protected virtual float KnockbackResist => 0f;
+
+    /// <summary>It digs its feet in: the picture jolts, dust flies and the hit sounds dull, but the body stays (nearly) where it is.</summary>
+    protected virtual bool Braces => false;
 
     /// <summary>Whether an ordinary hit freezes the game for a few frames.</summary>
     protected virtual bool HitstopOnHit => true;

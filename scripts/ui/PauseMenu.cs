@@ -282,7 +282,7 @@ public partial class PauseMenu : Control
         string heartGlyphs = new string('♥', fullHearts) + (halfHearts > 0 ? "½" : "") + new string('♡', emptyHearts);
 
         AddTelemetryRow("Soul Vessels", $"{stats.CurrentHealth}/{stats.MaxHealth} HP  {heartGlyphs}", new Color(1.0f, 0.35f, 0.45f));
-        AddTelemetryRow("Blood Rally", $"{stats.RallyHealth / 2.0f:F1} HP Window (2.5s)", new Color(1.0f, 0.75f, 0.20f));
+        AddTelemetryRow("Blood Rally", RallyText(stats), new Color(1.0f, 0.75f, 0.20f));
 
         _telemetryBox.AddChild(new HSeparator());
 
@@ -337,6 +337,15 @@ public partial class PauseMenu : Control
             : "No Relic Attuned";
         AddTelemetryRow($"Active [{useKey}]", $"{activeName}", stats.HeldActiveItem != null ? GoldAccentColor : DimTextColor);
         AddTelemetryRow("Charges", activeStatus, stats.HeldActiveItem != null && stats.ActiveItemCharges >= stats.HeldActiveItem.MaxCharges ? CyanAccentColor : DimTextColor);
+    }
+
+    /// <summary>What can be won back now, and what it takes.</summary>
+    private static string RallyText(Player.PlayerStats stats)
+    {
+        var hero = Player.PlayerController.Instance;
+        bool blade = hero?.Hero?.Attack == Systems.AttackStyle.Blade;
+        string price = $"{hero?.Rally.Needed(blade) ?? 3} {(blade ? "swings" : "shots")} for half a heart, {stats.RallyWindow:0.#}s";
+        return stats.RallyHealth > 0 ? $"{stats.RallyHealth / 2.0f:0.#} ♥ · {price}" : price;
     }
 
     private void AddTelemetryRow(string labelText, string valText, Color valColor)

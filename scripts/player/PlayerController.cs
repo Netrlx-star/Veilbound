@@ -978,7 +978,7 @@ public partial class PlayerController : CharacterBody2D
         direction = direction.Normalized();
         var fb = _projectileScene.Instantiate<Projectile>();
         fb.Look = ProjectileLook.Fireball;
-        fb.Attack = Powers.Begin(Hero.Element);
+        fb.Attack = Powers.Begin(Hero.Element, charged: true);
         fb.Direction = direction;
         fb.Speed = Stats.ProjectileSpeed * 0.85f;
         fb.Damage = Stats.Damage * FireballDamage;
@@ -1322,6 +1322,7 @@ public partial class PlayerController : CharacterBody2D
             Stats.CurrentHealth = Stats.MaxHealth;
             Stats.RallyHealth = 0;
             Stats.RallyTimer = 0;
+            Rally.Clear();
             _invincibilityTimer = Systems.Showcase.SafeSeconds;
             FeelHurt();
             Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.PlayerHurt);
@@ -1345,6 +1346,7 @@ public partial class PlayerController : CharacterBody2D
         {
             Stats.RallyHealth = Mathf.Min(Stats.MaxHealth - Stats.CurrentHealth, Stats.RallyHealth + lostHp);
             Stats.RallyTimer = Stats.RallyWindow;
+            Rally.Clear();
             EmitSignal(SignalName.RallyChanged, Stats.RallyHealth, Stats.RallyTimer);
         }
 
@@ -1375,21 +1377,31 @@ public partial class PlayerController : CharacterBody2D
         Systems.GameEvents.RaiseHeroStruck(GlobalPosition);
     }
 
-    public void OnSuccessfulAttackHit()
+    /// <summary>The count towards the next half heart of Rally.</summary>
+    public RallyCount Rally { get; } = new();
+
+    /// <summary>One attack that hit while there is something to win back. Only a half heart that is paid opens the window anew.</summary>
+    public void StrikeBack(int points)
     {
-        if (Stats.RallyHealth > 0)
+        if (Stats.RallyHealth <= 0) return;
+        if (Rally.Add(points))
         {
-            Stats.RallyTimer = Stats.RallyWindow; // Refresh window
+            Stats.RallyTimer = Stats.RallyWindow;
             WinBack();
-            UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition, "✨ +RALLY", new Color(1.0f, 0.78f, 0.25f));
         }
+        else EmitSignal(SignalName.RallyChanged, Stats.RallyHealth, Stats.RallyTimer);
     }
+
+    /// <summary>One swing or shot that hit (test helper).</summary>
+    public void DebugStrikeBack(bool blade) => StrikeBack(Rally.Worth(blade, false));
+    public int DebugRallyPoints => Rally.Points;
 
     /// <summary>Half a heart of Rally comes back.</summary>
     public void WinBack()
     {
         if (Stats.RallyHealth <= 0) return;
-        Stats.RallyHealth--;
+        UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition, "✨ +RALLY", new Color(1.0f, 0.78f, 0.25f));
+        if (--Stats.RallyHealth == 0) Rally.Clear();
         int before = Stats.CurrentHealth;
         Stats.CurrentHealth = Mathf.Min(Stats.MaxHealth, before + 1);
         EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
@@ -1408,6 +1420,7 @@ public partial class PlayerController : CharacterBody2D
             {
                 Stats.RallyHealth = 0;
                 Stats.RallyTimer = 0.0f;
+                Rally.Clear();
                 EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
                 EmitSignal(SignalName.RallyChanged, 0, 0.0f);
             }
@@ -1488,8 +1501,11 @@ public partial class PlayerController : CharacterBody2D
     public void HealBy(string source, int amount)
     {
         int before = Stats.CurrentHealth;
+        bool gold = Stats.RallyHealth > 0;
         Stats.Heal(amount);
+        if (Stats.RallyHealth == 0) Rally.Clear();
         EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
+        if (gold) EmitSignal(SignalName.RallyChanged, Stats.RallyHealth, Stats.RallyTimer);
         if (Stats.CurrentHealth > before) Systems.GameEvents.RaiseHeroHealed(source, Stats.CurrentHealth - before, Stats.CurrentHealth, Stats.MaxHealth);
     }
 

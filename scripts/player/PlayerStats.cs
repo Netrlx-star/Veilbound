@@ -194,10 +194,11 @@ public class PlayerStats
     }
 
     /// <summary>
-    /// Heal the player. Won't exceed max health.
+    /// Heal the player. Won't exceed max health. It fills the wound that Rally could have won back.
     /// </summary>
     public void Heal(int amount = 1)
     {
         CurrentHealth = Mathf.Min(CurrentHealth + amount, MaxHealth);
+        RallyHealth = Mathf.Max(0, RallyHealth - amount);
     }
 }

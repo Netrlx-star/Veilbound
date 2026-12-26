@@ -11,7 +11,7 @@ public partial class ShooterEnemy : BaseEnemy
 {
     protected override Player.HurtCause TouchCause => Player.HurtCause.Shooter;
     [Export] public float PreferredDistance { get; set; } = 280.0f;
-    [Export] public float FireInterval { get; set; } = 1.8f;
+    [Export] public float FireInterval { get; set; } = 2.1f;
 
     /// <summary>It raises its arm this long before each shot.</summary>
     public const double WarnTime = 0.3;

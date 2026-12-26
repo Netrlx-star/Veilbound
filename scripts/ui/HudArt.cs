@@ -36,12 +36,17 @@ public static class HudArt
 
     /// <summary>
     /// Heart for a HUD state: 0 empty, 1 left half red, 2 full red, 3 red + gold half,
-    /// 4 full gold, 5 left half gold (the same states as before).
+    /// 4 full gold, 5 left half gold (the same states as before). Its first gold half turns red from below by the
+    /// sixths that striking back has earned (RallyCount).
     /// </summary>
-    public static Texture2D Heart(int state)
+    public static Texture2D Heart(int state, int sixths = 0)
     {
         state = Mathf.Clamp(state, 0, 5);
-        if (_hearts[state] != null) return _hearts[state];
+        sixths = state < 3 ? 0 : Mathf.Clamp(sixths, 0, 5);
+        int cached = state + 6 * sixths;
+        if (_hearts[cached] != null) return _hearts[cached];
+        bool rightFills = state == 3;
+        int from = RedFrom[sixths];
 
         (Half left, Half right) = state switch
         {
@@ -65,16 +70,20 @@ public static class HudArt
                 if (ch == 'o') c = Outline;
                 else
                 {
-                    var pal = (x <= 6 ? left : right) switch { Half.Red => Red, Half.Gold => Gold, _ => Empty };
+                    bool earned = y >= from && (x > 6) == rightFills;
+                    var pal = (x <= 6 ? left : right) switch { Half.Red => Red, Half.Gold => earned ? Red : Gold, _ => Empty };
                     c = ch switch { 'S' => pal[1], 'd' => pal[2], _ => pal[0] };
                 }
                 img.FillRect(new Rect2I(x * s, y * s, s, s), c);
             }
-        return _hearts[state] = ImageTexture.CreateFromImage(img);
+        return _hearts[cached] = ImageTexture.CreateFromImage(img);
     }
 
-    // One texture per heart state, shared by every heart on screen
-    private static readonly ImageTexture[] _hearts = new ImageTexture[6];
+    // The first red row for each sixth, by area: a heart is narrow below
+    private static readonly int[] RedFrom = { 12, 8, 6, 5, 4, 2 };
+
+    // One texture per heart state and sixth, shared by every heart on screen
+    private static readonly ImageTexture[] _hearts = new ImageTexture[36];
 
     /// <summary>
     /// Releases the cached textures at shutdown (GameManager._ExitTree), so Godot doesn't report them

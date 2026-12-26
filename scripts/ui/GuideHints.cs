@@ -17,7 +17,7 @@ public partial class GuideHints : Label
     private readonly HashSet<string> _toldHere = new();   // once a room
     private float _left;
     private string _shown = "";
-    private int _rally, _health, _charges;
+    private int _rally, _won, _charges;
     private Items.ActiveItemData _waitsForCharge;   // the used item, until it has recharged
 
     public static void Attach(Node hud)
@@ -65,10 +65,10 @@ public partial class GuideHints : Label
         if (hero == null || !IsInstanceValid(hero) || hero.Stats.CurrentHealth <= 0) { Visible = false; _left = 0f; return; }
         var s = hero.Stats;
 
-        if (s.RallyHealth > _rally) Tell("rally", "Hit back quickly to win lost health back!");
-        else if (s.RallyHealth < _rally && s.CurrentHealth > _health) Done("rally");
+        if (s.RallyHealth > _rally) Tell("rally", $"Hit back quickly! {hero.Rally.Needed(hero.Hero?.Attack == AttackStyle.Blade)} hits win half a heart back.");
+        else if (s.Tally.Rally > _won) Done("rally");
         _rally = s.RallyHealth;
-        _health = s.CurrentHealth;
+        _won = s.Tally.Rally;
 
         if (_waitsForCharge != null && s.HeldActiveItem != _waitsForCharge) _waitsForCharge = null;   // another item comes full: that taught nothing
         if (_waitsForCharge != null)

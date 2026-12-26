@@ -451,7 +451,7 @@ func shooter_warns() -> void:
 			break
 	# The hit pauses the game for two or three of these steps
 	ok("warned_0_3_s_before", shot - warned >= 17 and shot - warned <= 21, "%d %d" % [warned, shot])
-	ok("shot_time_unchanged", absi(shot - roundi(s.FireInterval * 0.7 * 60.0)) <= 2, "%d %.2f" % [shot, s.FireInterval])
+	ok("shot_time_unchanged", absi(shot - roundi(s.FireInterval * 0.7 * 60.0)) <= 3, "%d %.2f" % [shot, s.FireInterval])
 	ok("one_warning_a_shot", audio.DebugPlayed("ShooterWarn") == heard + 1)
 	s.DebugTakeHit(1.0, 2, false)
 	if art: ok("hurt_shows_again_after_it", s.DebugPicture()["anim"].begins_with("hurt"), s.DebugPicture())

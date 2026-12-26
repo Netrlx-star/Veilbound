@@ -114,8 +114,12 @@ public static class CombatPipeline
             }
         enemy.HitElement = null;   // only now: the Bladesmith's Rupture bursts in a status and shows his element too
 
-        // Bloodbound Rally: the player's own attacks win back recently lost health
-        if (ctx.Source != HitSource.Proc) player?.OnSuccessfulAttackHit();
+        // Bloodbound Rally: the hero's own attacks win back recently lost health, each once (echoes, shards and familiars have none)
+        if (ctx.Attack is { StruckBack: false } own && dealt > 0f && player?.Stats.RallyHealth > 0)
+        {
+            own.StruckBack = true;
+            player.StrikeBack(player.Rally.Worth(ctx.Source == HitSource.Blade, own.Charged));
+        }
 
         ctx.Damage = damage;
         if (ctx.CanProc) Systems.GameEvents.RaiseEnemyHit(enemy, ctx);
