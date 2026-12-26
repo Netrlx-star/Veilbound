@@ -188,17 +188,18 @@ public partial class SettingsManager : Node
     public void EndDemo()
     {
         if (_ownBeforeDemo == null) return;
-        Restore(_ownBeforeDemo);
+        Restore(_ownBeforeDemo, true);
         _ownBeforeDemo = null;
     }
 
     /// <summary>All settings and hints as they are now, for <see cref="Restore"/>.</summary>
     public string Snapshot() => _config.EncodeToText();
 
-    /// <summary>Puts every setting and key back as it was; does nothing visible when nothing changed.</summary>
-    public void Restore(string snapshot)
+    /// <summary>Puts every setting and key back as it was. Nothing is applied when nothing changed, unless <paramref name="always"/>:
+    /// after <see cref="FreeKeys"/> the keys differ from the settings.</summary>
+    public void Restore(string snapshot, bool always = false)
     {
-        if (_config.EncodeToText() == snapshot) return;
+        if (!always && _config.EncodeToText() == snapshot) return;
         _config.Clear();
         _config.Parse(snapshot);
         InputMap.LoadFromProjectSettings();   // a key that was never rebound is not in the settings
@@ -461,6 +462,15 @@ public partial class SettingsManager : Node
     {
         Key key = GetActionKeycode(action);
         return key == Key.None ? "Unassigned" : OS.GetKeycodeString(key);
+    }
+
+    /// <summary>Takes these keys from every action, until the next <see cref="Restore"/>: a showcase needs them itself.</summary>
+    public void FreeKeys(params Key[] keys)
+    {
+        foreach (var action in ConfigurableActions)
+            if (InputMap.HasAction(action))
+                foreach (var ev in InputMap.ActionGetEvents(action))
+                    if (ev is InputEventKey k && (System.Array.IndexOf(keys, k.PhysicalKeycode) >= 0 || System.Array.IndexOf(keys, k.Keycode) >= 0)) InputMap.ActionEraseEvent(action, ev);
     }
 
     public void ApplyKeybind(string action, Key newKey, bool persist = true)

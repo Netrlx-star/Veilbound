@@ -65,6 +65,9 @@ public partial class MainMenu : Control
     private static readonly Color DefaultButtonTextColor = new(0.90f, 0.85f, 0.95f);
     private static readonly Color HoverButtonTextColor = new(1.0f, 0.92f, 0.55f);
 
+    /// <summary>Before the settings window below reads the settings.</summary>
+    public override void _EnterTree() => Systems.Showcase.Instance?.BackInMenu();
+
     public override void _Ready()
     {
         Systems.AssetGenerator.InitializeAssets();
@@ -254,6 +257,8 @@ public partial class MainMenu : Control
         _demoBadge.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom);
         _demoBadge.OffsetTop = -52; _demoBadge.OffsetBottom = -30;
         _demoBadge.OffsetLeft = -360; _demoBadge.OffsetRight = 360;
+
+        BuildStations();
 
         // Unlock states come from the profile (ready a moment after start), and change on sign-in
         Callable.From(RefreshProgression).CallDeferred();
@@ -614,6 +619,7 @@ public partial class MainMenu : Control
             _progressionHooked = true;
             pm.GuestMergeOffered += OnGuestMergeOffered;
             pm.DemoModeChanged += OnDemoModeChanged;
+            if (Systems.Showcase.Requested) pm.SetDemoMode(true);
             Systems.GameEvents.ProgressSynced += OnProgressSynced;
         }
         if (_dailyButton != null)
@@ -625,7 +631,8 @@ public partial class MainMenu : Control
         if (gm != null && pm != null && !pm.IsModeUnlocked(gm.SelectedDifficulty)) gm.SelectedDifficulty = Systems.DifficultyMode.Normal;
         UpdateCharacterDisplay(animate: false);
         UpdateDifficultyDisplay(animate: false);
-        if (_demoBadge != null) _demoBadge.Visible = pm?.DemoMode == true;
+        if (_demoBadge != null) _demoBadge.Visible = pm?.DemoMode == true && !Systems.Showcase.Requested;
+        if (_stations != null) _stations.Visible = pm?.DemoMode == true;
     }
 
     /// <summary>Locked hero: dark silhouette, "???" stats and the unlock hint. Unlocked: completion marks.</summary>
@@ -685,6 +692,7 @@ public partial class MainMenu : Control
 
     public override void _UnhandledInput(InputEvent e)
     {
+        if (Systems.Showcase.Requested) return;   // visitors stay in the showcase
         // Showcase demo profile on/off: Ctrl+Shift+D (separate profile, planned seed, not recorded)
         if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.D, CtrlPressed: true, ShiftPressed: true })
         {
@@ -775,6 +783,8 @@ public partial class MainMenu : Control
 
     public override void _ExitTree()
     {
+        foreach (var c in _notShown) c.QueueFree();
+        _notShown.Clear();
         if (Systems.DatabaseManager.Instance != null)
         {
             Systems.DatabaseManager.Instance.AuthStateChanged -= OnAuthStateChanged;
@@ -797,6 +807,55 @@ public partial class MainMenu : Control
 
     private void OnExitPressed()
     {
-        GetTree().Quit();
+        if (Systems.Showcase.Requested) AskFirst.Show(this, "This closes the showcase.", "CLOSE", () => GetTree().Quit());
+        else GetTree().Quit();
     }
+
+    // ── Showcase stations ──
+    private BoxContainer _stations;
+
+    /// <summary>The three stations: a small row over the badge on the demo profile, or the whole menu when the game was started for a showcase.</summary>
+    private void BuildStations()
+    {
+        bool only = Systems.Showcase.Requested;
+        _stations = only ? new VBoxContainer() : new HBoxContainer();
+        _stations.Name = "Stations";
+        _stations.Visible = false;
+        _stations.AddThemeConstantOverride("separation", 10);
+        foreach (var station in Systems.Showcase.Stations)
+        {
+            var button = new Button
+            {
+                Name = $"Station{station.Number}Button",
+                Text = only ? $"{station.Number} · {station.Name.ToUpper()}\n{station.Line}" : $"{station.Number} · {station.Name.ToUpper()}",
+                TooltipText = station.Line,
+                CustomMinimumSize = only ? new Vector2(420, 66) : new Vector2(205, 34)
+            };
+            button.AddThemeFontSizeOverride("font_size", only ? 17 : 14);
+            StyleGothicButton(button, isGoldAccent: true);
+            int number = station.Number;
+            button.Pressed += () => Systems.Showcase.Instance?.Start(number);
+            _stations.AddChild(button);
+        }
+        if (!only)
+        {
+            AddChild(_stations);
+            _stations.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft);   // beside the column with Quit
+            _stations.OffsetTop = -92; _stations.OffsetBottom = -58;
+            _stations.OffsetLeft = 62; _stations.OffsetRight = 697;
+            return;
+        }
+        // Only stations, settings and exit are left
+        var column = (Container)_exitButton.GetParent();
+        foreach (Node n in column.GetChildren())
+            if (n is Control c && c != _settingsButton && c != _exitButton) { column.RemoveChild(c); _notShown.Add(c); }
+        column.AddChild(_stations);
+        column.MoveChild(_stations, 0);
+        foreach (string name in new[] { "ParallaxRoot/MainLayout/HeroAltarSection", "ParallaxRoot/MainLayout/MenuActionsSection/DifficultySection" })
+            if (GetNodeOrNull<Control>(name) is { } part) part.Visible = false;
+        if (_accountStatusBtn != null) _accountStatusBtn.Visible = false;
+        _stations.VisibilityChanged += () => { if (_stations.IsVisibleInTree()) _stations.GetChild<Button>(0).GrabFocus(); };
+    }
+
+    private readonly System.Collections.Generic.List<Control> _notShown = new();   // buttons a showcase doesn't offer; freed with the menu
 }

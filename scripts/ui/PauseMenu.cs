@@ -186,6 +186,11 @@ public partial class PauseMenu : Control
         PopulateHeroTelemetry(stats);
         PopulateRosaryGrid(stats);
         PopulateDescentRecord(stats);
+        if (Systems.Showcase.Active != null)
+        {
+            _restartButton.Text = "START AGAIN  [F5]";
+            _menuButton.Text = "BACK TO THE STATIONS";
+        }
 
         // Slide in from center with scale pop
         if (_pausePanel != null)
@@ -633,15 +638,20 @@ public partial class PauseMenu : Control
 
     private void OnSettingsPressed() => _settingsMenu?.Open();
 
-    private void OnRestartPressed() => AskFirst.Show(this, $"This ends your run on floor {Systems.GameManager.Instance?.CurrentFloor ?? 1}.", "RESTART", () =>
+    private void OnRestartPressed()
     {
-        _isOpen = false;
-        GetTree().Paused = false;
-        Systems.GameManager.Instance?.RestartRun();
-    });
+        if (Systems.Showcase.Active != null) { Systems.Showcase.Instance.StartAgain(); return; }
+        AskFirst.Show(this, $"This ends your run on floor {Systems.GameManager.Instance?.CurrentFloor ?? 1}.", "RESTART", () =>
+        {
+            _isOpen = false;
+            GetTree().Paused = false;
+            Systems.GameManager.Instance?.RestartRun();
+        });
+    }
 
     private void OnMenuPressed()
     {
+        if (Systems.Showcase.Active != null) { Systems.Showcase.Instance.Leave(); return; }
         _isOpen = false;
         GetTree().Paused = false;
         Systems.GameManager.Instance?.ReturnToMenu();

@@ -93,6 +93,10 @@ $suites = @(
     @{ File = "tests/game/test_progression.gd";        Area = "Database migration, locked content, achievements, unlocks, difficulty ladder" },
     @{ File = "tests/game/test_showcase_demo.gd";      Area = "Showcase demo profile (unlock-all, fixed seed, nothing recorded)" },
     @{ File = "tests/game/test_demo_no_trace.gd";      Area = "A showcase leaves no trace: saved run, its copy and the settings file stay the same, own settings and hints come back"; FixedFps = $true },
+    @{ File = "tests/game/test_stations.gd"; Name = "stations_start"; Area = "Showcase stations: each starts as planned, ten restarts, F5 in every part of a fade, in pause, map and settings"; FixedFps = $true; Env = @{ STATION_PART = "start" } },
+    @{ File = "tests/game/test_stations.gd"; Name = "stations_fall"; Area = "Showcase stations: twenty falls, a killing blow in a leap, a hit-stop and at the boss's death, one exit to the menu, back to the menu when nobody plays"; FixedFps = $true; Env = @{ STATION_PART = "fall" } },
+    @{ File = "tests/game/test_stations.gd"; Name = "stations_menu"; Area = "The game started with --showcase: only stations, Settings and Exit, no question to the server"; FixedFps = $true; Env = @{ STATION_PART = "menu" }; UserArgs = @("--showcase") },
+    @{ File = "tests/game/test_boss_fights.gd"; Name = "stations_build"; Area = "Showcase station 3: with its six relics the Sovereign still takes a bot at least 45 s (5 seeds)"; Env = @{ FIGHT_BOSSES = "2"; FIGHT_HEROES = "0"; FIGHT_BOTS = "dodge"; FIGHT_KITS = "station"; FIGHT_SEEDS = "5"; FIGHT_RELICS = "splinterglass,death_scythe,hollow_comet,gargoyle_pup,soul_vessel,astral_boots" }; FixedFps = $true },
     @{ File = "tests/game/test_content_wave2.gd";      Area = "Stormcantor, Tithe Warden, Sundered; trinkets and Omens; wave 2 items, sets, achievements" },
     @{ File = "tests/game/test_meta_progression.gd";   Area = "Soul Ash, Reliquary (vestments, skins, seals, consecration), Trials" },
     @{ File = "tests/game/test_goals.gd";              Area = "Goals after the first win: Trials, titles, Daily dates, old profiles, next goals" },
@@ -237,7 +241,7 @@ function Start-Suite($Suite) {
     }
     # FixedFps: the game runs as fast as the computer allows, 1/60 s of game time a frame (suites that count game time)
     $screen = if ($Suite.Window) { @("--audio-driver", "Dummy", "--resolution", "1280x720", "--rendering-driver", $(if ($Suite.Driver) { $Suite.Driver } else { "opengl3" })) } else { @("--headless") }
-    $godotArgs = @($screen) + $(if ($Suite.FixedFps) { @("--fixed-fps", "60") } else { @() }) + @("--path", ".", "-s", "res://$($Suite.File)")
+    $godotArgs = @($screen) + $(if ($Suite.FixedFps) { @("--fixed-fps", "60") } else { @() }) + @("--path", ".", "-s", "res://$($Suite.File)") + $(if ($Suite.UserArgs) { @("--") + $Suite.UserArgs } else { @() })
     $before = @{}   # the caller's own values, put back afterwards (null removes the variable)
     try {
         if ($Suite.Env) { foreach ($k in $Suite.Env.Keys) { $before[$k] = [Environment]::GetEnvironmentVariable($k); [Environment]::SetEnvironmentVariable($k, $Suite.Env[$k]) } }

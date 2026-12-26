@@ -1037,11 +1037,11 @@ public partial class PlayerController : CharacterBody2D
     }
 
     /// <summary>Starting kit: the hero's active (unless a vestment replaces it), the chosen vestment
-    /// (not in the Daily Rite or Trials), a Trial's items, and for the Mummer a random kit.</summary>
+    /// (not in the Daily Rite, Trials or stations), a Trial's or station's items, and for the Mummer a random kit.</summary>
     private void GrantStartingKit()
     {
         var gm = Systems.GameManager.Instance;
-        bool fairRun = gm != null && (gm.IsDailyRun || gm.ActiveTrial != null);
+        bool fairRun = gm != null && (gm.IsDailyRun || gm.ActiveTrial != null || gm.ActiveStation != null);
         var vestment = fairRun ? null : Systems.ProgressionManager.Instance?.SelectedVestment(Hero.Id);
 
         if (!string.IsNullOrEmpty(Hero.StartingActiveId) && vestment?.ReplacesStartingActive != true
@@ -1060,6 +1060,7 @@ public partial class PlayerController : CharacterBody2D
         }
         if (gm?.ActiveTrial is { } trial)
             foreach (var id in trial.StartItems) GrantStartItem(id);
+        foreach (var id in gm?.ActiveStation?.Relics ?? System.Array.Empty<string>()) GrantStartItem(id);
         if (!Hero.RandomKit) return;
 
         var pool = Systems.GameManager.Instance?.ItemPool ?? new Items.ItemPool();
@@ -1297,6 +1298,23 @@ public partial class PlayerController : CharacterBody2D
             Stats.GallowsUsedThisFloor = true;
             _invincibilityTimer = InvincibilityDuration;
             UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -30), "REPRIEVE", new Color(0.9f, 0.8f, 0.6f), true);
+            return;
+        }
+
+        // Showcase: a killing blow never lands, so the fight, the pauses and the staged kill go on untouched
+        if (amount >= Stats.CurrentHealth && Systems.Showcase.Active != null)
+        {
+            LastHurtBy = _cause;
+            Stats.CurrentHealth = Stats.MaxHealth;
+            Stats.RallyHealth = 0;
+            Stats.RallyTimer = 0;
+            _invincibilityTimer = Systems.Showcase.SafeSeconds;
+            FeelHurt();
+            Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.PlayerHurt);
+            _visual?.Flash(0.8f);
+            EmitSignal(SignalName.RallyChanged, 0, 0f);
+            EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
+            Systems.Showcase.Instance.Fell();
             return;
         }
 

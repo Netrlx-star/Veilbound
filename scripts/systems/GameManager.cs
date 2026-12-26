@@ -73,6 +73,7 @@ public partial class GameManager : Node
         Callable.From(() => AddChild(new ProgressionManager { Name = "ProgressionManager" })).CallDeferred();
         if (OS.IsDebugBuild()) ContentValidator.ValidateAndReport(); // catches broken item/hero tables early
         AddChild(new UI.ScreenFader { Name = "ScreenFader" }); // fades between menu and run
+        AddChild(new Showcase { Name = "Showcase" });
         GetTree().NodeAdded += node =>
         {
             if (node is Control c && c.Theme == null && c.GetParent() is CanvasLayer) c.Theme = theme;
@@ -146,6 +147,22 @@ public partial class GameManager : Node
     public TrialDef ActiveTrial { get; private set; }
     private TrialDef _startingTrial;
 
+    /// <summary>The showcase station being played (demo profile only), or null.</summary>
+    public Station ActiveStation { get; private set; }
+    private Station _startingStation;
+
+    /// <summary>Starts a station: always the same hero, seed and floor, on Normal. Call it through <see cref="Showcase"/>.</summary>
+    public void StartStation(Station station)
+    {
+        SelectedClass = station.Hero;
+        SelectedDifficulty = DifficultyMode.Normal;
+        NextRunSeed = ShowcaseSeed;
+        _startingStation = station;
+        StartNewRun();
+    }
+
+    public void EndStation() => ActiveStation = null;
+
     /// <summary>Starts a Trial with the menu's hero (or the Trial's forced hero), on Normal.</summary>
     public void StartTrial(string trialId)
     {
@@ -176,7 +193,8 @@ public partial class GameManager : Node
     public void RestartRun()
     {
         // The server takes a Daily Rite until the end of the next day; the run needs up to two hours of that
-        if (IsDailyRun) StartDailyRun(string.CompareOrdinal(DailyDate, System.DateTime.UtcNow.AddHours(2).AddDays(-1).ToString("yyyy-MM-dd")) >= 0 ? DailyDate : DailyRite.Today);
+        if (ActiveStation != null) Showcase.Instance.StartAgain();
+        else if (IsDailyRun) StartDailyRun(string.CompareOrdinal(DailyDate, System.DateTime.UtcNow.AddHours(2).AddDays(-1).ToString("yyyy-MM-dd")) >= 0 ? DailyDate : DailyRite.Today);
         else if (ActiveTrial != null) StartTrial(ActiveTrial.Id);
         else StartNewRun();
     }
@@ -202,10 +220,13 @@ public partial class GameManager : Node
     public void StartNewRun()
     {
         SaveManager.ClearSavedRun();
+        if (DemoMode) SettingsManager.Instance?.ShowHintsAgain();   // the next visitor sees what the first one saw
         ShouldLoadSavedRun = false;
         CachedSavedRun = null;
         ActiveTrial = _startingTrial;
         _startingTrial = null;
+        ActiveStation = _startingStation;
+        _startingStation = null;
         IsDailyRun = _startingDaily;
         if (!IsDailyRun) DailyDate = "";
         _startingDaily = false;
@@ -215,7 +236,7 @@ public partial class GameManager : Node
         RunContentVersion = ContentVersion.Current;
         FreshRunPending = true;
 
-        CurrentFloor = 1;
+        CurrentFloor = ActiveStation?.Floor ?? 1;
         RoomsCleared = 0;
         RunElapsedSeconds = 0.0;
         IsRunActive = true;

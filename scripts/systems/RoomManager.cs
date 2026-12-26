@@ -130,9 +130,42 @@ public partial class RoomManager : Node2D
             uint floorSeed = RunRng.Stream("floors").Randi();
             using (var rng = new RandomNumberGenerator { Seed = floorSeed }) GenerateFloor(rng);
             GD.Seed(floorSeed);   // only for looks and moment-to-moment behaviour; what is in a room has its own seed
+            var station = gm?.ActiveStation;
+            if (station != null) PlanPedestals(station);
             PreDrawRoomItems();
-            EnterRoom(_currentRoomPos, "center");
+            if (station?.AtBoss == true) EnterBeforeBoss();
+            else EnterRoom(_currentRoomPos, "center");
         }
+    }
+
+    /// <summary>A showcase station's planned items, before the seed draws the rest.</summary>
+    private void PlanPedestals(Station station)
+    {
+        for (int y = 0; y < GridSize; y++)
+            for (int x = 0; x < GridSize; x++)
+            {
+                var cell = new Vector2I(x, y);
+                bool start = cell == new Vector2I(GridCenter, GridCenter);
+                if (_grid[x, y] == 0 || _grid[x, y] == 1 && !start || !station.Pedestals.TryGetValue(_grid[x, y], out var id)) continue;
+                GameManager.Instance.ItemPool.Remove(id);
+                _roomItems[cell] = id;
+                if (start) _roomItemPos[cell] = new Vector2(Room.RoomWidth / 2f + 170f, Room.RoomHeight / 2f - 90f);
+            }
+    }
+
+    /// <summary>A showcase station at a boss: the room before it counts as won, and the hero stands in front of the boss's door.</summary>
+    private void EnterBeforeBoss()
+    {
+        var boss = BossRoomCell;
+        foreach (var (way, from) in new[] { (Vector2I.Up, "bottom"), (Vector2I.Down, "top"), (Vector2I.Left, "right"), (Vector2I.Right, "left") })
+        {
+            var before = boss - way;
+            if (!HasRoomAt(before) || _grid[before.X, before.Y] == SecretRoomType) continue;
+            _clearedRooms.Add(before);
+            EnterRoom(before, from);
+            return;
+        }
+        EnterRoom(_currentRoomPos, "center");
     }
 
     private void LoadSavedFloor(SavedRunData data)
@@ -710,6 +743,8 @@ public partial class RoomManager : Node2D
     /// <summary>The item id waiting in a room ("" if none) — debug/test helper.</summary>
     public string RoomItemAt(int x, int y) => _roomItems.TryGetValue(new Vector2I(x, y), out var id) ? id : "";
 
+    public int DebugFightsBeforeBoss() => FloorPlan.FightsBeforeBoss(_grid);
+
     /// <summary>All of this floor's pedestal items as "x,y=id" (debug/test helper).</summary>
     public string DebugRoomItems()
     {
@@ -875,7 +910,7 @@ public partial class RoomManager : Node2D
 
         // Showcase demo: floor 1's pedestals hold the planned items (so the synergies happen on cue)
         int roomType = _grid[gridPos.X, gridPos.Y];
-        if (gm?.DemoMode == true && DifficultyScaler.CurrentFloor == 1
+        if (gm?.DemoMode == true && gm.ActiveStation == null && DifficultyScaler.CurrentFloor == 1
             && GameManager.ShowcaseItems.TryGetValue(roomType, out var planned) && !pool.IsRemoved(planned))
         {
             pool.Remove(planned);
@@ -1467,6 +1502,11 @@ public partial class RoomManager : Node2D
     private void OpenWayDown(Room room)
     {
         var centre = new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f - 35.0f);
+        if (Showcase.Active != null)
+        {
+            room.CallDeferred(Node.MethodName.AddChild, new Rooms.VictoryPortal { Position = centre, ToStations = true });
+            return;
+        }
         bool offerVictory = DifficultyScaler.CurrentFloor >= 3;
         if (_trapdoorScene != null)
         {

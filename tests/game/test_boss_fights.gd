@@ -12,7 +12,7 @@ extends SceneTree
 #   mouse8  spread, drawn anew every 0.2 s), or 8 degrees off, and doesn't need to line up
 #   idle    stands still and attacks along the axis nearest the boss: what ignoring the warnings costs.
 #           Stopped after 60 s, so its fights may end with the boss alive ("won" says so)
-# "kit" is the hero as it starts; "build" adds the relics a player usually has by then (2 per floor, drawn
+# "station" adds the relics of FIGHT_RELICS. "kit" is the hero as it starts; "build" adds the relics a player usually has by then (2 per floor, drawn
 # with the game's own odds). The hero has a health bar too big to empty, refilled after every hit, so each fight
 # runs to the end; "survived" means the damage stayed under the hero's real starting health, without any healing.
 # A Ward, or 3 of the Tithe Warden's coins, counts as half a heart, both as health and as damage.
@@ -362,6 +362,8 @@ func fight(b: int, h: int, kit: String, run_seed: int, mode: int, floor_no: int)
 		var got = 0
 		for id in gm.DebugDrawSequence(str(run_seed + 1), maxi(30, 6 * floor_no), floor_no, 0.0).split(","):
 			if got < 2 * floor_no and hero.GrantRelic(id.split(":")[0]): got += 1
+	if kit == "station":
+		for id in OS.get_environment("FIGHT_RELICS").split(","): hero.GrantRelic(id)
 	rm().CurrentRoom.LockRoom()   # as in a real boss room: nobody walks out
 	var origin = rm().CurrentRoom.global_position
 	room = Rect2(origin + Vector2(78, 80), Vector2(1280 - 156, 720 - 160))
@@ -469,6 +471,7 @@ func judge(key: String, f: Array):
 		return
 	ok(key + ": every fight ends in a kill", f.all(func(r): return r.won))
 	ok(key + ": no kit or build ends it in a few seconds", time >= 12.0, "%.1f s" % time)
+	if part[3] == "station": ok(key + ": the showcase build leaves time to see the boss", time >= 45.0, "%.1f s" % time)
 	if part[1] == "wanderer" and part[3] == "kit":
 		var band = WANDERER_TIME[part[0]]
 		ok(key + ": the fight lasts about as long as designed", time >= band[0] and time <= band[1], "%.1f s" % time)

@@ -11,6 +11,8 @@ namespace Veilbound.Rooms;
 public partial class VictoryPortal : Area2D
 {
     private readonly int _run = GameManager.Instance?.RunNumber ?? 0;
+    /// <summary>After a showcase station: leads back to the stations and ends no run.</summary>
+    public bool ToStations { get; init; }
     private bool _activated = false;
     private readonly StepOn _step = new();
     private Sprite2D _haloSprite;
@@ -51,7 +53,7 @@ public partial class VictoryPortal : Area2D
 
         var label = new Label
         {
-            Text = "✦ FINISH THE RUN ✦\nvictory",
+            Text = ToStations ? "✦ WELL PLAYED ✦\nback to the stations" : "✦ FINISH THE RUN ✦\nvictory",
             HorizontalAlignment = HorizontalAlignment.Center,
             Position = new Vector2(-80, -58),
             Size = new Vector2(160, 20)
@@ -91,7 +93,9 @@ public partial class VictoryPortal : Area2D
         tween.TweenProperty(player, "modulate", new Color(1.0f, 0.95f, 0.55f, 0.0f), 0.40);
         tween.Chain().TweenCallback(Callable.From(() =>
         {
-            if (GameManager.Instance?.RunNumber == _run) GameManager.Instance.EndRun(victory: true);
+            if (GameManager.Instance?.RunNumber != _run) return;
+            if (ToStations) Showcase.Instance?.Leave();
+            else GameManager.Instance.EndRun(victory: true);
         }));
     }
 }

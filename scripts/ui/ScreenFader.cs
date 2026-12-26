@@ -14,6 +14,8 @@ public partial class ScreenFader : CanvasLayer
     private const double FadeOut = 0.25, FadeIn = 0.35;
     private ColorRect _veil;
     private bool _busy;
+    /// <summary>A scene is changing (or the game still prepares): another change asked for now would be lost.</summary>
+    public static bool Busy => IsInstanceValid(Instance) && Instance._busy;
     private Systems.EffectWarmup _warmup;   // while the game prepares its effects behind the dark screen
     private string _waiting;                // a scene asked for in the meantime
     private Control _bar;

@@ -61,7 +61,8 @@ public partial class DatabaseManager : Node
         InitializeSchema();
         CloudBaseUrl = ResolveCloudBaseUrl();
 
-        if (IsCloudConfigured)
+        if (Showcase.Requested) SyncMode = CloudSyncMode.OfflineFallback;   // a showcase asks nobody
+        else if (IsCloudConfigured)
         {
             SyncMode = CloudSyncMode.Connecting;
             _ = ProbeCloudHealthBackgroundAsync();
