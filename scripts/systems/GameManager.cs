@@ -94,6 +94,7 @@ public partial class GameManager : Node
 
     public override void _ExitTree()
     {
+        SaveManager.FinishWriting();
         UI.HudArt.ReleaseCache(); // free cached HUD textures before Godot's leak check at exit
         RunRng.Release();
         HitstopManager.Release();
@@ -110,6 +111,7 @@ public partial class GameManager : Node
             if (IsRunActive)
             {
                 SaveManager.SaveCurrentRun();
+                SaveManager.FinishWriting();
             }
         }
     }
@@ -371,6 +373,8 @@ public partial class GameManager : Node
     public string DebugVestment(string heroId) => ProgressionManager.Instance?.SelectedVestment(heroId)?.Id ?? "";
     /// <summary>The saved run's floor: 0 without one, -1 when it can't be read.</summary>
     public int DebugSavedFloor() => SaveManager.HasSavedRun() ? SaveManager.LoadRun()?.CurrentFloor ?? -1 : 0;
+    /// <summary>Waits for the save being written, for tests that open the file themselves.</summary>
+    public void DebugFinishSaving() => SaveManager.FinishWriting();
     public int DebugBosses() => ProgressionManager.Instance?.BossesThisRun ?? -1;
     public void DebugBossDefeated(int floor) => GameEvents.RaiseBossDefeated("test", floor);
     public void DebugNamedBossDefeated(string name, int floor) => GameEvents.RaiseBossDefeated(name, floor);

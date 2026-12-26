@@ -113,16 +113,24 @@ public static class SaveManager
 
     public static bool HasSavedRun()
     {
+        FinishWriting();
         return FileAccess.FileExists(GetSavePath()) || FileAccess.FileExists(GetSavePath() + Copy);
     }
 
     /// <summary>The last good save before the newest one, and the one being written.</summary>
     private const string Copy = ".bak", Unfinished = ".tmp";
 
+    // The disk takes 6 to 9 ms (more on an old one), and the game saves while a room appears: so another thread writes, one save after the other
+    private static System.Threading.Tasks.Task _writing = System.Threading.Tasks.Task.CompletedTask;
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
+
+    /// <summary>Waits until the last save is on the disk: before the file is read or deleted, and before the game closes.</summary>
+    public static void FinishWriting() => _writing.Wait();
+
     /// <summary>Written beside the old file and swapped in when it is complete, so a crash never leaves half a save.</summary>
-    private static void WriteSafely(string path, string json)
+    private static void WriteSafely(string file, string json)
     {
-        string file = ProjectSettings.GlobalizePath(path), next = file + Unfinished;
+        string next = file + Unfinished;
         using (var stream = new System.IO.FileStream(next, System.IO.FileMode.Create))
         {
             stream.Write(System.Text.Encoding.UTF8.GetBytes(json));
@@ -231,9 +239,16 @@ public static class SaveManager
 
         try
         {
-            string json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
-            WriteSafely(GetSavePath(), json);
-            GD.Print($"[SaveManager] Run auto-saved at Floor {data.CurrentFloor}, Room ({data.CurrentRoomX},{data.CurrentRoomY})");
+            string json = JsonSerializer.Serialize(data, Indented), file = ProjectSettings.GlobalizePath(GetSavePath());
+            _writing = _writing.ContinueWith(_ =>
+            {
+                try
+                {
+                    WriteSafely(file, json);
+                    GD.Print($"[SaveManager] Run auto-saved at Floor {data.CurrentFloor}, Room ({data.CurrentRoomX},{data.CurrentRoomY})");
+                }
+                catch (Exception ex) { GD.PrintErr($"[SaveManager] Failed to save run: {ex.Message}"); }
+            }, System.Threading.Tasks.TaskScheduler.Default);
         }
         catch (Exception ex)
         {
@@ -244,6 +259,7 @@ public static class SaveManager
     /// <summary>The saved run, or the last good copy when the newest file is broken. Null when there is none or neither can be read.</summary>
     public static SavedRunData LoadRun()
     {
+        FinishWriting();
         string path = GetSavePath();
         if (Read(path) is { } run) return run;
         if (Read(path + Copy) is not { } older) return null;
@@ -269,6 +285,7 @@ public static class SaveManager
 
     public static void ClearSavedRun()
     {
+        FinishWriting();
         bool any = false;
         foreach (string end in new[] { Copy, Unfinished, "" })
             if (FileAccess.FileExists(GetSavePath() + end)) { DirAccess.RemoveAbsolute(GetSavePath() + end); any = true; }

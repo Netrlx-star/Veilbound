@@ -33,10 +33,13 @@ func question() -> Control:
 	return null
 func answer(name: String) -> void: question().find_child(name, true, false).pressed.emit()
 func write(path: String, text: String) -> void:
+	gm.DebugFinishSaving()
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string(text)
 	f.close()
-func saved() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+func saved() -> Dictionary:
+	gm.DebugFinishSaving()
+	return JSON.parse_string(FileAccess.get_file_as_string(SAVE))
 
 func rooms():
 	for c in current_scene.get_children():
@@ -139,6 +142,7 @@ func run() -> void:
 	await start()
 	gm.CurrentFloor = 3
 	rooms().EnterRoom(rooms().CurrentRoomPos, "center")
+	gm.DebugFinishSaving()
 	var old := FileAccess.get_file_as_string(SAVE).replace("\"BossesBeaten\"", "\"Unknown\"")
 	await to_menu()
 	write(SAVE, old)
@@ -149,6 +153,7 @@ func run() -> void:
 	# A broken file falls back to the last good copy
 	rooms().EnterRoom(rooms().CurrentRoomPos, "center")
 	await to_menu()
+	gm.DebugFinishSaving()
 	ok("a_copy_exists", FileAccess.file_exists(SAVE + ".bak"))
 	for broken in ["{\"CurrentFloor\": 3, \"Pla", "", "null", "{}"]:
 		var good := FileAccess.get_file_as_string(SAVE + ".bak")
