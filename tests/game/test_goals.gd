@@ -114,7 +114,11 @@ func run() -> void:
 	gm.DebugReloadProfile()
 	ok("old depth counts at the next start", gm.DebugHasAchievement("depth_six") and gm.DebugHasAchievement("depth_nine") and gm.DebugHasAchievement("depth_twelve"))
 	ok("old Trials and Daily Rites count", gm.DebugCounter("trials_won") == 1 and gm.DebugCounter("daily_days") == 1)
-	ok("quietly: not earned in a run", gm.DebugRunEarned() == before and gm.DebugAsh() == ash)
+	ok("quietly: not earned in a run", gm.DebugRunEarned() == before)
+	var paid: int = gm.DebugAsh()
+	ok("but paid, 5 for each", paid >= ash + 15 and (paid - ash) % 5 == 0, "%d -> %d" % [ash, paid])
+	gm.DebugReloadProfile()
+	ok("not again at the next start", gm.DebugAsh() == paid)
 	gm.DebugSetDemoMode(false)
 
 	print("TEST SUMMARY %d/%d passed" % [passed, total])

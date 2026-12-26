@@ -223,6 +223,7 @@ public partial class ProgressionManager : Node
         foreach (var kv in other.Counters ?? new()) SetMax(kv.Key, kv.Value);
         CountDerived();
         _merging = false;
+        PayOwedAsh();   // after the counters: the larger total of two devices must not swallow it
         Flush();
     }
 
@@ -265,7 +266,16 @@ public partial class ProgressionManager : Node
         Flush();
     }
 
-    /// <summary>Achievements added after a profile reached their target: earned at the next start, without a
+    private int _owedAsh;   // for achievements earned quietly, which no other device has paid
+
+    private void PayOwedAsh()
+    {
+        int owed = _owedAsh;
+        _owedAsh = 0;
+        AwardAsh(owed);
+    }
+
+    /// <summary>Achievements added after a profile reached their target: earned at the next start and paid, without a
     /// pop-up and not as part of a run (a counter is otherwise only checked when it changes).</summary>
     private void CatchUp()
     {
@@ -273,6 +283,7 @@ public partial class ProgressionManager : Node
         CountDerived();
         foreach (var key in _byCounter.Keys) CheckAchievements(key);
         _merging = false;
+        PayOwedAsh();
     }
 
     /// <summary>Counters that follow from other saved things: marks, won Trials, untouched bosses.</summary>
@@ -718,7 +729,7 @@ public partial class ProgressionManager : Node
         Profile.Achievements[a.Id] = System.DateTime.UtcNow.ToString("o");
         _dirtyAchievements.Add(a.Id);
         foreach (var r in a.Rewards) Unlock(r);
-        if (_merging) { Flush(); return; }   // came from another device: no pop-up, not "this run"
+        if (_merging) { _owedAsh += MetaCatalog.AshPerAchievement; Flush(); return; }   // not from play: no pop-up, not "this run"
         AwardAsh(MetaCatalog.AshPerAchievement);
         RunAshEarned += MetaCatalog.AshPerAchievement;
         RunEarned.Add(a);
