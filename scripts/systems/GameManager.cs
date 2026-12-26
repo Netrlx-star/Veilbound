@@ -365,6 +365,7 @@ public partial class GameManager : Node
     /// <summary>"mode|synced|content version" of the newest run on this PC (debug/test helper).</summary>
     public string DebugLastRecordedRun() => DatabaseManager.Instance?.LastRecordedRun() ?? "";
     public int DebugContentVersion() => ContentVersion.Current;
+    public int DebugBestScore() => DatabaseManager.Instance?.CurrentUser?.BestScore ?? -1;
 
     /// <summary>Runs of the signed-in player that still wait for the cloud (debug/test helper).</summary>
     public int DebugQueuedRuns() => DatabaseManager.Instance?.QueuedRunCount() ?? -1;

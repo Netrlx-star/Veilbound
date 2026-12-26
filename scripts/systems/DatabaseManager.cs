@@ -1037,13 +1037,14 @@ public partial class DatabaseManager : Node
 
         try
         {
-            bool isNewBest = score > player.BestScore;
+            // Like the server: a Daily Rite, old or new, is never a personal best
+            bool isNewBest = _pendingRunMode.Mode is null or "standard" && score > player.BestScore;
             int rank = SaveRunLocalInternal(player.Id, score, floorReached, roomsCleared, enemiesKilled,
                 itemsCollected, difficulty, heroClass, victory, durationSeconds, synced, DateTime.UtcNow.ToString("o"));
 
             player.TotalRuns += 1;
             player.TotalKills += enemiesKilled;
-            if (score > player.BestScore) player.BestScore = score;
+            if (isNewBest) player.BestScore = score;
             if (floorReached > player.BestFloor) player.BestFloor = floorReached;
 
             EmitSignal(SignalName.AuthStateChanged);
@@ -1113,13 +1114,13 @@ public partial class DatabaseManager : Node
             UPDATE Users
             SET TotalRuns = TotalRuns + 1,
                 TotalKills = TotalKills + @Kills,
-                BestScore = CASE WHEN @Score > BestScore THEN @Score ELSE BestScore END,
+                BestScore = CASE WHEN @Best > BestScore THEN @Best ELSE BestScore END,
                 BestFloor = CASE WHEN @Floor > BestFloor THEN @Floor ELSE BestFloor END
             WHERE Id = @UserId;
         """;
         updateUserCmd.Parameters.AddWithValue("@UserId", localUserId);
         updateUserCmd.Parameters.AddWithValue("@Kills", enemiesKilled);
-        updateUserCmd.Parameters.AddWithValue("@Score", score);
+        updateUserCmd.Parameters.AddWithValue("@Best", (runMode ?? "standard") == "standard" ? score : 0);
         updateUserCmd.Parameters.AddWithValue("@Floor", floorReached);
         updateUserCmd.ExecuteNonQuery();
 
