@@ -48,6 +48,8 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [ ] Out of date: `docs/architecture.md` section 7 (number of suites) and `README.md` section 3 (enemies and bosses).
 
 ## Open: waits on the user
+- [x] Continue in an open fight could put the hero into the stones in the middle, stuck (4 of 28 fights); now at a door. In the build of
+  26 December the bug is still there.
 - [ ] When boss 3 appears one frame takes about 31 ms (21 before release 1, limit 33; once 38): a memory cleanup of 10 ms falls into it.
 - [ ] An evening of play with release 1, then the first two friends. Which friends, and when is the diploma handed in?
 - [ ] With the mouse the Wanderer's bot beats the Goliath in 37.3 s (3 degrees off, 15 fights), just under the planned 38 to 72; arrows, or 8

@@ -524,6 +524,9 @@ public partial class RoomManager : Node2D
         if (_player != null)
         {
             string oppositeDir = GetOppositeDirection(fromDirection);
+            // Continue in an open fight: at a door, because stones can stand in the middle of the room
+            if (_restoring && _grid[gridPos.X, gridPos.Y] == 1 && !_clearedRooms.Contains(gridPos) && gridPos != new Vector2I(GridCenter, GridCenter))
+                oppositeDir = room.HasBottomDoor ? "bottom" : room.HasTopDoor ? "top" : room.HasLeftDoor ? "left" : "right";
             _player.GlobalPosition = room.GetPlayerSpawnPosition(oppositeDir);
         }
 

@@ -138,6 +138,26 @@ func run() -> void:
 	ok("ash_counts_them", gm.DebugRunAsh() - before >= 3 * 2 + 2 * 3, "%s ash more" % (gm.DebugRunAsh() - before))
 	ok("the_end_deletes_every_copy", not FileAccess.file_exists(SAVE) and not FileAccess.file_exists(SAVE + ".bak") and gm.DebugSavedFloor() == 0)
 
+	# Continue in an open fight: the hero stands at a door, not in the stones in the middle of this room
+	gm.DebugSetNextSeed("1")
+	gm.StartNewRun()
+	await ticks(110)
+	rooms().EnterRoom(Vector2i(2, 5), "center")
+	ok("stones_in_the_middle", rooms().CurrentRoom.find_children("*", "StaticBody2D", true, false).any(func(o: Node) -> bool: return o.is_in_group("obstacles") and o.position.distance_to(Vector2(640, 360)) < 40.0))
+	await to_menu()
+	gm.ContinueSavedRun()
+	await ticks(110)
+	var hero: Node2D = get_first_node_in_group("player")
+	var stood := hero.global_position
+	hero.DebugInvincible = true
+	var walked := 0.0
+	for key: String in ["move_left", "move_right", "move_up", "move_down"]:
+		Input.action_press(key)
+		await ticks(20)
+		Input.action_release(key)
+		walked = maxf(walked, hero.global_position.distance_to(stood))
+	ok("hero_can_walk_after_continue", walked > 50.0, "%.0f px from %s" % [walked, stood])
+
 	# A save written before this change says nothing about bosses: the floors above had one each
 	await start()
 	gm.CurrentFloor = 3
