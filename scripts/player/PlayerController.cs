@@ -1166,12 +1166,19 @@ public partial class PlayerController : CharacterBody2D
 
             if (dir != Vector2.Zero && !(mouse && _mouse.PressedLast)) { AimedWithMouse = false; return dir; }
         }
-        AimedWithMouse = mouse;
-        if (mouse) return _mouse.Direction(this, Hero?.Attack == Systems.AttackStyle.Blade ? GlobalPosition : _projectileSpawnPoint?.GlobalPosition ?? GlobalPosition);
+        // While nothing is held the last answer stays: a fireball flies when the button is let go
+        if (mouse)
+        {
+            AimedWithMouse = true;
+            return _mouse.Direction(this, Hero?.Attack == Systems.AttackStyle.Blade ? GlobalPosition : _projectileSpawnPoint?.GlobalPosition ?? GlobalPosition);
+        }
 
         // 2. The attack button, in walking direction
         if (mode != Systems.ShootingControlMode.FourWay && Input.IsActionPressed(Systems.Names.ShootFacing))
+        {
+            AimedWithMouse = false;
             return _lastMoveDirection != Vector2.Zero ? _lastMoveDirection : Vector2.Right;
+        }
 
         return Vector2.Zero;
     }
