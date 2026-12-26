@@ -75,6 +75,10 @@ func run() -> void:
 		if asked == null: finish(); return
 		var focus := root.gui_get_focus_owner()
 		ok(name + "_keep_has_the_focus", focus != null and focus.name == "Keep", focus)
+		root.get_node("DatabaseManager").AuthStateChanged.emit()   # the cloud answers while the question is open
+		await ticks(2)
+		focus = root.gui_get_focus_owner()
+		ok(name + "_keeps_the_focus_when_the_cloud_answers", focus != null and focus.name == "Keep", focus)
 		var words := ""
 		for l in asked.find_children("*", "Label", true, false): words += l.text
 		ok(name + "_names_the_floor", words.contains("floor 1"), words)

@@ -173,8 +173,8 @@ public partial class GameManager : Node
     /// <summary>Starts the same kind of run again: this Daily Rite, this Trial, or a new run with this hero.</summary>
     public void RestartRun()
     {
-        // The server takes a Daily Rite until the end of the next day
-        if (IsDailyRun) StartDailyRun(string.CompareOrdinal(DailyDate, System.DateTime.UtcNow.AddDays(-1).ToString("yyyy-MM-dd")) >= 0 ? DailyDate : DailyRite.Today);
+        // The server takes a Daily Rite until the end of the next day; the run needs up to two hours of that
+        if (IsDailyRun) StartDailyRun(string.CompareOrdinal(DailyDate, System.DateTime.UtcNow.AddHours(2).AddDays(-1).ToString("yyyy-MM-dd")) >= 0 ? DailyDate : DailyRite.Today);
         else if (ActiveTrial != null) StartTrial(ActiveTrial.Id);
         else StartNewRun();
     }

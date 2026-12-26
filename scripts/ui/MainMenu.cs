@@ -760,7 +760,7 @@ public partial class MainMenu : Control
         _continueButton.Text = damaged ? "SAVED RUN IS DAMAGED" : _continueText;
         if (damaged) hasSave = false;
 
-        if (hasSave && (_accountModal == null || !_accountModal.Visible))
+        if (hasSave && (_accountModal == null || !_accountModal.Visible) && GetNodeOrNull("AskFirst") == null)   // an open question keeps the keys
         {
             _continueButton.GrabFocus();
         }
