@@ -142,6 +142,7 @@ public partial class PauseMenu : Control
         _settingsButton.Pressed += OnSettingsPressed;
         _restartButton.Pressed += OnRestartPressed;
         _menuButton.Pressed += OnMenuPressed;
+        AddChild(new PlayLogSign());
 
         Visible = false;
     }

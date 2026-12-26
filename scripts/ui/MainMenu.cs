@@ -259,6 +259,7 @@ public partial class MainMenu : Control
         _demoBadge.OffsetLeft = -360; _demoBadge.OffsetRight = 360;
 
         BuildStations();
+        AddChild(new PlayLogSign());
 
         // Unlock states come from the profile (ready a moment after start), and change on sign-in
         Callable.From(RefreshProgression).CallDeferred();

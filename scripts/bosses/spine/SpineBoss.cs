@@ -320,6 +320,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
         if (!string.IsNullOrEmpty(Phase.Banner))
             UI.HUD.Instance?.ShowEscalationBanner(Phase.Banner, Phase.BannerSub, AuraTint);
         OnPhaseStart(PhaseIndex);
+        Systems.GameEvents.RaiseBossPhase(DisplayName, PhaseIndex + 1, PhaseCount);
         FloorShade.Under(this);
         BossWave.Spawn(this, GlobalPosition, AuraTint, 320f);
     }
@@ -393,6 +394,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     public override void OnMeleeHit(Vector2 slashDirection)
     {
         if (IsDead || InTransition || IsBroken || _runner?.CurrentTelegraph?.Parryable != true) return;
+        Systems.GameEvents.RaiseBossParried(DisplayName, _runner.Attack.Id);
         CancelAttack();
         WasParried = true;
         _reelLeft = ReelTime;

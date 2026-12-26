@@ -33,6 +33,10 @@ public partial class ItemPedestal : Node2D
     /// <summary>Rarity of the item on display.</summary>
     public ItemQuality Quality => ActiveItem?.Quality ?? Item?.Quality ?? Trinket?.Quality ?? Omen?.Quality ?? ItemQuality.Common;
 
+    public string ItemName => DisplayName;
+    public bool Taken => _collected;
+    /// <summary>How long its card has been shown to the hero.</summary>
+    public float SeenSeconds { get; private set; }
     private string DisplayName => ActiveItem?.Name ?? Item?.Name ?? Trinket?.Name ?? Omen?.Name ?? "Item";
     private string DisplayDesc => ActiveItem?.Description ?? Item?.Description ?? Trinket?.Description ?? Omen?.Description ?? "";
     private Color DisplayColor => ActiveItem?.ItemColor ?? Item?.ItemColor ?? Trinket?.ItemColor ?? Omen?.ItemColor ?? Colors.White;
@@ -308,6 +312,7 @@ public partial class ItemPedestal : Node2D
         QueueRedraw(); // the rarity frame follows the bob
 
         UpdateSynergyBadge(Player.PlayerController.Instance);
+        if (_appraisalCard?.Visible == true) SeenSeconds += (float)delta;
 
         // Live shop affordability & appraisal proximity check
         if (Price > 0)
@@ -469,10 +474,11 @@ public partial class ItemPedestal : Node2D
             }
             SpawnPurchaseParticles(GlobalPosition);
             Rooms.VeilBrokerNPC.NotifyItemPurchased();
-            Systems.GameEvents.RaiseShopPurchase(ActiveItem?.Id ?? Item?.Id ?? "", Price);
+            Systems.GameEvents.RaiseShopPurchase(ItemId, Price);
         }
 
         _collected = true;
+        Systems.GameEvents.RaiseItemTaken(DisplayName, Price, SeenSeconds);
         if (_appraisalCard != null) _appraisalCard.Visible = false;
         QueueRedraw();
         if (_synergyBadge != null) _synergyBadge.Visible = false;

@@ -37,8 +37,11 @@ func run() -> void:
 		ok("%s_%d_repeats" % [BOSSES[b][0], s], sums[0] == sums[1] and seen_ticks > 300, sums)
 		ok("%s_%d_only_looking" % [BOSSES[b][0], s], sums[2] == sums[0] and shown > 100, "%s shown %d" % [sums, shown])
 	watching(false)
+	await ticks(2)
+	ok("logs_were_written", DirAccess.get_files_at("user://playlog").size() == int(OS.get_environment("LOOK_SEEDS")), DirAccess.get_files_at("user://playlog"))
 	finish()
 
 func watching(on: bool) -> void:
 	glass.DebugAlways = on
+	root.get_node("SettingsManager").SetPlayLog(on, "T")
 	if not on and glass.visible: glass.Toggle()

@@ -108,6 +108,8 @@ public partial class SettingsManager : Node
         HitEffects = (HitEffectsMode)Mathf.Clamp((int)_config.GetValue("Comfort", "HitEffects", (int)HitEffectsMode.Full), 0, 1);
         BossDamageNumbers = (bool)_config.GetValue("Comfort", "BossDamageNumbers", true);
         LowHealthBeat = (bool)_config.GetValue("Comfort", "LowHealthBeat", true);
+        PlayLogOn = (bool)_config.GetValue("PlayLog", "On", false);
+        PlayLogLetter = LetterFrom((string)_config.GetValue("PlayLog", "Letter", "A"));
         ParryHintsLeft = Mathf.Clamp((int)_config.GetValue("Hints", "ParryHintsLeft", MaxParryHints), 0, MaxParryHints);
 
         // Keybindings
@@ -168,6 +170,23 @@ public partial class SettingsManager : Node
         SaveSettings();
         EmitSignal(SignalName.ShootingModeChanged, (int)mode);
     }
+
+    // ── Play Log ──
+    public bool PlayLogOn { get; private set; }
+    /// <summary>Stands for the player in the file names, so no name is needed.</summary>
+    public string PlayLogLetter { get; private set; } = "A";
+
+    public void SetPlayLog(bool on, string letter)
+    {
+        PlayLogOn = on;
+        PlayLogLetter = LetterFrom(letter);
+        _config.SetValue("PlayLog", "On", on);
+        _config.SetValue("PlayLog", "Letter", PlayLogLetter);
+        SaveSettings();
+    }
+
+    // It goes into a file name, and the settings file can be edited by hand
+    private static string LetterFrom(string text) => text is { Length: 1 } && char.IsAsciiLetterOrDigit(text[0]) ? text.ToUpperInvariant() : "A";
 
     public void SaveSettings()
     {

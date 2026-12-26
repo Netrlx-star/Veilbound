@@ -74,6 +74,7 @@ public partial class GameManager : Node
         if (OS.IsDebugBuild()) ContentValidator.ValidateAndReport(); // catches broken item/hero tables early
         AddChild(new UI.ScreenFader { Name = "ScreenFader" }); // fades between menu and run
         AddChild(new Showcase { Name = "Showcase" });
+        AddChild(new PlayLog { Name = "PlayLog" });
         GetTree().NodeAdded += node =>
         {
             if (node is Control c && c.Theme == null && c.GetParent() is CanvasLayer) c.Theme = theme;

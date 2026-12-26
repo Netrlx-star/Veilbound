@@ -1480,6 +1480,7 @@ public partial class RoomManager : Node2D
         }
 
         room.AddChild(boss);
+        GameEvents.RaiseBossBegan(bossName);
     }
 
     /// <summary>This room's part of the floor's purse: an equal share, and what is left over goes to the rooms won first.</summary>

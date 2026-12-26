@@ -382,6 +382,7 @@ public partial class PlayerController : CharacterBody2D
         if (Stats.Keys > 0)
         {
             Stats.Keys--;
+            Systems.GameEvents.RaiseKeyUsed();
             EmitSignal(SignalName.ConsumablesChanged, Stats.Coins, Stats.Bombs, Stats.Keys);
             return true;
         }
@@ -407,6 +408,7 @@ public partial class PlayerController : CharacterBody2D
         else
         {
             Stats.Bombs--;
+            Systems.GameEvents.RaiseBombPlaced();
             EmitSignal(SignalName.ConsumablesChanged, Stats.Coins, Stats.Bombs, Stats.Keys);
 
             var bombScene = GD.Load<PackedScene>("res://scenes/items/BombEntity.tscn");
@@ -1266,6 +1268,7 @@ public partial class PlayerController : CharacterBody2D
             UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -26), $"-{pay}¢", new Color(1f, 0.85f, 0.3f));
             _visual?.Flash(0.6f);
             Systems.GameEvents.RaiseWardBroken();
+            Systems.GameEvents.RaiseHeroHit(_cause, "coins", Stats.CurrentHealth, Stats.MaxHealth);
             return;
         }
 
@@ -1281,6 +1284,7 @@ public partial class PlayerController : CharacterBody2D
             ring.GlobalPosition = GlobalPosition;
             _visual?.Flash(0.7f);
             Systems.GameEvents.RaiseWardBroken();
+            Systems.GameEvents.RaiseHeroHit(_cause, "a Ward", Stats.CurrentHealth, Stats.MaxHealth);
             NotifyStatsChanged();
             return;
         }
@@ -1298,6 +1302,7 @@ public partial class PlayerController : CharacterBody2D
             Stats.GallowsUsedThisFloor = true;
             _invincibilityTimer = InvincibilityDuration;
             UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition + new Vector2(0, -30), "REPRIEVE", new Color(0.9f, 0.8f, 0.6f), true);
+            Systems.GameEvents.RaiseHeroHit(_cause, "the Gallows Reprieve", Stats.CurrentHealth, Stats.MaxHealth);
             return;
         }
 
@@ -1305,6 +1310,7 @@ public partial class PlayerController : CharacterBody2D
         if (amount >= Stats.CurrentHealth && Systems.Showcase.Active != null)
         {
             LastHurtBy = _cause;
+            Systems.GameEvents.RaiseHeroHit(_cause, "a fall", 0, Stats.MaxHealth);
             Stats.CurrentHealth = Stats.MaxHealth;
             Stats.RallyHealth = 0;
             Stats.RallyTimer = 0;
@@ -1336,6 +1342,7 @@ public partial class PlayerController : CharacterBody2D
 
         EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
         Systems.GameEvents.RaisePlayerDamaged(lostHp, died);
+        Systems.GameEvents.RaiseHeroHit(_cause, "health", Stats.CurrentHealth, Stats.MaxHealth);
 
         // Flash effect
         if (_sprite != null)

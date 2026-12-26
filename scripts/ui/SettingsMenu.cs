@@ -44,7 +44,7 @@ public partial class SettingsMenu : Control
             _shootingModeOption.Clear();
             _shootingModeOption.AddItem("One Key (Walk Direction)", (int)ShootingControlMode.SingleButton);
             _shootingModeOption.AddItem("Arrow Keys", (int)ShootingControlMode.FourWay);
-            _shootingModeOption.AddItem("Mouse, Arrows and Key (Recommended)", (int)ShootingControlMode.Hybrid);
+            _shootingModeOption.AddItem("Mouse, Arrows and Key", (int)ShootingControlMode.Hybrid);
 
             if (sm != null)
             {
@@ -93,17 +93,9 @@ public partial class SettingsMenu : Control
             (int)(sm?.HudCorners ?? HudCornerMode.FadeWhenCovered),
             i => sm?.SetHudCorners((HudCornerMode)i),
             "How the top-left status panel and the minimap sit over the game.");
-        int calmAt = at++;
-        var shake = AddShakeRow(content, at++, sm);
-        var flashes = AddOptionRow(content, at++, "Screen Flashes", new[] { "Off", "Reduced", "Full" },
-            (int)(sm?.ScreenFlashes ?? ScreenFlashMode.Full),
-            i => sm?.SetScreenFlashes((ScreenFlashMode)i),
-            "Hit flashes and full-screen flashes. The gold flash before a strike you can parry always stays.");
-        var effects = AddOptionRow(content, at++, "Hit Effects", new[] { "Fewer", "Full" },
-            (int)(sm?.HitEffects ?? HitEffectsMode.Full),
-            i => sm?.SetHitEffects((HitEffectsMode)i),
-            "How many sparks, splinters and puffs hits and powers throw. Warnings, bullets and the sign of a power always stay.");
-        AddButtonRow(content, calmAt, "Calm Picture", "Set", () =>
+        HSlider shake = null;
+        OptionButton flashes = null, effects = null;
+        AddButtonRow(content, at++, "Calm Picture", "Set", () =>
         {
             sm?.SetCalmPicture();
             // Show what was set; the slider's own signal writes the same value again
@@ -111,6 +103,15 @@ public partial class SettingsMenu : Control
             flashes.Selected = (int)(sm?.ScreenFlashes ?? ScreenFlashMode.Reduced);
             effects.Selected = (int)(sm?.HitEffects ?? HitEffectsMode.Fewer);
         }, "Sets Screen Shake to 30%, Screen Flashes to Reduced and Hit Effects to Fewer. You can change each of them again.");
+        shake = AddShakeRow(content, at++, sm);
+        flashes = AddOptionRow(content, at++, "Screen Flashes", new[] { "Off", "Reduced", "Full" },
+            (int)(sm?.ScreenFlashes ?? ScreenFlashMode.Full),
+            i => sm?.SetScreenFlashes((ScreenFlashMode)i),
+            "Hit flashes and full-screen flashes. The gold flash before a strike you can parry always stays.");
+        effects = AddOptionRow(content, at++, "Hit Effects", new[] { "Fewer", "Full" },
+            (int)(sm?.HitEffects ?? HitEffectsMode.Full),
+            i => sm?.SetHitEffects((HitEffectsMode)i),
+            "How many sparks, splinters and puffs hits and powers throw. Warnings, bullets and the sign of a power always stay.");
         AddButtonRow(content, at++, "Show Hints Again", "Set", () => sm?.ShowHintsAgain(),
             "Brings back the key marks in the first room and the short hints, for example for a friend.");
         AddOptionRow(content, at++, "Boss Damage Numbers", new[] { "Off", "On" },
@@ -120,6 +121,7 @@ public partial class SettingsMenu : Control
             sm?.LowHealthBeat == false ? 0 : 1,
             i => sm?.SetLowHealthBeat(i == 1),
             "The quiet heartbeat when you are nearly dead. The dark edge of the screen always stays.");
+        if (!Showcase.Requested) AddPlayLogRows(content, ref at, sm);
         _backButton.Pressed += OnBackPressed;
 
         BuildKeybindUI();
@@ -140,6 +142,20 @@ public partial class SettingsMenu : Control
         parent.AddChild(row);
         parent.MoveChild(row, Mathf.Min(index, parent.GetChildCount() - 1));
         return option;
+    }
+
+    private static void AddPlayLogRows(Node content, ref int at, SettingsManager sm)
+    {
+        var letter = new LineEdit
+        {
+            Name = "PlayLogLetter", Text = sm?.PlayLogLetter ?? "A", MaxLength = 1, CustomMinimumSize = new Vector2(44, 0), Alignment = HorizontalAlignment.Center,
+            TooltipText = "The player's letter, for the file names."
+        };
+        var on = AddOptionRow(content, at++, "Play Log", new[] { "Off", "On" }, sm?.PlayLogOn == true ? 1 : 0, i => sm?.SetPlayLog(i == 1, letter.Text),
+            "Writes what happens in each run into a text file on this PC, from the next run on. Nothing is sent, and no name is in it.");
+        letter.TextChanged += text => sm?.SetPlayLog(on.Selected == 1, text);
+        on.GetParent().AddChild(letter);
+        AddButtonRow(content, at++, "Play Log Folder", "Open", PlayLog.OpenFolder, "Opens the folder with the text files.");
     }
 
     /// <summary>The camera shake slider, with its value in the label.</summary>
