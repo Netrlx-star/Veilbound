@@ -38,7 +38,7 @@ func _process(_d):
 			if ms < 800: return false
 			if not gm.DebugCloudUrl().begins_with("http://127.0.0.1"):
 				print("TEST ABORT not the local server: ", gm.DebugCloudUrl()); quit(4); return false
-			ok("schema_v2", gm.DebugSchemaVersion() == 2, str(gm.DebugSchemaVersion()))
+			ok("schema_v3", gm.DebugSchemaVersion() == 3, str(gm.DebugSchemaVersion()))
 			var expected = OS.get_environment("P5_DAILY")   # "date|seed|hero" from the server's /api/daily
 			ok("daily_matches_server", gm.DebugDailyToday() == expected, gm.DebugDailyToday() + " vs " + expected)
 			# Guest progress before signing in

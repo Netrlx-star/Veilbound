@@ -104,7 +104,11 @@ public partial class Game : Node2D
         int startFloor = Systems.GameManager.Instance?.CurrentFloor ?? 1;
         var chapter = Systems.DifficultyScaler.GetFloorChapter(startFloor);
         var startMode = Systems.DifficultyScaler.CurrentMode;
-        if (startFloor == 1)
+        if (Systems.GameManager.Instance?.StartedInOldDungeon == true)
+        {
+            _hud?.ShowEscalationBanner("The dungeon has changed since you saved.", "Rooms you have not cleared are new.", new Color(0.80f, 0.78f, 0.92f));
+        }
+        else if (startFloor == 1)
         {
             if (startMode != Systems.DifficultyMode.Normal)
             {
@@ -265,7 +269,8 @@ public partial class Game : Node2D
 
         bool daily = gm?.IsDailyRun == true;
         var outcome = await db.RecordCompletedRunAsync(floor, rooms, enemies, items, difficulty, heroClass, victory, duration,
-            daily ? "daily" : "standard", daily ? Systems.RunRng.Seed.ToString() : null, daily ? gm.DailyDate : null);
+            !daily ? "standard" : gm.StartedInOldDungeon ? Systems.DatabaseManager.OldDaily : "daily", daily ? Systems.RunRng.Seed.ToString() : null, daily ? gm.DailyDate : null,
+            gm?.RunContentVersion ?? Systems.ContentVersion.Current);
         if (!GodotObject.IsInstanceValid(this) || !GodotObject.IsInstanceValid(_hud)) return;
 
         _hud.UpdateRunRecordOutcome(outcome);

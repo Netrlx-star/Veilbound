@@ -101,6 +101,16 @@ func _process(_d: float) -> bool:
 		9:
 			if gm.DebugRunMessage == "": return false
 			ok("rejected_run_is_not_promised", gm.DebugQueuedRuns() == 0 and not gm.DebugRunMessage.contains("Queued"), gm.DebugRunMessage)
+			gm.DebugRecordOldDaily()          # began before the dungeon changed
+			next(11)
+		11:
+			if gm.DebugRunMessage == "": return false
+			ok("old_daily_is_kept_here_only", gm.DebugQueuedRuns() == 0 and gm.DebugLastRecordedRun() == "daily_old|1|1", gm.DebugLastRecordedRun() + " " + gm.DebugRunMessage)
+			post("/api/auth/login", {"username": user, "password": PASS})
+			next(12)
+		12:
+			if not replied: return false
+			ok("server_never_got_the_old_daily", int(reply.get("user", {}).get("totalRuns", -1)) == 3, str(reply.get("user", {}).get("totalRuns", -1)))
 			gm.DebugRecordRun(1, 10, 60.0)
 			gm.DebugSignOut()                 # while the run is on its way
 			next(10)

@@ -191,6 +191,11 @@ public partial class GameManager : Node
         StartNewRun();
     }
 
+    /// <summary>The content version this run started with. Continue keeps it, however often.</summary>
+    public int RunContentVersion { get; private set; } = ContentVersion.Current;
+    /// <summary>The run was started before the dungeon last changed.</summary>
+    public bool StartedInOldDungeon => RunContentVersion != ContentVersion.Current;
+
     /// <summary>True from StartNewRun until the player hands out the hero's starting items.</summary>
     public bool FreshRunPending { get; set; } = false;
 
@@ -207,6 +212,7 @@ public partial class GameManager : Node
         RunRng.Begin(NextRunSeed != 0 ? NextRunSeed : DemoMode ? ShowcaseSeed : 0);
         NextRunSeed = 0;
         ItemPool.Reset();
+        RunContentVersion = ContentVersion.Current;
         FreshRunPending = true;
 
         CurrentFloor = 1;
@@ -231,6 +237,7 @@ public partial class GameManager : Node
         CachedSavedRun = data;
         ShouldLoadSavedRun = true;
         FreshRunPending = false;
+        RunContentVersion = data.ContentVersion;
         IsDailyRun = data.Mode == "daily";
         ActiveTrial = MetaCatalog.FindTrial(data.TrialId);
         DailyDate = IsDailyRun ? data.DailyDate ?? "" : "";
@@ -340,6 +347,24 @@ public partial class GameManager : Node
         var outcome = await db.RecordCompletedRunAsync(floor, 1, kills, 0, DifficultyMode.Normal, PlayerClass.Wanderer, false, seconds);
         DebugRunMessage = outcome.StatusMessage;
     }
+
+    /// <summary>Starts the Daily Rite of a date (debug/test helper).</summary>
+    public void DebugStartDaily(string date) => StartDailyRun(date);
+
+    /// <summary>Records a Daily Rite that began in an older dungeon (debug/test helper; local test server only).</summary>
+    public async void DebugRecordOldDaily()
+    {
+        DebugRunMessage = "";
+        var db = DatabaseManager.Instance;
+        if (db == null || !db.CloudBaseUrl.StartsWith("http://127.0.0.1")) return;
+        var outcome = await db.RecordCompletedRunAsync(1, 1, 5, 0, DifficultyMode.Normal, DailyRite.Hero(DailyRite.Today).Class, false, 60.0,
+            DatabaseManager.OldDaily, DailyRite.Seed(DailyRite.Today).ToString(), DailyRite.Today, 1);
+        DebugRunMessage = outcome.StatusMessage;
+    }
+
+    /// <summary>"mode|synced|content version" of the newest run on this PC (debug/test helper).</summary>
+    public string DebugLastRecordedRun() => DatabaseManager.Instance?.LastRecordedRun() ?? "";
+    public int DebugContentVersion() => ContentVersion.Current;
 
     /// <summary>Runs of the signed-in player that still wait for the cloud (debug/test helper).</summary>
     public int DebugQueuedRuns() => DatabaseManager.Instance?.QueuedRunCount() ?? -1;

@@ -69,7 +69,9 @@ public static class ProgressionStore
             ALTER TABLE RunScores ADD COLUMN Seed TEXT;
             ALTER TABLE RunScores ADD COLUMN DailyDate TEXT;
             CREATE INDEX IF NOT EXISTS idx_runscores_mode_daily ON RunScores (Mode, DailyDate, Score DESC);
-            """)
+            """),
+        // v3 (2026-12): which dungeon a run was played in (every run so far: the first)
+        (3, "ALTER TABLE RunScores ADD COLUMN ContentVersion INTEGER NOT NULL DEFAULT 1;")
     };
 
     public static int LatestVersion => Migrations[^1].Version;

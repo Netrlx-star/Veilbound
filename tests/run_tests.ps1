@@ -100,6 +100,7 @@ $suites = @(
     @{ File = "tests/game/test_save_continue.gd";      Area = "Auto-save and continue restores the loadout and synergies" },
     @{ File = "tests/game/test_floor_layout.gd";       Area = "40 generated floors: boss, treasure, shop and secret room on every floor" },
     @{ File = "tests/game/test_seeded_rooms.gd";       Area = "The same seed gives the same rooms, enemies, obstacles, drops and shop wares in any walking order, Normal and Nightmare"; FixedFps = $true },
+    @{ File = "tests/game/test_content_version.gd";   Area = "The dungeon's version: a run keeps the one it started with, a Daily Rite from an older one is on no board, the same number always gives the same four floors"; FixedFps = $true },
     @{ File = "tests/game/test_map_key.gd";            Area = "Tab opens the stats, the map key opens and closes the map, both can be rebound, texts name the right key"; FixedFps = $true },
     @{ File = "tests/game/test_shop_lock.gd";          Area = "Key-locked shop: shut without a key, one key opens it for good (also after continue), Warden's Keyring"; FixedFps = $true },
     @{ File = "tests/game/test_boss_blows.gd";      Area = "Boss blows: each has a sound of its own and never the hero's sword, each bullet pattern one soft sound, dust and chips, fist and blade are at their target when it hurts" },

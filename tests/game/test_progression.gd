@@ -58,7 +58,7 @@ func _process(_d):
 		0:
 			if ms < 400: return false
 			ok("content_valid", gm.DebugContentErrorCount() == 0)
-			ok("schema_migrated_latest", gm.DebugSchemaVersion() == 2, str(gm.DebugSchemaVersion()))
+			ok("schema_migrated_latest", gm.DebugSchemaVersion() == 3, str(gm.DebugSchemaVersion()))
 			# Fresh profile: rewards start locked, the rest is open
 			ok("fresh_locks", not gm.DebugIsUnlocked("char:pyre_acolyte") and not gm.DebugIsUnlocked("item:candle_ward")
 				and not gm.DebugIsUnlocked("mode:hard") and gm.DebugIsUnlocked("item:veil_tear") and gm.DebugIsUnlocked("char:wanderer"))

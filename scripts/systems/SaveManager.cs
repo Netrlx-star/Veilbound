@@ -9,6 +9,7 @@ namespace Veilbound.Systems;
 public class SavedRunData
 {
     public int Version { get; set; } = 1;
+    public int ContentVersion { get; set; } = 1;                      // the dungeon the run started in; not in saves of version 1
     public string Timestamp { get; set; } = "";
     public string PlayerClass { get; set; } = "Wanderer";
     public string Difficulty { get; set; } = "Normal";
@@ -178,6 +179,7 @@ public static class SaveManager
             EnemiesKilled = player.Stats.EnemiesKilled,
             ItemsCollected = player.Stats.ItemsCollected,
             Version = 3,
+            ContentVersion = gm.RunContentVersion,
             HasPiercing = player.Stats.HasPiercing,
             HasBouncing = player.Stats.HasBouncing,
             InflictedStatus = (int)player.Stats.InflictedStatus,

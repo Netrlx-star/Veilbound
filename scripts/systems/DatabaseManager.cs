@@ -35,7 +35,9 @@ public partial class DatabaseManager : Node
 
     private string _connectionString;
     /// <summary>Mode/seed/date of the run being recorded (set by RecordCompletedRunAsync).</summary>
-    private (string Mode, string Seed, string DailyDate) _pendingRunMode = ("standard", null, null);
+    private (string Mode, string Seed, string DailyDate, int ContentVersion) _pendingRunMode = ("standard", null, null, ContentVersion.Current);
+    /// <summary>The mode of a Daily Rite that began before the dungeon last changed: others played other rooms, so it is on no board and never sent.</summary>
+    public const string OldDaily = "daily_old";
 
     public override void _Ready()
     {
@@ -795,10 +797,11 @@ public partial class DatabaseManager : Node
         double durationSeconds,
         string mode = "standard",
         string seed = null,
-        string dailyDate = null)
+        string dailyDate = null,
+        int contentVersion = ContentVersion.Current)
     {
         int score = CalculateRunScore(floorReached, roomsCleared, enemiesKilled, itemsCollected, difficulty, victory);
-        _pendingRunMode = (mode, seed, dailyDate);
+        _pendingRunMode = (mode, seed, dailyDate, contentVersion);
 
         if (CurrentUser == null)
         {
@@ -809,6 +812,14 @@ public partial class DatabaseManager : Node
                 GlobalRank: 0,
                 StatusMessage: "Guest run — sign in from the Main Menu to save High Scores."
             );
+        }
+
+        if (mode == OldDaily)
+        {
+            var kept = RecordRunLocal(floorReached, roomsCleared, enemiesKilled, itemsCollected, difficulty, heroClass, victory, durationSeconds, synced: true);
+            return kept.SavedToDatabase
+                ? kept with { IsNewPersonalBest = false, GlobalRank = 0, StatusMessage = "Daily Rite — not ranked, because the dungeon changed after you started it." }
+                : kept;
         }
 
         // The player can sign out or switch accounts while the run is being sent: it stays with who played it
@@ -894,6 +905,15 @@ public partial class DatabaseManager : Node
         cmd.CommandText = "SELECT COUNT(1) FROM RunScores WHERE UserId = @UserId AND Synced = 0;";
         cmd.Parameters.AddWithValue("@UserId", CurrentUser.Id);
         return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    /// <summary>"mode|synced|content version" of the newest run on this PC, "" if there is none (test helper).</summary>
+    public string LastRecordedRun()
+    {
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT Mode || '|' || Synced || '|' || ContentVersion FROM RunScores ORDER BY Id DESC LIMIT 1;";
+        return cmd.ExecuteScalar() as string ?? "";
     }
 
     private async Task FlushPendingOfflineRunsAsync(int localUserId)
@@ -992,7 +1012,7 @@ public partial class DatabaseManager : Node
         bool victory,
         double durationSeconds)
     {
-        _pendingRunMode = ("standard", null, null);
+        _pendingRunMode = ("standard", null, null, ContentVersion.Current);
         return RecordRunLocal(floorReached, roomsCleared, enemiesKilled, itemsCollected, difficulty, heroClass, victory, durationSeconds, synced: true);
     }
 
@@ -1064,9 +1084,9 @@ public partial class DatabaseManager : Node
         insertCmd.Transaction = tx;
         insertCmd.CommandText = """
             INSERT INTO RunScores
-                (UserId, Score, FloorReached, RoomsCleared, EnemiesKilled, ItemsCollected, HeroClass, Difficulty, Victory, DurationSeconds, PlayedAt, Synced, Mode, Seed, DailyDate)
+                (UserId, Score, FloorReached, RoomsCleared, EnemiesKilled, ItemsCollected, HeroClass, Difficulty, Victory, DurationSeconds, PlayedAt, Synced, Mode, Seed, DailyDate, ContentVersion)
             VALUES
-                (@UserId, @Score, @Floor, @Rooms, @Kills, @Items, @Class, @Difficulty, @Victory, @Duration, @PlayedAt, @Synced, @Mode, @Seed, @DailyDate);
+                (@UserId, @Score, @Floor, @Rooms, @Kills, @Items, @Class, @Difficulty, @Victory, @Duration, @PlayedAt, @Synced, @Mode, @Seed, @DailyDate, @ContentVersion);
         """;
         insertCmd.Parameters.AddWithValue("@UserId", localUserId);
         insertCmd.Parameters.AddWithValue("@Score", score);
@@ -1080,7 +1100,8 @@ public partial class DatabaseManager : Node
         insertCmd.Parameters.AddWithValue("@Duration", durationSeconds);
         insertCmd.Parameters.AddWithValue("@PlayedAt", playedAt);
         insertCmd.Parameters.AddWithValue("@Synced", synced ? 1 : 0);
-        var (runMode, runSeed, runDate) = _pendingRunMode;
+        var (runMode, runSeed, runDate, runContent) = _pendingRunMode;
+        insertCmd.Parameters.AddWithValue("@ContentVersion", runContent);
         insertCmd.Parameters.AddWithValue("@Mode", runMode ?? "standard");
         insertCmd.Parameters.AddWithValue("@Seed", (object)runSeed ?? DBNull.Value);
         insertCmd.Parameters.AddWithValue("@DailyDate", (object)runDate ?? DBNull.Value);
