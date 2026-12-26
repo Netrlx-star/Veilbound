@@ -350,6 +350,7 @@ public partial class ItemPedestal : Node2D
     /// <summary>Puts a different item on this pedestal (Rite Candle) and refreshes its look.</summary>
     public void ReplaceItem(ItemData relic, ActiveItemData active)
     {
+        SeenSeconds = 0f;
         Item = relic; ActiveItem = active;
         var icon = ItemIcons.Get(DisplayName, out float iconScale);
         if (icon != null)

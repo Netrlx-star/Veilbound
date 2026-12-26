@@ -581,6 +581,7 @@ public partial class ProgressionManager : Node
         _runSeals = CurrentSeals();
         // The Daily Rite is the same run for everyone: every item is in its pool, no curation
         if (GameManager.Instance?.IsDailyRun == true) { _runUnlocks.UnionWith(LockedByDefault); _runSeals.Clear(); }
+        if (GameManager.Instance?.ActiveStation != null) _runSeals.Clear();   // a station is the same on every PC
         _bossesThisRun = continued ? GameManager.Instance?.CachedSavedRun?.BossCount() ?? 0 : 0;
         if (!continued) RunAshEarned = 0;
         _hitThisFloor = continued; // a continued floor might already have been hit

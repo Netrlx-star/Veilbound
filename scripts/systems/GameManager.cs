@@ -220,6 +220,7 @@ public partial class GameManager : Node
 
     public void StartNewRun()
     {
+        PlayLog.Instance?.GiveUp();   // while the old run still has its time and rooms
         SaveManager.ClearSavedRun();
         if (DemoMode) SettingsManager.Instance?.ShowHintsAgain();   // the next visitor sees what the first one saw
         ShouldLoadSavedRun = false;

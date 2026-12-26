@@ -13,6 +13,9 @@ public sealed class FrameClock
     private const ulong AfterFade = 500_000;
     private ulong _last, _quietUntil;
 
+    /// <summary>The next frame is the first again: for whoever didn't call <see cref="Tick"/> for a while.</summary>
+    public void Reset() => _last = 0;
+
     /// <summary>Milliseconds since the frame before, or a negative number when this frame doesn't count.</summary>
     public float Tick(SceneTree tree)
     {

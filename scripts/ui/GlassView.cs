@@ -67,6 +67,7 @@ public partial class GlassView : CanvasLayer
         _left = 0;
         _worst.Clear();
         _frames.Clear();
+        _clock.Reset();
     }
 
     private static bool InRun => IsInstanceValid(RoomManager.Instance) && RoomManager.Instance.IsInsideTree();

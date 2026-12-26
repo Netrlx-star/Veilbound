@@ -223,6 +223,7 @@ public partial class SettingsManager : Node
         _config.Parse(snapshot);
         InputMap.LoadFromProjectSettings();   // a key that was never rebound is not in the settings
         Apply();
+        SeeAimKeys();
         GraphicsQuality.ApplyAll(GetTree());
         EmitSignal(SignalName.ShootingModeChanged, (int)ShootingMode);
     }
@@ -522,8 +523,12 @@ public partial class SettingsManager : Node
             _config.SetValue("Keybindings", action, (long)newKey);
             SaveSettings();
         }
-        AimKeysFree = !System.Array.Exists(AimKeys, a => System.Array.Exists(WalkKeys, w => GetActionKeycode(w) == GetActionKeycode(a)));
+        if (Showcase.Active != null) FreeKeys(Key.F3, Key.F5);   // a visitor can't take the showcase's own keys
+        SeeAimKeys();
     }
+
+    private void SeeAimKeys() =>
+        AimKeysFree = !System.Array.Exists(AimKeys, a => System.Array.Exists(WalkKeys, w => GetActionKeycode(w) == GetActionKeycode(a)));
 
     private static readonly string[] AimKeys = { "shoot_up", "shoot_down", "shoot_left", "shoot_right" }, WalkKeys = { "move_up", "move_down", "move_left", "move_right" };
     /// <summary>False when somebody walks with the keys that also aim (the arrows): with mouse, arrows and F together

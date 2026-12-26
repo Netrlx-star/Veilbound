@@ -32,6 +32,7 @@ public partial class PlayLog : Node
     private ulong _oldRooms;       // the run before may still be on the screen while the new one fades in: it doesn't count
     private Room _fightRoom;       // the fight being measured
     private double _roomSince;
+    private int _floor;
     private int _runs;             // logged since the game started
     private ulong _endedAt;
 
@@ -46,7 +47,6 @@ public partial class PlayLog : Node
         GameEvents.RunStarted += (hero, mode, continued) => Begin(hero, mode, continued);
         GameEvents.RunEnded += (victory, _) => End(victory ? "won" : "died", victory ? "" : Hero?.LastHurtBy?.Name ?? HurtCause.Unknown.Name);
         GameEvents.RoomEntered += (_, _, type) => EnterRoom(type);
-        GameEvents.FloorReached += floor => { LookBack(); Line("floor", $"{floor}"); };
         GameEvents.PlayerAttacked += _ => First("attack");
         GameEvents.PlayerDashed += (_, _) => First("dash");
         GameEvents.HeroHit += (cause, paid, left, most) => Line("hit", cause?.Name ?? HurtCause.Unknown.Name, $"paid by {paid}, {left} of {most} left");
@@ -66,9 +66,16 @@ public partial class PlayLog : Node
     private static ulong RoomsNow => IsInstanceValid(RoomManager.Instance) ? RoomManager.Instance.GetInstanceId() : 0;
     private bool Listening => _file != null && RoomsNow != 0 && RoomsNow != _oldRooms;
 
+    /// <summary>A new run is about to replace the one that is being logged.</summary>
+    public void GiveUp()
+    {
+        LookBack();
+        Finish("next", "a new run began");
+    }
+
     private void Begin(CharacterDef hero, DifficultyMode mode, bool continued)
     {
-        if (_file != null) Finish("next", "a new run began");
+        GiveUp();   // already done for a new run
         if (!On) return;
         var gm = GameManager.Instance;
         string dir = ProjectSettings.GlobalizePath(Folder);
@@ -80,6 +87,7 @@ public partial class PlayLog : Node
         _firsts.Clear();
         _frames.Clear();
         _fightRoom = null;
+        _floor = gm.CurrentFloor;
         _roomSince = Now;
         _display = Display();
         string kind = gm.ActiveStation != null ? $"station {gm.ActiveStation.Number}" : gm.ActiveTrial != null ? $"trial {gm.ActiveTrial.Id}" : gm.IsDailyRun ? "daily" : gm.DemoMode ? "demo" : "run";
@@ -93,6 +101,8 @@ public partial class PlayLog : Node
         if (!Listening) return;
         LookBack();
         var rooms = RoomManager.Instance;
+        // Not from FloorReached: the new floor's first room is entered before that
+        if (GameManager.Instance.CurrentFloor != _floor) Add("floor", $"{_floor = GameManager.Instance.CurrentFloor}");
         _frames.Clear();
         _fightRoom = rooms.CurrentRoom.IsCleared ? null : rooms.CurrentRoom;
         _roomSince = Now;

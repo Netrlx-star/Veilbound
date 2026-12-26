@@ -96,10 +96,14 @@ func run() -> void:
 	await ticks(20)
 	ok("stays_in_a_pause", text().contains("judgement lances"))
 	paused = false
+	await ticks(20)   # the clock runs again
 	key(KEY_F3)
 	await ticks(3)
 	ok("closes", text() == "")
+	OS.delay_msec(1500)
 	key(KEY_F3)
+	await ticks(2)
+	ok("closed_time_is_no_frame", text() != "" and (not text().contains("slowest ") or float(text().get_slice("slowest ", 1)) < 1000.0), text().get_slice("|", 2))
 	show.Leave()
 	await ticks(80)
 	ok("gone_in_the_menu", text() == "")

@@ -94,8 +94,16 @@ func part_start() -> void:
 	sm.ApplyKeybind("place_bomb", KEY_F5, true)
 
 	# Station 1
+	ok("sealed", gm.DebugToggleSeal("hollow_comet"))
 	button("Station1Button").pressed.emit()
 	await ticks(110)
+	ok("seals_dont_count", gm.DebugItemAvailableThisRun("hollow_comet"))
+	sm.ApplyKeybind("toggle_map", KEY_F5, true)
+	sm.ApplyKeybind("move_up", KEY_UP, true)
+	ok("arrows_only_walk", not sm.AimKeysFree)
+	key(KEY_F5)
+	await ticks(110)
+	ok("f5_stays_the_showcases", whole(1) == "" and sm.AimKeysFree and sm.GetActionKeyName("toggle_map") == "M", [whole(1), sm.AimKeysFree, sm.GetActionKeyName("toggle_map")])
 	ok("first_floor", whole(1) == "" and gm.SelectedDifficulty == 0, whole(1))
 	var items: String = rooms().DebugRoomItemsTyped()
 	ok("items_as_planned", items.contains("1:splinterglass") and items.contains("3:death_scythe") and items.contains("4:hollow_comet") and items.contains("5:gargoyle_pup"), items)

@@ -8,7 +8,7 @@ Is the game smooth on a weak school laptop? The Play Log measures it, you only p
 4. For each row below: set the two options in Settings, start **2 · The Goliath**, beat it, and wait until the gates are open. You can't die there.
    Then pause and choose Back to the Stations.
 5. Settings → **Play Log Folder: Open**. Send the four newest files and the laptop's name (model, processor, memory).
-6. Turn the Play Log off.
+6. In the main menu press **Ctrl+Shift+D** again, then Settings → **Play Log: Off**. In this order: what is changed while the stations are shown is not kept.
 
 | Row | Fullscreen | Low Graphics | Frames line of the boss room (`cleared … frames …`) | Smooth? |
 |---|---|---|---|---|
