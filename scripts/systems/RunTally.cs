@@ -14,6 +14,8 @@ public sealed class RunTally
     /// <summary>The least health after a loss, and on which floor. 0: nothing was lost yet.</summary>
     public int Lowest { get; set; }
     public int LowestFloor { get; set; }
+    /// <summary>The run was saved by an older version: what happened before is not known.</summary>
+    public bool Partial { get; set; }
 
     /// <summary>The run begins with this health: what came before doesn't count.</summary>
     public static RunTally From(int health) => new() { Start = health };

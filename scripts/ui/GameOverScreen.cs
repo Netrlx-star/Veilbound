@@ -91,11 +91,11 @@ public partial class GameOverScreen : Control
         victory && Systems.GameManager.Instance is { SelectedDifficulty: Systems.DifficultyMode.Normal, IsDailyRun: false, ActiveTrial: null, ActiveStation: null, DemoMode: false }
         && Systems.ProgressionManager.Instance?.IsModeUnlocked(Systems.DifficultyMode.Hard) == true;
 
-    /// <summary>How close a won run was: "Lowest: one heart, floor 3". Null for the heroes whose life is not in hearts.</summary>
+    /// <summary>How close a won run was: "Lowest: one heart, floor 3". Null for the heroes whose life is not in hearts, and when it isn't known.</summary>
     private static string LowestLine()
     {
         var hero = Player.PlayerController.Instance;
-        if (hero?.Stats?.Tally is not { } tally || hero.Hero?.Class is Systems.PlayerClass.VowKeeper or Systems.PlayerClass.TitheWarden) return null;
+        if (hero?.Stats?.Tally is not { Partial: false } tally || hero.Hero?.Class is Systems.PlayerClass.VowKeeper or Systems.PlayerClass.TitheWarden) return null;
         if (tally.LowestFloor == 0) return "Not one heart lost";
         string left = tally.Lowest switch { 1 => "half a heart", 2 => "one heart", int n when n % 2 == 0 => $"{n / 2} hearts", int n => $"{n / 2}½ hearts" };
         return $"Lowest: {left}, floor {tally.LowestFloor}";
