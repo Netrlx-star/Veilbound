@@ -103,12 +103,19 @@ func run() -> void:
 	for i in 5:
 		hero().DebugAttack(Vector2.RIGHT)
 		await ticks(20)
-	ok("then_it_rests", not foe.StatusManager.HasEffect(FREEZE) and not foe.StatusManager.HasEffect(SLOW))
+	ok("then_it_only_chills", not foe.StatusManager.HasEffect(FREEZE) and foe.StatusManager.HasEffect(SLOW))
 	await ticks(150)
 	for i in 3:
 		hero().DebugAttack(Vector2.RIGHT)
 		await ticks(20)
 	ok("and_freezes_again", foe.StatusManager.HasEffect(FREEZE))
+	await ticks(340)   # thawed and rested
+	for i in 2:
+		foe.StatusManager.HymnHit()
+		await ticks(20)
+	await ticks(90)
+	foe.StatusManager.ApplyEffect(SLOW, 5.0, 0.5)   # another relic's slow doesn't keep the count alive
+	ok("hits_far_apart_are_not_in_a_row", not foe.StatusManager.HymnHit())
 	foe.queue_free()
 
 	# Banners

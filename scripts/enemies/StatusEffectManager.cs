@@ -97,13 +97,15 @@ public partial class StatusEffectManager : Node
     // ── Winter's Hymn ──
     public const float HymnChill = 1f, HymnFreeze = 1.5f, HymnRest = 4f;
     private int _hymnHits;
-    private float _hymnRest;   // frozen by it, and then safe from it
+    private float _hymnWindow;   // the next hit still counts as "in a row"
+    private float _hymnRest;     // frozen by it, and then safe from the next freeze
 
-    /// <summary>One hit with Winter's Hymn: it chills, and the 3rd before the slow ends freezes. True when it froze.</summary>
+    /// <summary>One hit with Winter's Hymn: it chills, and the 3rd in a row freezes. True when it froze.</summary>
     public bool HymnHit()
     {
-        if (_enemy == null || _hymnRest > 0f) return false;
-        _hymnHits = HasEffect(StatusEffectType.Slow) ? _hymnHits + 1 : 1;
+        if (_enemy == null) return false;
+        _hymnHits = _hymnRest > 0f ? 0 : _hymnWindow > 0f ? _hymnHits + 1 : 1;
+        _hymnWindow = HymnChill;
         if (_hymnHits < 3) { ApplyChill(HymnChill); return false; }
         _hymnHits = 0;
         _hymnRest = HymnFreeze + HymnRest;
@@ -173,7 +175,8 @@ public partial class StatusEffectManager : Node
         // Paused while the enemy can't be hurt (a boss's phase change): no damage numbers for damage that isn't dealt
         if (_enemy == null || _enemy.IsInvulnerable) return;
         if (PowerCount > 0 && (_countTimer -= (float)delta) <= 0f) ClearPowerCount();
-        if (_hymnRest > 0f) _hymnRest -= (float)delta;
+        _hymnRest = Mathf.Max(0f, _hymnRest - (float)delta);
+        _hymnWindow = Mathf.Max(0f, _hymnWindow - (float)delta);
         if (_activeEffects.Count == 0) return;
 
         var expired = new List<StatusEffectType>();
