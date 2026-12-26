@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "Plan for the whole game is written: `reports/Veilbound whole game advancement.md`; nothing of it is built"
-next_up: "the user answers the open decisions (hand-in date, aiming, menu labels, Trials), then release 1, step 1.1"
+active_step: "Release 1 (a fair start) is built and tested; the user plays it"
+next_up: "an evening of play, then the first two friends; then release 2, rooms with a face (all seeds change once)"
 ---
 
 # Veilbound Vault Index
@@ -11,26 +11,20 @@ next_up: "the user answers the open decisions (hand-in date, aiming, menu labels
 Top-down twin-stick roguelite (Godot 4.7.2 .NET, C#, Cloudflare Worker + D1, local SQLite), diploma project 2026.
 Read this note first. Paths are relative to the repo root.
 
-## State (2026-12-23)
-- **Phase 7 is built** (`docs/superpowers/specs/2026-12-23-comfort-and-proof-design.md`): effects are prepared at launch, settings "Hit Effects"
-  and "Calm Picture", fewer fast flashes. Proven: no frame over 33 ms at first sight, drawing costs 0.05 ms more than before all effects.
-- **Phase 6 is built:** each boss has its own sounds, shows its damage and falls apart in a staged kill; the room opens after it
-  (`docs/superpowers/specs/2026-12-23-boss-blows-and-finale-design.md`).
-- **Coins and shops are built:** a fixed purse per floor, one ware at half price, one on the tab
-  (`docs/superpowers/specs/2026-12-23-coins-and-shops-design.md`). The item banner is small and closes at any key.
-- **Phase 5 is built:** music and rooms (`docs/superpowers/specs/2026-12-23-music-and-rooms-design.md`).
-- **Two rules changed with it:** enemy bullets leave with the room, and a room's last kill slows the game for 0.4 s.
-- **Phase 4 is built:** hero signatures (`docs/superpowers/specs/2026-12-23-hero-signatures-design.md`).
-- **Waits on the user:** the guessing test in `build/hero-powers-test.html` (not in git; goal 6 of 8 by ear and by eye).
-- **Phase 3 is built:** movement with body, with the Shooter warning and the safe room entry
-  (`docs/superpowers/specs/2026-12-22-movement-with-body-design.md`).
-- **Built before it:** the hit weight, phases 0 to 2 of `reports/Veilbound effects and game feel.md`, design in
-  `docs/superpowers/specs/2026-12-22-hit-weight-design.md`. One stated weight per hit decides pause, camera kick, pieces and sound.
-- **Judged by the user (2026-12-23):** the new sounds on the page with buttons are liked; no list of fake sounds is needed. The user
-  chose to start phase 4 without a report on how fights feel. If they feel weaker, light hits get a 20 ms pause back.
-- **Tests:** 86 of 88 suites passed in the last full run (`docs/test-results.md`); the 2 freeze suites that failed passed alone.
-- **Build:** `build/windows/Veilbound.exe` (2026-12-23) has everything up to `bcc8569` (parry hint).
-- **Not judged by a person yet:** boss balance, hero powers and their signs, the feel of the hit weight and of the movement, music in play.
+## State (2026-12-26)
+- **Release 1, a fair start, is built** (`cd5040f` to `0a9b773`; plan: `reports/Veilbound whole game advancement.md`). No seed changed.
+  - Nothing gets lost: questions before a run is deleted, a save with a good copy behind it, written in the background.
+  - Left click attacks towards the pointer, right click dashes; arrows and F still work; the one pressed last wins.
+  - Keys on the first floor, short hints, item cards before the pick-up, "Felled by ..." with a tip, text of at least 12 px.
+  - Any win opens the Trials; 8 long goals with titles (51 achievements); old profiles catch up and are paid.
+  - Frozen foes can't act; Plague leaves a cloud, Volatile swells before it bursts.
+- **Before it:** effects plan phases 0 to 7, coins and shops, parry hint. Designs in `docs/superpowers/specs/2026-12-2*`.
+- **Rules worth knowing:** enemy bullets leave with the room, a room's last kill slows the game for 0.4 s, a swarm of own shots is drawn softer.
+- **Judged by the user (2026-12-23):** the new sounds are liked. If fights feel weaker, light hits get a 20 ms pause back.
+- **Tests:** 84 of 84 suites pass; `first_use_3` only at the second try (boss 3 appears, see the roadmap) (`docs/test-results.md`).
+- **Build:** `build/windows/Veilbound.exe` (2026-12-26) has everything up to `0a9b773`, starts with both drivers.
+- **Not judged by a person yet:** release 1 in play, the guessing test in `build/hero-powers-test.html` (not in git), boss balance, hero powers,
+  hit weight and movement, music in play.
 
 ## WIP
 Nothing uncommitted from finished or half-done work. The user's own changes stay out of commits: `scripts/ui/HUD.cs`,

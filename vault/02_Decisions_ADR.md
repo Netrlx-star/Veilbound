@@ -108,8 +108,7 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - Rejected: only more health (the Wanderer's fights would drag); a rate that grows with difficulty (it gave Hard's extra health back).
 
 **Bots measure the balance, and the bot is doubted first** (2026-12-22, `44b8543`, `3400bc7`)
-- Context: the Weaver looked too hard only because the bot ignored her flies.
-- Decision: trace every hit before changing a boss.
+- Decision: trace every hit before changing a boss; the Weaver looked too hard only because the bot ignored her flies.
 - Rejected: making the Weaver easier; forcing the Bladesmith to the planned time without a playtest.
 
 ## Hero elements (2026-12-22)
@@ -122,13 +121,10 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **The index has no `last_commit`** (2026-12-22): committing the note makes a newer commit, so it would always be out of date.
 
 **Weight first, then spectacle; free recordings allowed** (user, 2026-12-22)
-- Context: common events (hits, shots, kills) have little feedback, big boss moments already have some.
-- Decision: every hit gets a weight first, big moments follow. Sounds start in code; CC0 recordings may replace what sounds fake.
-- Rejected: spectacle first; recordings and drawn effects first; tests on an old PC (the user is not worried about it).
+- Every hit gets a weight first, big moments follow. Sounds start in code; CC0 recordings may replace what sounds fake.
 
 **Whoever deals a hit states its weight; light hits don't pause** (`74730b4`, `68d78e3`)
-- Context: "6 damage or more" was a crit, and burn ticks stopped the game. The weight now decides pause, kick, pieces and sound.
-- Decision: one pause per 200 ms, as long as its strongest hit. All short pieces are data in one layer: 208 draw calls, not 330.
+- The weight decides pause, kick, pieces and sound: one pause per 200 ms, as long as its strongest hit. All short pieces are data in one layer: 208 draw calls, not 330.
 - Rejected: guessing from damage; a node per effect. If fights feel weaker in play, light hits get a 20 ms pause back.
 
 **A power's sign is announced, never decided, by the game** (`11d6b7c`): powers raise `PowerStruck`; `PowerSigns` allows one full sign per 0.5 s.
@@ -148,3 +144,6 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **One full flash per foe in 0.35 s** (`654a982`): faster hits only shimmer. Rejected: fewer hits, or a dimmer flash for everyone.
 **No comparison of two builds with testers** (user, 2026-12-23): it was part of phase 7 and taken out.
 **A parry hint instead of a parry button for all heroes** (`bcc8569`, user): the button would need every boss balanced again.
+**Any win opens the Trials** (`3903c55`, user). Rejected: a win on Hard, because few players would ever see them.
+**Mouse, arrows and F all aim by default** (`9c0f96b`, `7e38587`, user): the one pressed last wins; old settings moved once. Rejected: mouse only.
+**The mouse is no input action** (`7e38587`): an action also sees menu clicks. `MouseAim` counts only presses made in play. Hero numbers stay.

@@ -45,6 +45,8 @@ exists yet. Suites are in `tests/game/`.
 - [Thesis-Evidence] Music calculated in code that follows the game: `MusicMaker.cs`, `MusicDirector.cs` + to draw + `test_music`
 - [Thesis-Evidence] Frame hitches traced to memory cleanup and shortened (35 to 9 ms in the measured boss fight): `Names.cs`, `ScreenFader.cs` + to draw + `test_first_use`
 - [Thesis-Evidence] Fast flashes counted against WCAG 2.2 (no medical promise): `BaseEnemy.cs` (`FlashPause`) + to draw + `test_flashes`
+- [Thesis-Evidence] Saves swapped in whole, with a good copy behind: `SaveManager.cs` (`WriteSafely`) + to draw + `test_nothing_lost`
+- [Thesis-Evidence] Aiming compared by bots with a stated aiming error: `MouseAim.cs` + to draw + `test_boss_fights` (`mouse3`, `mouse8`), `test_mouse_aim`
 
 **Careful:** the seed fixes floors, rooms, items and boss patterns. How enemies wander and luck-based relics still differ, so don't
 claim that a whole run repeats exactly.

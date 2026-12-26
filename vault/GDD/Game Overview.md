@@ -30,9 +30,10 @@ attack, beat a boss per floor, and unlock new heroes and items between runs.
 | Action | Key |
 |---|---|
 | Move | `W` `A` `S` `D` |
-| Shoot (4 directions) | arrow keys |
-| Shoot facing | `F` |
-| Dash | `Shift` |
+| Attack towards the pointer | left mouse button |
+| Attack (4 directions) | arrow keys |
+| Attack in walking direction | `F` |
+| Dash | `Shift` or right mouse button |
 | Active item | `Space` |
 | Omen | `Q` |
 | Bomb | `E` |

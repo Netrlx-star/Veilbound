@@ -10,7 +10,8 @@ Done items carry the commit that finished them. Order in "Open" is priority.
 
 ## Next: the whole game
 Research and one plan (2026-12-24): repo `reports/Veilbound whole game advancement.md`, 13 decisions for the user in it. School starts on 4 January 2027.
-- [ ] Release 1, a fair start: nothing gets lost, free aiming, text before taking, cause of death, more goals (no seed changes)
+- [x] Release 1, a fair start: nothing gets lost `49a37fe`, cause of death `65ea414`, text before taking `6cf1bd4`, keys and hints `9c0f96b`,
+  more goals `3903c55`, mouse `7e38587` (no seed changes)
 - [ ] Release 2, rooms with a face: 18 layouts, 18 planned groups of foes (all seeds change once)
 - [ ] Release 3, show and check: showcase, run log, friends play, weak laptop, then hero numbers
 - [ ] Release 4, choice of two relics, safe win, relics that change the power. Release 5, the Grave Guard and bone grates
@@ -32,9 +33,9 @@ the full run is green with `-Heavy` and `-Cloud`.
 Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 
 ## Open: bugs and gaps
-- [ ] A frozen Shooter still shoots and a frozen Charger still rushes: freeze only sets the speed to 0 (read in the code, `BaseEnemy.CanAct`).
-- [ ] New Run, Daily, Trial and Restart delete a saved run without asking (`GameManager.StartNewRun`).
-- [ ] After Continue the Soul Ash of bosses beaten before is lost (`ProgressionManager._bossesThisRun` is only in memory).
+- [x] A frozen Shooter still shot and a frozen Charger still rushed `cd5040f`
+- [x] New Run, Daily, Trial and Restart deleted a saved run without asking `49a37fe`
+- [x] After Continue the Soul Ash of bosses beaten before was lost `49a37fe`
 - [ ] Speed on a weak laptop without a graphics card is not measured, only estimated. Needs a play test by the user.
 - [ ] **A run can be stored twice in the cloud:** if the server saves it but the answer takes longer than 3 s, the game sends
   it again later. Needs a run id that the Worker checks, so the user has to deploy. Found by reading the code.
@@ -47,6 +48,10 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [ ] Out of date: `docs/architecture.md` section 7 (number of suites) and `README.md` section 3 (enemies and bosses).
 
 ## Open: waits on the user
+- [ ] When boss 3 appears one frame takes about 31 ms (21 before release 1, limit 33; once 38): a memory cleanup of 10 ms falls into it.
+- [ ] An evening of play with release 1, then the first two friends. Which friends, and when is the diploma handed in?
+- [ ] With the mouse the Wanderer's bot beats the Goliath in 37.3 s (3 degrees off, 15 fights), just under the planned 38 to 72; arrows, or 8
+  degrees off, 46.7 s. No hero numbers were changed. Is it too easy in play?
 - [ ] Phase 6 and coins in play: is the kill too long, do the bosses' sounds fit, are 10 coins on floor 1 enough, is the tab understood?
 - [ ] Phase 5 by ear and in play: does the music fit, does it disturb after an hour, are heartbeat and dark edge too much?
 - [ ] Playtest: boss balance (also the guard on Hard and Nightmare), hero powers, and the 18 hero sounds, by ear.

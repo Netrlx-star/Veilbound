@@ -140,4 +140,11 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - An effect freezes although its material was prepared → a material that ignores light has a second shader where a lamp reaches it → **prepare
   new kinds of drawing with and without a lamp in `EffectWarmup`.** `a0d3e91`
 - Something added to the HUD late stays on top of the game-over screen or map → these pause the game, so it can't hide itself → **put it right
-  after `BossBarContainer` in the HUD.** `test_parry_hint`
+  after `BossBarContainer` in the HUD, and attach `ParryHint` last: it must be the bar's neighbour.** `test_parry_hint`
+- A test's mouse event misses the control under it → events count in window pixels, and a headless window is tiny → **multiply by
+  `root.get_final_transform()`; events arrive with the next drawn frame.** `7e38587`
+- A frame is 6 to 10 ms longer when a room appears → the save was written there, and a safe swap of files is slow → **`SaveManager` writes on
+  another thread; whoever reads or deletes the save calls `FinishWriting` first, tests too (`DebugFinishSaving`).**
+- The flash test fails without a new flash → 90 own shots flew along the same lines at foes that stood still → **`Projectile.SwarmFade`.**
+- A synced counter stops growing → the server caps counters at 10,000,000 (`COUNTER_MAX`) → **store dates as days since 1970, not as
+  20261226 (`daily_last`).** `3903c55`

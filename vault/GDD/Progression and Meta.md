@@ -7,13 +7,14 @@ tags:
 
 # Progression and Meta
 
-## Achievements (43)
+## Achievements (51)
 Every achievement unlocks something: a hero, an item, a difficulty, the Trials or a title.
 All are visible with their condition and reward, multi-step ones with a progress bar; the
-run-end screen shows what was earned and the nearest goals. Titles (Devoted, Veilbound, Eternal Veilbound) show next to the account name.
+run-end screen shows what was earned and the nearest goals. The best title earned shows next to
+the account name (order: `AchievementCatalog.TitlesBestFirst`).
 
 ## Difficulty ladder
-Normal → **Hard** (win once) → **Nightmare** and the **Trials** (win on Hard).
+Normal → **Hard** (win once) → **Nightmare** (win on Hard). Any win opens the **Trials**.
 Completion marks per hero and difficulty.
 
 ## Soul Ash and the Reliquary
