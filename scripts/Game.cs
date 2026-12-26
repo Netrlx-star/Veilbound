@@ -213,6 +213,7 @@ public partial class Game : Node2D
 
     private void OnPlayerDied()
     {
+        if (_summaryShown) return;   // the run was won in the moment the hero fell
         if (Systems.GameManager.Instance is { } current && current.RunNumber != _run) return;   // a new run has begun already
         GD.Print("Player died! Recording run and showing Game Over summary.");
         if (Systems.GameManager.Instance != null)
