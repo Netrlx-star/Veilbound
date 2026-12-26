@@ -42,9 +42,9 @@ public partial class SettingsMenu : Control
         if (_shootingModeOption != null)
         {
             _shootingModeOption.Clear();
-            _shootingModeOption.AddItem("1-Button (Walk Direction)", (int)ShootingControlMode.SingleButton);
-            _shootingModeOption.AddItem("4-Button (Arrow Keys)", (int)ShootingControlMode.FourWay);
-            _shootingModeOption.AddItem("Hybrid (Both Active)", (int)ShootingControlMode.Hybrid);
+            _shootingModeOption.AddItem("One Key (Walk Direction)", (int)ShootingControlMode.SingleButton);
+            _shootingModeOption.AddItem("Arrow Keys", (int)ShootingControlMode.FourWay);
+            _shootingModeOption.AddItem("Both (Recommended)", (int)ShootingControlMode.Hybrid);
 
             if (sm != null)
             {
@@ -111,6 +111,8 @@ public partial class SettingsMenu : Control
             flashes.Selected = (int)(sm?.ScreenFlashes ?? ScreenFlashMode.Reduced);
             effects.Selected = (int)(sm?.HitEffects ?? HitEffectsMode.Fewer);
         }, "Sets Screen Shake to 30%, Screen Flashes to Reduced and Hit Effects to Fewer. You can change each of them again.");
+        AddButtonRow(content, at++, "Show Hints Again", "Set", () => sm?.ShowHintsAgain(),
+            "Brings back the key marks in the first room and the short hints, for example for a friend.");
         AddOptionRow(content, at++, "Boss Damage Numbers", new[] { "Off", "On" },
             sm?.BossDamageNumbers == false ? 0 : 1,
             i => sm?.SetBossDamageNumbers(i == 1));

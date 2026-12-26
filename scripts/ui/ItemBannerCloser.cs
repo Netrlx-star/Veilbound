@@ -46,7 +46,7 @@ public partial class ItemBannerCloser : Node
             title.AddThemeFontSizeOverride("font_size", 16);
             title.AutowrapMode = TextServer.AutowrapMode.WordSmart;   // a long name may not widen it
         }
-        if (banner.FindChild("BannerSubtitle", true, false) is Label text) text.AddThemeFontSizeOverride("font_size", 11);
+        if (banner.FindChild("BannerSubtitle", true, false) is Label text) text.AddThemeFontSizeOverride("font_size", 12);
         // Nothing left to aim at: a click anywhere closes it
         foreach (var name in new[] { "BannerDismissHint", "BannerCloseBtn" })
             if (banner.FindChild(name, true, false) is Control c) c.Visible = false;

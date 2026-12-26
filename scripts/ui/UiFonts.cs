@@ -85,6 +85,7 @@ public static class UiFonts
 
     // ── Text size ──────────────────────────────────────────────────────────
 
+    public const int SmallestText = 12;
     private const string BaseMeta = "vb_base_font_size";
     private const string ScaledMeta = "vb_scaled_font_size";
 
@@ -154,7 +155,8 @@ public static class UiFonts
         if (c.HasMeta(ScaledMeta) && (int)c.GetMeta(ScaledMeta) == current)
             baseSize = (int)c.GetMeta(BaseMeta); // unchanged since we scaled it: keep the original
 
-        int scaled = Mathf.Max(6, Mathf.RoundToInt(baseSize * TextScale));
+        // 12 px on the 1280x720 canvas is 18 px at 1080p, the smallest size that is easy to read; Small is the player's own choice
+        int scaled = Mathf.Max(TextScale >= 1f ? SmallestText : 6, Mathf.RoundToInt(baseSize * TextScale));
         c.SetMeta(BaseMeta, baseSize);
         c.SetMeta(ScaledMeta, scaled);
         if (scaled != current) c.AddThemeFontSizeOverride(key, scaled);

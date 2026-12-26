@@ -59,7 +59,8 @@ public static class HudSkin
         // Boss bar: phase ticks, the Veil Break meter and phase-driven colour for spine bosses
         BossBarOverlay.Attach(hud);
 
-        // What the gold flash means, for blade heroes
+        // Hitting back, bombs and cracked walls, recharging; and what the gold flash means, for blade heroes
+        GuideHints.Attach(hud);
         ParryHint.Attach(hud);
 
         // Wards (shields that absorb a hit) sit right after the hearts

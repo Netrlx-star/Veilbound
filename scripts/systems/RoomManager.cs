@@ -558,6 +558,10 @@ public partial class RoomManager : Node2D
             SpawnTreasurePedestal(room, gridPos);
         }
 
+        // The keys, worn into the floor of the very first room
+        if (gridPos == new Vector2I(GridCenter, GridCenter) && DifficultyScaler.CurrentFloor == 1 && UI.FloorKeys.Wanted)
+            room.AddChild(new UI.FloorKeys { Position = new Vector2(Room.RoomWidth / 2f, Room.RoomHeight / 2f + 80f) });
+
         // The way down stays open in a beaten boss's room
         if (_grid[gridPos.X, gridPos.Y] == 2 && _clearedRooms.Contains(gridPos)) OpenWayDown(room);
 

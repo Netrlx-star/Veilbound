@@ -157,6 +157,6 @@ public partial class ProgressStrip : Control
         DrawRect(new Rect2(10, 4, w * Mathf.Clamp(Ratio, 0f, 1f), 7), new Color(0.85f, 0.68f, 0.28f));
         DrawRect(new Rect2(10, 4, w, 7), new Color(0.45f, 0.38f, 0.25f, 0.9f), false, 1f);
         var font = GetThemeDefaultFont();
-        DrawString(font, new Vector2(w + 18, 12), Caption, HorizontalAlignment.Left, -1, 11, new Color(0.75f, 0.70f, 0.82f));
+        DrawString(font, new Vector2(w + 18, 12), Caption, HorizontalAlignment.Left, -1, UiFonts.SmallestText, new Color(0.75f, 0.70f, 0.82f));
     }
 }

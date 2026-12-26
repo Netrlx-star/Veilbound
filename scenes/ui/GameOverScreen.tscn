@@ -134,21 +134,21 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
-text = "▸ Descend Again"
+text = "▸ PLAY AGAIN"
 
 [node name="LeaderboardButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-text = "🏆 Hall of Souls (Leaderboard)"
+text = "🏆 LEADERBOARD"
 
 [node name="MenuButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-text = "▸ Return to Sanctuary"
+text = "▸ MAIN MENU"
 
 [node name="LeaderboardModal" parent="." instance=ExtResource("2_leaderboard")]
 unique_name_in_owner = true

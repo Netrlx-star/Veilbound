@@ -58,6 +58,6 @@ public partial class ParryHint : Label
         _left = Seconds;
         settings.SetParryHintsLeft(settings.ParryHintsLeft - 1);
         Text = "Strike the boss when it flashes gold to parry!";
-        if (settings.ShootingMode != ShootingControlMode.FourWay) Text += $"  [{settings.GetActionKeyName("shoot_facing")}]";
+        Text += $"  [{settings.AttackKeys()}]";
     }
 }

@@ -232,7 +232,7 @@ alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.7, 0.85, 0.9)
 theme_override_font_sizes/font_size = 12
-text = "— ❖ CRUCIBLE OF DREAD ❖ —"
+text = "— ❖ DIFFICULTY ❖ —"
 horizontal_alignment = 1
 
 [node name="DifficultyButtonsHBox" type="HBoxContainer" parent="ParallaxRoot/MainLayout/MenuActionsSection/DifficultySection"]
@@ -308,35 +308,35 @@ layout_mode = 2
 custom_minimum_size = Vector2(340, 40)
 theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
 theme_override_font_sizes/font_size = 16
-text = "▶ CONTINUE DESCENT"
+text = "▶ CONTINUE"
 
 [node name="PlayButton" type="Button" parent="ParallaxRoot/MainLayout/MenuActionsSection/MenuButtonsContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(340, 40)
 theme_override_font_sizes/font_size = 16
-text = "▸ ENTER THE VEIL"
+text = "▸ PLAY"
 
 [node name="LeaderboardButton" type="Button" parent="ParallaxRoot/MainLayout/MenuActionsSection/MenuButtonsContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(340, 40)
 theme_override_font_sizes/font_size = 16
-text = "🏆 HALL OF SOULS (LEADERBOARD)"
+text = "🏆 LEADERBOARD"
 
 [node name="SettingsButton" type="Button" parent="ParallaxRoot/MainLayout/MenuActionsSection/MenuButtonsContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(340, 40)
 theme_override_font_sizes/font_size = 16
-text = "▸ SANCTUARY CODEX"
+text = "▸ SETTINGS"
 
 [node name="ExitButton" type="Button" parent="ParallaxRoot/MainLayout/MenuActionsSection/MenuButtonsContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(340, 40)
 theme_override_font_sizes/font_size = 16
-text = "▸ SURRENDER TO VOID"
+text = "▸ QUIT"
 
 [node name="FooterBar" type="HBoxContainer" parent="."]
 layout_mode = 1

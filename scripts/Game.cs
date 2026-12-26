@@ -111,7 +111,7 @@ public partial class Game : Node2D
                 var profile = Systems.DifficultyScaler.GetProfile(startMode);
                 _hud?.ShowEscalationBanner(
                     $"{chapter.Title} · {profile.ShortName}",
-                    profile.Subtitle,
+                    chapter.Subtitle,   // the goal of the run
                     profile.AccentColor
                 );
             }

@@ -51,12 +51,12 @@ public partial class VictoryPortal : Area2D
 
         var label = new Label
         {
-            Text = "✦ CLAIM VICTORY ✦",
+            Text = "✦ FINISH THE RUN ✦\nvictory",
             HorizontalAlignment = HorizontalAlignment.Center,
-            Position = new Vector2(-80, -44),
+            Position = new Vector2(-80, -58),
             Size = new Vector2(160, 20)
         };
-        label.AddThemeFontSizeOverride("font_size", 11);
+        label.AddThemeFontSizeOverride("font_size", 12);
         label.AddThemeColorOverride("font_color", new Color(1.0f, 0.90f, 0.35f));
         label.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.95f));
         label.AddThemeConstantOverride("shadow_offset_x", 1);

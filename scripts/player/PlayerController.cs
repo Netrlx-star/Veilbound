@@ -1133,18 +1133,9 @@ public partial class PlayerController : CharacterBody2D
     private Vector2 GetShootDirection()
     {
         var sm = Systems.SettingsManager.Instance;
-        var mode = sm != null ? sm.ShootingMode : Systems.ShootingControlMode.SingleButton;
+        var mode = sm != null ? sm.ShootingMode : Systems.ShootingControlMode.Hybrid;
 
-        // 1. Single-button shooting in walking/facing direction
-        if (mode == Systems.ShootingControlMode.SingleButton || mode == Systems.ShootingControlMode.Hybrid)
-        {
-            if (Input.IsActionPressed(Systems.Names.ShootFacing))
-            {
-                return _lastMoveDirection != Vector2.Zero ? _lastMoveDirection : Vector2.Right;
-            }
-        }
-
-        // 2. 4-way independent shooting (Arrow keys or configured keys)
+        // 1. The four direction keys (arrows): a held arrow wins over the attack button
         if (mode == Systems.ShootingControlMode.FourWay || mode == Systems.ShootingControlMode.Hybrid)
         {
             var dir = Vector2.Zero;
@@ -1156,6 +1147,10 @@ public partial class PlayerController : CharacterBody2D
 
             if (dir != Vector2.Zero) return dir;
         }
+
+        // 2. The attack button, in walking direction
+        if (mode != Systems.ShootingControlMode.FourWay && Input.IsActionPressed(Systems.Names.ShootFacing))
+            return _lastMoveDirection != Vector2.Zero ? _lastMoveDirection : Vector2.Right;
 
         return Vector2.Zero;
     }

@@ -107,6 +107,7 @@ $suites = @(
     @{ File = "tests/game/test_parry_hint.gd";      Area = "The parry hint: only for blade heroes, at a strike that can be parried, once a fight in at most three fights, gone for good after a parry"; FixedFps = $true },
     @{ File = "tests/game/test_freeze_and_champions.gd"; Area = "A frozen foe can't act and warns anew afterwards, a frozen rush ends; Plague clouds are marked and hurt once, Volatile bodies swell first, a won room is clean"; FixedFps = $true },
     @{ File = "tests/game/test_nothing_lost.gd";    Area = "No button deletes a run without asking, a broken save falls back to the last good one, beaten bosses still pay after Continue, Restart repeats the Daily or Trial"; FixedFps = $true },
+    @{ File = "tests/game/test_first_minutes.gd";  Area = "The first ten minutes: arrows beat F and old settings move once, real key names on the first floor, a card for every free item, a name for every hit, one hint at a time, no text under 12 px"; FixedFps = $true },
     @{ File = "tests/game/test_way_down.gd";         Area = "The way down: trapdoor, portal and relic after returning, continuing and quitting at the kill; nobody falls who stood there; shop prices after continuing"; FixedFps = $true },
     @{ File = "tests/game/test_coins_and_shops.gd";  Area = "Coins and shops: every room pays its share of the purse once, a boss pays, one ware at half price, bought wares stay sold, the tab and its debt"; FixedFps = $true },
     @{ File = "tests/game/test_secret_room.gd";        Area = "Secret room generation, bomb reveal, loot" },

@@ -51,7 +51,8 @@ public partial class SettingsManager : Node
         "toggle_map"
     };
 
-    public ShootingControlMode ShootingMode { get; private set; } = ShootingControlMode.SingleButton;
+    public ShootingControlMode ShootingMode { get; private set; } = ShootingControlMode.Hybrid;
+    private const int ControlsVersion = 2;   // 2: arrows and F both attack
 
     public override void _Ready()
     {
@@ -71,7 +72,14 @@ public partial class SettingsManager : Node
         }
 
         // Gameplay
-        ShootingMode = (ShootingControlMode)(long)_config.GetValue("Gameplay", "ShootingMode", (long)ShootingControlMode.SingleButton);
+        // The first launch used to write the old default into the file, so a file without the marker moves once; a later choice stays
+        if ((int)_config.GetValue("Gameplay", "ControlsVersion", 1) < ControlsVersion)
+        {
+            _config.SetValue("Gameplay", "ShootingMode", (int)ShootingControlMode.Hybrid);
+            _config.SetValue("Gameplay", "ControlsVersion", ControlsVersion);
+            SaveSettings();
+        }
+        ShootingMode = (ShootingControlMode)(long)_config.GetValue("Gameplay", "ShootingMode", (long)ShootingControlMode.Hybrid);
 
         // Audio
         SetBusVolume("Master", (float)_config.GetValue("Audio", "MasterVolume", 0.8f));
@@ -164,8 +172,9 @@ public partial class SettingsManager : Node
 
     private void ApplyDefaults()
     {
-        ShootingMode = ShootingControlMode.SingleButton;
-        _config.SetValue("Gameplay", "ShootingMode", (int)ShootingControlMode.SingleButton);
+        ShootingMode = ShootingControlMode.Hybrid;
+        _config.SetValue("Gameplay", "ShootingMode", (int)ShootingControlMode.Hybrid);
+        _config.SetValue("Gameplay", "ControlsVersion", ControlsVersion);
 
         SetBusVolume("Master", 0.8f);
         SetBusVolume("SFX", 0.8f);
@@ -354,6 +363,39 @@ public partial class SettingsManager : Node
         ParryHintsLeft = left;
         _config.SetValue("Hints", "ParryHintsLeft", left);
         SaveSettings();
+    }
+
+    public const int MaxHints = 3;
+    private static readonly string[] Hints = { "move", "attack", "dash", "rally", "bomb", "recharge" };
+
+    /// <summary>How often a hint (<see cref="UI.GuideHints"/>) or key mark (<see cref="UI.FloorKeys"/>) may still be shown; 0 once it was followed.</summary>
+    public int HintsLeft(string id) => Mathf.Clamp((int)_config.GetValue("Hints", id, MaxHints), 0, MaxHints);
+
+    public void SetHintsLeft(string id, int left)
+    {
+        _config.SetValue("Hints", id, left);
+        SaveSettings();
+    }
+
+    /// <summary>Everything is explained once more, for example to a friend at the same PC.</summary>
+    public void ShowHintsAgain()
+    {
+        foreach (var id in Hints) _config.SetValue("Hints", id, MaxHints);
+        SetParryHintsLeft(MaxParryHints);
+    }
+
+    /// <summary>The names of four direction keys in short: "ARROWS", "W A S D", or whatever is bound.</summary>
+    public string KeyNames(string up, string left, string down, string right)
+    {
+        if (GetActionKeycode(up) == Key.Up && GetActionKeycode(left) == Key.Left && GetActionKeycode(down) == Key.Down && GetActionKeycode(right) == Key.Right) return "ARROWS";
+        return $"{GetActionKeyName(up)} {GetActionKeyName(left)} {GetActionKeyName(down)} {GetActionKeyName(right)}".ToUpper();
+    }
+
+    /// <summary>The keys that attack in the chosen mode.</summary>
+    public string AttackKeys()
+    {
+        string one = GetActionKeyName("shoot_facing").ToUpper(), four = KeyNames("shoot_up", "shoot_left", "shoot_down", "shoot_right");
+        return ShootingMode switch { ShootingControlMode.SingleButton => one, ShootingControlMode.FourWay => four, _ => $"{four} or {one}" };
     }
 
     // ── Keybindings ──

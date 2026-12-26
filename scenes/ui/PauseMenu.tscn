@@ -267,28 +267,28 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
-text = "▸ RETURN TO VEIL"
+text = "▸ RESUME"
 
 [node name="SettingsButton" type="Button" parent="CenterContainer/PausePanel/ColumnsContainer/RightActionsPanel/RightMargin/ActionsBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-text = "▸ SANCTUARY CODEX"
+text = "▸ SETTINGS"
 
 [node name="RestartButton" type="Button" parent="CenterContainer/PausePanel/ColumnsContainer/RightActionsPanel/RightMargin/ActionsBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-text = "▸ ABANDON & RESTART"
+text = "▸ RESTART RUN"
 
 [node name="MenuButton" type="Button" parent="CenterContainer/PausePanel/ColumnsContainer/RightActionsPanel/RightMargin/ActionsBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-text = "▸ SURRENDER TO VOID"
+text = "▸ SAVE & EXIT TO MENU"
 
 [node name="SettingsMenu" parent="." instance=ExtResource("2_settings")]
 unique_name_in_owner = true

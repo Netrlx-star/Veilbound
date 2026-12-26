@@ -15,12 +15,12 @@ public partial class Trapdoor : Area2D
     {
         var label = new Label
         {
-            Text = $"▼ FLOOR {DifficultyScaler.CurrentFloor + 1}",
+            Text = DifficultyScaler.CurrentFloor >= 3 ? "▼ GO DEEPER\nthe next portal is behind the next boss" : $"▼ FLOOR {DifficultyScaler.CurrentFloor + 1}",
             HorizontalAlignment = HorizontalAlignment.Center,
-            Position = new Vector2(-55, -42),
-            Size = new Vector2(110, 18)
+            Position = new Vector2(-105, DifficultyScaler.CurrentFloor >= 3 ? -58 : -42),
+            Size = new Vector2(210, 18)
         };
-        label.AddThemeFontSizeOverride("font_size", 11);
+        label.AddThemeFontSizeOverride("font_size", 12);
         label.AddThemeColorOverride("font_color", new Color(0.75f, 0.72f, 0.86f));
         label.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.95f));
         label.AddThemeConstantOverride("shadow_offset_x", 1);

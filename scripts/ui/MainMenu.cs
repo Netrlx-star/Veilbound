@@ -300,13 +300,6 @@ public partial class MainMenu : Control
         UpdateCharacterDisplay(animate: false);
         UpdateDifficultyDisplay(animate: false);
 
-        // Prompt sign-in/registration cleanly on initial game launch
-        var db = Systems.DatabaseManager.Instance;
-        if (db != null && !db.IsAuthenticated && !db.HasDismissedAuthPrompt)
-        {
-            _accountModal?.Open();
-        }
-
         // 4. Smooth Fade-in
         Modulate = new Color(1, 1, 1, 0);
         var fadeIn = CreateTween();
@@ -639,7 +632,7 @@ public partial class MainMenu : Control
     {
         var pm = Systems.ProgressionManager.Instance;
         bool locked = pm != null && !pm.IsHeroUnlocked(hero);
-        if (_playButton != null) _playButton.Text = locked ? "🔒 HERO LOCKED" : "▸ ENTER THE VEIL";
+        if (_playButton != null) _playButton.Text = locked ? "🔒 HERO LOCKED" : "▸ PLAY";
 
         if (_marksLabel != null)
         {
