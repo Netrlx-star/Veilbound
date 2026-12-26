@@ -166,6 +166,14 @@ func run() -> void:
 	button(MOUSE_BUTTON_LEFT, false, at)
 	sm.SetShootingMode(2)
 
+	# Whoever walks with the arrows must not attack with every step
+	for k: Array in [["move_up", KEY_UP], ["move_down", KEY_DOWN], ["move_left", KEY_LEFT], ["move_right", KEY_RIGHT]]: sm.ApplyKeybind(k[0], k[1], false)
+	key("shoot_left", true)
+	ok("arrows that walk don't attack", (await shot_ways()).is_empty() and sm.AttackKeys() == "CLICK or F", sm.AttackKeys())
+	key("shoot_left", false)
+	for k: Array in [["move_up", KEY_W], ["move_down", KEY_S], ["move_left", KEY_A], ["move_right", KEY_D]]: sm.ApplyKeybind(k[0], k[1], false)
+	ok("free again after a change", sm.AimKeysFree)
+
 	# The Trial without a dash
 	await start("oath_of_steel")
 	button(MOUSE_BUTTON_RIGHT, true, at)

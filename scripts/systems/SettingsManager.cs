@@ -395,7 +395,7 @@ public partial class SettingsManager : Node
     public string AttackKeys()
     {
         string one = GetActionKeyName("shoot_facing").ToUpper(), four = KeyNames("shoot_up", "shoot_left", "shoot_down", "shoot_right");
-        return ShootingMode switch { ShootingControlMode.SingleButton => one, ShootingControlMode.FourWay => four, _ => $"CLICK, {four} or {one}" };
+        return ShootingMode switch { ShootingControlMode.SingleButton => one, ShootingControlMode.FourWay => four, _ => AimKeysFree ? $"CLICK, {four} or {one}" : $"CLICK or {one}" };
     }
 
     /// <summary>What dashes: the bound key, and the right mouse button when the mouse is a weapon.</summary>
@@ -456,5 +456,11 @@ public partial class SettingsManager : Node
             _config.SetValue("Keybindings", action, (long)newKey);
             SaveSettings();
         }
+        AimKeysFree = !System.Array.Exists(AimKeys, a => System.Array.Exists(WalkKeys, w => GetActionKeycode(w) == GetActionKeycode(a)));
     }
+
+    private static readonly string[] AimKeys = { "shoot_up", "shoot_down", "shoot_left", "shoot_right" }, WalkKeys = { "move_up", "move_down", "move_left", "move_right" };
+    /// <summary>False when somebody walks with the keys that also aim (the arrows): with mouse, arrows and F together
+    /// they then only walk, or every step would attack.</summary>
+    public bool AimKeysFree { get; private set; } = true;
 }

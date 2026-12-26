@@ -1145,7 +1145,7 @@ public partial class PlayerController : CharacterBody2D
 
         // 1. Mouse and arrows: the one pressed last wins. The attack button counts only when neither is held
         bool mouse = mode == Systems.ShootingControlMode.Hybrid && _mouse?.Held == true;
-        if (mode == Systems.ShootingControlMode.FourWay || mode == Systems.ShootingControlMode.Hybrid)
+        if (mode == Systems.ShootingControlMode.FourWay || (mode == Systems.ShootingControlMode.Hybrid && sm?.AimKeysFree != false))
         {
             var dir = Vector2.Zero;
 
