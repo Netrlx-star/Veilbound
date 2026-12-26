@@ -291,7 +291,11 @@ try {
 
     # Import first: a fresh clone has no .godot cache, and new scripts need their ids
     Write-Host "Importing the project..." -ForegroundColor Cyan
-    $ip = Start-Godot @("--headless", "--path", ".", "--import") (Join-Path $profiles "import") (Join-Path $scratch "import.log") (Join-Path $scratch "import.err")
+    # The importer is the editor: it saves every script that is open in a tab there, and would turn its spaces into tabs
+    New-Item -ItemType Directory -Force (Join-Path $profiles "import\Godot") | Out-Null
+    "[gd_resource type=`"EditorSettings`" format=3]`n`n[resource]`ntext_editor/behavior/files/convert_indent_on_save = false`n" |
+        Set-Content (Join-Path $profiles "import\Godot\editor_settings-4.7.tres") -Encoding ascii
+    $ip = Start-Godot @("--headless", "--path", ".", "--import") (Join-Path $profiles "import") (Join-Path $scratch "import.log") (Join-Path $scratch "import.err") $true
     if (-not $ip.WaitForExit(600000)) { Stop-Process -Id $ip.Id -Force; throw "The Godot import did not finish." }
 
     # The balance sheet is generated from the game's data, so it is refreshed on every run

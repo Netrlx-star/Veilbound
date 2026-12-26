@@ -35,8 +35,8 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   that has the hover card.** `4b3c809`
 - Controls show Godot's default look → a `CanvasLayer` doesn't pass on the theme → **put UI under a Control directly on the
   `CanvasLayer`.** `GameManager._Ready`, `cc88647`
-- A `.cs` file shows a huge diff but `git diff -w` is empty → probably saved in Godot's script editor, which is set to tabs →
-  **nobody's work: `git restore` it, and edit C# outside Godot.**
+- A `.cs` file shows a huge diff but `git diff -w` is empty → it is open in a tab of Godot's script editor, and `--import` or an export saves
+  it with tabs → **`git restore` it and close the tab; the test runner switches the conversion off.**
 
 - An overlay opens but its key doesn't close it → `Game` is paused then and gets no input → **an open overlay closes itself
   (`ProcessMode` Always).** `TacticalMapOverlay`, `PauseMenu`, `051f392`
