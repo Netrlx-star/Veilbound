@@ -51,6 +51,8 @@ public partial class GameOverScreen : Control
         _leaderboardButton = GetNodeOrNull<Button>("%LeaderboardButton");
         _menuButton = GetNode<Button>("%MenuButton");
         _leaderboardModal = GetNodeOrNull<LeaderboardModal>("%LeaderboardModal");
+        if (_leaderboardButton != null) _leaderboardButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _menuButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
 
         _restartButton.Pressed += OnRestartPressed;
         _menuButton.Pressed += OnMenuPressed;
@@ -226,15 +228,26 @@ public partial class GameOverScreen : Control
         box.AddChild(panel);
         box.MoveChild(panel, _durationStatLabel.GetIndex() + 1);
 
+        if (pm.BestTitle() is { } worn)
+        {
+            var title = new Label { Name = "WornTitle", Text = $"✦ {worn} ✦", HorizontalAlignment = HorizontalAlignment.Center };
+            title.AddThemeFontSizeOverride("font_size", 13);
+            title.AddThemeColorOverride("font_color", new Color(1.0f, 0.85f, 0.38f));
+            panel.AddChild(title);
+        }
+
         if (pm.RunAshEarned > 0)
         {
-            var ash = new Label { Name = "AshLabel", Text = $"✦ +{pm.RunAshEarned} Soul Ash   ·   {pm.AshBalance} to spend in the Reliquary", HorizontalAlignment = HorizontalAlignment.Center };
+            var ash = new Label { Name = "AshLabel", Text = $"✦ +{pm.RunAshEarned} Soul Ash   ·   {pm.AshBalance} {(pm.AnythingLeftToBuy() ? "to spend in the Reliquary" : "saved, everything is bought")}", HorizontalAlignment = HorizontalAlignment.Center };
             ash.AddThemeFontSizeOverride("font_size", 13);
             ash.AddThemeColorOverride("font_color", new Color(0.85f, 0.80f, 1.0f));
             panel.AddChild(ash);
         }
 
-        const int maxCards = 3;
+        bool large = Systems.SettingsManager.Instance?.TextSize == UiFonts.TextSize.Large;
+        foreach (var side in new[] { "margin_top", "margin_bottom" })
+            _panel?.GetNodeOrNull<MarginContainer>("MarginContainer")?.AddThemeConstantOverride(side, large ? 14 : 24);
+        int maxCards = large ? 1 : 2;   // more don't fit the window beside the cause of death and the next goal
         for (int i = 0; i < pm.RunEarned.Count && i < maxCards; i++)
             panel.AddChild(AchievementsModal.BuildRow(pm.RunEarned[i], pm, compact: true));
         if (pm.RunEarned.Count > maxCards)

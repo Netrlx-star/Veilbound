@@ -18,6 +18,8 @@ public sealed class AchievementDef
     public string CounterKey { get; init; }
     public long Target { get; init; } = 1;
     public string[] Rewards { get; init; } = System.Array.Empty<string>();
+    /// <summary>What a suggested goal brings, in words. Goals aren't achievements and unlock nothing.</summary>
+    public string Brings { get; init; }
     /// <summary>Show a progress bar (counters that take several runs).</summary>
     public bool ShowsProgress => Target > 1;
 }
@@ -50,7 +52,7 @@ public static class AchievementCatalog
         new() { Id = "into_the_sanctum", Name = "Into the Sanctum", Description = "Reach floor 3", Kind = AchievementKind.Progress,
                 CounterKey = "max_floor", Target = 3, Rewards = new[] { "item:splinterglass" } },
         new() { Id = "veil_piercer", Name = "Veil Piercer", Description = "Win a run on any difficulty", Kind = AchievementKind.Progress,
-                CounterKey = "wins", Target = 1, Rewards = new[] { "mode:hard" } },
+                CounterKey = "wins", Target = 1, Rewards = new[] { "mode:hard", "mode:trials" } },
         new() { Id = "beyond_the_veil", Name = "Beyond the Veil", Description = "Take the trapdoor and reach floor 4", Kind = AchievementKind.Progress,
                 CounterKey = "max_floor", Target = 4, Rewards = new[] { "item:sermon_bell" } },
 
@@ -68,7 +70,7 @@ public static class AchievementCatalog
 
         // ── Difficulty ladder ──
         new() { Id = "hard_road", Name = "Hard Road", Description = "Win on Hard", Kind = AchievementKind.Mastery,
-                CounterKey = "wins_hard", Target = 1, Rewards = new[] { "mode:nightmare", "mode:trials" } },
+                CounterKey = "wins_hard", Target = 1, Rewards = new[] { "mode:nightmare" } },
         new() { Id = "nightmares_end", Name = "Nightmare's End", Description = "Win on Nightmare", Kind = AchievementKind.Mastery,
                 CounterKey = "wins_nightmare", Target = 1, Rewards = new[] { "title:veilbound" } },
 
@@ -127,7 +129,29 @@ public static class AchievementCatalog
                 CounterKey = "daily_runs", Target = 1, Rewards = new[] { "title:devoted" } },
         new() { Id = "veilbound", Name = "Veilbound", Description = $"Earn the Normal mark with all {CharacterCatalog.All.Count} heroes", Kind = AchievementKind.Mastery,
                 CounterKey = "normal_marks", Target = CharacterCatalog.All.Count, Rewards = new[] { "title:eternal" } },
+
+        // ── After the first wins: long goals that bring a title ──
+        new() { Id = "depth_six", Name = "Six Floors Down", Description = "Reach floor 6", Kind = AchievementKind.Progress,
+                CounterKey = "max_floor", Target = 6, Rewards = new[] { "title:delver" } },
+        new() { Id = "depth_nine", Name = "Nine Floors Down", Description = "Reach floor 9", Kind = AchievementKind.Progress,
+                CounterKey = "max_floor", Target = 9, Rewards = new[] { "title:deepwalker" } },
+        new() { Id = "depth_twelve", Name = "Twelve Floors Down", Description = "Reach floor 12", Kind = AchievementKind.Progress,
+                CounterKey = "max_floor", Target = 12, Rewards = new[] { "title:abyssborn" } },
+        new() { Id = "daily_three", Name = "Three Rites", Description = "Finish a Daily Rite on 3 different days", Kind = AchievementKind.Cumulative,
+                CounterKey = "daily_days", Target = 3, Rewards = new[] { "title:faithful" } },
+        new() { Id = "daily_seven", Name = "Seven Rites", Description = "Finish a Daily Rite on 7 different days", Kind = AchievementKind.Cumulative,
+                CounterKey = "daily_days", Target = 7, Rewards = new[] { "title:ritekeeper" } },
+        new() { Id = "all_trials", Name = "Every Trial", Description = $"Win all {MetaCatalog.Trials.Count} Trials", Kind = AchievementKind.Mastery,
+                CounterKey = "trials_won", Target = MetaCatalog.Trials.Count, Rewards = new[] { "title:trialbound" } },
+        new() { Id = "untouched_three", Name = "Not a Scratch", Description = "Beat each of the 3 bosses once without losing health in the fight", Kind = AchievementKind.Challenge,
+                CounterKey = "bosses_untouched", Target = 3, Rewards = new[] { "title:untouched" } },
+        new() { Id = "hard_chorus", Name = "Hard Chorus", Description = $"Earn the Hard mark with all {CharacterCatalog.All.Count} heroes", Kind = AchievementKind.Mastery,
+                CounterKey = "hard_marks", Target = CharacterCatalog.All.Count, Rewards = new[] { "title:unbowed" } },
     };
+
+    /// <summary>Every title, the hardest first: the first one owned is worn.</summary>
+    public static readonly string[] TitlesBestFirst =
+        { "unbowed", "eternal", "untouched", "veilbound", "abyssborn", "trialbound", "deepwalker", "ritekeeper", "delver", "faithful", "devoted" };
 
     /// <summary>Display name of a title reward, e.g. "Veilbound".</summary>
     public static string TitleName(string id) => id switch
@@ -135,6 +159,7 @@ public static class AchievementCatalog
         "veilbound" => "Veilbound",
         "eternal" => "Eternal Veilbound",
         "devoted" => "Devoted",
+        "ritekeeper" => "Keeper of the Rite",
         _ => id.Length > 0 ? char.ToUpper(id[0]) + id[1..] : id
     };
 

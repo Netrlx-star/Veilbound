@@ -43,7 +43,7 @@ public partial class ProgressionManager : Node
                                      _dirtyCodex = new(), _dirtyMarks = new();
 
     // Per-floor/run tracking
-    private bool _hitThisFloor, _heartThisRun;
+    private bool _hitThisFloor, _heartThisRun, _healthLostInRoom;
     private readonly Queue<ulong> _recentKills = new();
     private double _coinPoll;
     private readonly HashSet<Vector2I> _secretsThisFloor = new();
@@ -74,7 +74,7 @@ public partial class ProgressionManager : Node
         GameEvents.RoomEntered += OnRoomEntered;
         GameEvents.EnemyKilled += OnEnemyKilled;
         GameEvents.BossDefeated += OnBossDefeated;
-        GameEvents.PlayerDamaged += (_, _) => _hitThisFloor = true;
+        GameEvents.PlayerDamaged += (lost, _) => { _hitThisFloor = true; if (lost > 0) _healthLostInRoom = true; };
         GameEvents.WardBroken += () => _hitThisFloor = true;
         GameEvents.RelicAcquired += OnRelicAcquired;
         GameEvents.ActiveItemAcquired += a => SeeCodex("active:" + a.Id);
@@ -221,6 +221,7 @@ public partial class ProgressionManager : Node
         foreach (var m in other.Marks ?? new()) Mark(m);
         foreach (var c in other.Codex ?? new()) SeeCodex(c);
         foreach (var kv in other.Counters ?? new()) SetMax(kv.Key, kv.Value);
+        CountDerived();
         _merging = false;
         Flush();
     }
@@ -256,8 +257,65 @@ public partial class ProgressionManager : Node
         // Rewards can change between versions: earned achievements always grant their current rewards
         foreach (var id in new List<string>(Profile.Achievements.Keys))
             if (AchievementCatalog.Find(id) is { } a) foreach (var r in a.Rewards) Unlock(r);
+        // Whoever won before the achievements existed has Hard without "Veil Piercer"
+        if (Profile.Unlocks.Contains("mode:hard")) Unlock("mode:trials");
+        CatchUp();
         if (!DemoMode && TesterAccount.Equals(DatabaseManager.Instance?.CurrentUser?.Username, System.StringComparison.OrdinalIgnoreCase))
             UnlockEverything();
+        Flush();
+    }
+
+    /// <summary>Achievements added after a profile reached their target: earned at the next start, without a
+    /// pop-up and not as part of a run (a counter is otherwise only checked when it changes).</summary>
+    private void CatchUp()
+    {
+        _merging = true;
+        CountDerived();
+        foreach (var key in _byCounter.Keys) CheckAchievements(key);
+        _merging = false;
+    }
+
+    /// <summary>Counters that follow from other saved things: marks, won Trials, untouched bosses.</summary>
+    private void CountDerived()
+    {
+        int normal = 0, hard = 0, trials = 0, untouched = 0;
+        foreach (var h in CharacterCatalog.All)
+        {
+            if (HasMark(h.Id, DifficultyMode.Normal)) normal++;
+            if (HasMark(h.Id, DifficultyMode.Hard)) hard++;
+        }
+        foreach (var t in MetaCatalog.Trials) if (Profile.Counter("trial_" + t.Id) > 0) trials++;
+        foreach (var b in BossIds.Values) if (Profile.Counter("untouched_" + b) > 0) untouched++;
+        SetMax("normal_marks", normal);
+        SetMax("hard_marks", hard);
+        SetMax("trials_won", trials);
+        SetMax("bosses_untouched", untouched);
+        if (Profile.Counter("daily_runs") > 0) SetMax("daily_days", 1);   // from before days were counted
+    }
+
+    private static readonly Dictionary<string, string> BossIds = new()
+    {
+        [Bosses.BossEnemy.BossName] = "veil_goliath",
+        [Bosses.ShadowWeaverBoss.BossName] = "shadow_weaver",
+        [Bosses.VeilSovereignBoss.BossName] = "veil_sovereign",
+    };
+
+    /// <summary>A Daily Rite counts once per date. The last date is kept as days since 1970, because the
+    /// server caps counters at ten million (20261226 would be cut).</summary>
+    public void CountDailyDate(string date)
+    {
+        if (!System.DateTime.TryParseExact(date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day)) return;
+        long n = (long)(day - System.DateTime.UnixEpoch).TotalDays;
+        if (n <= Profile.Counter("daily_last")) return;
+        SetMax("daily_last", n);
+        Add("daily_days");
+    }
+
+    /// <summary>A profile from an older version: the counter is there, but nothing was checked (test helper).</summary>
+    public void DebugOldCounter(string key, long value)
+    {
+        Profile.Counters[key] = value;
+        _dirtyCounters.Add(key);
         Flush();
     }
 
@@ -292,7 +350,7 @@ public partial class ProgressionManager : Node
     /// <summary>The best title earned (shown beside the account name), or null.</summary>
     public string BestTitle()
     {
-        foreach (var id in new[] { "eternal", "veilbound", "devoted" })
+        foreach (var id in AchievementCatalog.TitlesBestFirst)
             if (Profile.Unlocks.Contains("title:" + id)) return AchievementCatalog.TitleName(id);
         return null;
     }
@@ -411,15 +469,74 @@ public partial class ProgressionManager : Node
         return (cur, a.Target);
     }
 
-    /// <summary>The unearned achievements closest to done (by share of target), for the run-end screen.</summary>
+    /// <summary>What to do next, for the run-end screen: the unearned achievements closest to done (by share
+    /// of target), then a hero's next mark, an open Trial, the next depth. Never empty.</summary>
     public List<AchievementDef> NearestGoals(int count)
     {
         var open = new List<AchievementDef>();
         foreach (var a in AchievementCatalog.All)
             if (!HasAchievement(a.Id) && a.ShowsProgress && Profile.Counter(a.CounterKey) > 0) open.Add(a);
         open.Sort((x, y) => (Progress(y).Current / (double)y.Target).CompareTo(Progress(x).Current / (double)x.Target));
+        foreach (var goal in Suggestions())
+        {
+            if (open.Count >= count) break;
+            if (goal != null && !open.Exists(o => o.Id == goal.Id)) open.Add(goal);
+        }
         if (open.Count > count) open.RemoveRange(count, open.Count - count);
         return open;
+    }
+
+    private IEnumerable<AchievementDef> Suggestions()
+    {
+        yield return NextMark();
+        yield return NextTrial();
+        long deepest = System.Math.Max(1, Profile.Counter("max_floor"));
+        AchievementDef depth = null;
+        foreach (var a in AchievementCatalog.All)
+            if (a.CounterKey == "max_floor" && !HasAchievement(a.Id) && (depth == null || a.Target < depth.Target)) depth = a;
+        yield return depth ?? new AchievementDef { Id = "goal_depth", Name = "Deeper", Description = $"Reach floor {deepest + 1}", Brings = "your deepest descent" };
+        foreach (var a in AchievementCatalog.All) if (!HasAchievement(a.Id)) yield return a;
+    }
+
+    /// <summary>The first missing mark, for the chosen hero if possible, on a difficulty that is open.</summary>
+    private AchievementDef NextMark()
+    {
+        var chosen = CharacterCatalog.Get(GameManager.Instance?.SelectedClass ?? PlayerClass.Wanderer);
+        var heroes = new List<CharacterDef> { chosen };
+        foreach (var h in CharacterCatalog.All) if (h != chosen) heroes.Add(h);
+        for (var mode = DifficultyMode.Normal; mode <= DifficultyMode.Nightmare; mode++)
+        {
+            if (!IsModeUnlocked(mode)) break;
+            foreach (var h in heroes)
+            {
+                if (!IsHeroUnlocked(h) || HasMark(h.Id, mode)) continue;
+                if (mode == DifficultyMode.Normal && AchievementCatalog.Find(h.Id + "_mark") is { } first && !HasAchievement(first.Id)) return first;
+                string skin = null;
+                foreach (var s in MetaCatalog.Skins) if (s.RequiredMark == mode) skin = s.Name;
+                string hero = AchievementCatalog.RewardName("char:" + h.Id);
+                return new AchievementDef { Id = "goal_mark", Name = $"{hero}'s {mode} Mark", Description = $"Win on {mode} as {hero}",
+                                            Brings = skin != null ? $"the {skin} skin for this hero" : "a mark above the altar" };
+            }
+        }
+        return null;
+    }
+
+    private AchievementDef NextTrial()
+    {
+        if (!IsUnlocked("mode:trials")) return null;
+        TrialDef next = null;
+        foreach (var t in MetaCatalog.Trials)
+            if (Profile.Counter("trial_" + t.Id) == 0 && (next == null || t == GameManager.Instance?.ActiveTrial)) next = t;
+        return next == null ? null : new AchievementDef { Id = "goal_trial", Name = $"Trial: {next.Name}", Description = next.Description, Brings = $"+{next.AshReward} Soul Ash" };
+    }
+
+    /// <summary>Is there still something in the Reliquary that Soul Ash can buy?</summary>
+    public bool AnythingLeftToBuy()
+    {
+        foreach (var v in MetaCatalog.Vestments) if (!IsBought("vest", v.Id)) return true;
+        foreach (var s in MetaCatalog.Skins) if (s.Cost > 0 && !IsBought("skin", s.Id)) return true;
+        foreach (var u in LockedByDefault) if (u.StartsWith("item:") && !IsUnlocked(u)) return true;
+        return false;
     }
 
     public bool HasMark(string heroId, DifficultyMode mode) => Profile.Marks.Contains($"{heroId}:{mode}");
@@ -470,6 +587,7 @@ public partial class ProgressionManager : Node
 
     private void OnRoomEntered(int x, int y, int type)
     {
+        _healthLostInRoom = false;
         SetMax("max_floor", GameManager.Instance?.CurrentFloor ?? 1);
         if (type == RoomManager.SecretRoomType && _secretsThisFloor.Add(new Vector2I(x, y))) Add("secrets_found");
     }
@@ -495,6 +613,7 @@ public partial class ProgressionManager : Node
             if ((GameManager.Instance?.RunElapsedSeconds ?? 999) <= 240.0) Add("swift_floor1");
         }
         if (!_hitThisFloor) Add("unscarred_floors");
+        if (!_healthLostInRoom && BossIds.TryGetValue(bossName, out var boss)) { SetMax("untouched_" + boss, 1); CountDerived(); }
         Flush();
     }
 
@@ -536,14 +655,12 @@ public partial class ProgressionManager : Node
             if (mode >= DifficultyMode.Nightmare) Add("wins_nightmare");
             // Completion marks: a higher mark also awards the lower ones
             for (var m = DifficultyMode.Normal; m <= mode; m++) Mark($"{hero.Id}:{m}");
-            int normalMarks = 0;
-            foreach (var h in CharacterCatalog.All) if (Profile.Marks.Contains($"{h.Id}:{DifficultyMode.Normal}")) normalMarks++;
-            SetMax("normal_marks", normalMarks);
+            CountDerived();   // marks and Trials
             if (Profile.Counter("wins_wanderer") > 0 && Profile.Counter("wins_bladesmith") > 0) SetMax("both_starters", 1);
             if ((Player.PlayerController.Instance?.Stats.MaxHealth ?? 99) <= 4) Add("glass_wins");
         }
         else Add("deaths");
-        if (GameManager.Instance?.IsDailyRun == true) Add("daily_runs");
+        if (GameManager.Instance?.IsDailyRun == true) { CountDailyDate(GameManager.Instance.DailyDate); Add("daily_runs"); }
         Flush();
         SyncWithCloud();
     }

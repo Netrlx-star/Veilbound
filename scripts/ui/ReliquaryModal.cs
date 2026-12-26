@@ -306,7 +306,7 @@ public partial class ReliquaryModal : Control
     {
         if (PM != null && !PM.IsUnlocked("mode:trials"))
         {
-            Row("🔒 Trials", "Unlocked by winning on Hard (Hard Road).", Dim);
+            Row("🔒 Trials", "Unlocked by winning a run on any difficulty (Veil Piercer).", Dim);
             return;
         }
         var hero = CharacterCatalog.Get(GameManager.Instance?.SelectedClass ?? PlayerClass.Wanderer);

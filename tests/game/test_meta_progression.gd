@@ -123,7 +123,7 @@ func _process(_d):
 			ok("daily_ignores_seals", gm.DebugItemAvailableThisRun("splinterglass"))
 			gm.EndRun(false)
 			ok("daily_devotion_title", gm.DebugHasAchievement("daily_devotion") and gm.DebugBestTitle() == "Devoted", gm.DebugBestTitle())
-			# Trials need a Hard win
+			# Trials need a win (test_goals)
 			gm.DebugUnlockAll()
 			ok("trials_unlocked", gm.DebugIsUnlocked("mode:trials"))
 			gm.SelectedClass = 0   # not the Daily hero, who changes every day
@@ -196,6 +196,7 @@ func _process(_d):
 			if memo["hero"] < 8:
 				start(memo["hero"]); t0 = Time.get_ticks_msec(); return false
 			ok("veilbound_capstone", gm.DebugHasAchievement("veilbound") and gm.DebugCounter("normal_marks") == 8, str(gm.DebugCounter("normal_marks")))
-			ok("best_title_eternal", gm.DebugBestTitle() == "Eternal Veilbound", gm.DebugBestTitle())
+			# DebugUnlockAll above gave every title, so the hardest one is worn (test_goals checks each title)
+			ok("best_title_worn", gm.DebugBestTitle() == "Unbowed", gm.DebugBestTitle())
 			finish()
 	return false

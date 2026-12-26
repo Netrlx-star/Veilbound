@@ -128,7 +128,7 @@ public partial class AchievementsModal : Control
 
         var rewards = new System.Collections.Generic.List<string>();
         foreach (var r in a.Rewards) rewards.Add(Systems.AchievementCatalog.RewardName(r));
-        var reward = new Label { Text = $"   {(has ? "Unlocked" : "Unlocks")}: {string.Join(", ", rewards)}", AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        var reward = new Label { Text = a.Brings != null ? $"   Brings: {a.Brings}" : $"   {(has ? "Unlocked" : "Unlocks")}: {string.Join(", ", rewards)}", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         reward.AddThemeFontSizeOverride("font_size", 12);
         reward.AddThemeColorOverride("font_color", Dim);
         box.AddChild(reward);

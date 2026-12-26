@@ -116,7 +116,7 @@ items they need, and recorded in the codex the first time they form. A trinket c
 ## 5. Achievements: unlock keys on a horizontal spine
 
 In the reference games almost every achievement unlocks something (each of Isaac's 641 secrets is
-also an achievement). Veilbound's **43 achievements** each unlock a hero, an item, a difficulty, a title or
+also an achievement). Veilbound's **51 achievements** each unlock a hero, an item, a difficulty, a title or
 the Trials. Their design follows Lucas Blair's advice
 ([Blair](https://icewyrmgames.github.io/research/how-to-design-effective-achievements-part-1)):
 
@@ -130,7 +130,11 @@ the Trials. Their design follows Lucas Blair's advice
 - **Completion marks** per hero for Normal, Hard and Nightmare wins, shown above the altar; each
   hero's mark unlocks a themed item, as Isaac's per-character marks do.
 - **The difficulty ladder** is itself an unlock chain: a Normal win opens Hard, a Hard win opens
-  Nightmare and the Trials, like Slay the Spire's Ascension levels.
+  Nightmare, like Slay the Spire's Ascension levels. The first win on any difficulty also opens the Trials: until
+  December 2026 they waited for a win on Hard, and a player who had just won once had little new to do.
+- **Goals don't run dry.** Eight long goals bring a title (floors 6, 9 and 12, Daily Rites on 3 and 7 different days, all
+  Trials, each boss once without losing health, a Hard mark with every hero). When no counter is running, the run-end
+  screen suggests the next mark, an open Trial or the next depth, so it is never empty.
 
 ## 6. Meta-progression: Soul Ash buys sideways options
 
@@ -291,5 +295,5 @@ Normal since then are in `docs/superpowers/specs/2026-12-22-hero-elements-design
 | 6 new heroes | 6 new heroes (8 in total) | as planned |
 | 58 new items | 74 items in total: 51 relics, 12 actives, 6 trinkets, 5 Omens | the trinket and Omen slots needed enough items to feel like real slots |
 | 10 synergies, 4 transformations | 15 named pairs, 4 sets | new pairs were cheap once every hook was data-driven |
-| 43 achievements | 43 achievements | as planned; the three titles (Veilbound, Devoted, Eternal Veilbound) are worn beside the account name in the menu |
+| 43 achievements | 51 achievements | 43 as planned; eight long goals followed, because a player who had won had nothing left to aim for. The hardest of the 11 titles owned is worn beside the account name and on the run-end screen |
 | A floor always has a shop | fixed in Phase 8 | the generator placed the shop only at a dead end, so small floors with too few dead ends had no shop; the floor-layout test now covers this |

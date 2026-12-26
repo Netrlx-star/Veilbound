@@ -17,7 +17,7 @@
     Path to the Godot 4.7 .NET *console* executable. Defaults to $env:GODOT.
 
 .PARAMETER Filter
-    Only run suites whose file name contains this text (e.g. "meta").
+    Only run suites whose file name contains this text (e.g. "meta", or several: "meta,goals").
 
 .PARAMETER Jobs
     How many game suites run side by side (default 1). They mostly wait for the game's clock, so 4 on a
@@ -94,6 +94,7 @@ $suites = @(
     @{ File = "tests/game/test_showcase_demo.gd";      Area = "Showcase demo profile (unlock-all, fixed seed, nothing recorded)" },
     @{ File = "tests/game/test_content_wave2.gd";      Area = "Stormcantor, Tithe Warden, Sundered; trinkets and Omens; wave 2 items, sets, achievements" },
     @{ File = "tests/game/test_meta_progression.gd";   Area = "Soul Ash, Reliquary (vestments, skins, seals, consecration), Trials" },
+    @{ File = "tests/game/test_goals.gd";              Area = "Goals after the first win: Trials, titles, Daily dates, old profiles, next goals" },
     @{ File = "tests/game/test_projectile_rules.gd";    Area = "Proc-depth guard, bouncing shots, boomerang shots" },
     @{ File = "tests/game/test_save_continue.gd";      Area = "Auto-save and continue restores the loadout and synergies" },
     @{ File = "tests/game/test_floor_layout.gd";       Area = "40 generated floors: boss, treasure, shop and secret room on every floor" },
@@ -182,8 +183,10 @@ function Get-SuiteName($Suite) { if ($Suite.Name) { $Suite.Name } else { [IO.Pat
 $firstLaunch = @{}
 foreach ($s in $windowSuites) { if ($s.Profile -and -not $s.KeepProfile) { $firstLaunch[$s.Profile] = $s } }
 if ($Filter) {
-    $suites = @($suites | Where-Object { $_.File -like "*$Filter*" -or $_.Name -like "*$Filter*" })
-    $picked = @($windowSuites | Where-Object { $_.File -like "*$Filter*" -or $_.Name -like "*$Filter*" })
+    # "goals,parry" picks both; the picked suites run side by side (-Jobs)
+    function Test-Wanted($suite) { foreach ($part in $Filter -split ",") { if ($suite.File -like "*$part*" -or $suite.Name -like "*$part*") { return $true } }; return $false }
+    $suites = @($suites | Where-Object { Test-Wanted $_ })
+    $picked = @($windowSuites | Where-Object { Test-Wanted $_ })
     $needed = @($picked | Where-Object { $_.KeepProfile } | ForEach-Object { $_.Profile })
     $windowSuites = @($windowSuites | Where-Object { $picked -contains $_ -or $needed -contains $_.Name })
 }

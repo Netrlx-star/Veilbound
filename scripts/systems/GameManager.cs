@@ -373,6 +373,12 @@ public partial class GameManager : Node
     public int DebugSavedFloor() => SaveManager.HasSavedRun() ? SaveManager.LoadRun()?.CurrentFloor ?? -1 : 0;
     public int DebugBosses() => ProgressionManager.Instance?.BossesThisRun ?? -1;
     public void DebugBossDefeated(int floor) => GameEvents.RaiseBossDefeated("test", floor);
+    public void DebugNamedBossDefeated(string name, int floor) => GameEvents.RaiseBossDefeated(name, floor);
+    public void DebugOldCounter(string key, long value) => ProgressionManager.Instance?.DebugOldCounter(key, value);
+    public void DebugCountDaily(string date) => ProgressionManager.Instance?.CountDailyDate(date);
+    public bool DebugAnythingToBuy() => ProgressionManager.Instance?.AnythingLeftToBuy() ?? false;
+    /// <summary>The next goals as "id|description" (test helper).</summary>
+    public string[] DebugGoals(int n) => ProgressionManager.Instance?.NearestGoals(n).ConvertAll(g => $"{g.Id}|{g.Description}").ToArray() ?? System.Array.Empty<string>();
     public string DebugTrial() => ActiveTrial?.Id ?? "";
     public string DebugBestTitle() => ProgressionManager.Instance?.BestTitle() ?? "";
 

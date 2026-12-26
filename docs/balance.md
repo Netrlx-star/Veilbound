@@ -250,14 +250,14 @@ Health on each boss's first floor. **Guard**: outside its openings a boss weaken
 | Kindling | Kill 20 burning enemies | Cumulative | The Pyre Acolyte |
 | Unscarred | Defeat a floor's boss without being hit on that floor | Challenge | The Vow-Keeper |
 | Into the Sanctum | Reach floor 3 | Progress | Splinterglass |
-| Veil Piercer | Win a run on any difficulty | Progress | Hard difficulty |
+| Veil Piercer | Win a run on any difficulty | Progress | Hard difficulty, the Trials |
 | Beyond the Veil | Take the trapdoor and reach floor 4 | Progress | Sermon Bell |
 | Wanderer's Mark | Win as the Wanderer | Mastery | Hollow Comet |
 | Bladesmith's Mark | Win as the Bladesmith | Mastery | Executioner's Brand |
 | Pyre Acolyte's Mark | Win as the Pyre Acolyte | Mastery | Witchfire Wick |
 | Vow-Keeper's Mark | Win as the Vow-Keeper | Mastery | Bone Cage |
 | Mummer's Mark | Win as the Mummer | Mastery | Rite Candle |
-| Hard Road | Win on Hard | Mastery | Nightmare difficulty, the Trials |
+| Hard Road | Win on Hard | Mastery | Nightmare difficulty |
 | Nightmare's End | Win on Nightmare | Mastery | the "Veilbound" title |
 | Swift Rite | Defeat the floor 1 boss within 4 minutes | Challenge | Shadowstep Charm |
 | Deflector | Deflect 50 enemy shots with sword slashes | Cumulative | Mirror of Rebuke |
@@ -284,3 +284,11 @@ Health on each boss's first floor. **Guard**: outside its openings a boss weaken
 | Archivist | Discover 40 different items | Discovery | Pilgrim's Token |
 | Daily Devotion | Finish a Daily Rite | Discovery | the "Devoted" title |
 | Veilbound | Earn the Normal mark with all 8 heroes | Mastery | the "Eternal Veilbound" title |
+| Six Floors Down | Reach floor 6 | Progress | the "Delver" title |
+| Nine Floors Down | Reach floor 9 | Progress | the "Deepwalker" title |
+| Twelve Floors Down | Reach floor 12 | Progress | the "Abyssborn" title |
+| Three Rites | Finish a Daily Rite on 3 different days | Cumulative | the "Faithful" title |
+| Seven Rites | Finish a Daily Rite on 7 different days | Cumulative | the "Keeper of the Rite" title |
+| Every Trial | Win all 6 Trials | Mastery | the "Trialbound" title |
+| Not a Scratch | Beat each of the 3 bosses once without losing health in the fight | Challenge | the "Untouched" title |
+| Hard Chorus | Earn the Hard mark with all 8 heroes | Mastery | the "Unbowed" title |

@@ -147,7 +147,7 @@ public static class ContentValidator
                               || Items.TrinketData.FindById(id) != null || Items.OmenData.FindById(id) != null,
                     "char" => CharacterCatalog.All is var heroes && System.Linq.Enumerable.Any(heroes, h => h.Id == id),
                     "mode" => id is "hard" or "nightmare" or "trials",
-                    "title" => !string.IsNullOrEmpty(id),
+                    "title" => System.Array.IndexOf(AchievementCatalog.TitlesBestFirst, id) >= 0,
                     _ => false
                 };
                 if (!ok) problems.Add($"achievement '{a.Id}' rewards unknown '{r}'");

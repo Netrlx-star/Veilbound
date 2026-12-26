@@ -15,7 +15,7 @@ powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Godot <path to God
 
 | Option | Effect |
 |---|---|
-| `-Filter meta` | run only suites whose file name contains "meta" |
+| `-Filter meta` | run only suites whose file name contains "meta"; `-Filter "meta,goals"` picks several |
 | `-Jobs 4` | run up to 4 game suites side by side (default 1). Suites measure real time, so re-run a failed one alone before trusting the failure |
 | `-Heavy` | also run the long boss fights: 5 seeds, with and without the dash, standing still, base kit and item builds (225 fights) |
 | `-BossMatrix` | run only the boss measurements (1,680 fights): 8 heroes, 3 difficulties, floors 1-9. They measure and don't judge; use `-Report docs/boss-measurements.md` |
@@ -72,7 +72,11 @@ with `-Jobs 4`. Each suite's output is kept in `%TEMP%\veilbound-tests\<suite>.l
 | Boss fights | `test_boss_fights` (rows `boss_fights_*`) | bots with the real controls fight every boss as the Wanderer, Bladesmith and Pyre Acolyte: every fight ends in a kill, the Wanderer's time stays near the design target, no kit ends it in seconds, dodging keeps the hero alive, at most 120 tears in the air. `-Heavy` adds the no-dash bot (nothing needs the dash on Normal), the idle bot (standing still gets the Wanderer killed) and random item builds |
 | Saving | `test_content_foundation`, `test_save_continue` | save format v3 and loading v2 files; auto-save and continue restore the exact loadout and items left lying in rooms |
 | Progression database | `test_progression` | schema migration to the latest version, locked content on a fresh profile, achievements from game events, unlocks, difficulty ladder, completion marks, the tester account |
-| 43 achievements | `test_progression`, `test_content_wave2`, `test_meta_progression` | each achievement with a special trigger is earned through gameplay; counter achievements are earned by raising the counter |
+| 51 achievements | `test_progression`, `test_content_wave2`, `test_meta_progression` | each achievement with a special trigger is earned through gameplay; counter achievements are earned by raising the counter |
+| Goals after the first win | `test_goals` | any win opens the Trials; every title can be worn; a Daily Rite counts once per date; an old profile catches up at the next start without a pop-up; there is always a next goal; the fullest run-end screen fits the window, also with large text |
+| Nothing gets lost | `test_nothing_lost` | every button that would end a saved run asks first; a broken save falls back to its copy; Continue keeps the bosses beaten; Restart repeats the Daily Rite or Trial |
+| Freeze and champions | `test_freeze_and_champions` | a frozen enemy neither shoots nor rushes; Plague leaves a cloud that hurts; Volatile swells before it bursts |
+| The first minutes | `test_first_minutes` | arrows aim and win over the attack key, old settings move once, the keys on the first floor name what is bound and fade once used, one hint at a time, every item text fits its card, no text under 12 px, the end screen names what felled the hero |
 | Meta-progression | `test_meta_progression` | Soul Ash earned and spent, vestments, skins, seals, consecration, all 6 Trials' rules, titles, persistence after reload |
 | Showcase demo profile | `test_showcase_demo` | unlock-all profile, fixed seed, demo runs never recorded |
 | Cloud API | `api_test` (with `-Cloud`) | accounts, score submission and validation, partitioned leaderboards, progress merge (union and max), Daily Rite validation |
