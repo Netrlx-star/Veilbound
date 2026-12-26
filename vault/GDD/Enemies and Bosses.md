@@ -8,7 +8,8 @@ tags:
 # Enemies and Bosses
 
 ## Enemies
-Chaser, Charger (telegraphs, then charges), Fly, Shooter, Slime, Turret (stationary, fires).
+Chaser, Charger (telegraphs, then charges), Fly, Shooter, Slime, Turret (stationary, fires). They come in 18 planned groups
+(`EncounterCatalog`) and walk around stones, so no stone is a safe place.
 **Champions** are stronger variants with a coloured aura (e.g. Volatile bursts into bullets on
 death). Enemies scale by floor and difficulty; statuses: Poison, Burn, Slow, Bleed, Freeze.
 

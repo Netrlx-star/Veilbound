@@ -37,7 +37,6 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   `CanvasLayer`.** `GameManager._Ready`, `cc88647`
 - A `.cs` file shows a huge diff but `git diff -w` is empty → it is open in a tab of Godot's script editor, and `--import` or an export saves
   it with tabs → **`git restore` it and close the tab; the test runner switches the conversion off.**
-
 - An overlay opens but its key doesn't close it → `Game` is paused then and gets no input → **an open overlay closes itself
   (`ProcessMode` Always).** `TacticalMapOverlay`, `PauseMenu`, `051f392`
 - The game stays paused behind a hidden menu after fast presses → the old fade-out hid it after it was opened again → **keep the
@@ -95,7 +94,6 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - A later draw changes with what was found before → found items were filtered out before drawing → **draw from the whole list
   and redraw until one is free (`ItemPool.DrawExact`).** `bd44f42`
 - Something in a room is new on every visit → it was drawn again on entering → **draw once, remember it per cell, and save it.** `bd44f42`
-
 - Something meant for real time ends at once when a hit pauses the game → the frame's `delta` was made before the pause changed the
   time scale, so `delta / Engine.TimeScale` is far too big → **use a `SceneTreeTimer` that ignores the time scale.** `09895e4`
 - An effect of two frames shows for one → it aged in the frame it was made, and a redraw before the frame's end is no proof that it
@@ -104,6 +102,8 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   made → **draw looks with an own `RandomNumberGenerator`.** `HitEffects.cs`
 
 ## Physics
+- A foe stops dead at the corner of a stone → `CharacterBody2D` starts in the mode for platform games, where a corner counts as floor → **foes
+  use `MotionMode.Floating` (`BaseEnemy._Ready`).** `22dd12a`
 - "Can't change this state while flushing queries" → collision objects were added or changed inside a physics signal → **add
   nodes with `CallDeferred`, switch shapes with `SetDeferred`.** `b6475c0`
 

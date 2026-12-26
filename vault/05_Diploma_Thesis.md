@@ -46,6 +46,8 @@ exists yet. Suites are in `tests/game/`.
 - [Thesis-Evidence] Frame hitches traced to memory cleanup and shortened (35 to 9 ms in the measured boss fight): `Names.cs`, `ScreenFader.cs` + to draw + `test_first_use`
 - [Thesis-Evidence] Fast flashes counted against WCAG 2.2 (no medical promise): `BaseEnemy.cs` (`FlashPause`) + to draw + `test_flashes`
 - [Thesis-Evidence] Saves swapped in whole, with a good copy behind: `SaveManager.cs` (`WriteSafely`) + to draw + `test_nothing_lost`
+- [Thesis-Evidence] Rooms dealt by a pure function and checked by rule: `FloorPlan.cs`, `RoomLayoutCatalog.cs` + to draw + `test_floor_plan`, `test_room_layouts`, `docs/fight-rooms.md`
+- [Thesis-Evidence] A fingerprint that notices every change of the dungeon: `ContentVersion.cs` + to draw + `test_content_version`
 - [Thesis-Evidence] Aiming compared by bots with a stated aiming error: `MouseAim.cs` + to draw + `test_boss_fights` (`mouse3`, `mouse8`), `test_mouse_aim`
 
 **Careful:** the seed fixes floors, rooms, items and boss patterns. How enemies wander and luck-based relics still differ, so don't

@@ -31,7 +31,6 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - Rejected: committing the packs. A set that may be committed was only the backup plan.
 
 **Content is C# catalogs, not `.tres`** (2026-12-19, `f8ac851`)
-- Context: heroes and items needed a home that one developer with an AI assistant can change safely.
 - Decision: typed tables with permanent ids, checked by the compiler and `ContentValidator`.
 - Rejected: Godot resources. A renamed `[Export]` silently drops values, and edits can corrupt uids.
 
@@ -46,9 +45,7 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - Context: items that deal damage on a hit could set each other off forever.
 - Decision: every hit has a proc coefficient and a depth. Hero powers use 0; a kill still counts as a kill.
 
-**Named random streams** (2026-12-19, `c61b005`)
-- Context: the same seed must give the same run on every PC.
-- Decision: each system has its own stream (FNV-1a of seed and name), saved with the run.
+**Named random streams** (2026-12-19, `c61b005`): each system has its own (FNV-1a of seed and name), saved with the run.
 - Rejected: `string.GetHashCode`, because .NET changes it for every process.
 
 **Cloud progress merges by union and maximum** (2026-12-20, `034f8b2`)
@@ -77,10 +74,8 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 
 ## Bosses
 
-**One service slows time** (2026-12-20, `d794fdd`)
-- Context: a short hit-stop ended a boss's death slow motion after about 50 ms.
-- Decision: `TimeScaleService` keeps all active slow-downs and runs at the slowest.
-- Rejected: each effect setting the time scale itself.
+**One service slows time** (2026-12-20, `d794fdd`): `TimeScaleService` keeps all slow-downs and runs at the slowest.
+- Rejected: each effect setting the time scale itself (a hit-stop ended a boss's slow motion).
 
 **Fights are seeded and ignore where the player stands** (2026-12-20, `d794fdd`, `dabfee7`)
 - Context: everyone should meet the same fight in the Daily Rite.
@@ -147,3 +142,7 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **Any win opens the Trials** (`3903c55`, user). Rejected: a win on Hard, because few players would ever see them.
 **Mouse, arrows and F all aim by default** (`9c0f96b`, `7e38587`, user): the one pressed last wins; old settings moved once. Rejected: mouse only.
 **The mouse is no input action** (`7e38587`): an action also sees menu clicks. `MouseAim` counts only presses made in play. Hero numbers stay.
+**Drawn rooms and planned groups are dealt apart** (`22dd12a`): 6 layouts and 6 groups a floor give 108 different fights. Rejected:
+  rooms made by rules (nobody remembers one) and stones and foes drawn together (only 18 fights).
+**A run keeps the dungeon version it began with** (`e23619d`): an old Daily Rite is on no board. Rejected: throwing old saves away.
+**Foes keep a hand on the stone instead of finding paths** (`22dd12a`). Rejected: a navigation mesh for six kinds of foes in open rooms.

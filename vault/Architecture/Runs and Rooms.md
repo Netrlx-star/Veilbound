@@ -22,6 +22,9 @@ tags:
 - Room state: visited/cleared rooms, pedestal items, room drops (trinkets, Omens, the secret
   room's cursed bargain) and items left on the floor — all saved with the run.
 - Boss room → trapdoor to the next floor; from floor 3 on, also a **Victory Portal** (win, +2,000 bonus).
+- Fights are dealt by `FloorPlan.Make` (seed, floor, map, mode): a drawn room from `RoomLayoutCatalog`, a group from `EncounterCatalog`, fair places.
+  Nothing comes twice on floors 1 to 3. At least two fights lie before the boss.
+- **A change of rooms, groups, items or drops needs a new `ContentVersion.Current`** and a line in `test_content_version`.
 - `RoomLayoutGenerator`, `RoomObstacle` (destructible), `DoorArch` (solid while its gate is down), `SecretWallCrack`, `Trapdoor`.
 
 ## Seeds (`RunRng`)

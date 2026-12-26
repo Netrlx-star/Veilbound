@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "Release 1 (a fair start) is built and tested; the user plays it"
-next_up: "an evening of play, then the first two friends; then release 2, rooms with a face (all seeds change once)"
+active_step: "Release 2 (rooms with a face) is built and tested; the user plays it"
+next_up: "two runs by the user, then the first two friends; then release 3, show and check"
 ---
 
 # Veilbound Vault Index
@@ -12,18 +12,17 @@ Top-down twin-stick roguelite (Godot 4.7.2 .NET, C#, Cloudflare Worker + D1, loc
 Read this note first. Paths are relative to the repo root.
 
 ## State (2026-12-26)
-- **Release 1, a fair start, is built** (`cd5040f` to `0a9b773`; plan: `reports/Veilbound whole game advancement.md`). No seed changed.
-  - Nothing gets lost: questions before a run is deleted, a save with a good copy behind it, written in the background.
-  - Left click attacks towards the pointer, right click dashes; arrows and F still work; the one pressed last wins.
-  - Keys on the first floor, short hints, item cards before the pick-up, "Felled by ..." with a tip, text of at least 12 px.
-  - Any win opens the Trials; 8 long goals with titles (51 achievements); old profiles catch up and are paid.
-  - Frozen foes can't act; Plague leaves a cloud, Volatile swells before it bursts.
+- **Release 2, rooms with a face, is built** (`b7b3f1f` to `c03c85a`; design in `docs/superpowers/specs/2026-12-26-*`). All seeds changed once.
+  - 18 drawn rooms and 18 groups of foes, dealt by the seed, nothing twice on floors 1 to 3; two fights before each boss.
+  - Foes walk around stones, Chasers are awake at once, shots break pots. New pictures for Fly and Turret, our own.
+  - The dungeon has a version number (2). **Changing rooms, foes, items or drops needs a new one** (`test_content_version`).
+- **Release 1, a fair start** (`cd5040f` to `0a9b773`): no lost runs, mouse, hints, item cards before the pick-up, 51 achievements.
 - **Before it:** effects plan phases 0 to 7, coins and shops, parry hint. Designs in `docs/superpowers/specs/2026-12-2*`.
 - **Rules worth knowing:** enemy bullets leave with the room, a room's last kill slows the game for 0.4 s, a swarm of own shots is drawn softer.
 - **Judged by the user (2026-12-23):** the new sounds are liked. If fights feel weaker, light hits get a 20 ms pause back.
-- **Tests:** 84 of 84 suites pass; `first_use_3` only at the second try (boss 3 appears, see the roadmap) (`docs/test-results.md`).
-- **Build:** `build/windows/Veilbound.exe` (2026-12-26) has everything up to `0a9b773`, starts with both drivers.
-- **Not judged by a person yet:** release 1 in play, the guessing test in `build/hero-powers-test.html` (not in git), boss balance, hero powers,
+- **Tests:** 98 of 99 suites pass; `flashes_sovereign_reduced` only at the second try, its window died at the start (`docs/test-results.md`).
+- **Build:** `build/windows/Veilbound.exe` (2026-12-26, 10:32) has everything up to `c03c85a`, starts with both drivers.
+- **Not judged by a person yet:** releases 1 and 2 in play, the guessing test in `build/hero-powers-test.html` (not in git), boss balance, hero powers,
   hit weight and movement, music in play.
 
 ## WIP

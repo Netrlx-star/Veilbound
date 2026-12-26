@@ -12,7 +12,8 @@ Done items carry the commit that finished them. Order in "Open" is priority.
 Research and one plan (2026-12-24): repo `reports/Veilbound whole game advancement.md`, 13 decisions for the user in it. School starts on 4 January 2027.
 - [x] Release 1, a fair start: nothing gets lost `49a37fe`, cause of death `65ea414`, text before taking `6cf1bd4`, keys and hints `9c0f96b`,
   more goals `3903c55`, mouse `7e38587` (no seed changes)
-- [ ] Release 2, rooms with a face: 18 layouts, 18 planned groups of foes (all seeds change once)
+- [x] Release 2, rooms with a face (2026-12-26): measured `b7b3f1f`, dungeon version `e23619d`, foes and stones `1b0a3a2`, 18 layouts, 18 groups and
+  two fights before each boss `22dd12a`, Fly and Turret `0096f09`, review `eb181a7`, `a563ce9`, `6457b64` (all seeds changed once)
 - [ ] Release 3, show and check: showcase, run log, friends play, weak laptop, then hero numbers
 - [ ] Release 4, choice of two relics, safe win, relics that change the power. Release 5, the Grave Guard and bone grates
 
@@ -47,9 +48,11 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [ ] Rare .NET crash while Godot closes, cause unknown. See [[03_Pitfalls_And_Invariants]].
 - [ ] Out of date: `docs/architecture.md` section 7 (number of suites) and `README.md` section 3 (enemies and bosses).
 
+- [x] Continue in an open fight could put the hero into stones; now at a door. Its pots are empty, or they would pay twice `a563ce9`
+
 ## Open: waits on the user
-- [x] Continue in an open fight could put the hero into the stones in the middle, stuck (4 of 28 fights); now at a door. In the build of
-  26 December the bug is still there.
+- [ ] Release 2 in play: two runs, then describe one room from memory (the design's test). Is the Shooter on floor 1 too much? Against a hero who
+  never steps aside floors 1 and 2 hurt more than before and floor 3 less (`docs/fight-rooms.md`); if so, a Fly takes its place.
 - [ ] When boss 3 appears one frame takes about 31 ms (21 before release 1, limit 33; once 38): a memory cleanup of 10 ms falls into it.
 - [ ] An evening of play with release 1, then the first two friends. Which friends, and when is the diploma handed in?
 - [ ] With the mouse the Wanderer's bot beats the Goliath in 37.3 s (3 degrees off, 15 fights), just under the planned 38 to 72; arrows, or 8
