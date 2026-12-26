@@ -22,9 +22,9 @@ public partial class FloorKeys : Node2D
         ZAsRelative = false;
         var sm = SettingsManager.Instance;
         if (sm == null) return;
-        Add("move", sm.KeyNames("move_up", "move_left", "move_down", "move_right"), "MOVE", -190f);
+        Add("move", sm.KeyNames("move_up", "move_left", "move_down", "move_right"), "MOVE", -270f);
         Add("attack", sm.AttackKeys(), "ATTACK", 0f);
-        if (GameManager.Instance?.TrialIs("oath_of_steel") != true) Add("dash", sm.GetActionKeyName("dash").ToUpper(), "DASH", 190f);
+        if (GameManager.Instance?.TrialIs("oath_of_steel") != true) Add("dash", sm.DashKeys(), "DASH", 270f);
         GameEvents.PlayerAttacked += OnAttacked;
         GameEvents.PlayerDashed += OnDashed;
     }
@@ -38,7 +38,7 @@ public partial class FloorKeys : Node2D
     private void Add(string id, string keys, string word, float x)
     {
         if (SettingsManager.Instance.HintsLeft(id) <= 0) return;
-        var box = new VBoxContainer { Name = id, Position = new Vector2(x - 90f, 0f), Size = new Vector2(180f, 0f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        var box = new VBoxContainer { Name = id, Position = new Vector2(x - 130f, 0f), Size = new Vector2(260f, 0f), MouseFilter = Control.MouseFilterEnum.Ignore };
         box.AddThemeConstantOverride("separation", 3);
         // Readable away from the lamps too
         var cap = new Label { Material = RoomLighting.Unlit, Name = "Keys", Text = keys, HorizontalAlignment = HorizontalAlignment.Center, SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };

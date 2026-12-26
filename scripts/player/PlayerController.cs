@@ -128,6 +128,8 @@ public partial class PlayerController : CharacterBody2D
 
         _dashMeter = new DashMeter { Name = "DashMeter", Position = new Vector2(0, 22) };
         AddChild(_dashMeter);
+        _mouse = new MouseAim { Name = "MouseAim" };
+        AddChild(_mouse);
 
         // Apply the selected hero's base stats and placeholder sprite (Systems.CharacterCatalog)
         Hero = Systems.CharacterCatalog.Resolve(Systems.CharacterCatalog.Selected);
@@ -723,6 +725,7 @@ public partial class PlayerController : CharacterBody2D
             _dashIFrameTimer = Mathf.Max(0.0, _dashIFrameTimer - delta);
         }
 
+        bool wantsDash = Input.IsActionJustPressed(Systems.Names.Dash) | _mouse?.TakeDash() == true;   // both are asked, so no click waits
         if (_dashTimer > 0)
         {
             _dashTimer -= delta;
@@ -734,7 +737,7 @@ public partial class PlayerController : CharacterBody2D
             }
             if (_dashTimer <= 0) EndDash();
         }
-        else if (Input.IsActionJustPressed(Systems.Names.Dash) && _dashCooldownTimer <= 0
+        else if (wantsDash && _dashCooldownTimer <= 0
                  && Systems.GameManager.Instance?.TrialIs("oath_of_steel") != true) // Oath of Steel: no dash
         {
             StartDash();
@@ -1130,12 +1133,18 @@ public partial class PlayerController : CharacterBody2D
         Systems.GameEvents.RaisePlayerAttacked(direction);
     }
 
+    private MouseAim _mouse;
+
+    /// <summary>A bot's mouse: the pointer at this place, the left button held or not (test helper).</summary>
+    public void DebugMouse(Vector2 point, bool held) => _mouse?.DebugHold(point, held);
+
     private Vector2 GetShootDirection()
     {
         var sm = Systems.SettingsManager.Instance;
         var mode = sm != null ? sm.ShootingMode : Systems.ShootingControlMode.Hybrid;
 
-        // 1. The four direction keys (arrows): a held arrow wins over the attack button
+        // 1. Mouse and arrows: the one pressed last wins. The attack button counts only when neither is held
+        bool mouse = mode == Systems.ShootingControlMode.Hybrid && _mouse?.Held == true;
         if (mode == Systems.ShootingControlMode.FourWay || mode == Systems.ShootingControlMode.Hybrid)
         {
             var dir = Vector2.Zero;
@@ -1145,8 +1154,9 @@ public partial class PlayerController : CharacterBody2D
             if (Input.IsActionPressed(Systems.Names.ShootLeft))  dir = Vector2.Left;
             if (Input.IsActionPressed(Systems.Names.ShootRight)) dir = Vector2.Right;
 
-            if (dir != Vector2.Zero) return dir;
+            if (dir != Vector2.Zero && !(mouse && _mouse.PressedLast)) return dir;
         }
+        if (mouse) return _mouse.Direction(this, Hero?.Attack == Systems.AttackStyle.Blade ? GlobalPosition : _projectileSpawnPoint?.GlobalPosition ?? GlobalPosition);
 
         // 2. The attack button, in walking direction
         if (mode != Systems.ShootingControlMode.FourWay && Input.IsActionPressed(Systems.Names.ShootFacing))

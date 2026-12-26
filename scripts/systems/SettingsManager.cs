@@ -395,7 +395,14 @@ public partial class SettingsManager : Node
     public string AttackKeys()
     {
         string one = GetActionKeyName("shoot_facing").ToUpper(), four = KeyNames("shoot_up", "shoot_left", "shoot_down", "shoot_right");
-        return ShootingMode switch { ShootingControlMode.SingleButton => one, ShootingControlMode.FourWay => four, _ => $"{four} or {one}" };
+        return ShootingMode switch { ShootingControlMode.SingleButton => one, ShootingControlMode.FourWay => four, _ => $"CLICK, {four} or {one}" };
+    }
+
+    /// <summary>What dashes: the bound key, and the right mouse button when the mouse is a weapon.</summary>
+    public string DashKeys()
+    {
+        string key = GetActionKeyName("dash").ToUpper();
+        return ShootingMode == ShootingControlMode.Hybrid ? $"{key} or RIGHT CLICK" : key;
     }
 
     // ── Keybindings ──

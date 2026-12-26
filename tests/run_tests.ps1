@@ -95,6 +95,7 @@ $suites = @(
     @{ File = "tests/game/test_content_wave2.gd";      Area = "Stormcantor, Tithe Warden, Sundered; trinkets and Omens; wave 2 items, sets, achievements" },
     @{ File = "tests/game/test_meta_progression.gd";   Area = "Soul Ash, Reliquary (vestments, skins, seals, consecration), Trials" },
     @{ File = "tests/game/test_goals.gd";              Area = "Goals after the first win: Trials, titles, Daily dates, old profiles, next goals" },
+    @{ File = "tests/game/test_mouse_aim.gd";          Area = "Mouse: left attacks towards the pointer, right dashes, last pressed of mouse and arrows wins, no click from a menu attacks"; FixedFps = $true },
     @{ File = "tests/game/test_projectile_rules.gd";    Area = "Proc-depth guard, bouncing shots, boomerang shots" },
     @{ File = "tests/game/test_save_continue.gd";      Area = "Auto-save and continue restores the loadout and synergies" },
     @{ File = "tests/game/test_floor_layout.gd";       Area = "40 generated floors: boss, treasure, shop and secret room on every floor" },

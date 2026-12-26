@@ -69,7 +69,7 @@ func aim() -> void:
 	sm.SetShootingMode(2)
 
 func floor_marks() -> void:
-	ok("first_room_names_the_keys", cap("move") == "W A S D" and cap("attack") == "ARROWS or F" and cap("dash") == "SHIFT", "%s | %s | %s" % [cap("move"), cap("attack"), cap("dash")])
+	ok("first_room_names_the_keys", cap("move") == "W A S D" and cap("attack") == "CLICK, ARROWS or F" and cap("dash") == "SHIFT or RIGHT CLICK", "%s | %s | %s" % [cap("move"), cap("attack"), cap("dash")])
 	Input.action_press("move_right")
 	await ticks(3)
 	Input.action_release("move_right")

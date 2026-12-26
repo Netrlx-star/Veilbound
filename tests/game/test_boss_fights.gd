@@ -8,6 +8,8 @@ extends SceneTree
 #           new, and any change in how a body moves, goes unnoticed for 0.25 s, about a person's reaction time.
 #           A fly closing in is shot first, and heroes who shoot also pop egg sacs before they hatch
 #   nodash  the same bot without the dash: nothing may need it on Normal
+#   mouse3  the dodge bot with the mouse: aims at any angle at where its target was 0.25 s ago, 3 degrees off (one
+#   mouse8  spread, drawn anew every 0.2 s), or 8 degrees off, and doesn't need to line up
 #   idle    stands still and attacks along the axis nearest the boss: what ignoring the warnings costs.
 #           Stopped after 60 s, so its fights may end with the boss alive ("won" says so)
 # "kit" is the hero as it starts; "build" adds the relics a player usually has by then (2 per floor, drawn
@@ -41,6 +43,11 @@ var results := []
 var fights := {}              # "boss hero bot kit" -> [records]
 var bot := "dodge"
 var melee := false
+var mouse := false
+var miss := 0.0               # how far off the pointer is, in radians
+var trail := []               # [target, where it was], one a tick, oldest first
+var hand := RandomNumberGenerator.new()
+var ticks_on := 0
 var charging := false
 var charge_t := 0.0
 var aim                       # what the hero shoots at: the boss, or brood that needs dealing with first
@@ -259,7 +266,7 @@ func aim_at() -> Vector2:
 func wish(at: Vector2) -> float:
 	if melee: return absf(boss.global_position.distance_to(at) - 68.0) * 0.12
 	var d = aim_at() - at
-	var off = minf(absf(d.x), absf(d.y))
+	var off = 0.0 if mouse else minf(absf(d.x), absf(d.y))
 	var cost = maxf(0.0, off - 14.0) * 0.12
 	var dist = d.length()
 	var far = minf(230.0, reach_px - 30.0)
@@ -293,6 +300,7 @@ func walk(dir: Vector2):
 	press("move_down", dir.y > 0); press("move_up", dir.y < 0)
 
 func attack(dt: float):
+	if mouse: point(dt); return
 	var d = aim_at() - hero.global_position
 	var want = ("shoot_right" if d.x > 0 else "shoot_left") if absf(d.x) > absf(d.y) else ("shoot_down" if d.y > 0 else "shoot_up")
 	if charging:
@@ -300,6 +308,20 @@ func attack(dt: float):
 		# Release the fireball once it is charged and the boss is in line
 		if charge_t > 0.85 and minf(absf(d.x), absf(d.y)) < 34.0: want = ""; charge_t = 0.0
 	for a in ["shoot_up", "shoot_down", "shoot_left", "shoot_right"]: press(a, a == want)
+
+func point(dt: float):
+	var target = aim if is_instance_valid(aim) and not aim.is_queued_for_deletion() else boss
+	var id: int = target.get_instance_id()
+	trail.append([id, target.global_position])
+	if trail.size() > int(REACTION * 60.0): trail.pop_front()
+	var at: Vector2 = trail.filter(func(t): return t[0] == id)[0][1]
+	ticks_on += 1
+	if ticks_on % 12 == 0: miss = hand.randfn(0.0, deg_to_rad(float(bot.trim_prefix("mouse"))))
+	var hold := true
+	if charging:
+		charge_t += dt
+		if charge_t > 0.85: hold = false; charge_t = 0.0
+	hero.DebugMouse(hero.global_position + (at - hero.global_position).rotated(miss), hold)
 
 func think():
 	if not charging or charge_t < 0.1: aim = pick_aim()   # a held fireball keeps its target
@@ -310,7 +332,7 @@ func think():
 		var c = score(dir, now, false)
 		if c < least: least = c; best = dir
 	walk(best)
-	if bot == "dodge" and least > 70.0 and hero.DashReadyRatio >= 1.0:
+	if (bot == "dodge" or mouse) and least > 70.0 and hero.DashReadyRatio >= 1.0:
 		var dash_least = least * 0.6
 		var dash_dir = null
 		for dir in DIRS.slice(1):
@@ -350,6 +372,10 @@ func fight(b: int, h: int, kit: String, run_seed: int, mode: int, floor_no: int)
 	reach_px = s["range"] * (0.5 if "boomerang" in s["behaviours"] else 1.0)
 	charge_t = 0.0
 	aim = null
+	mouse = bot.begins_with("mouse")
+	trail.clear()
+	hand.seed = run_seed + 1
+	miss = 0.0
 	boss = load(BOSSES[b][1]).instantiate()
 	boss.SpawnFloor = floor_no
 	rm().CurrentRoom.add_child(boss)

@@ -44,7 +44,7 @@ public partial class SettingsMenu : Control
             _shootingModeOption.Clear();
             _shootingModeOption.AddItem("One Key (Walk Direction)", (int)ShootingControlMode.SingleButton);
             _shootingModeOption.AddItem("Arrow Keys", (int)ShootingControlMode.FourWay);
-            _shootingModeOption.AddItem("Both (Recommended)", (int)ShootingControlMode.Hybrid);
+            _shootingModeOption.AddItem("Mouse, Arrows and Key (Recommended)", (int)ShootingControlMode.Hybrid);
 
             if (sm != null)
             {
