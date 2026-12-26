@@ -1367,6 +1367,10 @@ public partial class PlayerController : CharacterBody2D
 
         if (died)
         {
+            // A shot still in the air must not win anything back for the dead
+            Stats.RallyHealth = 0;
+            Stats.RallyTimer = 0;
+            Rally.Clear();
             OnDeath();
         }
     }

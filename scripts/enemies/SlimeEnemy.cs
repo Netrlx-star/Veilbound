@@ -24,6 +24,16 @@ public partial class SlimeEnemy : BaseEnemy
     private Vector2 _own;   // its own speed. Velocity still has the last push in it, which would add up from step to step
     private float _jigglePhase = 0.0f;
 
+    /// <summary>A freeze ends a leap and starts a wind-up anew: after the thaw it warns again.</summary>
+    protected override void OnFrozen()
+    {
+        _own = Vector2.Zero;
+        if (_state == SlimeState.Windup) _stateTimer = Windup;
+        if (_state != SlimeState.Leaping) return;
+        _state = SlimeState.Landing;
+        _stateTimer = 0.2;
+    }
+
     protected override bool AnnouncedTouch => _state == SlimeState.Leaping;
     protected override string ArtActorId => "enemy_slime";
 

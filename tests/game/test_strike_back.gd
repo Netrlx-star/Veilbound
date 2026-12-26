@@ -6,6 +6,7 @@ extends SceneTree
 const WANDERER := 0
 const BLADESMITH := 1
 const PYRE := 2
+const FREEZE := 5
 var gm: Node
 var hero: Node2D
 var results: Array[String] = []
@@ -181,4 +182,28 @@ func run() -> void:
 			if hero.global_position.distance_to(corner) > 220.0: out = i / 60.0; break
 		for k: String in keys: Input.action_release(k)
 		ok("out_of_the_corner_%s" % "_".join(keys), out > 0.0 and out < 2.5, "%.1f s at %.0f px/s" % [out, speed])
+
+	# A freeze ends a leap: after the thaw the Slime warns again before it leaps
+	await clear()
+	hero.global_position = room().global_position + Vector2(300, 360)
+	var slime2 := foe("Slime", hero.global_position + Vector2(300, 0))
+	for i in 400:
+		await physics_frame
+		if slime2.velocity.length() > 60.0: break
+	var leapt: float = slime2.velocity.length()
+	slime2.StatusManager.ApplyEffect(FREEZE, 0.5, 0.0)
+	await ticks(3)
+	var fastest := 0.0
+	for i in 45:   # the thaw and a moment more, shorter than its next wind-up
+		await physics_frame
+		fastest = maxf(fastest, slime2.velocity.length())
+	ok("a_freeze_ends_a_leap", leapt > 60.0 and fastest < 5.0, "%.0f then %.0f" % [leapt, fastest])
+
+	# The dead win nothing back, also with a shot still in the air
+	await wound(3)
+	for i in 2: hero.DebugStrikeBack(true)
+	await ticks(80)
+	hero.TakeDamage(99)
+	for i in 3: hero.DebugStrikeBack(true)
+	ok("the_dead_win_nothing_back", hp() == 0, hp())
 	finish()
