@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Hard keeps its word: what every foe costs on floors 1 to 9 in the three modes. What it announces (a rush, a leap, a Stone Eye's orb)
-# is a whole heart from Hard on; a touch and a plain tear half a heart until floor 3. A whole heart takes two Wards or six coins there.
+# is a whole heart from Hard on; a touch and a plain tear half a heart until floor 3. A whole heart takes six coins there; one Ward stops any hit.
 
 const VOWKEEPER := 3
 const WARDEN := 6
@@ -84,7 +84,7 @@ func run() -> void:
 			ok("mode_%d_%s" % [mode, "rush" if kind == "Charger" else "leap"], least == ANNOUNCED[mode], least)
 			for e in foes: e.free()
 
-	for step: Array in [[0, 2, 4, 3], [0, 1, 4, 3], [1, 1, 4, 3], [1, 2, 4, 2], [1, 2, 1, 0], [2, 3, 4, 2]]:   # mode, half hearts, Wards before, after
+	for step: Array in [[0, 2, 4, 3], [0, 1, 4, 3], [1, 1, 4, 3], [1, 2, 4, 3], [1, 2, 1, 0], [2, 3, 4, 3]]:   # mode, half hearts, Wards before, after
 		await start(VOWKEEPER, step[0])
 		var health: int = hero.DebugHealth()
 		hero.DebugSetDanger(health, step[2], 0)

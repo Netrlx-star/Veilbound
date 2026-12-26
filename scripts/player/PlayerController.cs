@@ -1288,11 +1288,10 @@ public partial class PlayerController : CharacterBody2D
             return;
         }
 
-        // A Ward takes the hit instead of health; a heavy one takes two, but the last one still stops it whole
+        // One Ward takes the whole hit instead of health, however heavy it is
         if (Stats.Wards > 0 && amount > 0)
         {
-            bool two = heavy && Stats.Wards > 1;
-            Stats.Wards -= two ? 2 : 1;
+            Stats.Wards--;
             _invincibilityTimer = InvincibilityDuration;
             FeelHurt();
             Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.WardBreak);
@@ -1301,7 +1300,7 @@ public partial class PlayerController : CharacterBody2D
             ring.GlobalPosition = GlobalPosition;
             _visual?.Flash(0.7f);
             Systems.GameEvents.RaiseWardBroken();
-            Systems.GameEvents.RaiseHeroHit(_cause, two ? "2 Wards" : "a Ward", Stats.CurrentHealth, Stats.MaxHealth);
+            Systems.GameEvents.RaiseHeroHit(_cause, "a Ward", Stats.CurrentHealth, Stats.MaxHealth);
             NotifyStatsChanged();
             return;
         }

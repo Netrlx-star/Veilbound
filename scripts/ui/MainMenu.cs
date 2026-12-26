@@ -592,7 +592,7 @@ public partial class MainMenu : Control
         if (_difficultyDescLabel != null)
         {
             var hero = Systems.CharacterCatalog.Get(Systems.GameManager.Instance?.SelectedClass ?? Systems.PlayerClass.Wanderer);
-            string cost = hero.CoinsAsHealth ? "6 coins" : hero.RegenWards > 0 ? "2 Wards" : "a heart";
+            string cost = hero.CoinsAsHealth ? "6 coins" : "a heart";
             _difficultyDescLabel.Text = profile.StatSummary.Replace("cost a heart", "cost " + cost);
         }
     }
