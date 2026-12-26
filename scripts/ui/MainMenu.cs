@@ -613,6 +613,7 @@ public partial class MainMenu : Control
         {
             _progressionHooked = true;
             pm.GuestMergeOffered += OnGuestMergeOffered;
+            pm.DemoModeChanged += OnDemoModeChanged;
             Systems.GameEvents.ProgressSynced += OnProgressSynced;
         }
         if (_dailyButton != null)
@@ -674,6 +675,12 @@ public partial class MainMenu : Control
         _guestMergeDialog.PopupCentered(new Vector2I(460, 160));
     }
 
+    private void OnDemoModeChanged()
+    {
+        RefreshProgression();
+        CheckSavedRunStatus();
+    }
+
     private void OnProgressSynced() => Callable.From(RefreshProgression).CallDeferred();
 
     public override void _UnhandledInput(InputEvent e)
@@ -683,7 +690,7 @@ public partial class MainMenu : Control
         {
             var pmDemo = Systems.ProgressionManager.Instance;
             pmDemo?.SetDemoMode(!pmDemo.DemoMode);
-            RefreshProgression();
+            if (pmDemo?.DemoMode == false) ScreenFader.ChangeScene(GetTree(), "res://scenes/ui/MainMenu.tscn");   // the settings window shows the own settings again
             Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.ItemFanfare);
             GetViewport().SetInputAsHandled();
             return;
@@ -774,7 +781,11 @@ public partial class MainMenu : Control
         }
         if (_progressionHooked)
         {
-            if (Systems.ProgressionManager.Instance != null) Systems.ProgressionManager.Instance.GuestMergeOffered -= OnGuestMergeOffered;
+            if (Systems.ProgressionManager.Instance is { } pm)
+            {
+                pm.GuestMergeOffered -= OnGuestMergeOffered;
+                pm.DemoModeChanged -= OnDemoModeChanged;
+            }
             Systems.GameEvents.ProgressSynced -= OnProgressSynced;
         }
     }

@@ -125,6 +125,7 @@ public partial class ProgressionManager : Node
     /// touches the player's real progress, and demo runs aren't recorded on the leaderboards.
     /// </summary>
     public bool DemoMode { get; private set; }
+    public event System.Action DemoModeChanged;
 
     public void SetDemoMode(bool on)
     {
@@ -133,6 +134,8 @@ public partial class ProgressionManager : Node
         DemoMode = on;
         LoadProfile();
         if (on) UnlockEverything();
+        if (on) SettingsManager.Instance?.BeginDemo(); else SettingsManager.Instance?.EndDemo();
+        DemoModeChanged?.Invoke();
     }
 
     public static string CurrentProfileKey()

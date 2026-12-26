@@ -70,7 +70,11 @@ public partial class SettingsManager : Node
             SaveSettings();
             return;
         }
+        Apply();
+    }
 
+    private void Apply()
+    {
         // Gameplay
         // The first launch used to write the old default into the file, so a file without the marker moves once; a later choice stays
         if ((int)_config.GetValue("Gameplay", "ControlsVersion", 1) < ControlsVersion)
@@ -167,7 +171,40 @@ public partial class SettingsManager : Node
 
     public void SaveSettings()
     {
-        _config.Save(ConfigPath);
+        if (_ownBeforeDemo == null) _config.Save(ConfigPath);
+    }
+
+    // ── Showcase: settings and hints change in memory only ──
+    private string _ownBeforeDemo;   // the player's settings while the demo profile is on
+
+    /// <summary>From now on nothing is written, until <see cref="EndDemo"/> brings the player's own settings back.</summary>
+    public void BeginDemo()
+    {
+        if (_ownBeforeDemo != null) return;
+        _ownBeforeDemo = _config.EncodeToText();
+        ShowHintsAgain();
+    }
+
+    public void EndDemo()
+    {
+        if (_ownBeforeDemo == null) return;
+        Restore(_ownBeforeDemo);
+        _ownBeforeDemo = null;
+    }
+
+    /// <summary>All settings and hints as they are now, for <see cref="Restore"/>.</summary>
+    public string Snapshot() => _config.EncodeToText();
+
+    /// <summary>Puts every setting and key back as it was; does nothing visible when nothing changed.</summary>
+    public void Restore(string snapshot)
+    {
+        if (_config.EncodeToText() == snapshot) return;
+        _config.Clear();
+        _config.Parse(snapshot);
+        InputMap.LoadFromProjectSettings();   // a key that was never rebound is not in the settings
+        Apply();
+        GraphicsQuality.ApplyAll(GetTree());
+        EmitSignal(SignalName.ShootingModeChanged, (int)ShootingMode);
     }
 
     private void ApplyDefaults()
@@ -241,7 +278,7 @@ public partial class SettingsManager : Node
     public void SetFullscreen(bool enable)
     {
         var mode = enable ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed;
-        DisplayServer.WindowSetMode(mode);
+        if (enable != IsFullscreen()) DisplayServer.WindowSetMode(mode);   // a maximised window stays as it is
         _config.SetValue("Video", "Fullscreen", enable);
     }
 

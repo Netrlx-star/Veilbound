@@ -112,8 +112,12 @@ public static class SaveManager
             : "user://veilbound_run_guest.json";
     }
 
+    /// <summary>A showcase never touches the player's saved run: on the demo profile nothing is written, read or deleted.</summary>
+    private static bool Off => ProgressionManager.Instance?.DemoMode == true;
+
     public static bool HasSavedRun()
     {
+        if (Off) return false;
         FinishWriting();
         return FileAccess.FileExists(GetSavePath()) || FileAccess.FileExists(GetSavePath() + Copy);
     }
@@ -145,7 +149,7 @@ public static class SaveManager
     public static void SaveCurrentRun()
     {
         var gm = GameManager.Instance;
-        if (gm == null || !gm.IsRunActive) return;
+        if (gm == null || !gm.IsRunActive || Off) return;
 
         var roomMgr = RoomManager.Instance;
         var tree = (SceneTree)Engine.GetMainLoop();
@@ -261,6 +265,7 @@ public static class SaveManager
     /// <summary>The saved run, or the last good copy when the newest file is broken. Null when there is none or neither can be read.</summary>
     public static SavedRunData LoadRun()
     {
+        if (Off) return null;
         FinishWriting();
         string path = GetSavePath();
         if (Read(path) is { } run) return run;
@@ -287,6 +292,7 @@ public static class SaveManager
 
     public static void ClearSavedRun()
     {
+        if (Off) return;
         FinishWriting();
         bool any = false;
         foreach (string end in new[] { Copy, Unfinished, "" })

@@ -92,6 +92,7 @@ $suites = @(
     @{ File = "tests/game/test_sound_voices.gd";      Area = "Sound: cues are never cut off or lowered, crowds of hits stay a few voices, takes never repeat, every event is heard, volume sliders untouched" },
     @{ File = "tests/game/test_progression.gd";        Area = "Database migration, locked content, achievements, unlocks, difficulty ladder" },
     @{ File = "tests/game/test_showcase_demo.gd";      Area = "Showcase demo profile (unlock-all, fixed seed, nothing recorded)" },
+    @{ File = "tests/game/test_demo_no_trace.gd";      Area = "A showcase leaves no trace: saved run, its copy and the settings file stay the same, own settings and hints come back"; FixedFps = $true },
     @{ File = "tests/game/test_content_wave2.gd";      Area = "Stormcantor, Tithe Warden, Sundered; trinkets and Omens; wave 2 items, sets, achievements" },
     @{ File = "tests/game/test_meta_progression.gd";   Area = "Soul Ash, Reliquary (vestments, skins, seals, consecration), Trials" },
     @{ File = "tests/game/test_goals.gd";              Area = "Goals after the first win: Trials, titles, Daily dates, old profiles, next goals" },
