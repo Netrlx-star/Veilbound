@@ -1,4 +1,5 @@
 using Godot;
+using System.Linq;
 
 namespace Veilbound.Items;
 
@@ -35,6 +36,8 @@ public partial class ItemPedestal : Node2D
     private string DisplayName => ActiveItem?.Name ?? Item?.Name ?? Trinket?.Name ?? Omen?.Name ?? "Item";
     private string DisplayDesc => ActiveItem?.Description ?? Item?.Description ?? Trinket?.Description ?? Omen?.Description ?? "";
     private Color DisplayColor => ActiveItem?.ItemColor ?? Item?.ItemColor ?? Trinket?.ItemColor ?? Omen?.ItemColor ?? Colors.White;
+    private string CardKind => Item != null && (Item.Tags & ItemTags.Curse) != 0 ? "DARK BARGAIN"
+        : Trinket != null ? "TRINKET" : Omen != null ? "OMEN" : $"{ItemPool.QualityName(Quality)} {(ActiveItem != null ? "ACTIVE ITEM" : "RELIC")}".ToUpper();
     private string KindLabel => Trinket != null ? "TRINKET" : Omen != null ? "OMEN" : ItemPool.QualityName(Quality);
 
     private Area2D _pickupArea;
@@ -82,6 +85,20 @@ public partial class ItemPedestal : Node2D
         Item = null;
         return true;
     }
+
+    /// <summary>For tests: every item that can stand here, and showing one of them by id.</summary>
+    public string[] DebugCatalog() => ItemData.ItemCatalog.Select(i => i.Id)
+        .Concat(ActiveItemData.ActiveItemCatalog.Select(i => i.Id)).Concat(TrinketData.Catalog.Select(i => i.Id)).Concat(OmenData.Catalog.Select(i => i.Id)).ToArray();
+
+    public void DebugShow(string id)
+    {
+        Item = ItemData.FindById(id);
+        ActiveItem = ActiveItemData.FindById(id);
+        Trinket = TrinketData.Catalog.Find(t => t.Id == id);
+        Omen = OmenData.Catalog.Find(o => o.Id == id);
+    }
+
+    public Rect2 DebugCardRect() => _appraisalCard.GetGlobalRect();
 
     /// <summary>Text currently shown on the synergy badge, or "" when hidden (for tests).</summary>
     public string SynergyBadgeText => _synergyBadge != null && _synergyBadge.Visible ? _synergyBadge.Text : "";
@@ -136,8 +153,9 @@ public partial class ItemPedestal : Node2D
             _priceLabel.AddThemeColorOverride("font_color", new Color(1.0f, 0.85f, 0.2f));
             _priceLabel.AddThemeFontSizeOverride("font_size", 13);
             AddChild(_priceLabel);
-            SetupAppraisalCard();
+            AddChild(_ring = new TabRing { Position = new Vector2(0, -4) });
         }
+        SetupAppraisalCard();
 
         _synergyBadge = new Label
         {
@@ -171,20 +189,18 @@ public partial class ItemPedestal : Node2D
         _synergyBadge.Text = $"✦ SYNERGY ✦\n{syn.Name}";
         _synergyBadge.AddThemeColorOverride(Systems.Names.FontColor, syn.Color);
         _synergyBadge.Modulate = new Color(1, 1, 1, 0.75f + 0.25f * Mathf.Sin(_floatTimer * 1.6f));
-        // Sit above the shop appraisal card when that is showing
-        _synergyBadge.Position = new Vector2(-90, _appraisalCard != null && _appraisalCard.Visible ? -112 : -82);
-        _synergyBadge.Visible = true;
+        _synergyBadge.Visible = _appraisalCard?.Visible != true;   // the card says it as well
     }
 
     private void SetupAppraisalCard()
     {
-        if (Price <= 0 || _appraisalCard != null) return;
-        AddChild(_ring = new TabRing { Position = new Vector2(0, -4) });
+        if (_appraisalCard != null) return;
 
         _appraisalCard = new PanelContainer
         {
-            Position = new Vector2(-85, -80),
-            Size = new Vector2(170, 48),
+            Name = "AppraisalCard",
+            CustomMinimumSize = new Vector2(CardWidth, 0),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
             Visible = false,
             ZIndex = 30
         };
@@ -200,7 +216,8 @@ public partial class ItemPedestal : Node2D
             CornerRadiusTopLeft = 4,
             CornerRadiusTopRight = 4,
             CornerRadiusBottomLeft = 4,
-            CornerRadiusBottomRight = 4
+            CornerRadiusBottomRight = 4,
+            ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 4, ContentMarginBottom = 5
         };
         _appraisalCard.AddThemeStyleboxOverride("panel", style);
 
@@ -211,10 +228,51 @@ public partial class ItemPedestal : Node2D
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         _appraisalLabel.AddThemeColorOverride("font_color", new Color(1.0f, 0.95f, 0.85f));
-        _appraisalLabel.AddThemeFontSizeOverride("font_size", 10);
+        _appraisalLabel.AddThemeFontSizeOverride("font_size", 12);
         _appraisalCard.AddChild(_appraisalLabel);
 
         AddChild(_appraisalCard);
+    }
+
+    private const float CardWidth = 230f, FreeCardReach = 170f, ShopCardReach = 52f;
+
+    /// <summary>The text of the shown card, or "" (for tests).</summary>
+    public string CardText => _appraisalCard?.Visible == true ? _appraisalLabel.Text : "";
+
+    /// <summary>A free item shows its card when the hero is near, the room is won and no other item is nearer.</summary>
+    private bool ShowsFreeCard(Player.PlayerController hero)
+    {
+        float mine = GlobalPosition.DistanceTo(hero.GlobalPosition);
+        if (mine > FreeCardReach || Systems.RoomManager.Instance?.CurrentRoom is { IsCleared: false }) return false;
+        foreach (Node n in GetTree().GetNodesInGroup("pickups"))
+            if (n is ItemPedestal other && other != this && !other._collected && !other.IsQueuedForDeletion())
+            {
+                float theirs = other.GlobalPosition.DistanceTo(hero.GlobalPosition);
+                if (theirs < mine || theirs == mine && other.GetInstanceId() < GetInstanceId()) return false;
+            }
+        return true;
+    }
+
+    /// <summary>What the hero should know before taking it: name, kind, effect, sets and pairs, what it replaces, a curse's warning.</summary>
+    private string CardFor(Player.PlayerController hero)
+    {
+        string text = $"{DisplayName}\n{CardKind}\n{DisplayDesc}";
+        var s = hero.Stats;
+        var owned = SynergyData.OwnedIds(s);
+        if (!owned.Contains(ItemId))
+            foreach (var syn in SynergyData.ForRelic(ItemId))
+            {
+                if (s.ActiveSynergies.Contains(syn.Id)) continue;
+                if (syn.WouldComplete(ItemId, s))
+                    text += syn.IsTransformation ? $"\n✦ Completes {syn.Name}!" : $"\n✦ {syn.Name}: pairs with your {syn.PartnerNameOf(ItemId)}!";
+                else if (syn.IsTransformation) text += $"\n{syn.Name} {syn.OwnedCount(owned) + 1} of {syn.Required}";
+            }
+        string replaced = ActiveItem != null && s.HeldActiveItem != ActiveItem ? s.HeldActiveItem?.Name
+            : Trinket != null && s.HeldTrinket != Trinket ? s.HeldTrinket?.Name
+            : Omen != null && s.HeldOmen != Omen ? s.HeldOmen?.Name : null;
+        if (replaced != null) text += $"\nReplaces your {replaced}";
+        if (Item != null && (Item.Tags & ItemTags.Curse) != 0) text += "\n☠ A curse: it takes as well as gives";
+        return text;
     }
 
     private void UpdateAppraisalCard(bool show, ShopTab.Offer offer)
@@ -227,14 +285,17 @@ public partial class ItemPedestal : Node2D
             return;
         }
 
-        string itemName = DisplayName;
-        string itemDesc = DisplayDesc;
-        string prompt = ShopTab.Prompt(offer, Price, FullPrice);
-        var syn = GetCompletingSynergy(Player.PlayerController.Instance);
-        string synergyLine = syn != null ? $"\n✦ Completes {syn.Name}!" : "";
-
-        _appraisalLabel.Text = $"{itemName}\n{itemDesc}{synergyLine}\n{prompt}";
+        string text = CardFor(Player.PlayerController.Instance);
+        if (Price > 0) text += "\n" + ShopTab.Prompt(offer, Price, FullPrice);
+        _appraisalLabel.Text = text;
         _appraisalCard.Visible = true;
+
+        // Above the floating item; below the pedestal where the screen ends
+        _appraisalCard.ResetSize();
+        Vector2 size = _appraisalCard.Size;
+        float x = Mathf.Clamp(GlobalPosition.X - size.X / 2f, 8f, 1272f - size.X) - GlobalPosition.X;
+        bool above = GlobalPosition.Y - 58f - size.Y >= 8f;
+        _appraisalCard.Position = new Vector2(x, above ? -58f - size.Y : 38f);
     }
 
     public override void _Process(double delta)
@@ -266,9 +327,11 @@ public partial class ItemPedestal : Node2D
                 }
 
                 float dist = GlobalPosition.DistanceTo(player.GlobalPosition);
-                UpdateAppraisalCard(dist < 52.0f, offer);
+                UpdateAppraisalCard(dist < ShopCardReach, offer);
             }
         }
+        else if (Player.PlayerController.Instance is { } hero && IsInstanceValid(hero))
+            UpdateAppraisalCard(ShowsFreeCard(hero), ShopTab.Offer.Pay);
     }
 
     /// <summary>
@@ -410,6 +473,7 @@ public partial class ItemPedestal : Node2D
         }
 
         _collected = true;
+        if (_appraisalCard != null) _appraisalCard.Visible = false;
         QueueRedraw();
         if (_synergyBadge != null) _synergyBadge.Visible = false;
 
