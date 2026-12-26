@@ -18,7 +18,7 @@ every foe pays half a heart and a struck Chaser flies out of reach. Hard's "1.25
 - Left out: damage by relic. Damage passes one place (`BaseEnemy.TakeHit`), but it doesn't know which relic sent it.
 
 ## 2. Steady foes and earned Rally
-- Chaser: knockback has no effect. Slime: 30% of it, and its wind-up lasts 0.35 s instead of 0.25 s. All others as before. The picture still jolts and dust flies at the feet, the hit sounds
+- Chaser: knockback has no effect. Slime: 40% of it (30% planned, changed after measuring), Shooter: a tear every 2.1 s instead of 1.8 s (added after measuring), and its wind-up lasts 0.35 s instead of 0.25 s. All others as before. The picture still jolts and dust flies at the feet, the hit sounds
   duller, the killing blow still throws the body.
 - Rally: half a heart costs 3 swings or 2 shots that hit. A fully charged fireball pays at once. One attack counts once, however many foes it hits. Echoes, shards and companions
   don't count. The window stays 2.5 s, a new hit on the hero starts the count again, any healing takes its share out of Rally.
@@ -31,7 +31,7 @@ every foe pays half a heart and a struck Chaser flies out of reach. Hard's "1.25
 - From floor 1 on Hard an announced attack (Charger's rush, Turret's orb, Slime's leap) costs a whole heart. Touch and plain tears cost half a heart on floors 1 to 3, a whole one from floor 4.
   Never less than today.
 - On Hard and Nightmare a hit of a whole heart takes 2 Wards or 6 coins. One Ward left still stops the whole hit.
-- Stop: Wanderer under 16 of 24 on Hard: the orb goes back to half a heart. Vow-Keeper under 14 of 24: the Ward rule goes.
+- Stop: Wanderer under 16 of 24 on Hard: the orb goes back to half a heart. Vow-Keeper under 14 of 24: the Ward rule goes. **It went:** 4 of 24, so one Ward stops any hit again; the coins stay.
 
 ## 4. Say what is true
 - The boss bar has a steel edge while the guard is up and a white one in openings; one hint, once.
