@@ -87,7 +87,7 @@ public sealed class CharacterDef
     public bool ChainShots { get; init; }
     /// <summary>Dashing stuns foes passed through (Stormcantor).</summary>
     public bool StaticDash { get; init; }
-    /// <summary>Coins are health: a hit costs 3 coins; with none, the next hit kills (Tithe Warden).</summary>
+    /// <summary>Coins are health: a hit costs 3 coins (6 for a whole heart on Hard); with none, the next hit kills (Tithe Warden).</summary>
     public bool CoinsAsHealth { get; init; }
     /// <summary>Starting coins.</summary>
     public int StartingCoins { get; init; }
@@ -276,7 +276,7 @@ public static class CharacterCatalog
             ElementId = "coin",
             WeaponText = "Tithe Blade",
             WeaponIcon = "🪙",
-            SpecialText = "A hit costs 3 coins · more coins, cheaper shops",
+            SpecialText = "Half a heart costs 3 coins · cheaper shops",
             ActorId = "hero_tithe_warden",
             AltarFacing = Vector2.Right,
             AltarFeetOffset = 98f,

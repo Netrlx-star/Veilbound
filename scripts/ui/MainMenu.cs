@@ -463,7 +463,7 @@ public partial class MainMenu : Control
         int hearts = hero.MaxHealth / 2;
         string wards = hero.RegenWards > 0 ? $" + {hero.RegenWards} Wards" : "";
         if (_statHpLabel != null) _statHpLabel.Text = hero.RandomKit ? "❤️ Vitality:   ??? (rolled each run)"
-            : hero.CoinsAsHealth ? $"❤️ Vitality:   ½ Heart + {hero.StartingCoins} coins (3 per hit)"
+            : hero.CoinsAsHealth ? $"❤️ Vitality:   ½ Heart + {hero.StartingCoins} coins (3 per half heart)"
             : $"❤️ Vitality:   {hero.MaxHealth / 2f:0.#} Heart{(hero.MaxHealth == 2 ? "" : "s")} ({hero.MaxHealth} HP){wards}";
         if (_statDmgLabel != null) _statDmgLabel.Text = hero.RandomKit ? "🗡️ Damage:     ???"
             : $"🗡️ Damage:     {hero.Damage:0.0} Base ({hero.AttackSummary})";
