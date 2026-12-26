@@ -3,10 +3,11 @@ extends SceneTree
 # What today's fight rooms do to a hero: a simple player with the real controls walks into every fight of some seeded floors,
 # through a door, and wins it. It prints hits taken, game time and foes for each floor, for one ranged and one blade hero.
 # It measures and doesn't judge: docs/fight-rooms.md keeps the numbers before and after a change of the rooms.
-#   BENCH_HEROES="0,1"  BENCH_FLOORS="1,2,3"  BENCH_SEEDS=10  BENCH_FIRST=1
+#   BENCH_HEROES="0,1"  BENCH_FLOORS="1,2,3"  BENCH_SEEDS=10  BENCH_FIRST=1  BENCH_SPLIT=1 (also one line for each group of foes)
 # Run it like a test: headless, --fixed-fps 60, with a user folder of its own.
 
 const MAX_S := 60.0
+const GROUP_WORD := 2       # "4,3 two_graves- watcher Shooter@..."
 
 var gm: Node
 var held := ""
@@ -66,6 +67,10 @@ func play(hero: Node2D, blade: bool, reach: float) -> void:
 		Input.action_press(want)
 		held = want
 
+## The group's id in a line of DebugPlan, "?" in versions without plans.
+func group_of(line: String) -> String:
+	return line.get_slice(" ", GROUP_WORD) if line.get_slice_count(" ") > GROUP_WORD else "?"
+
 func median(a: Array) -> float:
 	a.sort()
 	return a[a.size() / 2] if a.size() > 0 else 0.0
@@ -90,6 +95,8 @@ func measure(cls: int, floor_no: int) -> void:
 	var counts := []
 	var late := 0
 	var who := ""
+	var groups := {}           # group -> hits of its fights
+	var causes := {}           # what hit -> hits
 	var first := int(env("BENCH_FIRST", "1"))
 	for s in range(first, first + int(env("BENCH_SEEDS", "10"))):
 		gm.DebugUnlockAll()
@@ -102,6 +109,9 @@ func measure(cls: int, floor_no: int) -> void:
 			gm.NextFloor()
 			await ticks(4)
 		var layout: String = rm().DebugLayout()
+		var plan := {}
+		if rm().has_method("DebugPlan"):
+			for line: String in rm().DebugPlan().split("\n"): plan[line.get_slice(" ", 0)] = line
 		for i in layout.length():
 			if layout[i] != "1" or i == 40: continue
 			var hero: Node2D = get_first_node_in_group("player")
@@ -126,6 +136,7 @@ func measure(cls: int, floor_no: int) -> void:
 				var now: Dictionary = hero.DebugSnapshot()
 				if now["hp"] < hp or now["wards"] < wards:
 					taken += (hp - now["hp"] if now["hp"] < hp else 0) + (wards - now["wards"] if now["wards"] < wards else 0)
+					causes[hero.DebugHurtBy] = causes.get(hero.DebugHurtBy, 0) + 1
 					hero.DebugSetHealth(40)
 					now = hero.DebugSnapshot()
 				hp = now["hp"]; wards = now["wards"]
@@ -133,9 +144,18 @@ func measure(cls: int, floor_no: int) -> void:
 			if t >= MAX_S: late += 1
 			for e: Node in foes(): e.queue_free()
 			hits.append(taken); times.append(t)
+			var group := group_of(plan.get("%d,%d" % [cell.x, cell.y], ""))
+			if not groups.has(group): groups[group] = []
+			groups[group].append(taken)
 			await ticks(3)
 		gm.EndRun(false)
 		await ticks(3)
+	if env("BENCH_SPLIT", "") != "":
+		print("CAUSE | %s | %d | %s |" % [who, floor_no, causes])
+		for g: String in groups:
+			var all := 0.0
+			for h: float in groups[g]: all += h
+			print("GROUP | %s | %d | %s | %d | %.2f |" % [who, floor_no, g, groups[g].size(), all / groups[g].size()])
 	var sum := 0.0
 	for h: float in hits: sum += h
 	var mean := sum / maxf(1.0, hits.size())
