@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Exports the Windows build to build/windows/Veilbound.exe.
+    Exports the Windows build to build/windows/Veilbound.exe, with Showcase.bat beside it.
 
 .DESCRIPTION
     Turns off dotnet's MSBuild node reuse, MSBuild server and Roslyn compiler server for this export only.
@@ -26,6 +26,8 @@ try {
     New-Item -ItemType Directory -Force "build\windows" | Out-Null
     & $Godot --headless --path . --export-release "Windows Desktop" build/windows/Veilbound.exe
     if ($LASTEXITCODE -ne 0) { Write-Host "Export failed (exit code $LASTEXITCODE)." -ForegroundColor Red; exit $LASTEXITCODE }
+    # Starts the showcase: only the three stations, nothing recorded, no question to the server
+    Set-Content -Encoding ascii "build\windows\Showcase.bat" "@echo off", 'start "" "%~dp0Veilbound.exe" -- --showcase'
     Write-Host "Exported to build\windows\Veilbound.exe" -ForegroundColor Green
 }
 finally {
