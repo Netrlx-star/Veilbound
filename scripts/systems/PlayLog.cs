@@ -32,6 +32,7 @@ public partial class PlayLog : Node
     private ulong _oldRooms;       // the run before may still be on the screen while the new one fades in: it doesn't count
     private Room _fightRoom;       // the fight being measured
     private double _roomSince;
+    private int _byMouse, _byKeys;  // attacks of this run
     private int _floor;
     private int _runs;             // logged since the game started
     private ulong _endedAt;
@@ -47,9 +48,10 @@ public partial class PlayLog : Node
         GameEvents.RunStarted += (hero, mode, continued) => Begin(hero, mode, continued);
         GameEvents.RunEnded += (victory, _) => End(victory ? "won" : "died", victory ? "" : Hero?.LastHurtBy?.Name ?? HurtCause.Unknown.Name);
         GameEvents.RoomEntered += (_, _, type) => EnterRoom(type);
-        GameEvents.PlayerAttacked += _ => First("attack");
+        GameEvents.PlayerAttacked += _ => { First("attack"); if (Hero?.AimedWithMouse == true) _byMouse++; else _byKeys++; };
         GameEvents.PlayerDashed += (_, _) => First("dash");
         GameEvents.HeroHit += (cause, paid, left, most) => Line("hit", cause?.Name ?? HurtCause.Unknown.Name, $"paid by {paid}, {left} of {most} left");
+        GameEvents.HeroHealed += (source, amount, left, most) => Line("healed", source, $"{amount}, {left} of {most} left");
         GameEvents.BossParried += (boss, attack) => Line("parry", _firsts.Add("parry") ? "first" : "", HurtCause.OfBoss(boss, attack).Name);
         GameEvents.BossBegan += name => Callable.From(() => Line("boss", HurtCause.OfBoss(name, "").Name)).CallDeferred();   // after the room's own line
         GameEvents.BossPhase += (_, phase, count) => { Line("phase", $"{phase} of {count}"); Write(); };
@@ -86,12 +88,19 @@ public partial class PlayLog : Node
         _left.Clear();
         _firsts.Clear();
         _frames.Clear();
+        _byMouse = _byKeys = 0;
         _fightRoom = null;
         _floor = gm.CurrentFloor;
         _roomSince = Now;
         _display = Display();
-        string kind = gm.ActiveStation != null ? $"station {gm.ActiveStation.Number}" : gm.ActiveTrial != null ? $"trial {gm.ActiveTrial.Id}" : gm.IsDailyRun ? "daily" : gm.DemoMode ? "demo" : "run";
+        string kind = gm.ActiveStation != null ? $"station {gm.ActiveStation.Number}" : gm.ActiveTrial != null ? $"trial {gm.ActiveTrial.Id}" : gm.IsDailyRun ? "daily" : gm.DemoMode ? "demo" : gm.IsSeededRun ? "chosen seed" : "run";
         Add(continued ? "continued" : "start", Letter, $"{hero.Class}", $"{mode}", kind, $"seed {RunRng.Seed}", $"version {gm.RunContentVersion}", _display);
+        if (hero.RandomKit)
+        {
+            var roll = CharacterCatalog.Resolve(hero);
+            Add("rolled", roll.Attack == AttackStyle.Blade ? "blade" : "tears", FormattableString.Invariant(
+                $"health {roll.MaxHealth}, damage {roll.Damage:0.0}, attack every {roll.FireRate:0.00} s, speed {roll.MoveSpeed:0}, range {roll.ProjectileRange:0}"));
+        }
         if (_runs > 1 && _endedAt > 0) Add("again", $"run {_runs}", $"{(Time.GetTicksMsec() - _endedAt) / 1000} s after the last one");
         Write();
     }
@@ -131,6 +140,7 @@ public partial class PlayLog : Node
     private void Finish(string what, params string[] rest)
     {
         if (_file == null) return;
+        if (_byMouse + _byKeys > 0) Add("aimed", $"mouse {_byMouse}", $"keys {_byKeys}");
         Add(rest.Append(_fightRoom != null ? FrameText() : "").Prepend(what).ToArray());
         Write();
         _file = null;
@@ -152,7 +162,7 @@ public partial class PlayLog : Node
                 if (ms >= 0f) _frames.Add(ms);
                 if (_fightRoom.IsCleared)
                 {
-                    Add("cleared", Seconds(Now - _roomSince), FrameText());
+                    Add("cleared", Seconds(Now - _roomSince), FrameText(), Hero is { } h ? $"{h.Stats.CurrentHealth} of {h.Stats.MaxHealth} left" : "");
                     _fightRoom = null;
                     Write();
                 }

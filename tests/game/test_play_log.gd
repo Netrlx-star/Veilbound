@@ -114,6 +114,9 @@ func run() -> void:
 	await ticks(100)
 	h.DebugSetHealthPool(8)
 	await strike()
+	h.UseHeart(1)
+	await strike()
+	h.WinBack()
 
 	var plan: String = rooms().DebugPlan().split("\n")[0]
 	var cell := plan.get_slice(" ", 0).split(",")
@@ -161,6 +164,9 @@ func run() -> void:
 	ok("first_attack_once", has(said, ["attack", "first"]) and said.count("\tattack\t") == 1)
 	ok("first_dash", has(said, ["dash", "first"]))
 	ok("key_and_bomb", has(said, ["key", "used"]) and has(said, ["bomb", "used"]))
+	ok("healed", has(said, ["healed", "a heart", "1, 8 of 8 left"]) and has(said, ["healed", "striking back"]))
+	ok("health_after_a_fight", said.contains(" left\r\n") and RegEx.create_from_string("\tcleared\t.*\t\\d+ of \\d+ left").search(said) != null)
+	ok("aim", has(said, ["aimed", "mouse 0", "keys 2"]))
 	ok("hit", has(said, ["hit", "the dark", "paid by health, 7 of 8 left"]))
 	ok("room", has(said, ["room", plan.get_slice(" ", 1).trim_suffix("|").trim_suffix("-").trim_suffix("|"), plan.get_slice(" ", 2), "foes"]), plan)
 	ok("cleared_with_frames", has(said, ["cleared", " s", "slowest 1%"]))
