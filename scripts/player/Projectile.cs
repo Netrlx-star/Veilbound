@@ -88,7 +88,7 @@ public partial class Projectile : Area2D
 
     // Dozens of bright shots along the same lines flicker (measured by test_flashes), so a swarm is drawn softer
     private const int SwarmFrom = 16, SwarmFull = 40;
-    private const float SwarmAlpha = 0.35f;
+    private const float SwarmAlpha = 0.18f;   // 0.35 until Chasers stood firm: now every shot takes the same line
     private static int _flying;
     public override void _EnterTree() => _flying++;
     public override void _ExitTree() => _flying--;

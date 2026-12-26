@@ -654,6 +654,8 @@ public partial class BaseEnemy : CharacterBody2D
 
     /// <summary>Physics frames between two full flashes of one foe: at most three a second (WCAG 2.2). Hits in between only shimmer.</summary>
     public const ulong FlashPause = 21;
+    /// <summary>A foe that stands firm takes every flash in the same place, so it rests longer: two a second.</summary>
+    private ulong FlashRest => Braces ? 30ul : FlashPause;
     private const float ShimmerShare = 0.2f;
     /// <summary>Physics frames a full flash is seen (0.14 s).</summary>
     private const ulong FlashFrames = 9;
@@ -666,8 +668,8 @@ public partial class BaseEnemy : CharacterBody2D
         ulong now = Engine.GetPhysicsFrames();
         FlashedFully = now >= _fullFlashAfter;
         // Two shots together, or a power set off by the hit itself: the shimmer must not wipe out the flash that still runs
-        bool keep = !FlashedFully && now + FlashPause < _fullFlashAfter + FlashFrames;
-        if (FlashedFully) _fullFlashAfter = now + FlashPause;
+        bool keep = !FlashedFully && now + FlashRest < _fullFlashAfter + FlashFrames;
+        if (FlashedFully) _fullFlashAfter = now + FlashRest;
         float share = FlashedFully ? 1f : ShimmerShare;
         if (!keep) _visual?.Flash((heavy ? 1.0f : 0.85f) * share);
         if (Sprite == null) return;
