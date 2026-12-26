@@ -27,7 +27,7 @@ Read this note first. Paths are relative to the repo root.
   hit weight and movement, music in play.
 
 ## WIP
-Nothing uncommitted from finished or half-done work. The user's own change stays out of commits: `.gitignore`.
+Nothing uncommitted from finished or half-done work.
 
 ## Routing table: open only what the task needs
 

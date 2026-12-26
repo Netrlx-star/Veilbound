@@ -38,3 +38,11 @@ override.cfg
 # Cloudflare Worker / Node tooling
 backend/node_modules/
 backend/.wrangler/
+
+
+# Obsidian workspace & cache
+**/.obsidian/workspace.json
+**/.obsidian/workspace-mobile.json
+**/.obsidian/cache
+**/vault/.obsidian/**
+
