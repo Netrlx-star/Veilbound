@@ -270,6 +270,8 @@ public partial class RoomManager : Node2D
                 pc.Stats.CurrentHealth = Mathf.Clamp(data.CurrentHealth, 1, pc.Stats.MaxHealth);
             }
 
+            pc.Stats.Tally = data.Tally ?? RunTally.From(pc.Stats.CurrentHealth);
+
             // Familiars, auras and Wards follow the restored loadout
             Items.ItemEffects.SyncCompanions(pc);
             if (data.Wards >= 0) pc.Stats.Wards = data.Wards;

@@ -531,7 +531,7 @@ public class ItemData
 
         ApplyEffects(stats);
         stats.Recalculate();
-        if (MaxHealthBonus > 0) player.Heal(MaxHealthBonus);
+        if (MaxHealthBonus > 0) player.HealBy(Name, MaxHealthBonus);
 
         if (UI.HUD.Instance != null && GodotObject.IsInstanceValid(UI.HUD.Instance)) UI.HUD.Instance.AddPassiveRelic(this);
         stats.CollectedItems.Add(this);

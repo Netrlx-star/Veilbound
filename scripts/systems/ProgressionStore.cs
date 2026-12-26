@@ -71,7 +71,26 @@ public static class ProgressionStore
             CREATE INDEX IF NOT EXISTS idx_runscores_mode_daily ON RunScores (Mode, DailyDate, Score DESC);
             """),
         // v3 (2026-12): which dungeon a run was played in (every run so far: the first)
-        (3, "ALTER TABLE RunScores ADD COLUMN ContentVersion INTEGER NOT NULL DEFAULT 1;")
+        (3, "ALTER TABLE RunScores ADD COLUMN ContentVersion INTEGER NOT NULL DEFAULT 1;"),
+        // v4 (2026-12): every finished run, guests too (see RunHistory). Health in half hearts.
+        (4, """
+            CREATE TABLE IF NOT EXISTS RunHistory (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ProfileId INTEGER NOT NULL, EndedAt TEXT NOT NULL,
+                Hero TEXT NOT NULL, Difficulty TEXT NOT NULL, Kind TEXT NOT NULL, Seed TEXT NOT NULL, ContentVersion INTEGER NOT NULL,
+                Victory INTEGER NOT NULL, Floor INTEGER NOT NULL, Rooms INTEGER NOT NULL, Kills INTEGER NOT NULL, Seconds REAL NOT NULL, KilledBy TEXT NOT NULL,
+                StartHealth INTEGER NOT NULL, MaxHealth INTEGER NOT NULL, Health INTEGER NOT NULL,
+                HealthLost INTEGER NOT NULL, HealthWon INTEGER NOT NULL, RallyWon INTEGER NOT NULL,
+                LowestHealth INTEGER NOT NULL, LowestFloor INTEGER NOT NULL,
+                FOREIGN KEY (ProfileId) REFERENCES Profiles(Id) ON DELETE CASCADE
+            );
+            CREATE INDEX IF NOT EXISTS idx_runhistory_profile ON RunHistory (ProfileId, Id DESC);
+            CREATE TABLE IF NOT EXISTS RunRelics (
+                RunId INTEGER NOT NULL, Position INTEGER NOT NULL, ItemId TEXT NOT NULL,
+                PRIMARY KEY (RunId, Position),
+                FOREIGN KEY (RunId) REFERENCES RunHistory(Id) ON DELETE CASCADE
+            );
+            """)
     };
 
     public static int LatestVersion => Migrations[^1].Version;
@@ -142,7 +161,7 @@ public static class ProgressionStore
 
     private static string Now => DateTime.UtcNow.ToString("o");
 
-    private static long ProfileId(SqliteConnection conn, string key)
+    internal static long ProfileId(SqliteConnection conn, string key)
     {
         using (var ins = conn.CreateCommand())
         {

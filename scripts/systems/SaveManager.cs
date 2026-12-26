@@ -67,7 +67,8 @@ public class SavedRunData
     public int Debt { get; set; }                                     // coins owed to the Broker
     public bool DebtHalf { get; set; }                                // the next coin goes to him
     public int Wards { get; set; } = -1;                              // -1 = not saved (older save)
-    public string Mode { get; set; } = "standard";                    // "daily" for the Daily Rite
+    public RunTally Tally { get; set; }                               // null in older saves
+    public string Mode { get; set; } = "standard";                    // "daily" for the Daily Rite, "seeded" for a chosen seed
     public string HeldTrinketId { get; set; } = "";
     public string TrialId { get; set; } = "";
     public string HeldOmenId { get; set; } = "";
@@ -203,7 +204,8 @@ public static class SaveManager
         data.HeldTrinketId = player.Stats.HeldTrinket?.Id ?? "";
         data.TrialId = gm.ActiveTrial?.Id ?? "";
         data.HeldOmenId = player.Stats.HeldOmen?.Id ?? "";
-        data.Mode = gm.IsDailyRun ? "daily" : "standard";
+        data.Mode = gm.IsDailyRun ? "daily" : gm.IsSeededRun ? "seeded" : "standard";
+        data.Tally = player.Stats.Tally;
         data.DailyDate = gm.DailyDate;
         data.KillCounter = player.Stats.KillCounter;
         data.AttackCounter = player.Stats.AttackCounter;

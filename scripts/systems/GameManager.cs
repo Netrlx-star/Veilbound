@@ -69,6 +69,7 @@ public partial class GameManager : Node
         GetTree().Root.Theme = theme;
         UI.UiFeedback.Install(GetTree());         // hover tick + click on every button
         Items.ItemEffects.Install();              // relic effects listen to game events
+        RunHistory.Install();
         // Achievements and unlocks (deferred: the DatabaseManager autoload is ready after this one)
         Callable.From(() => AddChild(new ProgressionManager { Name = "ProgressionManager" })).CallDeferred();
         if (OS.IsDebugBuild()) ContentValidator.ValidateAndReport(); // catches broken item/hero tables early
@@ -210,6 +211,17 @@ public partial class GameManager : Node
         StartNewRun();
     }
 
+    /// <summary>"-- --seed=N": every plain run starts with this seed; 0 without it.</summary>
+    private static readonly ulong ChosenSeed = ReadChosenSeed();
+    private static ulong ReadChosenSeed()
+    {
+        foreach (string arg in OS.GetCmdlineUserArgs())
+            if (arg.StartsWith("--seed=") && ulong.TryParse(arg["--seed=".Length..], out ulong seed)) return seed;
+        return 0;
+    }
+    /// <summary>The player chose the seed: the run is stored, but never ranked.</summary>
+    public bool IsSeededRun { get; private set; }
+
     /// <summary>The content version this run started with. Continue keeps it, however often.</summary>
     public int RunContentVersion { get; private set; } = ContentVersion.Current;
     /// <summary>The run was started before the dungeon last changed.</summary>
@@ -232,7 +244,8 @@ public partial class GameManager : Node
         IsDailyRun = _startingDaily;
         if (!IsDailyRun) DailyDate = "";
         _startingDaily = false;
-        RunRng.Begin(NextRunSeed != 0 ? NextRunSeed : DemoMode ? ShowcaseSeed : 0);
+        IsSeededRun = ChosenSeed != 0 && NextRunSeed == 0 && ActiveTrial == null && !DemoMode;
+        RunRng.Begin(NextRunSeed != 0 ? NextRunSeed : DemoMode ? ShowcaseSeed : IsSeededRun ? ChosenSeed : 0);
         NextRunSeed = 0;
         ItemPool.Reset();
         RunContentVersion = ContentVersion.Current;
@@ -262,6 +275,7 @@ public partial class GameManager : Node
         FreshRunPending = false;
         RunContentVersion = data.ContentVersion;
         IsDailyRun = data.Mode == "daily";
+        IsSeededRun = data.Mode == "seeded";
         ActiveTrial = MetaCatalog.FindTrial(data.TrialId);
         DailyDate = IsDailyRun ? data.DailyDate ?? "" : "";
         RunRng.Restore(data.Seed, data.RngStates);   // older saves: a fresh seed
@@ -458,6 +472,21 @@ public partial class GameManager : Node
 
     /// <summary>Database schema version (debug/test helper).</summary>
     public int DebugSchemaVersion() => ProgressionStore.CurrentVersion();
+
+    /// <summary>Every run stored on this PC, oldest first (debug/test helper).</summary>
+    public Godot.Collections.Array<Godot.Collections.Dictionary> DebugRunHistory() => RunHistory.DebugAll();
+
+    /// <summary>Makes the database one of an older version again and upgrades it anew (debug/test helper).</summary>
+    public void DebugUpgradeFromVersion3()
+    {
+        using (var conn = DatabaseManager.Instance.OpenSharedConnection())
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "DROP TABLE RunRelics; DROP TABLE RunHistory; PRAGMA user_version = 3;";
+            cmd.ExecuteNonQuery();
+        }
+        ProgressionStore.Migrate();
+    }
 
     /// <summary>Achievements earned this run, comma-separated (debug/test helper).</summary>
     public string DebugRunEarned()

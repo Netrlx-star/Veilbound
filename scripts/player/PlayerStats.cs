@@ -10,7 +10,10 @@ public class PlayerStats
 {
     // ── Health & Bloodbound Rally ──
     public int MaxHealth { get; set; } = 6;       // In half-hearts (6 = 3 full hearts)
-    public int CurrentHealth { get; set; } = 6;
+    public int CurrentHealth { get => _health; set { Tally.Changed(_health, value); _health = value; } }
+    private int _health = 6;
+    /// <summary>What was lost and won back in this run.</summary>
+    public Systems.RunTally Tally { get; set; } = new();
     public int RallyHealth { get; set; } = 0;     // Recoverable damage window (Dead Cells / Bloodborne)
     public float RallyTimer { get; set; } = 0.0f;
 
@@ -186,8 +189,7 @@ public class PlayerStats
     /// </summary>
     public bool TakeDamage(int amount = 1)
     {
-        CurrentHealth -= amount;
-        if (CurrentHealth < 0) CurrentHealth = 0;
+        CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
         return CurrentHealth <= 0;
     }
 

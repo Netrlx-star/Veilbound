@@ -63,6 +63,8 @@ public static class GameEvents
 
     /// <summary>(what hurt or null, who paid, health left, most health) for every hit that got through.</summary>
     public static event Action<Player.HurtCause, string, int, int> HeroHit;
+    /// <summary>(what healed, half hearts, health now, most health) whenever the hero gets health back.</summary>
+    public static event Action<string, int, int, int> HeroHealed;
     /// <summary>(boss, attack id) when a blade parried a boss's strike.</summary>
     public static event Action<string, string> BossParried;
     /// <summary>(boss) as it enters.</summary>
@@ -118,6 +120,7 @@ public static class GameEvents
     public static void RaisePlayerAttacked(Godot.Vector2 dir) => Each(PlayerAttacked, h => h(dir));
     public static void RaisePlayerDashed(Godot.Vector2 from, Godot.Vector2 to) => Each(PlayerDashed, h => h(from, to));
     public static void RaiseHeroHit(Player.HurtCause cause, string paidBy, int left, int most) => Each(HeroHit, h => h(cause, paidBy, left, most));
+    public static void RaiseHeroHealed(string source, int amount, int left, int most) => Each(HeroHealed, h => h(source, amount, left, most));
     public static void RaiseBossParried(string boss, string attack) => Each(BossParried, h => h(boss, attack));
     public static void RaiseBossBegan(string boss) => Each(BossBegan, h => h(boss));
     public static void RaiseBossPhase(string boss, int phase, int phases) => Each(BossPhase, h => h(boss, phase, phases));

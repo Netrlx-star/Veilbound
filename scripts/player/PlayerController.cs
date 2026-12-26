@@ -173,6 +173,7 @@ public partial class PlayerController : CharacterBody2D
             Callable.From(GrantStartingKit).CallDeferred();
         }
         Items.ItemEffects.SyncCompanions(this);
+        Stats.Tally = Systems.RunTally.From(Stats.CurrentHealth);
 
         EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
         EmitSignal(SignalName.StatsChanged);
@@ -243,7 +244,11 @@ public partial class PlayerController : CharacterBody2D
             ["form_body"] = InBodyForm,
             ["dashing"] = IsDashing,
             ["element"] = Hero?.Element?.Id ?? "",
-            ["power_ready"] = Powers.Ready
+            ["power_ready"] = Powers.Ready,
+            ["lost"] = Stats.Tally.Lost,
+            ["won"] = Stats.Tally.Won,
+            ["rally_won"] = Stats.Tally.Rally,
+            ["lowest"] = Stats.Tally.Lowest
         };
     }
 
@@ -480,9 +485,9 @@ public partial class PlayerController : CharacterBody2D
         switch (omen.Type)
         {
             case Items.OmenType.Lantern: rm?.RevealWholeMap(); break;
-            case Items.OmenType.Hearth: Heal(Stats.MaxHealth); break;
+            case Items.OmenType.Hearth: HealBy("the Omen of the Hearth", Stats.MaxHealth); break;
             case Items.OmenType.Gate:
-                if (rm == null || !rm.TeleportToRoomType(3)) Heal(2); // no treasure room left: a small mercy
+                if (rm == null || !rm.TeleportToRoomType(3)) HealBy("the Omen of the Gate", 2); // no treasure room left: a small mercy
                 break;
             case Items.OmenType.Plenty: rm?.SpawnBonusPedestal(GlobalPosition + new Vector2(0, -70)); break;
             case Items.OmenType.Veil:
@@ -667,7 +672,7 @@ public partial class PlayerController : CharacterBody2D
                 break;
 
             case Items.ActiveItemType.CoinEaterIdol:
-                Heal(2);
+                HealBy("the Coin-Eater Idol", 2);
                 break;
         }
 
@@ -1137,6 +1142,8 @@ public partial class PlayerController : CharacterBody2D
     }
 
     private MouseAim _mouse;
+    /// <summary>The last attack was aimed with the mouse, not with the keys.</summary>
+    public bool AimedWithMouse { get; private set; }
 
     /// <summary>A bot's mouse: the pointer at this place, the left button held or not (test helper).</summary>
     public void DebugMouse(Vector2 point, bool held) => _mouse?.DebugHold(point, held);
@@ -1157,8 +1164,9 @@ public partial class PlayerController : CharacterBody2D
             if (Input.IsActionPressed(Systems.Names.ShootLeft))  dir = Vector2.Left;
             if (Input.IsActionPressed(Systems.Names.ShootRight)) dir = Vector2.Right;
 
-            if (dir != Vector2.Zero && !(mouse && _mouse.PressedLast)) return dir;
+            if (dir != Vector2.Zero && !(mouse && _mouse.PressedLast)) { AimedWithMouse = false; return dir; }
         }
+        AimedWithMouse = mouse;
         if (mouse) return _mouse.Direction(this, Hero?.Attack == Systems.AttackStyle.Blade ? GlobalPosition : _projectileSpawnPoint?.GlobalPosition ?? GlobalPosition);
 
         // 2. The attack button, in walking direction
@@ -1371,13 +1379,24 @@ public partial class PlayerController : CharacterBody2D
     {
         if (Stats.RallyHealth > 0)
         {
-            Stats.RallyHealth = Mathf.Max(0, Stats.RallyHealth - 1);
-            Stats.CurrentHealth = Mathf.Min(Stats.MaxHealth, Stats.CurrentHealth + 1);
             Stats.RallyTimer = Stats.RallyWindow; // Refresh window
-            EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
-            EmitSignal(SignalName.RallyChanged, Stats.RallyHealth, Stats.RallyTimer);
+            WinBack();
             UI.FloatingCombatText.Spawn(GetTree().CurrentScene, GlobalPosition, "✨ +RALLY", new Color(1.0f, 0.78f, 0.25f));
         }
+    }
+
+    /// <summary>Half a heart of Rally comes back.</summary>
+    public void WinBack()
+    {
+        if (Stats.RallyHealth <= 0) return;
+        Stats.RallyHealth--;
+        int before = Stats.CurrentHealth;
+        Stats.CurrentHealth = Mathf.Min(Stats.MaxHealth, before + 1);
+        EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
+        EmitSignal(SignalName.RallyChanged, Stats.RallyHealth, Stats.RallyTimer);
+        if (Stats.CurrentHealth == before) return;
+        Stats.Tally.Rally++;
+        Systems.GameEvents.RaiseHeroHealed("striking back", 1, Stats.CurrentHealth, Stats.MaxHealth);
     }
 
     private void HandleRallyDecay(double delta)
@@ -1460,13 +1479,18 @@ public partial class PlayerController : CharacterBody2D
             Stats.Wards = Mathf.Min(PlayerStats.WardCap, Stats.Wards + 1);
             NotifyStatsChanged();
         }
-        else Heal(halfHearts);
+        else HealBy("a heart", halfHearts);
     }
 
-    public void Heal(int amount = 1)
+    public void Heal(int amount) => HealBy("something", amount);
+
+    /// <summary>Gives health back, and says what did it.</summary>
+    public void HealBy(string source, int amount)
     {
+        int before = Stats.CurrentHealth;
         Stats.Heal(amount);
         EmitSignal(SignalName.HealthChanged, Stats.CurrentHealth, Stats.MaxHealth);
+        if (Stats.CurrentHealth > before) Systems.GameEvents.RaiseHeroHealed(source, Stats.CurrentHealth - before, Stats.CurrentHealth, Stats.MaxHealth);
     }
 
     private void HandleInvincibility(double delta)

@@ -261,6 +261,11 @@ public partial class Game : Node2D
             _hud?.UpdateRunRecordOutcome(new Systems.RunRecordOutcome(previewScore, false, false, 0, $"Trial · {gm.ActiveTrial.Name} — not ranked."));
             return;
         }
+        if (gm?.IsSeededRun == true)
+        {
+            _hud?.UpdateRunRecordOutcome(new Systems.RunRecordOutcome(previewScore, false, false, 0, "Chosen seed — not ranked."));
+            return;
+        }
         if (gm?.DemoMode == true)
         {
             _hud?.UpdateRunRecordOutcome(new Systems.RunRecordOutcome(previewScore, false, false, 0, "Showcase demo run — not recorded."));

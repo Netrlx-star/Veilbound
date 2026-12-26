@@ -80,7 +80,7 @@ public static class ItemEffects
                 int stacks = 0;
                 foreach (var m in s.Block.Mods) if (m.Source == "buff:bloodlust") stacks++;
                 if (stacks < BloodlustMaxStacks) { s.Block.Add(new StatMod(Stat.FireDelay, ModKind.PercentAdd, -0.04f, "buff:bloodlust")); s.Recalculate(); }
-                if (s.RallyHealth > 0) { s.RallyHealth--; s.CurrentHealth = Mathf.Min(s.MaxHealth, s.CurrentHealth + 1); }
+                P.WinBack();
             }
         }
 
@@ -117,9 +117,9 @@ public static class ItemEffects
         bool wasBurning = enemy.StatusManager != null && enemy.StatusManager.HasEffect(StatusEffectType.Burn);
 
         // Vampiric Thorn: every 25th kill heals half a heart
-        if (s.HasRelic("vampiric_thorn") && s.KillCounter % VampiricThornEvery == 0) p.Heal(1);
+        if (s.HasRelic("vampiric_thorn") && s.KillCounter % VampiricThornEvery == 0) p.HealBy("Vampiric Thorn", 1);
         // Pact of Hunger (curse): every 15th kill heals half a heart
-        if (s.HasRelic("pact_of_hunger") && s.KillCounter % 15 == 0) p.Heal(1);
+        if (s.HasRelic("pact_of_hunger") && s.KillCounter % 15 == 0) p.HealBy("Pact of Hunger", 1);
 
         // Lingering Shade: the fallen rise as allied ghosts for a moment
         if (s.HasRelic("lingering_shade")) SpawnAllyGhost(pos, 3f);
@@ -170,7 +170,7 @@ public static class ItemEffects
         if (s.Block.RemoveFrom("buff:bloodlust") > 0) { s.Recalculate(); p.NotifyStatsChanged(); }
         if (s.Wards < s.RegenWards) { s.Wards = s.RegenWards; p.NotifyStatsChanged(); }
         // Bloodsworn: clearing a room after being hit in it heals half a heart
-        if (s.HasSynergy("bloodsworn") && _hitThisRoom) p.Heal(1);
+        if (s.HasSynergy("bloodsworn") && _hitThisRoom) p.HealBy("Bloodsworn", 1);
         _hitThisRoom = false;
     }
 
