@@ -92,19 +92,9 @@ public static class ItemEffects
         if (s.HasRelic("stormglass_vial"))
             LightningArc(enemy.GlobalPosition, hit.Damage * 0.5f, enemy, hit.ProcDepth + 1);
 
-        // Winter's Hymn: the 3rd hit on a slowed foe freezes it
-        if (s.HasRelic("winters_hymn") && enemy.StatusManager?.HasRelicSlow == true)
-        {
-            int n = (int)enemy.GetMeta("hymn_hits", 0) + 1;
-            if (n >= 3)
-            {
-                n = 0;
-                enemy.StatusManager.ApplyEffect(StatusEffectType.Freeze, 1.5f, 0f);
-                UI.FloatingCombatText.Spawn(enemy.GetTree().CurrentScene, enemy.GlobalPosition + new Vector2(0, -20), "FROZEN",
-                    new Color(0.85f, 0.95f, 1f), true);
-            }
-            enemy.SetMeta("hymn_hits", n);
-        }
+        // Winter's Hymn: hits chill, the 3rd in a row freezes
+        if (s.HasRelic("winters_hymn") && enemy.StatusManager?.HymnHit() == true)
+            UI.FloatingCombatText.Spawn(enemy.GetTree().CurrentScene, enemy.GlobalPosition + new Vector2(0, -20), "FROZEN", new Color(0.85f, 0.95f, 1f), true);
     }
 
     private static void OnEnemyKilled(BaseEnemy enemy)

@@ -76,7 +76,7 @@ public class ActiveItemData
             Id = "hourglass_of_time",
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Defense,
             Name = "Hourglass of Time",
-            Description = "Freeze all enemies for 4s! (3 Charges)",
+            Description = "Slow all enemies for 4s! (3 Charges)",
             MaxCharges = 3,
             ItemColor = new Color(0.95f, 0.8f, 0.25f)
         },

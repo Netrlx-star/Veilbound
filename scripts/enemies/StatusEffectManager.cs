@@ -20,7 +20,7 @@ public class ActiveStatus
     public float TickTimer;
     public float DamagePerTick;
     public int Stacks;
-    /// <summary>A power's chill, not a relic's: relics that look for slowed foes to freeze ignore it.</summary>
+    /// <summary>A short chill, not a relic's slow, which it never replaces or lengthens.</summary>
     public bool Weak;
 }
 
@@ -58,10 +58,9 @@ public partial class StatusEffectManager : Node
 
     public bool HasEffect(StatusEffectType type) => _activeEffects.ContainsKey(type);
 
-    /// <summary>Slowed by a relic, not only by a hero power's chill.</summary>
-    public bool HasRelicSlow => _activeEffects.TryGetValue(StatusEffectType.Slow, out var slow) && !slow.Weak;
+    private bool HasRelicSlow => _activeEffects.TryGetValue(StatusEffectType.Slow, out var slow) && !slow.Weak;
 
-    /// <summary>A short slow from a hero power. It never replaces or lengthens a relic's.</summary>
+    /// <summary>A short slow from a hero power or Winter's Hymn. It never replaces or lengthens a relic's.</summary>
     public void ApplyChill(float duration)
     {
         if (HasRelicSlow) return;
@@ -93,6 +92,23 @@ public partial class StatusEffectManager : Node
         if (PowerCount == 0) return;
         PowerCount = 0;
         UpdateStatusBadges();
+    }
+
+    // ── Winter's Hymn ──
+    public const float HymnChill = 1f, HymnFreeze = 1.5f, HymnRest = 4f;
+    private int _hymnHits;
+    private float _hymnRest;   // frozen by it, and then safe from it
+
+    /// <summary>One hit with Winter's Hymn: it chills, and the 3rd before the slow ends freezes. True when it froze.</summary>
+    public bool HymnHit()
+    {
+        if (_enemy == null || _hymnRest > 0f) return false;
+        _hymnHits = HasEffect(StatusEffectType.Slow) ? _hymnHits + 1 : 1;
+        if (_hymnHits < 3) { ApplyChill(HymnChill); return false; }
+        _hymnHits = 0;
+        _hymnRest = HymnFreeze + HymnRest;
+        ApplyEffect(StatusEffectType.Freeze, HymnFreeze, 0f);
+        return true;
     }
 
     public void RefreshBaseSpeed(float newBaseSpeed)
@@ -157,6 +173,7 @@ public partial class StatusEffectManager : Node
         // Paused while the enemy can't be hurt (a boss's phase change): no damage numbers for damage that isn't dealt
         if (_enemy == null || _enemy.IsInvulnerable) return;
         if (PowerCount > 0 && (_countTimer -= (float)delta) <= 0f) ClearPowerCount();
+        if (_hymnRest > 0f) _hymnRest -= (float)delta;
         if (_activeEffects.Count == 0) return;
 
         var expired = new List<StatusEffectType>();

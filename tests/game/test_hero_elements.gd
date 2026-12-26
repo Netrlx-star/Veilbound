@@ -233,7 +233,7 @@ func blades() -> void:
 	for i in 24:
 		await attack(f, 12)
 		froze = froze or close.StatusManager.HasEffect(FREEZE)
-	ok("chill_no_hymn", not froze and lost(close) >= 24 * dmg(), lost(close))
+	ok("hymn_freezes_alone", froze and lost(close) >= 24 * dmg(), lost(close))
 	# A familiar's copy of the attack never counts, nor do the echo and its shards
 	await clear()
 	f = foe(Vector2(35, 0))

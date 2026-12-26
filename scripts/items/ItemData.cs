@@ -266,7 +266,7 @@ public class ItemData
             Id = "winters_hymn",
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
             Name = "Winter's Hymn",
-            Description = "The 3rd hit on a slowed foe freezes it!",
+            Description = "Hits chill. The 3rd in a row freezes the foe!",
             ItemColor = new Color(0.80f, 0.95f, 1.00f)
         },
         new ItemData

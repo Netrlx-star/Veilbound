@@ -67,7 +67,7 @@ Luck: +2% Rare per point. Actives: 25% of pedestals. Shop prices: 10 / 15 / 22 c
 | Heavy Reliquary | Common | Treasure, Shop | Stat | Damage Up! (heavier, slower shots) (+1 Damage) | start |
 | Thorned Rosary | Common | Treasure | Status | Hits may make foes bleed! | start |
 | Stormglass Vial | Uncommon | Treasure | Status | Hits arc lightning to a nearby foe! | First Rite of Union |
-| Winter's Hymn | Uncommon | Treasure | Status | The 3rd hit on a slowed foe freezes it! | start |
+| Winter's Hymn | Uncommon | Treasure | Status | Hits chill. The 3rd in a row freezes the foe! | start |
 | Witchfire Wick | Uncommon | Treasure | Status | Burning foes spread fire when they die! | Pyre Acolyte's Mark |
 | Carrion Moths | Uncommon | Treasure | Familiar | Kills may release a hunting moth! | start |
 | Ossuary Drum | Uncommon | Treasure | Status | Kills may make corpses explode! | Reaper's Tally |
@@ -104,7 +104,7 @@ Luck: +2% Rare per point. Actives: 25% of pedestals. Shop prices: 10 / 15 / 22 c
 | Active | Rarity | Pools | Charge | Effect | Unlock |
 |---|---|---|---|---|---|
 | Astral Burst | Uncommon | Treasure, Shop | 2 rooms | Clear bullets & blast enemies! (2 Charges) | start |
-| Hourglass of Time | Uncommon | Treasure, Shop | 3 rooms | Freeze all enemies for 4s! (3 Charges) | start |
+| Hourglass of Time | Uncommon | Treasure, Shop | 3 rooms | Slow all enemies for 4s! (3 Charges) | start |
 | Alchemist's Crucible | Common | Treasure, Shop | 4 rooms | Turn rocks & pots into riches! (4 Charges) | start |
 | Bloodbound Dagger | Rare | Treasure, Secret | 1 room | Pay blood for a 360° blade storm! (1 Charge) | start |
 | Bellshatter | Common | Treasure | 1 room | Stun nearby foes and shake them apart! | start |
@@ -167,12 +167,12 @@ Room-clear drops (ordinary rooms): trinket 7%, Omen 10%. Every shop sells one Om
 | Pyre Harvest | Witchfire Wick + Ossuary Drum | Corpse explosions set everything they hit on fire |
 | Usurer's Blade | Tithe Purse + Gilded Edge | Purse interest up to 10 · Gilded Edge up to +3 damage |
 | Frozen Hour | Orbiting Skull + Hourglass of Time | During the Hourglass, skulls spin twice as fast and freeze what they touch |
-| Bloodletter | Thorned Rosary + Bloodlust Sigil | Each bleed feeds Bloodlust and wins back Rally health |
+| Bloodletter | Thorned Rosary + Bloodlust Sigil | Each bleed feeds Bloodlust and counts for Rally like a swing |
 | Tolling Dusk | Sermon Bell + Cracked Bell | The Sermon Bell's ring always stuns |
 | Veilwalker | Shadowstep Charm + Astral Boots | A kill right after a blink refills the Shadowstep Charm |
 | Mothkin | any 3 of Hollow Comet, Carrion Moths, Candle Ward, Lantern Wisp, Grave Moth | Pale wings · Attacks shed light motes · +60 range |
 | Ashbound | any 3 of Solar Core, Swelling Ember, Witchfire Wick, Shroud of Ash, Ember Censer | Wreathed in embers · Burn deals 30% more damage |
-| Bloodsworn | any 3 of Thorned Rosary, Bloodlust Sigil, Vampiric Thorn, Last Vigil, Crimson Chalice, Bloodbound Dagger | Crimson trail · Rally lasts 4s · clearing a room after a hit heals half a heart |
+| Bloodsworn | any 3 of Thorned Rosary, Bloodlust Sigil, Vampiric Thorn, Last Vigil, Crimson Chalice, Bloodbound Dagger | Crimson trail · Rally lasts 4s, 2 swings win half a heart · clearing a room after a hit heals half a heart |
 | Ossuary | any 3 of Death Scythe, Gravebloom Seed, Ossuary Drum, Executioner's Brand, Bone Cage, Orbiting Skull | Bone-plated · a second orbiting skull · hits you take release bone shards |
 
 ## Bosses
