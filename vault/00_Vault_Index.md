@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "Release 2 (rooms with a face) is built and tested; the user plays it"
-next_up: "the user's yes to the design of release 3 (docs/superpowers/specs/2026-12-26-show-and-check-design.md); two runs by the user, then two friends"
+active_step: "Release 3 (show it and check it) is built and pushed; review, full test run and build check are open"
+next_up: "finish release 3 (see WIP); then two runs by the user, then two friends (docs/playtest-guide.md)"
 ---
 
 # Veilbound Vault Index
@@ -26,7 +26,12 @@ Read this note first. Paths are relative to the repo root.
   hit weight and movement, music in play.
 
 ## WIP
-Nothing uncommitted from finished or half-done work.
+Release 3 (`e4696cc` to `abaa76d`, design `docs/superpowers/specs/2026-12-26-show-and-check-design.md`): all five parts are committed, nothing uncommitted. Open:
+- Review of `c8e4a9c..HEAD` for bugs: started, stopped without a result.
+- Full test run (`-Cloud -Window -Heavy`, report to `docs/test-results.md`). Only the suites near each change ran, all passed.
+- `build/windows` (2026-12-26, 11:11) has everything and `Showcase.bat`, but was never started. Try both drivers and the .bat without internet.
+- Sealed items still count in a station (`IsItemAvailableThisRun`, minor).
+- Vault: roadmap ticks with hashes, decisions, pitfalls, thesis evidence for release 3.
 
 ## Routing table: open only what the task needs
 
