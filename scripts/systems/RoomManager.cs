@@ -33,7 +33,6 @@ public partial class RoomManager : Node2D
     // ── Persistent Floor State ──
     private HashSet<Vector2I> _visitedRooms = new();
     private HashSet<Vector2I> _clearedRooms = new();
-    private HashSet<Vector2I> _takenItemRooms = new();
 
     public static RoomManager Instance { get; private set; }
     public int[,] Grid => _grid;
@@ -156,8 +155,8 @@ public partial class RoomManager : Node2D
                 bool start = cell == new Vector2I(GridCenter, GridCenter);
                 if (_grid[x, y] == 0 || _grid[x, y] == 1 && !start || !station.Pedestals.TryGetValue(_grid[x, y], out var id)) continue;
                 GameManager.Instance.ItemPool.Remove(id);
-                _roomItems[cell] = id;
-                if (start) _roomItemPos[cell] = new Vector2(Room.RoomWidth / 2f + 170f, Room.RoomHeight / 2f - 90f);
+                _offers[cell] = id;
+                if (start) _offers.SetPlace(cell, new Vector2(Room.RoomWidth / 2f + 170f, Room.RoomHeight / 2f - 90f));
             }
     }
 
@@ -589,7 +588,7 @@ public partial class RoomManager : Node2D
         }
 
         _visitedRooms.Add(gridPos);
-        _pedestalShownThisVisit.Clear();
+        _offers.NewVisit();
 
         // Check if room was previously cleared
         if (_clearedRooms.Contains(gridPos) || gridPos == new Vector2I(GridCenter, GridCenter))
@@ -614,7 +613,7 @@ public partial class RoomManager : Node2D
         }
 
         // If treasure room and item wasn't taken yet, spawn pedestal
-        if (_grid[gridPos.X, gridPos.Y] == 3 && !_takenItemRooms.Contains(gridPos))
+        if (_grid[gridPos.X, gridPos.Y] == 3)
         {
             SpawnTreasurePedestal(room, gridPos);
         }
@@ -627,11 +626,8 @@ public partial class RoomManager : Node2D
         if (_grid[gridPos.X, gridPos.Y] == 2 && _clearedRooms.Contains(gridPos)) OpenWayDown(room);
 
         // A pedestal item left behind (secret room, boss reward) waits where it was until taken
-        if (_grid[gridPos.X, gridPos.Y] != 4 && _roomItems.ContainsKey(gridPos) && !_takenItemRooms.Contains(gridPos))
-        {
-            var leftAt = _roomItemPos.TryGetValue(gridPos, out var p) ? p : DefaultPedestalPos(_grid[gridPos.X, gridPos.Y]);
-            SpawnTreasurePedestal(room, gridPos, leftAt);
-        }
+        if (_grid[gridPos.X, gridPos.Y] != 4 && _offers.Has(gridPos))
+            SpawnTreasurePedestal(room, gridPos, _offers.PlaceOf(gridPos) ?? DefaultPedestalPos(_grid[gridPos.X, gridPos.Y]));
 
         // Active items the player swapped out here lie where they were dropped
         if (_droppedActives.TryGetValue(gridPos, out var dropped))
@@ -656,9 +652,7 @@ public partial class RoomManager : Node2D
     private bool _restoring;   // a saved run is being read: the hero has no relics yet, so nothing may be priced or saved
 
     // ── Pedestal items (seeded pools) ──
-    private readonly Dictionary<Vector2I, string> _roomItems = new();      // room → item id on its pedestal
-    private readonly Dictionary<Vector2I, Vector2> _roomItemPos = new();   // where that pedestal stands
-    private readonly HashSet<Vector2I> _pedestalShownThisVisit = new();
+    private readonly RoomOffers _offers = new();
     private readonly Dictionary<Vector2I, List<(string Id, int Charges, Vector2 Pos)>> _droppedActives = new(); // id prefixed "kind|"
 
     /// <summary>"visited/total rooms | current room type" (debug/test helper).</summary>
@@ -751,19 +745,12 @@ public partial class RoomManager : Node2D
     }
 
     /// <summary>The item id waiting in a room ("" if none) — debug/test helper.</summary>
-    public string RoomItemAt(int x, int y) => _roomItems.TryGetValue(new Vector2I(x, y), out var id) ? id : "";
+    public string RoomItemAt(int x, int y) => _offers[new Vector2I(x, y)];
 
     public int DebugFightsBeforeBoss() => FloorPlan.FightsBeforeBoss(_grid);
 
     /// <summary>All of this floor's pedestal items as "x,y=id" (debug/test helper).</summary>
-    public string DebugRoomItems()
-    {
-        var parts = new List<string>();
-        for (int y = 0; y < GridSize; y++)
-            for (int x = 0; x < GridSize; x++)
-                if (_roomItems.TryGetValue(new Vector2I(x, y), out var id)) parts.Add($"{x},{y}={id}");
-        return string.Join(";", parts);
-    }
+    public string DebugRoomItems() => _offers.Text((cell, id) => $"{cell.X},{cell.Y}={id}");
 
     /// <summary>Where a room type's pedestal stands (used when a saved run doesn't know).</summary>
     private static Vector2 DefaultPedestalPos(int roomType)
@@ -776,14 +763,7 @@ public partial class RoomManager : Node2D
 
     /// <summary>This floor's pedestal items with their room type, "type:id;..." (3 treasure, 4 shop,
     /// 5 secret) — debug/test helper used by the showcase seed search.</summary>
-    public string DebugRoomItemsTyped()
-    {
-        var parts = new List<string>();
-        for (int y = 0; y < GridSize; y++)
-            for (int x = 0; x < GridSize; x++)
-                if (_roomItems.TryGetValue(new Vector2I(x, y), out var id)) parts.Add($"{_grid[x, y]}:{id}");
-        return string.Join(";", parts);
-    }
+    public string DebugRoomItemsTyped() => _offers.Text((cell, id) => $"{_grid[cell.X, cell.Y]}:{id}");
 
     // ── Trinket and Omen drops from cleared rooms (seeded per room) ──
     public const float TrinketDropChance = 0.07f, OmenDropChance = 0.10f;
@@ -868,7 +848,7 @@ public partial class RoomManager : Node2D
                 if ((relic?.Id ?? active?.Id) != ped.ItemId) break;
             }
             ped.ReplaceItem(relic, active);
-            if (_roomItemPos.TryGetValue(_currentRoomPos, out var at) && at == ped.Position) _roomItems[_currentRoomPos] = ped.ItemId;
+            if (_offers.PlaceOf(_currentRoomPos) == ped.Position) _offers[_currentRoomPos] = ped.ItemId;
             n++;
         }
         return n;
@@ -914,7 +894,7 @@ public partial class RoomManager : Node2D
     /// <summary>The item for a room's pedestal: drawn from the run's pools the first time, then remembered.</summary>
     private string ItemForRoom(Vector2I gridPos)
     {
-        if (_roomItems.TryGetValue(gridPos, out var id)) return id;
+        if (_offers.Has(gridPos)) return _offers[gridPos];
         var gm = GameManager.Instance;
         var pool = gm?.ItemPool ?? new Items.ItemPool();
 
@@ -924,15 +904,12 @@ public partial class RoomManager : Node2D
             && GameManager.ShowcaseItems.TryGetValue(roomType, out var planned) && !pool.IsRemoved(planned))
         {
             pool.Remove(planned);
-            _roomItems[gridPos] = planned;
-            return planned;
+            return _offers[gridPos] = planned;
         }
         float luck = (GetTree().GetFirstNodeInGroup("player") as Player.PlayerController)?.Stats.Luck ?? 0f;
         pool.Draw(PoolForRoom(_grid[gridPos.X, gridPos.Y]), DifficultyScaler.CurrentFloor, luck,
                   RunRng.Stream("items"), out var relic, out var active);
-        id = active?.Id ?? relic?.Id ?? "";
-        _roomItems[gridPos] = id;
-        return id;
+        return _offers[gridPos] = active?.Id ?? relic?.Id ?? "";
     }
 
     /// <summary>Draws every item room's pedestal item right after the floor is generated, in grid
@@ -957,16 +934,16 @@ public partial class RoomManager : Node2D
 
     private void SpawnTreasurePedestal(Room room, Vector2I gridPos, Vector2? customPosition = null)
     {
-        if (_takenItemRooms.Contains(gridPos) || !_pedestalShownThisVisit.Add(gridPos)) return;
+        if (!_offers.Show(gridPos)) return;
         var pedestalScene = GD.Load<PackedScene>("res://scenes/items/ItemPedestal.tscn");
         if (pedestalScene == null) return;
 
         var pedestal = pedestalScene.Instantiate<Items.ItemPedestal>();
         pedestal.Position = customPosition ?? new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f);
         AssignItem(pedestal, ItemForRoom(gridPos));
-        _roomItemPos[gridPos] = pedestal.Position;
+        _offers.SetPlace(gridPos, pedestal.Position);
         // Once taken it never comes back; until then it waits in the room
-        pedestal.Collected += () => _takenItemRooms.Add(gridPos);
+        pedestal.Collected += () => _offers.Take(gridPos);
         room.CallDeferred(Node.MethodName.AddChild, pedestal);
     }
 
@@ -1011,8 +988,7 @@ public partial class RoomManager : Node2D
     /// <summary>Writes this floor's pedestal state into a save.</summary>
     public void WriteItemState(SavedRunData data)
     {
-        foreach (var kv in _roomItems) data.RoomItems[$"{kv.Key.X},{kv.Key.Y}"] = kv.Value;
-        foreach (var p in _takenItemRooms) data.TakenItemRooms.Add(new[] { p.X, p.Y });
+        _offers.Write(data);
         // Room drops (trinkets, Omens, the secret room's bargain) and items swapped out and left behind
         foreach (var kv in _roomDrops) data.RoomDrops[$"{kv.Key.X},{kv.Key.Y}"] = kv.Value;
         foreach (var p in _takenDrops) data.TakenDrops.Add(new[] { p.X, p.Y });
@@ -1023,7 +999,7 @@ public partial class RoomManager : Node2D
                 data.DroppedItems.Add(string.Join("|", $"{kv.Key.X},{kv.Key.Y}", d.Id, d.Charges.ToString(inv), d.Pos.X.ToString(inv), d.Pos.Y.ToString(inv)));
     }
 
-    private static bool TryParseCell(string key, out Vector2I cell)
+    internal static bool TryParseCell(string key, out Vector2I cell)
     {
         cell = default;
         var parts = key.Split(',');
@@ -1034,16 +1010,7 @@ public partial class RoomManager : Node2D
 
     private void ReadItemState(SavedRunData data)
     {
-        _roomItems.Clear();
-        _takenItemRooms.Clear();
-        foreach (var kv in data.RoomItems ?? new Dictionary<string, string>())
-        {
-            var parts = kv.Key.Split(',');
-            if (parts.Length == 2 && int.TryParse(parts[0], out int x) && int.TryParse(parts[1], out int y))
-                _roomItems[new Vector2I(x, y)] = kv.Value;
-        }
-        foreach (var t in data.TakenItemRooms ?? new List<int[]>())
-            if (t.Length >= 2) _takenItemRooms.Add(new Vector2I(t[0], t[1]));
+        _offers.Read(data);
 
         _roomDrops.Clear();
         _takenDrops.Clear();
@@ -1209,8 +1176,8 @@ public partial class RoomManager : Node2D
             pedestal.FullPrice = Mathf.Max(1, Mathf.RoundToInt(DifficultyScaler.GetShopPrice(Items.ItemPool.BasePrice(quality), mode) * Items.ItemEffects.ShopPriceMultiplier()));
             pedestal.Price = Half("relic", pedestal.FullPrice);
             pedestal.Position = new Vector2(centerX + 180, centerY);
-            pedestal.Collected += () => _takenItemRooms.Add(gridPos);
-            if (!_takenItemRooms.Contains(gridPos)) room.AddChild(pedestal); else pedestal.QueueFree();
+            pedestal.Collected += () => _offers.Take(gridPos);
+            if (!_offers.IsTaken(gridPos)) room.AddChild(pedestal); else pedestal.QueueFree();
 
             // An Omen for sale below the counter, and with Pilgrim's Token a trinket too
             if (omen != null && !_soldWares.Contains("omen"))
@@ -1466,7 +1433,7 @@ public partial class RoomManager : Node2D
             GameManager.Instance?.OnRoomCleared();
             // The victory counts now, the relic too: whoever quits during the show finds everything after Continue
             ItemForRoom(gridPos);
-            _roomItemPos[gridPos] = DefaultPedestalPos(2);
+            _offers.SetPlace(gridPos, DefaultPedestalPos(2));
             if (boss.HasFinale) boss.FinaleEnded += Open;
             else Open();
         };
