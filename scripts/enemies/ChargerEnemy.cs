@@ -162,8 +162,10 @@ public partial class ChargerEnemy : BaseEnemy
         bool hitSolid = false;
         for (int i = 0; i < GetSlideCollisionCount(); i++)
         {
-            var met = GetSlideCollision(i).GetCollider();
-            if (met is StaticBody2D) hitSolid = true;
+            var hit = GetSlideCollision(i);
+            var met = hit.GetCollider();
+            // Only what it runs into: at a second rush it may still lean on the wall that ended the first
+            if (met is StaticBody2D && hit.GetNormal().Dot(_chargeDir) < -0.25f) hitSolid = true;
             if (met is Player.PlayerController) _touched = true;
         }
 
