@@ -6,8 +6,15 @@ extends "res://tests/game/test_boss_fights.gd"
 # It teleports between rooms, so the walk and what is found on it are missing. Its numbers compare two versions of the game, not two people.
 # Run it like a test, with a profile folder of its own (see tests/run_tests.ps1), --headless --fixed-fps 60, and:
 # W_HERO 0..7, W_FIRST first seed, W_SEEDS how many, W_MODE 0 Normal 1 Hard 2 Nightmare, W_KIT none|careful|greedy, W_STYLE 0 only tears 1 only
-# blade (the Mummer), W_DODGE, W_BOT nodash|dash, W_DMG times the hero's damage.
+# blade (the Mummer), W_DODGE, W_BOT nodash|dash, W_DMG times the hero's damage, W_PICK 0 the first of two relics 1 the one with more damage.
 # Prints WHOLE (averages of a run), CAUSE (health lost by cause) and ROWS (seed:lost:won by striking back:lowest:deaths).
+
+# What a relic adds to the damage of an ordinary hero, roughly, in percent (W_PICK=1)
+const WORTH = {"veil_tear": 20, "quickening_shard": 25, "ghost_needle": 12, "twin_prism": 40, "trinity_core": 65, "death_scythe": 30,
+	"heavy_reliquary": 25, "splinterglass": 35, "swelling_ember": 20, "sermon_bell": 40, "second_hand": 15, "folded_veil": 15, "solar_core": 25,
+	"viper_fang": 25, "thorned_rosary": 12, "stormglass_vial": 25, "witchfire_wick": 15, "gravebloom_seed": 40, "returning_sickle": 50,
+	"gargoyle_pup": 30, "spectral_blade": 30, "orbiting_skull": 15, "executioners_brand": 20, "wraithglass_lens": 5, "last_vigil": 5,
+	"hollow_comet": 10, "frost_needle": 10, "winters_hymn": 10, "rubber_core": 10, "ossuary_drum": 15, "bloodlust_sigil": 15, "carrion_moths": 15}
 
 var held := ""
 var still := 0.0
@@ -117,6 +124,11 @@ func play(blade: bool, reach: float):
 			var ax := Vector2(signf(rel2.x), 0) if absf(rel2.x) > absf(rel2.y) else Vector2(0, signf(rel2.y))
 			var off2 := rel2 - ax * rel2.dot(ax)
 			if off2.length() < 46.0: push += (off2.normalized() if off2.length() > 1.0 else ax.rotated(PI / 2.0)) * 2.0
+		for e in foes():     # 0.3 s after it began to lift its spade: out of the arc on foot
+			if not "Guard" in e.scene_file_path or not e.DebugAimFinal: continue
+			var rel3: Vector2 = me - e.global_position
+			if rel3.length() > 114.0 or absf(e.DebugAim.angle_to(rel3)) > deg_to_rad(48.0): continue
+			push += e.DebugAim.rotated(PI / 2.0 * (1.0 if e.DebugAim.angle_to(rel3) >= 0.0 else -1.0)) * 3.0
 		if push.length() > 0.2: v = push.normalized(); around = 0.0
 	if around > 0.0:
 		around -= 1.0 / 60.0
@@ -250,9 +262,13 @@ func run():
 			var l: String = rm().DebugLayout()
 			for i in l.length(): if l[i] == "1" and i != 40: cells.append(Vector2i(i % 9, i / 9))
 			var tre := []; var rest := []
-			for part in rm().DebugRoomItemsTyped().split(";"):
-				if part.begins_with("3:"): tre.append(part.split(":")[1])
-				elif part != "": rest.append(part.split(":")[1])
+			var typed: PackedStringArray = rm().DebugRoomItemsTyped().split(";", false)
+			var offers: PackedStringArray = rm().DebugRoomItems().split(";", false)
+			for i in typed.size():
+				var two := offers[i].get_slice("=", 1).split("+")
+				if two.size() > 1: tre.append(two[1] if env("W_PICK", "0") == "1" and WORTH.get(two[1], 0) > WORTH.get(two[0], 0) else two[0])
+				elif typed[i].begins_with("3:"): tre.append(two[0])
+				else: rest.append(two[0])
 			for i in cells.size():
 				place = "f%d" % f
 				await room_fight(cells[i])
