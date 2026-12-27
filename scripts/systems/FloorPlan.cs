@@ -59,6 +59,7 @@ public static class FloorPlan
             {
                 FoeKind.Shooter => floor > 1 && kinds.Count(x => x == k) < EncounterCatalog.MostShooters,
                 FoeKind.Turret => floor > 1 && kinds.Count(x => x == k) < EncounterCatalog.MostTurrets,
+                FoeKind.Guard => false,   // one is enough
                 _ => true
             }).ToList();
             kinds.Add(allowed[rng.RandiRange(0, allowed.Count - 1)]);

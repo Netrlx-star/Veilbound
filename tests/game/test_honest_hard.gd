@@ -63,11 +63,12 @@ func run() -> void:
 		await start(0, mode)
 		hero.DebugInvincible = true
 		hero.global_position = room().global_position + Vector2(640, 360)
-		for kind: String in ["Chaser", "Fly", "Shooter", "Turret"]:
+		for kind: String in ["Chaser", "Fly", "Shooter", "Turret", "Guard"]:
 			var foes := row(kind, 150)
 			ok("mode_%d_touch_of_a_%s" % [mode, kind], foes.map(func(e): return e.TouchDamage) == PLAIN[mode], foes.map(func(e): return e.TouchDamage))
 			if kind == "Shooter": ok("mode_%d_tear" % mode, foes.map(func(e): return e.ShotDamage) == PLAIN[mode], foes.map(func(e): return e.ShotDamage))
 			if kind == "Turret": ok("mode_%d_orb" % mode, foes.map(func(e): return e.ShotDamage) == ANNOUNCED[mode], foes.map(func(e): return e.ShotDamage))
+			if kind == "Guard": ok("mode_%d_spade" % mode, foes.map(func(e): return e.DebugBlow) == ANNOUNCED[mode], foes.map(func(e): return e.DebugBlow))
 			for e in foes: e.free()
 		for kind: String in ["Charger", "Slime"]:
 			var foes := row(kind, 200 if kind == "Charger" else 520)

@@ -101,6 +101,7 @@ $suites = @(
     @{ File = "tests/game/test_run_history.gd"; Area = "Every finished run is remembered on this PC: health adds up, relics in order, chosen seed never ranked, showcase stores nothing, old database upgraded"; FixedFps = $true; UserArgs = @("--seed=77") },
     @{ File = "tests/game/test_damage_shares.gd"; Area = "A damage relic is the same share for every hero in any order; more shots share the damage out, a blade and the fireball swing harder"; FixedFps = $true; Timeout = 60 },
     @{ File = "tests/game/test_fewer_hearts.gd"; Area = "Ordinary foes drop fewer hearts, at most two a room, for each hero's own kind of health; champions and bosses as before"; FixedFps = $true; Timeout = 60 },
+    @{ File = "tests/game/test_grave_guard.gd"; Area = "The Grave Guard warns, strikes only inside its arc, rests and is open then; Freeze and death take the blow back; every hero can walk out of it"; FixedFps = $true; Timeout = 90 },
     @{ File = "tests/game/test_strike_back.gd"; Area = "A struck Chaser stands firm, Rally takes three swings or two shots, one attack counts once, a heart fills the wound, nobody is stuck in a corner"; FixedFps = $true },
     @{ File = "tests/game/test_again_harder.gd"; Area = "After a won Normal run the end screen tells the lowest health and offers Hard; never otherwise, and it still fits"; FixedFps = $true },
     @{ File = "tests/game/test_guard_edge.gd"; Area = "The boss bar shows the guard and its openings, one hint once, Winter's Hymn works alone, banners stay as long as their text needs"; FixedFps = $true },

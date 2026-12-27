@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace Veilbound.Systems;
 
-public enum FoeKind { Slime, Fly, Shooter, Chaser, Charger, Turret }
+public enum FoeKind { Slime, Fly, Shooter, Chaser, Charger, Turret, Guard }
 
 /// <summary>A planned group of foes. Harder modes and deeper floors add foes of its own kinds, never others.</summary>
 public sealed record Encounter(string Id, int Floor, params FoeKind[] Foes);
@@ -14,10 +14,10 @@ public sealed record Encounter(string Id, int Floor, params FoeKind[] Foes);
 /// </summary>
 public static class EncounterCatalog
 {
-    private const FoeKind S = FoeKind.Slime, F = FoeKind.Fly, H = FoeKind.Shooter, A = FoeKind.Chaser, C = FoeKind.Charger, T = FoeKind.Turret;
+    private const FoeKind S = FoeKind.Slime, F = FoeKind.Fly, H = FoeKind.Shooter, A = FoeKind.Chaser, C = FoeKind.Charger, T = FoeKind.Turret, G = FoeKind.Guard;
     /// <summary>Always the fight nearest the start of floor 1.</summary>
     public const string First = "first_steps";
-    public const int MostShooters = 2, MostTurrets = 2;
+    public const int MostShooters = 2, MostTurrets = 2, MostGuards = 1;
 
     public static readonly IReadOnlyList<Encounter> All = new Encounter[]
     {
@@ -29,16 +29,16 @@ public static class EncounterCatalog
         new("crowd", 1, S, S, F, F),
 
         new("bull", 2, C, F, F),
-        new("hunt", 2, A, A, H),
+        new("hunt", 2, A, G, H),
         new("crossing", 2, C, C, S),
-        new("press", 2, A, A, S, S),
+        new("press", 2, A, G, S, S),
         new("volley", 2, H, H, C),
         new("flock", 2, F, F, F, F, H),
 
-        new("sentry", 3, T, A, A),
+        new("sentry", 3, T, A, G),
         new("battery", 3, T, H, F, F),
-        new("stampede", 3, C, C, A, A),
-        new("siege", 3, T, T, S, S, A),
+        new("stampede", 3, C, C, A, G),
+        new("siege", 3, T, T, S, S, G),
         new("gauntlet", 3, H, H, C, C, S),
         new("court", 3, T, C, H, F, F, F),
     };
@@ -62,6 +62,8 @@ public static class EncounterCatalog
             if (e.Foes.All(k => k is H or T)) problems.Add($"group '{e.Id}' has nobody who comes to the hero");
             if (e.Foes.Count(k => k == H) > (e.Floor == 1 ? 1 : MostShooters)) problems.Add($"group '{e.Id}' has too many Shooters");
             if (e.Foes.Count(k => k == T) > (e.Floor == 1 ? 0 : MostTurrets)) problems.Add($"group '{e.Id}' has too many Turrets");
+            if (e.Foes.Count(k => k == G) > (e.Floor == 1 ? 0 : MostGuards)) problems.Add($"group '{e.Id}' has too many Grave Guards");
+            if (e.Foes[0] == G) problems.Add($"group '{e.Id}' starts with a Grave Guard, the sure champion of a cursed room");
         }
         return problems;
     }

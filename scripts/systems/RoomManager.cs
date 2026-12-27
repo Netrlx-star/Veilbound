@@ -99,6 +99,7 @@ public partial class RoomManager : Node2D
     private PackedScene _shooterEnemyScene;
     private PackedScene _chargerEnemyScene;
     private PackedScene _turretEnemyScene;
+    private PackedScene _guardEnemyScene;
     private PackedScene _bossScene;
     private PackedScene _shadowWeaverScene;
     private PackedScene _veilSovereignScene;
@@ -119,6 +120,7 @@ public partial class RoomManager : Node2D
         _chaserEnemyScene = GD.Load<PackedScene>("res://scenes/enemies/ChaserEnemy.tscn");
         _shooterEnemyScene = GD.Load<PackedScene>("res://scenes/enemies/ShooterEnemy.tscn");
         _chargerEnemyScene = GD.Load<PackedScene>("res://scenes/enemies/ChargerEnemy.tscn");
+        _guardEnemyScene = GD.Load<PackedScene>("res://scenes/enemies/GuardEnemy.tscn");
         _turretEnemyScene = GD.Load<PackedScene>("res://scenes/enemies/TurretEnemy.tscn");
         _bossScene = GD.Load<PackedScene>("res://scenes/bosses/BossEnemy.tscn");
         _shadowWeaverScene = GD.Load<PackedScene>("res://scenes/bosses/ShadowWeaverBoss.tscn");
@@ -1331,6 +1333,7 @@ public partial class RoomManager : Node2D
         FoeKind.Chaser => _chaserEnemyScene,
         FoeKind.Charger => _chargerEnemyScene,
         FoeKind.Turret => _turretEnemyScene,
+        FoeKind.Guard => _guardEnemyScene,
         _ => _slimeEnemyScene
     };
 

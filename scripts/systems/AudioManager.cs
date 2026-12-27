@@ -82,6 +82,7 @@ public enum SfxType
     GreatBlade, WallCrash, WingBeat,
     BurstFan, BurstRing, BurstSpiral,
     BossCrack,    // a part comes off a beaten boss
+    GuardWarn, GuardBlow,
     // New ones at the end: the noise of a recording depends on its place in this list
 }
 

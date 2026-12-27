@@ -164,7 +164,7 @@ func causes() -> void:
 	hero().DebugInvincible = false
 	hero().DebugSetHealthPool(400)
 	var names := {}
-	for kind in ["SlimeEnemy", "FlyEnemy", "ChaserEnemy", "ShooterEnemy", "ChargerEnemy", "TurretEnemy"]:
+	for kind in ["SlimeEnemy", "FlyEnemy", "ChaserEnemy", "ShooterEnemy", "ChargerEnemy", "TurretEnemy", "GuardEnemy"]:
 		var foe = load(FOES % kind).instantiate()
 		room().add_child(foe)
 		foe.HarmlessFor = 0.0

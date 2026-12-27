@@ -133,7 +133,7 @@ func voices() -> void:
 	ok("only_a_cue_stops_a_cue", lab.Take(2) == -1 and lab.Take(CUE) == 0)
 	var wrong := []
 	for n in audio.DebugSoundNames():
-		var is_cue: bool = n.begins_with("Warn") or n in ["GoldCue", "AimLock", "Parry", "PlayerHurt", "ChargerWarn", "BossIntro", "PhaseShift", "VeilBreak", "BossDeath"]
+		var is_cue: bool = n.begins_with("Warn") or n in ["GoldCue", "AimLock", "Parry", "PlayerHurt", "ChargerWarn", "GuardWarn", "BossIntro", "PhaseShift", "VeilBreak", "BossDeath"]
 		if (lab.Priority(n) == CUE) != is_cue or lab.Priority(n) < 1 or lab.Priority(n) > 6: wrong.append(n)
 	ok("only_warnings_and_big_moments_are_cues", wrong.is_empty(), str(wrong))
 

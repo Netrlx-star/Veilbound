@@ -486,7 +486,7 @@ func sounds() -> void:
 	var own := POWERS.map(func(p): return p[5])
 	var guarded := []
 	for n in audio.DebugSoundNames():
-		if n.begins_with("Warn") or n in ["GoldCue", "AimLock", "Parry", "Coin", "Pickup", "RoomClear", "Bell", "ChargerWarn", "ShooterWarn"]: guarded.append(n)
+		if n.begins_with("Warn") or n in ["GoldCue", "AimLock", "Parry", "Coin", "Pickup", "RoomClear", "Bell", "ChargerWarn", "ShooterWarn", "GuardWarn"]: guarded.append(n)
 	for n in own + guarded: stats[n] = audio.DebugSoundStats(n)
 	var bad := []
 	for n in own:

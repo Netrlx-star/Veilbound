@@ -4,9 +4,9 @@ extends SceneTree
 # places, as many foes as before the change, two fights before each boss, and what stands in a room is what the plan says.
 
 const GROUPS := {"first_steps": "SS", "swarm": "FFFS", "watcher": "HS", "cover": "HFF", "hop": "SSF", "crowd": "SSFF",
-	"bull": "CFF", "hunt": "AAH", "crossing": "CCS", "press": "AASS", "volley": "HHC", "flock": "FFFFH",
-	"sentry": "TAA", "battery": "THFF", "stampede": "CCAA", "siege": "TTSSA", "gauntlet": "HHCCS", "court": "TCHFFF"}
-const LETTER := {"Slime": "S", "Fly": "F", "Shooter": "H", "Chaser": "A", "Charger": "C", "Turret": "T"}
+	"bull": "CFF", "hunt": "AGH", "crossing": "CCS", "press": "AGSS", "volley": "HHC", "flock": "FFFFH",
+	"sentry": "TAG", "battery": "THFF", "stampede": "CCAG", "siege": "TTSSG", "gauntlet": "HHCCS", "court": "TCHFFF"}
+const LETTER := {"Slime": "S", "Fly": "F", "Shooter": "H", "Chaser": "A", "Charger": "C", "Turret": "T", "Guard": "G"}
 const DOORS := [Vector2(640, 119), Vector2(640, 601), Vector2(119, 360), Vector2(1161, 360)]
 ## Average foes of a fight before the change: [mode][floor - 1]
 const FOES_BEFORE := {0: [3.0, 3.5, 4.5], 1: [3.0, 3.5, 5.0], 2: [4.0, 4.5, 5.5]}
@@ -65,11 +65,12 @@ func check(plan: Array, floor_no: int, mode: int, where: String) -> void:
 	for room: Array in plan[2]:
 		var foes: Array = room[3]
 		var letters := "".join(foes.map(func(f: Array) -> String: return f[0]))
-		for l: String in "SFHACT":
+		for l: String in "SFHACTG":
 			if letters.count(l) < GROUPS[room[2]].count(l): bad("no_group_is_cut", where)
 			if letters.count(l) > 0 and not GROUPS[room[2]].contains(l): bad("no_strangers_in_a_group", where)
 		var shooters := 1 if floor_no == 1 and mode < 2 else 2
 		if letters.count("H") > shooters or letters.count("T") > (0 if floor_no == 1 and mode < 2 else 2): bad("few_shooters_and_turrets", where)
+		if letters.count("G") > (0 if floor_no == 1 and mode < 2 else 1): bad("one_grave_guard_and_none_on_floor_1", where)
 		for i in foes.size():
 			for d: Vector2 in DOORS:
 				if foes[i][1].distance_to(d) < 220.0: bad("no_foe_at_a_door", where)

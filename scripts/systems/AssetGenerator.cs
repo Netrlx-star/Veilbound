@@ -16,6 +16,7 @@ public static class AssetGenerator
     public static Texture2D KnightTexture { get; private set; }
     public static Texture2D FlyTexture { get; private set; }
     public static Texture2D ChaserTexture { get; private set; }
+    public static Texture2D GuardTexture { get; private set; }
     public static Texture2D ShooterTexture { get; private set; }
     public static Texture2D ChargerTexture { get; private set; }
     public static Texture2D TurretTexture { get; private set; }
@@ -246,6 +247,7 @@ public static class AssetGenerator
         KnightTexture = GenerateAndSave("res://assets/characters/knight.png", BuildKnightSprite(32, 32));
         FlyTexture = GenerateAndSave("res://assets/enemies/fly.png", BuildFlySprite(24, 24));
         ChaserTexture = GenerateAndSave("res://assets/enemies/chaser.png", BuildChaserSprite(32, 32));
+        GuardTexture = GenerateAndSave("res://assets/enemies/guard.png", BuildGuardSprite(32, 32));
         ShooterTexture = GenerateAndSave("res://assets/enemies/shooter.png", BuildShooterSprite(32, 32));
         ChargerTexture = GenerateAndSave("res://assets/enemies/charger.png", BuildChargerSprite(32, 32));
         TurretTexture = GenerateAndSave("res://assets/enemies/turret.png", BuildTurretSprite(32, 32));
@@ -499,6 +501,60 @@ public static class AssetGenerator
     // ══════════════════════════════════════════════
     //  ENEMY: STONE EYE TURRET (obsidian totem with a single eye)
     // ══════════════════════════════════════════════
+    /// <summary>Grave Guard: a green-bronze bell for a helmet, a long coat, a spade held upright.</summary>
+    private static Image BuildGuardSprite(int w, int h)
+    {
+        var img = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
+        img.Fill(Colors.Transparent);
+
+        var outline = new Color(0.05f, 0.06f, 0.07f);
+        var bell = new Color(0.36f, 0.50f, 0.43f);
+        var bellLight = new Color(0.58f, 0.74f, 0.60f);
+        var bellDark = new Color(0.21f, 0.31f, 0.29f);
+        var rim = new Color(0.66f, 0.55f, 0.30f);
+        var eye = new Color(1.0f, 0.62f, 0.28f);
+        var coat = new Color(0.27f, 0.25f, 0.33f);
+        var coatLight = new Color(0.38f, 0.36f, 0.45f);
+        var coatDark = new Color(0.17f, 0.15f, 0.22f);
+        var wood = new Color(0.45f, 0.32f, 0.20f);
+        var iron = new Color(0.70f, 0.74f, 0.80f);
+        var ironDark = new Color(0.44f, 0.48f, 0.56f);
+
+        void Plot(int x, int y, Color c) { if (x >= 0 && y >= 0 && x < w && y < h) img.SetPixel(x, y, c); }
+        // One row of a body, lit from the left, with an outline at both ends
+        void Row(int y, int from, int to, Color light, Color mid, Color dark)
+        {
+            for (int x = from; x <= to; x++)
+                Plot(x, y, x == from || x == to ? outline : x <= from + 3 ? light : x >= to - 3 ? dark : mid);
+        }
+
+        // Coat, wider towards the ground
+        for (int y = 16; y <= 29; y++) Row(y, 8 - (y - 16) / 5, 20 + (y - 16) / 5, coatLight, coat, coatDark);
+        for (int x = 7; x <= 21; x++) Plot(x, 30, outline);
+        for (int y = 19; y <= 29; y++) Plot(14, y, coatDark);
+
+        // Bell: a crown, shoulders, and a flared rim
+        int[] half = { 1, 1, 3, 4, 5, 5, 6, 6, 6, 7, 7, 7, 8 };
+        for (int i = 0; i < half.Length; i++) Row(2 + i, 14 - half[i], 14 + half[i], bellLight, bell, bellDark);
+        for (int x = 5; x <= 23; x++) { Plot(x, 15, x is 5 or 23 ? outline : rim); Plot(x, 16, outline); }
+
+        // Two lights behind a dark slit
+        for (int x = 10; x <= 18; x++) { Plot(x, 11, outline); Plot(x, 12, outline); }
+        Plot(12, 11, eye); Plot(12, 12, eye); Plot(16, 11, eye); Plot(16, 12, eye);
+
+        // The spade: blade up, handle down to the ground, a hand around it
+        for (int y = 11; y <= 30; y++) { Plot(26, y, wood); Plot(27, y, outline); Plot(25, y, outline); }
+        for (int y = 1; y <= 10; y++)
+        {
+            int wide = y == 1 ? 1 : y == 2 ? 2 : 3;
+            for (int x = 26 - wide; x <= 26 + wide; x++)
+                Plot(x, y, x == 26 - wide || x == 26 + wide || y is 1 or 10 ? outline : x < 27 ? iron : ironDark);
+        }
+        for (int y = 20; y <= 22; y++) for (int x = 22; x <= 27; x++) Plot(x, y, y == 20 || x == 27 ? outline : bellDark);
+
+        return img;
+    }
+
     private static Image BuildTurretSprite(int w, int h)
     {
         var img = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);

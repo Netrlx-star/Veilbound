@@ -13,6 +13,8 @@ public sealed record HurtCause(string Name, string Tip)
         ChargerRush = new("a Charger's rush", "It rushes in a straight line. Step aside and strike while it is dazed."),
         Turret = new("a Stone Eye", "It never moves. Attack from a distance or between its shots."),
         TurretShot = new("a Stone Eye's orb", "It fires a cross that turns. Stand between the arms."),
+        Guard = new("a Grave Guard", "Nothing pushes it back. Step away from it, and strike while it rests."),
+        GuardBlow = new("a Grave Guard's spade", "The arc on the floor stops turning before the blow. Walk out of it, then strike back while the Guard rests."),
         Plague = new("a poison cloud", "Plague foes leave a cloud. Walk away from the green ring."),
         Volatile = new("a bursting body", "Volatile foes swell and burst. Step back after the kill."),
         Bomb = new("your own bomb", "The blast reaches you too. Step back after placing one."),

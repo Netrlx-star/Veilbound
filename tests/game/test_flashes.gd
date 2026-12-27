@@ -223,7 +223,7 @@ func run():
 	var mode = OS.get_environment("FLASH_MODE")
 	root.get_node("SettingsManager").SetScreenFlashes({"Off": 0, "Reduced": 1, "Full": 2}[mode])
 	var part = OS.get_environment("FLASH_PART")
-	var mixed = ["SlimeEnemy", "ChaserEnemy", "ShooterEnemy", "FlyEnemy", "TurretEnemy", "ChargerEnemy"]
+	var mixed = ["SlimeEnemy", "ChaserEnemy", "ShooterEnemy", "FlyEnemy", "TurretEnemy", "ChargerEnemy", "GuardEnemy"]
 	if part == "heroes":
 		for hero in [0, 4, 5]:
 			await start(hero)

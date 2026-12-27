@@ -117,11 +117,11 @@ func start(hero, seed_code = "31337"):
 	pl().DebugInvincible = true
 
 func wave():
-	var names = ["FlyEnemy", "ChaserEnemy", "ShooterEnemy", "SlimeEnemy", "ChargerEnemy", "TurretEnemy"]
+	var names = ["FlyEnemy", "ChaserEnemy", "ShooterEnemy", "SlimeEnemy", "ChargerEnemy", "TurretEnemy", "GuardEnemy"]
 	for i in names.size():
 		var e = load("res://scenes/enemies/%s.tscn" % names[i]).instantiate()
 		rm().CurrentRoom.add_child(e)
-		e.global_position = rm().CurrentRoom.global_position + Vector2(640, 360) + Vector2.from_angle(i * TAU / 6) * 150
+		e.global_position = rm().CurrentRoom.global_position + Vector2(640, 360) + Vector2.from_angle(i * TAU / names.size()) * 150
 
 # Hits the nearest foe from close by, as fast as the hero can
 func strike(seconds):

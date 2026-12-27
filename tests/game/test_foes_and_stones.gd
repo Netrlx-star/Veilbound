@@ -7,7 +7,7 @@ const MID := Vector2(640, 360)
 const CELL := 36.0
 ## Blocks as [columns, rows]
 const BLOCKS := [[1, 1], [3, 1], [1, 3], [2, 2], [2, 3], [3, 2]]
-const PATIENCE := {"ChaserEnemy": 9.0, "SlimeEnemy": 16.0, "FlyEnemy": 9.0}
+const PATIENCE := {"ChaserEnemy": 9.0, "SlimeEnemy": 16.0, "FlyEnemy": 9.0, "GuardEnemy": 9.0}
 
 var gm: Node
 var hero: Node2D

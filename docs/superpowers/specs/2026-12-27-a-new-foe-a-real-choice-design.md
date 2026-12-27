@@ -1,6 +1,6 @@
 # Release 5: a new foe, a real choice
 
-From the report `reports/Veilbound depth and challenge.md`, chapters 2 and 3, checked against the code on 27 December 2026. **A proposal; nothing is built.**
+From the report `reports/Veilbound depth and challenge.md`, chapters 2 and 3, checked against the code on 27 December 2026. Approved by the user on 27 December 2026; changes come after the talk with the supervisor in January 2027. Built differently: the Guard's arc reaches 40° to each side, not 50°, because the slowest heroes couldn't leave 50° with a step to the side.
 It changes every seed once (dungeon version 3).
 
 ## Why

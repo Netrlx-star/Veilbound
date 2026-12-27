@@ -29,6 +29,8 @@ public partial class TelegraphDecal : Node2D
     public float Length { get; set; } = 300f;
     public float Width { get; set; } = 48f;
     public float ConeHalfAngleDeg { get; set; } = 30f;
+    /// <summary>A Cone that fills from its point to its edge like the other shapes: the whole sector is hit, not only the aim shown.</summary>
+    public bool Fills { get; set; }
     public Color Tint { get; set; } = Danger;
     private Vector2 _direction = Vector2.Right;
     /// <summary>Direction for Line and Cone (sets the node's rotation).</summary>
@@ -117,7 +119,17 @@ public partial class TelegraphDecal : Node2D
                 var pts = new Vector2[18];
                 pts[0] = Vector2.Zero;
                 for (int i = 0; i < 17; i++) pts[i + 1] = Vector2.FromAngle(-a + 2f * a * i / 16f) * Length;
-                DrawColoredPolygon(pts, new Color(Tint, 0.06f + 0.14f * p));
+                if (Fills)
+                {
+                    DrawColoredPolygon(pts, new Color(Tint, 0.10f));
+                    DrawArc(Vector2.Zero, Length, -a, a, 24, edge, 2f);
+                    if (p > 0.02f)
+                    {
+                        for (int i = 1; i < pts.Length; i++) pts[i] *= p;
+                        DrawColoredPolygon(pts, fill);
+                    }
+                }
+                else DrawColoredPolygon(pts, new Color(Tint, 0.06f + 0.14f * p));
                 DrawLine(Vector2.Zero, Vector2.FromAngle(-a) * Length, new Color(edge, Locked ? 0.9f : 0.5f), Locked ? 2f : 1f);
                 DrawLine(Vector2.Zero, Vector2.FromAngle(a) * Length, new Color(edge, Locked ? 0.9f : 0.5f), Locked ? 2f : 1f);
                 break;

@@ -31,7 +31,7 @@ func rm():
 	return null
 
 func spawn_wave():
-	var scenes = ["FlyEnemy", "ChaserEnemy", "ShooterEnemy", "SlimeEnemy", "ChargerEnemy", "TurretEnemy"]
+	var scenes = ["FlyEnemy", "ChaserEnemy", "ShooterEnemy", "SlimeEnemy", "ChargerEnemy", "TurretEnemy", "GuardEnemy"]
 	for i in scenes.size():
 		var e = load("res://scenes/enemies/%s.tscn" % scenes[i]).instantiate()
 		rm().CurrentRoom.add_child(e)
