@@ -120,6 +120,7 @@ public static class BalanceSheet
         // ── Item effect constants ──
         sb.AppendLine("## Item effect numbers");
         sb.AppendLine();
+        sb.AppendLine($"- The Second Hand: every {Player.AttackEcho.Every}th attack again after {Player.AttackEcho.Delay:0.0} s at {Player.AttackEcho.Share:P0}; with the Hourglass every {Player.AttackEcho.EveryWithHourglass}rd.");
         sb.AppendLine($"- Sermon Bell: every {Items.ItemEffects.SermonBellEvery}th attack, 8 shots at 75% damage.");
         sb.AppendLine($"- Carrion Moths: {Items.ItemEffects.CarrionMothChance:P0} of kills, a homing moth at 80% damage.");
         sb.AppendLine($"- Ossuary Drum: {Items.ItemEffects.OssuaryDrumChance:P0} of kills, 150% damage in 72 px.");

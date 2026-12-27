@@ -83,6 +83,7 @@ Luck: +2% Rare per point. Actives: 25% of pedestals. Shop prices: 10 / 15 / 22 c
 | Gargoyle Pup | Rare | Treasure | Familiar | A stone familiar copies your attacks! | Synergist |
 | Orbiting Skull | Uncommon | Treasure | Defense, Familiar | A skull circles you, blocking shots! | Crypt Breaker |
 | Lantern Wisp | Common | Secret | Familiar | A wisp lights your way · Range Up! (+30 Range) | Hidden Door |
+| The Second Hand | Rare | Treasure | Projectile | Every 4th attack strikes again from where you stood! | start |
 | Hollowed Heart | Uncommon | Shrine | Curse | CURSE: Damage Up · -1 heart container (+35% Damage · -1 Max Heart) | start |
 | Blindfold Veil | Uncommon | Shrine | Curse | CURSE: piercing spectral shots · -30% range (Piercing Tears · Spectral) | start |
 | Gravebloom Seed | Rare | Treasure | Projectile | Shots burst into bone shards when they land! (gravebloom) | Reaper's Tally |
@@ -141,6 +142,7 @@ Room-clear drops (ordinary rooms): trinket 7%, Omen 10%. Every shop sells one Om
 
 ## Item effect numbers
 
+- The Second Hand: every 4th attack again after 0.9 s at 60%; with the Hourglass every 3rd.
 - Sermon Bell: every 6th attack, 8 shots at 75% damage.
 - Carrion Moths: 20% of kills, a homing moth at 80% damage.
 - Ossuary Drum: 10% of kills, 150% damage in 72 px.
@@ -170,6 +172,7 @@ Room-clear drops (ordinary rooms): trinket 7%, Omen 10%. Every shop sells one Om
 | Bloodletter | Thorned Rosary + Bloodlust Sigil | Each bleed feeds Bloodlust and counts for Rally like a swing |
 | Tolling Dusk | Sermon Bell + Cracked Bell | The Sermon Bell's ring always stuns |
 | Veilwalker | Shadowstep Charm + Astral Boots | A kill right after a blink refills the Shadowstep Charm |
+| Stolen Minute | The Second Hand + Hourglass of Time | Every 3rd attack strikes again |
 | Mothkin | any 3 of Hollow Comet, Carrion Moths, Candle Ward, Lantern Wisp, Grave Moth | Pale wings · Attacks shed light motes · +60 range |
 | Ashbound | any 3 of Solar Core, Swelling Ember, Witchfire Wick, Shroud of Ash, Ember Censer | Wreathed in embers · Burn deals 30% more damage |
 | Bloodsworn | any 3 of Thorned Rosary, Bloodlust Sigil, Vampiric Thorn, Last Vigil, Crimson Chalice, Bloodbound Dagger | Crimson trail · Rally lasts 4s, 2 swings win half a heart · clearing a room after a hit heals half a heart |

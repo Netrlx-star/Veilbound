@@ -397,6 +397,14 @@ public class ItemData
         },
         new ItemData
         {
+            Id = "second_hand", Role = ItemRole.Attack,
+            Quality = ItemQuality.Rare, Pools = ItemPools.Treasure, Tags = ItemTags.Projectile,
+            Name = "The Second Hand",
+            Description = "Every 4th attack strikes again from where you stood!",
+            ItemColor = new Color(0.95f, 0.82f, 0.48f)
+        },
+        new ItemData
+        {
             Id = "hollowed_heart", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Shrine, Tags = ItemTags.Curse,
             Name = "Hollowed Heart",

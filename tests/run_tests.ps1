@@ -104,6 +104,7 @@ $suites = @(
     @{ File = "tests/game/test_grave_guard.gd"; Area = "The Grave Guard warns, strikes only inside its arc, rests and is open then; Freeze and death take the blow back; every hero can walk out of it"; FixedFps = $true; Timeout = 90 },
     @{ File = "tests/game/test_second_rush.gd"; Area = "A Charger from floor 3 on rushes once more if it missed and the hero is in its lane: fully warned, shorter, then a longer daze"; FixedFps = $true; Timeout = 90 },
     @{ File = "tests/game/test_one_of_two.gd"; Area = "A treasure room offers two items of one role: take one and the other crumbles, also after coming back, Rite Candle, Continue and with an old save"; FixedFps = $true; Timeout = 120 },
+    @{ File = "tests/game/test_second_hand.gd"; Area = "The Second Hand: every 4th attack again after 0.9 s from the old place at 60%, no attack of its own, gone with the room"; FixedFps = $true; Timeout = 90 },
     @{ File = "tests/game/test_strike_back.gd"; Area = "A struck Chaser stands firm, Rally takes three swings or two shots, one attack counts once, a heart fills the wound, nobody is stuck in a corner"; FixedFps = $true },
     @{ File = "tests/game/test_again_harder.gd"; Area = "After a won Normal run the end screen tells the lowest health and offers Hard; never otherwise, and it still fits"; FixedFps = $true },
     @{ File = "tests/game/test_guard_edge.gd"; Area = "The boss bar shows the guard and its openings, one hint once, Winter's Hymn works alone, banners stay as long as their text needs"; FixedFps = $true },

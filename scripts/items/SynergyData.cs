@@ -147,6 +147,14 @@ public class SynergyData
             Color = new Color(0.70f, 0.55f, 1.0f)
         },
 
+        new SynergyData
+        {
+            Id = "stolen_minute", Name = "Stolen Minute",
+            Description = "Every 3rd attack strikes again",
+            Members = new[] { "second_hand", "hourglass_of_time" },
+            Color = new Color(0.95f, 0.82f, 0.48f)
+        },
+
         // ── Transformations (any 3 of the set) ──
         new SynergyData
         {

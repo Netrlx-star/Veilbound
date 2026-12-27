@@ -16,6 +16,10 @@ public partial class SwordSlashArc : Area2D
     public float SlashRadius { get; set; } = 54.0f;
     /// <summary>The attack this slash is (its element, and what it has hit).</summary>
     public HeroAttack Attack { get; set; }
+    /// <summary>What it looks like when it is no attack of its own.</summary>
+    public Systems.HeroElement Element { get; set; }
+    /// <summary>The Second Hand's copy of a swing: it hurts, but sets off no relic, returns no shots, cuts no silk and breaks no boss's guard.</summary>
+    public bool IsEcho { get; set; }
     /// <summary>Statuses from relics.</summary>
     public List<Enemies.StatusEffectType> Statuses { get; set; } = new();
     /// <summary>Arc width in degrees (wider with extra-shot relics).</summary>
@@ -38,7 +42,8 @@ public partial class SwordSlashArc : Area2D
         CollisionLayer = 0;
         // 4 = enemies, 1 = obstacles, 16 = enemy bullets. (The mask used to be 4|1|8, which left out the
         // enemy-bullet layer: the blade never deflected anything and Deflector couldn't be earned.)
-        CollisionMask = 4 | 1 | 16;
+        CollisionMask = IsEcho ? 4u | 1u : 4u | 1u | 16u;
+        if (IsEcho) Modulate = new Color(1f, 1f, 1f, 0.6f);
 
         _sweepAngle = Mathf.DegToRad(SweepDegrees);
         _startAngle = SlashDirection.Angle() - _sweepAngle / 2.0f;
@@ -89,7 +94,7 @@ public partial class SwordSlashArc : Area2D
 
         if (body is Enemies.BaseEnemy enemy)
         {
-            enemy.OnMeleeHit(SlashDirection);
+            if (!IsEcho) enemy.OnMeleeHit(SlashDirection);
             Vector2 hitDir = (enemy.GlobalPosition - GlobalPosition).Normalized();
             if (hitDir == Vector2.Zero) hitDir = SlashDirection;
 
@@ -103,6 +108,8 @@ public partial class SwordSlashArc : Area2D
                 Damage = Damage,
                 Source = HitSource.Blade,
                 Attack = Attack,
+                Element = Element,
+                ProcCoefficient = IsEcho ? 0f : 1f,
                 Direction = hitDir,
                 Knockback = KnockbackForce,
                 Statuses = statuses,
@@ -118,6 +125,7 @@ public partial class SwordSlashArc : Area2D
 
     private void OnAreaEntered(Area2D area)
     {
+        if (IsEcho) return;
         // The blade cuts webs and egg sacs open
         if (area is Bosses.IBreakable silk) { silk.Break(); return; }
 
@@ -143,6 +151,6 @@ public partial class SwordSlashArc : Area2D
     {
         if (_slashProgress >= 1.0f) return;
 
-        ElementArt.DrawSlash(this, Attack?.Element ?? Systems.ElementCatalog.Get("steel"), Backhand ? _startAngle + _sweepAngle : _startAngle, Backhand ? -_sweepAngle : _sweepAngle, SlashRadius, _slashProgress, _glow);
+        ElementArt.DrawSlash(this, Attack?.Element ?? Element ?? Systems.ElementCatalog.Get("steel"), Backhand ? _startAngle + _sweepAngle : _startAngle, Backhand ? -_sweepAngle : _sweepAngle, SlashRadius, _slashProgress, _glow);
     }
 }

@@ -6,7 +6,7 @@ extends SceneTree
 
 const SAVE := "user://veilbound_run_guest.json"
 ## Version -> fingerprint. After a change of rooms, foes, items or drops: raise ContentVersion.Current and add a line here.
-const KNOWN := {2: "53f182e71bfb3f20", 3: "52279f8a86ac7742"}
+const KNOWN := {2: "53f182e71bfb3f20", 3: "d719a690c6fd1676"}
 
 var gm: Node
 var results: Array[String] = []

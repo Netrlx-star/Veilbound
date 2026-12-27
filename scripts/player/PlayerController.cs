@@ -976,21 +976,9 @@ public partial class PlayerController : CharacterBody2D
     {
         if (_projectileScene == null) return;
         direction = direction.Normalized();
-        var fb = _projectileScene.Instantiate<Projectile>();
-        fb.Look = ProjectileLook.Fireball;
-        float share = ShotShare.Blade(Stats.Multishot);
-        fb.Attack = Powers.Begin(Hero.Element, share, charged: true);
-        fb.Direction = direction;
-        fb.Speed = Stats.ProjectileSpeed * 0.85f;
-        fb.Damage = Stats.Damage * share * FireballDamage;
-        fb.MaxRange = Stats.ProjectileRange * 1.2f;
-        fb.Knockback = 260f;
-        fb.Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses);
-        fb.Behaviours = ProjectileBehaviours.Create(Stats);
-        if (!fb.Behaviours.Exists(b => b is PierceBehaviour)) fb.Behaviours.Add(new PierceBehaviour());
-        fb.Behaviours.Add(new FireBurstBehaviour(80f, 0.6f, onlyAtFullRange: false));
-        fb.GlobalPosition = (_projectileSpawnPoint?.GlobalPosition ?? GlobalPosition) + direction * 10f;
-        GetTree().CurrentScene.AddChild(fb);
+        var from = _projectileSpawnPoint?.GlobalPosition ?? GlobalPosition;
+        var attack = Powers.Begin(Hero.Element, ShotShare.Blade(Stats.Multishot), charged: true);
+        SendFireball(from, direction, attack);
         _shootCooldown = Stats.FireRate;
         if (direction.X != 0 && _sprite != null) _sprite.FlipH = direction.X < 0;
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Fireball);
@@ -998,6 +986,37 @@ public partial class PlayerController : CharacterBody2D
         ShowAttack("fireball", direction);
         Recoil(direction, 4f);
         Systems.GameEvents.RaisePlayerAttacked(direction);
+        AttackEcho.Leave(this, from, () => { SendFireball(from, direction, attack, AttackEcho.Share); EchoSound(Systems.SfxType.Fireball); });
+    }
+
+    // An echo (the Second Hand) has the damage, the shape and the statuses of the attack, but is none: no Rally, no power, no on-hit relic.
+    private static void MakeEcho(Projectile shot, HeroAttack of, float share)
+    {
+        shot.Damage *= share;
+        shot.Attack = null;
+        shot.Element = of.Element;
+        shot.ProcCoefficient = 0f;
+    }
+
+    private static void EchoSound(Systems.SfxType sound) => Systems.AudioManager.Instance?.PlaySfx(sound, 0.05f, -7f);
+
+    private void SendFireball(Vector2 from, Vector2 direction, HeroAttack attack, float echo = 0f)
+    {
+        var fb = _projectileScene.Instantiate<Projectile>();
+        fb.Look = ProjectileLook.Fireball;
+        fb.Attack = attack;
+        fb.Direction = direction;
+        fb.Speed = Stats.ProjectileSpeed * 0.85f;
+        fb.Damage = attack.BaseDamage * FireballDamage;
+        fb.MaxRange = Stats.ProjectileRange * 1.2f;
+        fb.Knockback = 260f;
+        fb.Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses);
+        fb.Behaviours = ProjectileBehaviours.Create(Stats);
+        if (!fb.Behaviours.Exists(b => b is PierceBehaviour)) fb.Behaviours.Add(new PierceBehaviour());
+        fb.Behaviours.Add(new FireBurstBehaviour(80f, 0.6f, onlyAtFullRange: false));
+        fb.GlobalPosition = from + direction * 10f;
+        if (echo > 0f) MakeEcho(fb, attack, echo);
+        GetTree().CurrentScene.AddChild(fb);
     }
 
     private void HandleShooting(double delta)
@@ -1103,19 +1122,35 @@ public partial class PlayerController : CharacterBody2D
         _backhand = _sinceSwing < SwingMemory && !_backhand;
         _sinceSwing = 0f;
 
+        var from = GlobalPosition;
+        var attack = Powers.Begin(Hero.Element, ShotShare.Blade(Stats.Multishot));
+        bool backhand = _backhand;
+        Swing(from, direction, backhand, attack);
+
+        // Subtle thrust impulse forward with the swing
+        Velocity += direction * 70.0f;
+        Systems.AudioManager.Instance?.PlaySfx(Hero.Element.AttackSfx);
+        ShowAttack(_backhand && _visual?.Has("attack2") == true ? "attack2" : "attack", direction);
+        Systems.GameEvents.RaisePlayerAttacked(direction);
+        AttackEcho.Leave(this, from, () => { Swing(from, direction, backhand, attack, AttackEcho.Share); EchoSound(attack.Element.AttackSfx); });
+    }
+
+    private void Swing(Vector2 from, Vector2 direction, bool backhand, HeroAttack attack, float echo = 0f)
+    {
         // Projectile relics shape the blade too: extra shots widen the arc and add weight, range lengthens it
-        float share = ShotShare.Blade(Stats.Multishot);
         var slash = new SwordSlashArc
         {
-            Attack = Powers.Begin(Hero.Element, share),
+            Attack = echo > 0f ? null : attack,
+            Element = attack.Element,
+            IsEcho = echo > 0f,
             SlashDirection = direction,
-            Backhand = _backhand,
-            Damage = Stats.Damage * share,
+            Backhand = backhand,
+            Damage = attack.BaseDamage * (echo > 0f ? echo : 1f),
             KnockbackForce = Stats.KnockbackForce,
             Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses),
             SweepDegrees = BladeSweepDegrees(Stats.Multishot),
             SlashRadius = BladeRadius(Stats.ProjectileRange),
-            GlobalPosition = GlobalPosition + direction * 16.0f
+            GlobalPosition = from + direction * 16.0f
         };
         GetTree().CurrentScene.AddChild(slash);
 
@@ -1123,24 +1158,19 @@ public partial class PlayerController : CharacterBody2D
         // sends out a crescent wave that carries those behaviours
         if (Stats.Behaviours.Count > 0 && _projectileScene != null)
         {
-            var echo = _projectileScene.Instantiate<Projectile>();
-            echo.Source = HitSource.BladeEcho;
-            echo.Direction = direction;
-            echo.Speed = Stats.ProjectileSpeed * 1.1f;
-            echo.Damage = Stats.Damage * share * BladeEchoDamage;
-            echo.MaxRange = Stats.ProjectileRange * 0.75f;
-            echo.Knockback = Stats.KnockbackForce * 0.4f;
-            echo.Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses);
-            echo.Behaviours = ProjectileBehaviours.Create(Stats);
-            echo.GlobalPosition = GlobalPosition + direction * 22.0f;
-            GetTree().CurrentScene.AddChild(echo);
+            var wave = _projectileScene.Instantiate<Projectile>();
+            wave.Source = HitSource.BladeEcho;
+            wave.Direction = direction;
+            wave.Speed = Stats.ProjectileSpeed * 1.1f;
+            wave.Damage = attack.BaseDamage * BladeEchoDamage;
+            wave.MaxRange = Stats.ProjectileRange * 0.75f;
+            wave.Knockback = Stats.KnockbackForce * 0.4f;
+            wave.Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses);
+            wave.Behaviours = ProjectileBehaviours.Create(Stats);
+            wave.GlobalPosition = from + direction * 22.0f;
+            if (echo > 0f) MakeEcho(wave, attack, echo);
+            GetTree().CurrentScene.AddChild(wave);
         }
-
-        // Subtle thrust impulse forward with the swing
-        Velocity += direction * 70.0f;
-        Systems.AudioManager.Instance?.PlaySfx(Hero.Element.AttackSfx);
-        ShowAttack(_backhand && _visual?.Has("attack2") == true ? "attack2" : "attack", direction);
-        Systems.GameEvents.RaisePlayerAttacked(direction);
     }
 
     private MouseAim _mouse;
@@ -1202,17 +1232,22 @@ public partial class PlayerController : CharacterBody2D
         int count = Mathf.Max(1, Stats.Multishot);
         var attack = Powers.Begin(Hero.Element, ShotShare.Tear(count));
         Systems.GameEvents.RaisePlayerAttacked(direction);
+        Volley(spawnPos, direction, count, attack);
+        AttackEcho.Leave(this, spawnPos, () => { Volley(spawnPos, direction, count, attack, AttackEcho.Share); EchoSound(attack.Element.AttackSfx); });
+    }
 
+    private void Volley(Vector2 spawnPos, Vector2 direction, int count, HeroAttack attack, float echo = 0f)
+    {
         if (count == 1)
         {
-            SpawnSingleProjectile(spawnPos, direction, attack);
+            SpawnSingleProjectile(spawnPos, direction, attack, echo);
         }
         else if (count == 2)
         {
             // Twin parallel shots offset along normal vector
             Vector2 normal = new Vector2(-direction.Y, direction.X).Normalized();
-            SpawnSingleProjectile(spawnPos + normal * 8.0f, direction, attack);
-            SpawnSingleProjectile(spawnPos - normal * 8.0f, direction, attack);
+            SpawnSingleProjectile(spawnPos + normal * 8.0f, direction, attack, echo);
+            SpawnSingleProjectile(spawnPos - normal * 8.0f, direction, attack, echo);
         }
         else
         {
@@ -1225,25 +1260,27 @@ public partial class PlayerController : CharacterBody2D
             {
                 float angle = startAngle + i * spreadStep;
                 Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                SpawnSingleProjectile(spawnPos + dir * 6.0f, dir, attack);
+                SpawnSingleProjectile(spawnPos + dir * 6.0f, dir, attack, echo);
             }
         }
     }
 
-    private Projectile SpawnSingleProjectile(Vector2 position, Vector2 direction, HeroAttack attack = null)
+    private Projectile SpawnSingleProjectile(Vector2 position, Vector2 direction, HeroAttack attack = null, float echo = 0f)
     {
         var projectile = _projectileScene.Instantiate<Projectile>();
         projectile.Direction = direction;
         projectile.Speed = Stats.ProjectileSpeed;
         projectile.Attack = attack;
-        projectile.Damage = (attack?.BaseDamage ?? Stats.Damage) * (attack?.Star == true ? HeroPowers.StarDamage : 1f);
+        bool star = attack?.Star == true && echo <= 0f;
+        projectile.Damage = (attack?.BaseDamage ?? Stats.Damage) * (star ? HeroPowers.StarDamage : 1f);
         projectile.MaxRange = Stats.ProjectileRange;
         projectile.Source = HitSource.Tear;
         // Every status relic stacks (Caustic Flame's poison + burn come from its two relics);
         // Glacial Lance's shatter is applied by the hit pipeline
         projectile.Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses);
         projectile.Behaviours = ProjectileBehaviours.Create(Stats);
-        if (attack?.Star == true) projectile.Behaviours.Add(new PierceOnceBehaviour());
+        if (star) projectile.Behaviours.Add(new PierceOnceBehaviour());
+        if (echo > 0f) MakeEcho(projectile, attack, echo);
         projectile.GlobalPosition = position;
         GetTree().CurrentScene.AddChild(projectile);
         return projectile;
