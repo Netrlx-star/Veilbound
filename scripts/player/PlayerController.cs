@@ -1068,8 +1068,7 @@ public partial class PlayerController : CharacterBody2D
     private void GrantStartingKit()
     {
         var gm = Systems.GameManager.Instance;
-        bool fairRun = gm != null && (gm.IsDailyRun || gm.ActiveTrial != null || gm.ActiveStation != null);
-        var vestment = fairRun ? null : Systems.ProgressionManager.Instance?.SelectedVestment(Hero.Id);
+        var vestment = gm?.StartingVestment(Hero.Id);
 
         if (!string.IsNullOrEmpty(Hero.StartingActiveId) && vestment?.ReplacesStartingActive != true
             && Items.ActiveItemData.FindById(Hero.StartingActiveId) is { } start)

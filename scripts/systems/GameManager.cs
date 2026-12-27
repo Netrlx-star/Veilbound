@@ -248,6 +248,7 @@ public partial class GameManager : Node
         RunRng.Begin(NextRunSeed != 0 ? NextRunSeed : DemoMode ? ShowcaseSeed : IsSeededRun ? ChosenSeed : 0);
         NextRunSeed = 0;
         ItemPool.Reset();
+        RemoveStartingItems();
         RunContentVersion = ContentVersion.Current;
         FreshRunPending = true;
 
@@ -260,6 +261,21 @@ public partial class GameManager : Node
         EmitSignal(SignalName.RunStarted);
         GameEvents.RaiseRunStarted(CharacterCatalog.Get(SelectedClass), SelectedDifficulty, false);
         UI.ScreenFader.ChangeScene(GetTree(), "res://scenes/Game.tscn");
+    }
+
+    /// <summary>The vestment this run starts with: none in the Daily Rite, Trials and stations.</summary>
+    public VestmentDef StartingVestment(string heroId)
+        => IsDailyRun || ActiveTrial != null || ActiveStation != null ? null : ProgressionManager.Instance?.SelectedVestment(heroId);
+
+    /// <summary>What the hero is about to be given leaves the pool before the first floor's items are drawn. Omens are in no pool.</summary>
+    private void RemoveStartingItems()
+    {
+        var hero = CharacterCatalog.Get(SelectedClass);
+        var vestment = StartingVestment(hero.Id);
+        if (vestment?.ReplacesStartingActive != true) ItemPool.Remove(hero.StartingActiveId);
+        foreach (var given in new[] { vestment?.StartItems, ActiveTrial?.StartItems, ActiveStation?.Relics })
+            foreach (var id in given ?? System.Array.Empty<string>())
+                if (Items.OmenData.FindById(id) == null) ItemPool.Remove(id);
     }
 
     /// <summary>

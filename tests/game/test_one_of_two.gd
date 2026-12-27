@@ -73,7 +73,17 @@ func run() -> void:
 	await take_one()
 	await old_save()
 	await single_rooms()
+	starting_kit()
 	finish()
+
+## What the hero starts with is out of the pool before the first room is drawn, so it is never one of the two.
+func starting_kit() -> void:
+	gm.SelectedClass = 2
+	gm.DebugSetNextSeed("11")
+	gm.StartNewRun()
+	ok("starting active is out of the pool", "ember_censer" in gm.DebugPoolRemoved().split(","), gm.DebugPoolRemoved())
+	gm.DebugStartTrial("ember_rite")
+	ok("a trial's relics too", "solar_core" in gm.DebugPoolRemoved().split(","), gm.DebugPoolRemoved())
 
 ## Many dungeons: two in every treasure room, of one role, and nothing twice on a floor.
 func pairs() -> void:
