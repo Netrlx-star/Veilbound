@@ -144,3 +144,7 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **On Hard what a foe announces costs a whole heart from floor 1** (`5d0aab2`), and a whole heart takes six coins. Rejected after measuring: two Wards for
   such a hit (the Vow-Keeper's bot won 4 of 24; with one Ward 11, before release 4 all 24).
 **Foes keep a hand on the stone instead of finding paths** (`22dd12a`). Rejected: a navigation mesh for six kinds of foes in open rooms.
+**Damage relics give a share, not a number** (user, 2026-12-27; `98ceca0`): a fixed +1.5 was worth most to weak shots. Price: the Wanderer's last boss takes 70 s instead of 52. Rejected after 72 runs each: milder shares, 10% more damage of the hero's own (wins stayed the same).
+**Two items of one role, take one** (user; `9e7acde`). Rejected: one attack item and one other, because whoever wants damage would then get it every time (simulated value 2.86 against 1.81).
+**The Grave Guard's arc is 40 degrees each way, not 50** (`05efee3`): with 50 a step to the side was too short. **It replaces a Chaser**, so rooms don't fill up.
+**An echo or a folded shot is no attack** (`0a98534`, `64f3b1c`): no Rally, power or relic, or they would feed themselves.

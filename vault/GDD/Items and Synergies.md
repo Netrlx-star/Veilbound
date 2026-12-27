@@ -9,7 +9,7 @@ tags:
 
 | Kind | Count | Notes |
 |---|---|---|
-| Relics (passive) | 51 (45 regular + 6 curses) | stat changes, projectile behaviours, familiars, auras, procs |
+| Relics (passive) | 53 (47 regular + 6 curses) | stat changes, projectile behaviours, familiars, auras, procs |
 | Active items | 12 | one slot (`Space`); recharge by rooms cleared (1-6) or over time, cost coins or half a heart per use, or are single use |
 | Trinkets | 6 | one slot; picking a new one drops the old |
 | Omens | 5 | single use (`Q`): reveal map, full heal, jump to treasure, extra pedestal, invulnerability |
@@ -18,6 +18,8 @@ tags:
 ## Rules
 - **Rarity rises with depth:** Common / Uncommon / Rare 70/25/5 on floor 1 → 30/45/25 from floor 3.
 - **Pools per room type**, no repeats within a run; plain stat relics fill in when pools run dry.
+- **A treasure room shows two items of one role** (attack or the rest): take one, the other crumbles.
+- **Damage relics add a share** of the hero's own damage; more shots share it out (`ShotShare`).
 - **Every item works for melee:** the blade uses the same hit pipeline as tears.
 - **Swapping** an active, trinket or Omen leaves the old one on the floor.
 - Many items start **locked** behind achievements ([[Progression and Meta]]).

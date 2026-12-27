@@ -12,7 +12,7 @@ viewport, stretch mode `canvas_items`. Main scene: `scenes/ui/MainMenu.tscn`.
 ## Folders
 | Folder | What is in it |
 |---|---|
-| `scenes/` | 27 `.tscn` scenes: `Game`, `Main`, player, projectile, 6 enemies + enemy bullet, 3 bosses, items (pedestal, heart, bomb), room obstacle, trapdoor, UI screens |
+| `scenes/` | 28 `.tscn` scenes: `Game`, `Main`, player, projectile, 7 enemies + enemy bullet, 3 bosses, items (pedestal, heart, bomb), room obstacle, trapdoor, UI screens |
 | `scripts/` | ~120 C# files (~32k lines), split into `player/`, `enemies/`, `bosses/` (+ `puppets/`, `spine/`), `items/`, `rooms/`, `environments/`, `systems/`, `ui/` |
 | `resources/` | empty (`.gdkeep`); content is defined in C# catalogs, not `.tres` files |
 | `assets/` | art manifest, fonts, icons; licensed packs in `assets/licensed/` (git-ignored, procedural fallback) |

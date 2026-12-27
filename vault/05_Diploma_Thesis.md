@@ -51,6 +51,7 @@ exists yet. Suites are in `tests/game/`.
 - [Thesis-Evidence] Aiming compared by bots with a stated aiming error: `MouseAim.cs` + to draw + `test_boss_fights` (`mouse3`, `mouse8`), `test_mouse_aim`
 - [Thesis-Evidence] Watching doesn't change the game: seeded fights off, off, on with equal checksums per tick: `GlassView.cs`, `PlayLog.cs` + to draw + `test_only_looking`
 - [Thesis-Evidence] The game shows its own fairness limits live: `GlassView.cs`, `BossAudit.cs` + to draw + `test_glass_view`
+- [Thesis-Evidence] A change traced to its cause: the game built after each step, 72 seeded runs on each: `tests/bench_whole_runs.gd` + to draw + `test_damage_shares`
 - [Thesis-Evidence] Difficulty tuned against 24 fixed seeds per hero, with stop rules written down first: `tests/bench_whole_runs.gd`, `HeroPowers.cs` + to draw + `test_strike_back`, `test_honest_hard`
 
 **Careful:** the seed fixes floors, rooms, items and boss patterns. How enemies wander and luck-based relics still differ, so don't

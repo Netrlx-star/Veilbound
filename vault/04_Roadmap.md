@@ -19,8 +19,10 @@ Research and one plan (2026-12-24): repo `reports/Veilbound whole game advanceme
 - [ ] Release 3, what needs people: two + two friends, weak laptop, backup video, supervisor's answers; then hero numbers
 - [x] Release 4, a hit costs something (2026-12-26, no seed changes): run history `0424075`, steady foes and earned Rally `c4de25d`, "Again, on Hard" `a23b8d9`,
   guard on the boss bar `5b314e8`, true item texts `b662bf1`, banners `e8d5abb`, honest Hard `5d0aab2` `8576753` `bf3e09f`, review `f8fdc14` to `ddae7b4`, flashes `80fa1c4`
-- [ ] Releases 5 to 8 are proposed, 10 decisions of the user are open: repo `reports/Veilbound depth and challenge.md`. 5 Grave Guard and one relic of two (seeds change),
-  6 list of runs and burdens, 7 second ways to play three heroes, 8 event rooms (optional). No new content after 2 April 2027.
+- [x] Release 5, a new foe and a real choice (2026-12-27, all seeds changed): room offers `45f7a41`, shares `98ceca0`, fewer hearts `7ad443c`, Grave Guard `05efee3`,
+  second rush `cee3a22`, one of two `9e7acde`, The Second Hand `0a98534`, Folded Veil `64f3b1c`, review `ed9c5e8` `d5cd2ee`
+- [ ] Changes after the talk with the supervisor (from 4 January 2027): the user brings notes.
+- [ ] Releases 6 to 8 are proposed: repo `reports/Veilbound depth and challenge.md`. 6 list of runs and burdens, 7 second ways to play three heroes, 8 event rooms (optional). No new content after 2 April 2027.
 
 ## Before it: Boss Change
 **Outcome:** better boss fights to play and watch, for every hero and difficulty, still fair, seeded and tested.
@@ -42,7 +44,10 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [x] On Hard floors 1 to 3 every hit cost half a heart as on Normal; announced attacks now cost a whole one `5d0aab2`
 - [x] Hourglass of Time said "Freeze" but only slows; Winter's Hymn did nothing without a slowing relic `b662bf1`
 - [ ] The Vow-Keeper on Hard: bots win 11 of 24, 14 when they step aside, and 24 before release 4. Rushes and leaps kill a hero with one heart. User (2026-12-27): leave it until it has been played.
-- [ ] The Stormcantor's bot, which never steps aside, wins 14 of 24 on Normal (16 before release 4; 18 were the aim). No hero numbers changed.
+- [x] The Stormcantor's bot won 14 of 24 on Normal; with 2.8 damage it wins 19 `98ceca0`
+- [ ] **The Wanderer pays most for release 5** (bots, Normal, 72 runs): unbeaten in 52 instead of 60, last boss 71 s instead of 52. The shares do it; milder shares or 10% more
+  damage didn't bring the wins back. Pyre Acolyte 64 (67), Vow-Keeper 66 (68), Sundered 58 (60) are within chance. Decide after playing.
+- [ ] Hard was not measured with release 5.
 - [ ] One of about 100 bot programs, each playing 12 whole runs, crashed in the middle of floor 3 (exit 139, on a changed copy of the game). Cause not looked into.
 - [ ] The frame in which the Goliath dies is at the limit through ANGLE: 34 to 40 ms in some runs, 33 allowed. Older than release 3 (`c03c85a` too).
 - [x] A frozen Shooter still shot and a frozen Charger still rushed `cd5040f`
@@ -90,7 +95,7 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 ## Ideas
 - [ ] The Crimson Prior, an optional mini-boss (phase 8 in `reports/Veilbound boss update plan.md`). First settle whether the
   CraftPix licence allows recoloured art. `BalanceSheet.cs` takes a boss's place in `BossCatalog.All` as its floor.
-- [ ] More hero elements from novels, such as Space and Time.
+- [ ] More from novels: Space and Time have one relic each since release 5; a hero element is still an idea.
 - [ ] A smaller hurtbox for bullets only (about 14×16).
 - [ ] Stacked modifiers above Nightmare.
 

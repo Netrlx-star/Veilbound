@@ -37,7 +37,7 @@ three bosses take bullets from `BossBulletPool` in normal / fragile / parryable 
 enemy that can't be hurt right now does nothing, and its status effects pause.
 
 ## Items (`scripts/items/`)
-- Catalogs: `ItemData` (51 relics), `ActiveItemData` (12 actives, charge kinds), `TrinketData`
+- Catalogs: `ItemData` (53 relics), `ActiveItemData` (12 actives, charge kinds), `TrinketData`
   (6 trinkets + 5 Omens), `SynergyData` (15 pairs + 4 sets).
 - `ItemPool` — rarity by floor, per-room pools, no repeats, filler after exhaustion; seeded.
 - `ItemEffects` — the central listener that runs item behaviours on game events (familiars,

@@ -71,10 +71,9 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - The runner refuses to start → a leftover `override.cfg` from a hard stop → **delete it only when no run is active; never
   commit it.** `9afb23c`
 - State worked out in `_Draw` stays empty in a headless test → nothing is drawn there → **work it out in `_Process`.** `5b314e8`
-- A test passes even when the rule is broken → it never proved that the situation happened → **break the rule on purpose once and
-  see the test fail.** `53b0d86`
-- A sound counted in a `FixedFps` suite never repeats → sounds have a shortest gap in real time, and that suite runs faster than real
-  time → **test repeats in a suite without `FixedFps`.** `test_sound_voices`
+- A test passes even when the rule is broken → it never proved that the situation happened, or a check reads `a if found else true` → **break the rule once and see it fail.** `53b0d86`
+- A sound counted in a `FixedFps` suite never repeats → sounds have a shortest gap in real time → **test repeats without `FixedFps`.** `test_sound_voices`
+- A save changed by a test is not read, the game takes its good copy → `JSON.stringify` turns 3 into 3.0 → **change the raw text.** `test_one_of_two`
 - A suite fails once and passes alone → it waited a fixed clock time, but in a stutter the game gets only a part of it (0.16 of 0.48 s)
   → **wait for the event, with a limit.** `09c1a0e`
 - Every frame takes 30 ms in a hidden test, even an empty window → vsync on the desktop nobody sees; the game's settings turn it back on →
@@ -84,6 +83,7 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - A test window pops up or takes the keyboard, even off screen or with `no_focus` → Windows pulls it back → **`tests/run_hidden.ps1`.** `b9fc7b4`
 - A fast build looks calmer or wilder in a test than in play → `DebugAttack` knows no pause → **strike at the hero's `fire_rate`.** `654a982`
 - A test hits the wrong target → a shot from the step before is still in the air → **clear shots or wait before placing foes.**
+- The cloud suite fails on some days only → its hero follows the date, and coins or wards take the first blows → **a test of today must pass for all eight heroes.** `d5860a6`
 
 ## Time and randomness
 - Slow motion ends early, or timers run in the pause → several writers of the time scale, or the PC's clock → **use
@@ -103,8 +103,8 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 ## Physics
 - A foe stops dead at the corner of a stone → `CharacterBody2D` starts in the mode for platform games, where a corner counts as floor → **foes
   use `MotionMode.Floating` (`BaseEnemy._Ready`).** `22dd12a`
-- "Can't change this state while flushing queries" → collision objects were added or changed inside a physics signal → **add
-  nodes with `CallDeferred`, switch shapes with `SetDeferred`.** `b6475c0`
+- "Can't change this state while flushing queries" → collision objects changed inside a physics signal → **`CallDeferred`, `SetDeferred`.** `b6475c0`
+- A shot sent to the other wall from a corner dies at once → it still flies at the second wall → **flip both axes; expect two walls in one step.** `64f3b1c`
 
 ## Bosses
 - Under Freeze or Slow a warning and its strike drift apart → something runs on its own timer → **drive decals and poses from the
@@ -141,6 +141,7 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   after `BossBarContainer` in the HUD, and attach `ParryHint` last: it must be the bar's neighbour.** `test_parry_hint`
 - A test's mouse event misses the control under it → events count in window pixels, and a headless window is tiny → **multiply by
   `root.get_final_transform()`; events arrive with the next drawn frame.** `7e38587`
+- Old sounds change when a new one is added → a sound's random numbers follow its place in the list → **new `SfxType` entries go last.** `05efee3`
 - A frame is 6 to 10 ms longer when a room appears → saving is slow → **`SaveManager` writes on another thread; call `FinishWriting` before reading or deleting, tests too.**
 - The flash test fails without a new flash → own shots fly along the same lines at foes that stand still (again since Chasers stand firm) → **`Projectile.SwarmFade`,
   `BaseEnemy.FlashRest`; find the culprit by hiding one kind of node per run, don't guess.**
