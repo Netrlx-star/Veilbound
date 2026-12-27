@@ -653,6 +653,17 @@ public partial class RoomManager : Node2D
 
     // ── Pedestal items (seeded pools) ──
     private readonly RoomOffers _offers = new();
+    private readonly Dictionary<Vector2I, int> _heartsDropped = new();
+    public const int MostHearts = 2;
+
+    /// <summary>An ordinary foe wants to leave a heart: false when this room has given all of its own. Leaving the room doesn't change that.</summary>
+    public bool TakeHeartDrop()
+    {
+        int given = _heartsDropped.GetValueOrDefault(_currentRoomPos);
+        if (given >= MostHearts) return false;
+        _heartsDropped[_currentRoomPos] = given + 1;
+        return true;
+    }
     private readonly Dictionary<Vector2I, List<(string Id, int Charges, Vector2 Pos)>> _droppedActives = new(); // id prefixed "kind|"
 
     /// <summary>"visited/total rooms | current room type" (debug/test helper).</summary>

@@ -965,12 +965,15 @@ public partial class BaseEnemy : CharacterBody2D
 
         float roll = _dropRoll;
 
-        // 1. Heart drop scaled by Difficulty (Hard -25%, Nightmare -50%)
-        float baseHeartChance = (player != null && player.Stats.CurrentHealth < player.Stats.MaxHealth) ? 0.45f : 0.30f;
+        // 1. Heart drop scaled by Difficulty (Hard -25%, Nightmare -50%). Ordinary foes: mostly when one is of use, and at most two a room
+        bool boss = this is Bosses.BossBase;
+        float baseHeartChance = boss ? (player != null && player.Stats.CurrentHealth < player.Stats.MaxHealth ? 0.45f : 0.30f)
+            : player?.CanUseHeart() == true ? 0.30f : 0.10f;
         float heartChance = baseHeartChance * Systems.DifficultyScaler.GetHeartDropMultiplier(EffectiveDifficulty)
                             * Items.ItemEffects.HeartDropMultiplier();
         if (roll < heartChance)
         {
+            if (!boss && Systems.RoomManager.Instance?.TakeHeartDrop() == false) return;
             SpawnConsumableDrop(targetParent, Items.ConsumableType.Heart, 1, Vector2.Zero);
             return;
         }

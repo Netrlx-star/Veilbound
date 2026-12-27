@@ -160,7 +160,7 @@ func run() -> void:
 	var said := text("_B_")
 	print(said)
 	ok("one_file", files().size() == 1, files())
-	ok("start", has(said, ["start", "B", "Wanderer", "Normal", "run", "seed 11", "version 2", "window"]))
+	ok("start", has(said, ["start", "B", "Wanderer", "Normal", "run", "seed 11", "version %d" % gm.DebugContentVersion(), "window"]))
 	ok("first_attack_once", has(said, ["attack", "first"]) and said.count("\tattack\t") == 1)
 	ok("first_dash", has(said, ["dash", "first"]))
 	ok("key_and_bomb", has(said, ["key", "used"]) and has(said, ["bomb", "used"]))

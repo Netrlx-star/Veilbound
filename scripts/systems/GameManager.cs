@@ -399,6 +399,17 @@ public partial class GameManager : Node
         DebugRunMessage = outcome.StatusMessage;
     }
 
+    /// <summary>Finishes today's Daily Rite of a version of the dungeon (debug/test helper; local test server only).</summary>
+    public async void DebugRecordDaily(int floor, int contentVersion)
+    {
+        DebugRunMessage = "";
+        var db = DatabaseManager.Instance;
+        if (db == null || !db.CloudBaseUrl.StartsWith("http://127.0.0.1")) return;
+        var outcome = await db.RecordCompletedRunAsync(floor, 1, 5, 0, DifficultyMode.Normal, DailyRite.Hero(DailyRite.Today).Class, false, 60.0,
+            "daily", DailyRite.Seed(DailyRite.Today).ToString(), DailyRite.Today, contentVersion);
+        DebugRunMessage = $"{outcome.GlobalRank}|{outcome.StatusMessage}";
+    }
+
     /// <summary>"mode|synced|content version" of the newest run on this PC (debug/test helper).</summary>
     public string DebugLastRecordedRun() => DatabaseManager.Instance?.LastRecordedRun() ?? "";
     public int DebugContentVersion() => ContentVersion.Current;

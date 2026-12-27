@@ -926,6 +926,14 @@ public partial class DatabaseManager : Node
         try
         {
             using var conn = OpenConnection();
+            // A Daily Rite of an older dungeon was another run than today's: it stays here and goes to no board
+            using var old = conn.CreateCommand();
+            old.CommandText = "UPDATE RunScores SET Mode = @Old, Synced = 1 WHERE UserId = @UserId AND Synced = 0 AND Mode = 'daily' AND ContentVersion <> @Content;";
+            old.Parameters.AddWithValue("@Old", OldDaily);
+            old.Parameters.AddWithValue("@UserId", localUserId);
+            old.Parameters.AddWithValue("@Content", ContentVersion.Current);
+            old.ExecuteNonQuery();
+
             using var cmd = conn.CreateCommand();
             cmd.CommandText = """
                 SELECT Id, FloorReached, RoomsCleared, EnemiesKilled, ItemsCollected,
@@ -1128,10 +1136,11 @@ public partial class DatabaseManager : Node
         using var rankCmd = conn.CreateCommand();
         rankCmd.Transaction = tx;
         rankCmd.CommandText = runMode == "daily"
-            ? "SELECT COUNT(1) + 1 FROM RunScores WHERE Mode = 'daily' AND DailyDate = @Date AND Score > @Score;"
+            ? "SELECT COUNT(1) + 1 FROM RunScores WHERE Mode = 'daily' AND DailyDate = @Date AND ContentVersion = @Content AND Score > @Score;"
             : "SELECT COUNT(1) + 1 FROM RunScores WHERE COALESCE(Mode, 'standard') = 'standard' AND Score > @Score;";
         rankCmd.Parameters.AddWithValue("@Score", score);
         rankCmd.Parameters.AddWithValue("@Date", (object)runDate ?? DBNull.Value);
+        rankCmd.Parameters.AddWithValue("@Content", runContent);
         int localRank = (int)(long)(rankCmd.ExecuteScalar() ?? 1L);
 
         tx.Commit();
@@ -1228,7 +1237,8 @@ public partial class DatabaseManager : Node
             // Separate boards: standard runs, or one day's Daily Rite
             if (mode == "daily")
             {
-                sql.Append(" AND r.Mode = 'daily' AND r.DailyDate = @DailyDate");
+                sql.Append(" AND r.Mode = 'daily' AND r.DailyDate = @DailyDate AND r.ContentVersion = @Content");
+                cmd.Parameters.AddWithValue("@Content", ContentVersion.Current);
                 cmd.Parameters.AddWithValue("@DailyDate", dailyDate ?? DailyRite.Today);
             }
             else sql.Append(" AND COALESCE(r.Mode, 'standard') = 'standard'");

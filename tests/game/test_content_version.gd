@@ -6,7 +6,7 @@ extends SceneTree
 
 const SAVE := "user://veilbound_run_guest.json"
 ## Version -> fingerprint. After a change of rooms, foes, items or drops: raise ContentVersion.Current and add a line here.
-const KNOWN := {2: "53f182e71bfb3f20"}
+const KNOWN := {2: "53f182e71bfb3f20", 3: "53f182e71bfb3f20"}
 
 var gm: Node
 var results: Array[String] = []
@@ -97,6 +97,13 @@ func run() -> void:
 	await until(func() -> bool: return gm.DebugLastRecordedRun() != "")
 	ok("old_daily_is_on_no_board", gm.DebugLastRecordedRun() == "daily_old|1|1", gm.DebugLastRecordedRun())
 	ok("old_daily_is_no_personal_best", gm.DebugBestScore() == 0, gm.DebugBestScore())
+	# The rank on this PC counts only runs of the same dungeon
+	var ranks: Array[int] = []
+	for run: Array in [[3, now - 1], [2, now], [1, now]]:
+		gm.DebugRecordDaily(run[0], run[1])
+		await until(func() -> bool: return gm.DebugRunMessage != "")
+		ranks.append(int(gm.DebugRunMessage.get_slice("|", 0)))
+	ok("daily_rank_of_the_same_dungeon", ranks == [1, 1, 2], ranks)
 	gm.DebugSignOut()
 	await ticks(5)
 

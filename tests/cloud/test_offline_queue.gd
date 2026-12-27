@@ -85,11 +85,17 @@ func _process(_d: float) -> bool:
 		6:
 			if gm.DebugRunMessage == "": return false
 			ok("all_waiting_runs_are_kept", gm.DebugQueuedRuns() == 3, str(gm.DebugQueuedRuns()))
+			gm.DebugRecordDaily(1, gm.DebugContentVersion() - 1)   # finished offline, then the game was updated
+			next(13)
+		13:
+			if gm.DebugRunMessage == "": return false
+			ok("a_daily_waits_too", gm.DebugQueuedRuns() == 4, str(gm.DebugQueuedRuns()))
 			gm.DebugLogin(user, PASS)
 			next(7)
 		7:
 			if ms < 1500 or (gm.DebugQueuedRuns() > 0 and ms < 8000): return false
 			ok("sign_in_empties_the_queue", gm.DebugQueuedRuns() == 0, str(gm.DebugQueuedRuns()))
+			ok("the_old_dungeons_daily_stays_here", gm.DebugLastRecordedRun() == "daily_old|1|%d" % (gm.DebugContentVersion() - 1), gm.DebugLastRecordedRun())
 			post("/api/auth/login", {"username": user, "password": PASS})
 			next(8)
 		8:

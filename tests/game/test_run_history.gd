@@ -63,7 +63,7 @@ func run() -> void:
 	var r: Dictionary = all[0]
 	print(r)
 	ok("guest", r.ProfileKey == "guest")
-	ok("what_it_was", r.Hero == "wanderer" and r.Difficulty == "Normal" and r.Kind == "standard" and r.Seed == "11" and r.ContentVersion == "2")
+	ok("what_it_was", r.Hero == "wanderer" and r.Difficulty == "Normal" and r.Kind == "standard" and r.Seed == "11" and r.ContentVersion == str(gm.DebugContentVersion()))
 	ok("how_it_ended", r.Victory == "0" and r.Floor == "1" and r.KilledBy == "the dark")
 	ok("health_adds_up", adds_up(r) and int(r.StartHealth) == first and r.Health == "0", r)
 	ok("counted_over_the_break", int(r.HealthLost) >= 4 and r.RallyWon == "1" and int(r.HealthWon) >= 2)
