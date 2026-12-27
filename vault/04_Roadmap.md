@@ -66,6 +66,8 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
   The user: too easy, relics stacked up. Bots (10 seeds, Normal): with 2 relics a floor the Bladesmith needs 18.4 > 18.3 s (Goliath), 22.1 > 20.6 (Weaver),
   48.1 > 34.7 (Sovereign). So floors 1 and 2 are easy because of the sword itself, and relics matter on floor 3. No number changed.
   Whole runs by a bot say the same: 24 of 24 won with a sword, with and without relics, on Hard and Nightmare too.
+- [ ] First run with release 4 (2026-12-27): Mummer on **Hard**, lost on floor 3 to a Chaser after 3:29, 9 rooms, 7 hearts lost, 4 won back. The user: "good and normal for
+  game like roguelike", the death was fair. Play Log off, volume 0. Still open: a run on Normal (was "too easy") and one with a sword.
 - [ ] Release 2 in play: two runs, then describe one room from memory (the design's test). Is the Shooter on floor 1 too much? Against a hero who
   never steps aside floors 1 and 2 hurt more than before and floor 3 less (`docs/fight-rooms.md`); if so, a Fly takes its place.
 - [ ] When boss 3 appears one frame takes about 31 ms (21 before release 1, limit 33; once 38): a memory cleanup of 10 ms falls into it.
