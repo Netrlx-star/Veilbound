@@ -84,6 +84,13 @@ with `-Jobs 4`. Each suite's output is kept in `%TEMP%\veilbound-tests\<suite>.l
 | Glass View | `test_glass_view`, `test_only_looking` | shows the running attack and its limits; fights are identical tick by tick with and without it |
 | Play Log | `test_play_log` | one file per run, right order and times, off by default |
 | A hit costs something | `test_strike_back` | a struck Chaser stands and a Slime gives a little; Rally takes three swings or two shots, one attack counts once, a heart fills the wound; the slowest hero gets out of a corner |
+| Relics as a share | `test_damage_shares` | damage relics add percent, shares add up and time multiplies; a volley shares the damage out, a blade swings harder |
+| Fewer hearts | `test_fewer_hearts` | the chance of a heart when it helps and when not; at most two in a room, also after leaving it |
+| Grave Guard | `test_grave_guard` | nothing pushes or interrupts it; its warning, arc, reach, rest and damage; freeze and death take the warning back |
+| Charger's second rush | `test_second_rush` | only from floor 3, only after a miss, only at a hero in its lane, with a full warning; also off the wall that ended the first |
+| One of two | `test_one_of_two` | every treasure room has two items of one role; one taken, the other crumbles; nobody takes one by accident; saves, old saves and rerolls; the starting kit is never offered |
+| The Second Hand | `test_second_hand` | every 4th attack of every hero comes again from the same place, at 60%, and counts as no attack |
+| Folded Veil | `test_folded_veil` | a shot goes on from the wall across, once, at 70%; corners, blades, fireballs, bell shots, stones, and the pair with Rubber Core |
 | Honest Hard | `test_honest_hard` | what every foe costs on floors 1 to 9 in the three modes; a whole heart takes six coins, one Ward stops any hit |
 | Guard and true texts | `test_guard_edge` | the boss bar's edge shows guard and opening, one hint once; Winter's Hymn works alone; banners stay as long as their text needs |
 | Run history | `test_run_history` | every finished run is stored on this PC and its health adds up; a chosen seed is never ranked; the showcase stores nothing |
