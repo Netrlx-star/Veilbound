@@ -66,7 +66,7 @@ func run() -> void:
 	await ticks(110)
 	key(KEY_F3)
 	await ticks(20)
-	ok("start_room", text().begins_with("seed 11 · version 2\nroom start|"), text())
+	ok("start_room", text().begins_with("seed 11 · version 3\nroom start|"), text())
 	ok("offline_guest", text().ends_with("offline · guest"), text())
 	for line: String in rooms().DebugPlan().split("\n"):
 		var cell := line.get_slice(" ", 0).split(",")
