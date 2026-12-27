@@ -283,6 +283,7 @@
                      "item_splinterglass":        { "path": "res://assets/third_party/icons/shikashi/shikashi_icons.png", "scale": 1, "region": [416,384,32,32] },
                      "item_wraithglass_lens":     { "path": "res://assets/third_party/icons/shikashi/shikashi_icons.png", "scale": 1, "region": [256,320,32,32] },
                      "item_swelling_ember":       { "path": "res://assets/third_party/icons/shikashi/shikashi_icons.png", "scale": 1, "region": [64,128,32,32] },
+                     "item_folded_veil":          { "path": "res://assets/third_party/icons/shikashi/shikashi_icons.png", "scale": 1, "region": [448,96,32,32] },
                      "item_the_second_hand":      { "path": "res://assets/third_party/icons/shikashi/shikashi_icons.png", "scale": 1, "region": [192,64,32,32] },
                      "item_sermon_bell":          { "path": "res://assets/third_party/icons/shikashi/shikashi_icons.png", "scale": 1, "region": [480,96,32,32] },
                      "item_heavy_reliquary":      { "path": "res://assets/third_party/icons/shikashi/shikashi_icons.png", "scale": 1, "region": [352,352,32,32] },

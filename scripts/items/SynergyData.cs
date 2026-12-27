@@ -149,6 +149,13 @@ public class SynergyData
 
         new SynergyData
         {
+            Id = "endless_hall", Name = "Endless Hall",
+            Description = "Folded shots keep their full damage, then bounce",
+            Members = new[] { "folded_veil", "rubber_core" },
+            Color = new Color(0.78f, 0.55f, 1.0f)
+        },
+        new SynergyData
+        {
             Id = "stolen_minute", Name = "Stolen Minute",
             Description = "Every 3rd attack strikes again",
             Members = new[] { "second_hand", "hourglass_of_time" },

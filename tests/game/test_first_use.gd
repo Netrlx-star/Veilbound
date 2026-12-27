@@ -11,7 +11,7 @@ const ACTIVES = ["astral_burst", "hourglass_of_time", "alchemists_crucible", "bl
 const OMENS = ["omen_of_the_lantern", "omen_of_the_hearth", "omen_of_plenty", "omen_of_the_veil"]
 const RELICS = ["veil_tear", "quickening_shard", "astral_boots", "soul_vessel", "ghost_needle", "twin_prism", "trinity_core",
 	"death_scythe", "rubber_core", "viper_fang", "solar_core", "frost_needle", "hollow_comet", "splinterglass", "wraithglass_lens",
-	"swelling_ember", "sermon_bell", "second_hand", "heavy_reliquary", "thorned_rosary", "stormglass_vial", "winters_hymn", "witchfire_wick",
+	"swelling_ember", "sermon_bell", "second_hand", "folded_veil", "heavy_reliquary", "thorned_rosary", "stormglass_vial", "winters_hymn", "witchfire_wick",
 	"carrion_moths", "ossuary_drum", "bloodlust_sigil", "executioners_brand", "vampiric_thorn", "candle_ward", "shroud_of_ash",
 	"last_vigil", "lucky_knucklebone", "gilded_edge", "tithe_purse", "gargoyle_pup", "orbiting_skull", "lantern_wisp",
 	"hollowed_heart", "blindfold_veil", "gravebloom_seed", "returning_sickle", "lingering_shade", "bramble_mail", "bone_cage",

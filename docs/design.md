@@ -75,7 +75,7 @@ player can tell who is fighting without reading a name. Before this, five blade 
 
 ## 3. Items: kinds, pools and opt-in drawbacks
 
-**Counts.** 51 relics, 12 active items, 6 trinkets and 5 Omens. Large roguelites ship around 200
+**Counts.** 53 relics, 12 active items, 6 trinkets and 5 Omens. Large roguelites ship around 200
 items, but the useful lesson is the *mix*: most new items change how attacks behave (pierce, bounce,
 split, return, orbit, burst on landing) or add a companion, rather than adding a stat.
 
@@ -293,7 +293,7 @@ Normal since then are in `docs/superpowers/specs/2026-12-22-hero-elements-design
 | Plan | Built | Why |
 |---|---|---|
 | 6 new heroes | 6 new heroes (8 in total) | as planned |
-| 58 new items | 74 items in total: 51 relics, 12 actives, 6 trinkets, 5 Omens | the trinket and Omen slots needed enough items to feel like real slots |
+| 58 new items | 76 items in total: 53 relics, 12 actives, 6 trinkets, 5 Omens | the trinket and Omen slots needed enough items to feel like real slots |
 | 10 synergies, 4 transformations | 15 named pairs, 4 sets | new pairs were cheap once every hook was data-driven |
 | 43 achievements | 51 achievements | 43 as planned; eight long goals followed, because a player who had won had nothing left to aim for. The hardest of the 11 titles owned is worn beside the account name and on the run-end screen |
 | A floor always has a shop | fixed in Phase 8 | the generator placed the shop only at a dead end, so small floors with too few dead ends had no shop; the floor-layout test now covers this |

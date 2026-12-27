@@ -116,6 +116,44 @@ public sealed class PierceOnceBehaviour : IProjectileBehaviour
     }
 }
 
+/// <summary>Folded Veil: at the room's outer wall the shot goes on from the opposite one, once, with its full range again. From then on it is
+/// no attack of the hero's: no Rally, no power, no on-hit relic.</summary>
+public sealed class FoldBehaviour : IProjectileBehaviour
+{
+    public const float Share = 0.70f;
+    private static readonly Color Violet = new(0.78f, 0.55f, 1.0f);
+    private readonly float _share;
+    private bool _used;
+    private ulong _at;
+    public FoldBehaviour(float share) => _share = share;
+
+    public bool OnHitWall(Projectile p, Node2D body)
+    {
+        if (body is Environments.RoomObstacle) return false;
+        // In a corner or beside a gate it touches two walls in one step: the second one lies behind it by now
+        if (_used) return Engine.GetPhysicsFrames() - _at <= 1;
+        if (Systems.RoomManager.Instance?.CurrentRoom is not { } room || Across(p.GlobalPosition - room.GlobalPosition, p.Direction, 6f * p.Scale.X + 4f) is not { } to) return false;
+        _used = true;
+        _at = Engine.GetPhysicsFrames();
+        Items.ItemEffects.Ring(p.GlobalPosition, 14f, Violet);
+        p.GoOnFrom(room.GlobalPosition + to, _share);
+        Items.ItemEffects.Ring(p.GlobalPosition, 14f, Violet);
+        return true;
+    }
+
+    /// <summary>The place opposite, as far from its wall as the shot is wide; out of a corner the opposite corner. Null if it flies at no outer wall here.</summary>
+    public static Vector2? Across(Vector2 at, Vector2 way, float gap)
+    {
+        const float near = Systems.Room.WallThickness;
+        float? x = Flip(at.X, way.X, Systems.Room.RoomWidth), y = Flip(at.Y, way.Y, Systems.Room.RoomHeight);
+        if (x == null && y == null) return null;
+        return new Vector2(x ?? Mathf.Clamp(at.X, near + gap, Systems.Room.RoomWidth - near - gap), y ?? Mathf.Clamp(at.Y, near + gap, Systems.Room.RoomHeight - near - gap));
+
+        float? Flip(float v, float go, float size) =>
+            go > 0.01f && size - near - v < gap + 20f ? near + gap : go < -0.01f && v - near < gap + 20f ? size - near - gap : null;
+    }
+}
+
 /// <summary>Bounces off walls a few times, optionally growing stronger each bounce.</summary>
 public sealed class BounceBehaviour : IProjectileBehaviour
 {
@@ -190,7 +228,7 @@ public sealed class HomingBehaviour : IProjectileBehaviour
 public static class ProjectileBehaviours
 {
     /// <summary>Every behaviour id an item may grant.</summary>
-    public static readonly string[] Known = { "pierce", "bounce", "split", "homing", "spectral", "swell", "gravebloom", "boomerang" };
+    public static readonly string[] Known = { "pierce", "bounce", "split", "homing", "spectral", "swell", "gravebloom", "boomerang", "fold" };
 
     /// <summary>Fresh behaviour instances for one projectile, from the player's behaviour ids.</summary>
     public static List<IProjectileBehaviour> Create(PlayerStats stats, bool isShard = false)
@@ -208,6 +246,7 @@ public static class ProjectileBehaviours
                 case "spectral": list.Add(new SpectralBehaviour()); break;
                 case "swell": list.Add(new SwellBehaviour()); break;
                 case "gravebloom": if (!isShard) list.Add(new GravebloomBehaviour()); break;
+                case "fold": if (!isShard) list.Insert(0, new FoldBehaviour(stats.HasSynergy("endless_hall") ? 1f : FoldBehaviour.Share)); break;   // before it bounces
                 case "boomerang": if (!isShard) list.Add(new BoomerangBehaviour()); break;
             }
         }

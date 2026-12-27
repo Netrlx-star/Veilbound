@@ -49,7 +49,7 @@ the tables at startup (debug builds) and in the tests.
 ```mermaid
 flowchart LR
     CD[CharacterCatalog<br/>8 heroes] --> PC[PlayerController]
-    ID[ItemData / ActiveItemData<br/>51 relics, 12 actives<br/>rarity · pools · tags] --> POOL[ItemPool<br/>seeded draws]
+    ID[ItemData / ActiveItemData<br/>53 relics, 12 actives<br/>rarity · pools · tags] --> POOL[ItemPool<br/>seeded draws]
     TO[TrinketData / OmenData<br/>6 trinkets, 5 Omens] --> PC
     SY[SynergyData<br/>pairs + 3-of-a-set transformations] --> PC
     AC[AchievementCatalog<br/>51 achievements] --> PM[ProgressionManager]

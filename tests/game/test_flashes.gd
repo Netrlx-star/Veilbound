@@ -11,7 +11,8 @@ const ALLOWED := 341
 const LIMIT := 272
 const LIMIT_BUILD := 341   # 17 relics against eight foes that never die: only the standard itself
 const RELICS = ["quickening_shard", "twin_prism", "trinity_core", "ghost_needle", "rubber_core", "viper_fang", "solar_core", "frost_needle",
-	"splinterglass", "stormglass_vial", "winters_hymn", "witchfire_wick", "executioners_brand", "gargoyle_pup", "orbiting_skull", "spectral_blade", "ember_covenant"]
+	"splinterglass", "stormglass_vial", "winters_hymn", "witchfire_wick", "executioners_brand", "gargoyle_pup", "orbiting_skull", "spectral_blade", "ember_covenant",
+	"second_hand", "folded_veil"]
 
 # One row of cells; each task of the thread pool only touches its own row
 class Row:

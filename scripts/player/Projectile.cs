@@ -209,6 +209,19 @@ public partial class Projectile : Area2D
     /// <summary>Forgets which enemies were hit, so they can be hit again (returning shots).</summary>
     public void ClearHits() => _hitEnemies.Clear();
 
+    /// <summary>It flies on from another place with its full range and a share of its damage, and is no attack of the hero's any more (FoldBehaviour).</summary>
+    public void GoOnFrom(Vector2 place, float share)
+    {
+        Element ??= Attack?.Element;
+        GlobalPosition = place;
+        _distanceTraveled = 0f;
+        BaseDamage *= share;
+        Damage *= share;
+        Attack = null;
+        ProcCoefficient = 0f;
+        ClearHits();
+    }
+
     /// <summary>Ends the projectile now (behaviours' OnExpire run first).</summary>
     public void Expire()
     {

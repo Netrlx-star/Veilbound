@@ -58,7 +58,7 @@ public class ItemData
         if (GrantsBouncing) stats.Add("Bouncing Tears");
         if (Behaviours != null)
             foreach (var b in Behaviours)
-                stats.Add(b switch { "homing" => "Homing", "split" => "Splitting", "spectral" => "Spectral", "swell" => "Swelling", _ => b });
+                stats.Add(b switch { "homing" => "Homing", "split" => "Splitting", "spectral" => "Spectral", "swell" => "Swelling", "fold" => "Folding", _ => b });
         if (InflictsStatus != Enemies.StatusEffectType.None)
         {
             string statusName = InflictsStatus switch
@@ -394,6 +394,15 @@ public class ItemData
             Description = "A wisp lights your way · Range Up!",
             ItemColor = new Color(1.00f, 0.95f, 0.70f),
             RangeBonus = 30.0f
+        },
+        new ItemData
+        {
+            Id = "folded_veil", Role = ItemRole.Attack,
+            Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Projectile,
+            Name = "Folded Veil",
+            Description = "Shots that hit a wall go on from the wall across!",
+            ItemColor = new Color(0.78f, 0.55f, 1.0f),
+            Behaviours = new[] { "fold" }
         },
         new ItemData
         {

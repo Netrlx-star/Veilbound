@@ -480,6 +480,7 @@ public static class ItemEffects
         {
             proj.Statuses = new List<StatusEffectType>(p.Stats.InflictedStatuses);
             proj.Behaviours = ProjectileBehaviours.Create(p.Stats);
+            proj.Behaviours.RemoveAll(b => b is FoldBehaviour);   // only the hero's own shots
         }
         if (homing && !proj.Behaviours.Exists(b => b is HomingBehaviour)) proj.Behaviours.Add(new HomingBehaviour());
         if (extraPierce && !proj.Behaviours.Exists(b => b is PierceBehaviour)) proj.Behaviours.Add(new PierceBehaviour());
