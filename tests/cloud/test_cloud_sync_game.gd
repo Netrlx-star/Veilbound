@@ -68,10 +68,15 @@ func _process(_d):
 				gm.DebugRunSeed() + " class=" + str(gm.SelectedClass))
 			ok("daily_full_item_pool", gm.DebugItemAvailableThisRun("gargoyle_pup") and gm.DebugItemAvailableThisRun("sermon_bell"))
 			gm.DebugAddCounter("dummy", 0)
-			pl().DebugSetHealth(1)
-			pl().TakeDamage(10)    # die: the run is recorded on today's Daily Rite board
 			stage = 4; t0 = Time.get_ticks_msec()
 		4:
+			# Die: the run is recorded on today's Daily Rite board. The hero changes with the date, and wards or coins take the first blows
+			if pl() != null and pl().DebugHealth() > 0 and ms < 15000:
+				pl().DebugSetHealth(1)
+				pl().TakeDamage(10)
+				return false
+			stage = 5; t0 = Time.get_ticks_msec()
+		5:
 			if ms < 4000: return false
 			ok("daily_counter", gm.DebugCounter("daily_runs") == 1)
 			finish()
