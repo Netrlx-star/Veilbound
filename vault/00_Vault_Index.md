@@ -3,7 +3,7 @@ title: Veilbound Vault Index
 tags:
   - index
 active_step: "Release 4, a hit costs something, is built, tested and in the Windows build"
-next_up: "three runs by the user with the Play Log and sound on, then the decisions for release 5. Still open: two friends (docs/playtest-guide.md) and the weak laptop (docs/laptop-test.md)"
+next_up: "the user reads the design of release 5 (docs/superpowers/specs/2026-12-27-a-new-foe-a-real-choice-design.md) and says yes or no; it changes all seeds. Nothing is built. Still open: runs on Normal and with a sword, two friends (docs/playtest-guide.md), the weak laptop (docs/laptop-test.md)"
 ---
 
 # Veilbound Vault Index
