@@ -12,11 +12,11 @@ All values are first drafts for play-testing.
 | THE PYRE ACOLYTE | Charge | 3 | 3.0 | 0.45 | 2.2 | 6.7 tap / 11.3 charged (+burst) | 190 | 320 | hits apply Burn, starts with Ember Censer | Kindling |
 | THE VOW-KEEPER | Blade | 1 | 8.0 | 0.32 | 3.1 | 25.0 | 220 | 300 | 2 Wards/room, hearts locked, hearts → Wards, parry, Blade Echo | Unscarred |
 | THE MUMMER | random | rolled | Wanderer or Bladesmith ±20% | | | | | | 2 relics + 1 active from the pools | Gatherer |
-| THE STORMCANTOR | Tears | 2.5 | 2.4 | 0.28 | 3.6 | 8.6 | 225 | 260 | shots chain 50%, dash stuns | Chain Reaction |
+| THE STORMCANTOR | Tears | 2.5 | 2.8 | 0.28 | 3.6 | 10.0 | 225 | 260 | shots chain 50%, dash stuns | Chain Reaction |
 | THE TITHE WARDEN | Blade | 0.5 | 5.5 | 0.34 | 2.9 | 16.2 | 205 | 300 | hearts locked, parry, Blade Echo, coins are health (starts 15), +50% coins, -25% prices | Hoarder |
-| THE SUNDERED | Tears | 3 | 3.0 | 0.40 | 2.5 | 7.5 | 205 | 300 | dash swaps tears/blade (85% stats) | Two Souls, One Road |
+| THE SUNDERED | Tears | 3 | 3.6 | 0.36 | 2.8 | 10.1 | 205 | 300 | dash swaps tears (91% of the Wanderer's damage) and blade (85% of the Bladesmith's) | Two Souls, One Road |
 
-Blade Echo: 40% damage; sword arc 120° +30° per extra shot (max 240°), reach 54 px × range/300 (0.8–1.6×). Fireball: ×3 damage after 0.8 s, pierces, bursts for 60% in 80 px. Base DPS leaves out powers and statuses: Rupture alone takes the Bladesmith to about 35 against one target.
+Blade Echo: 40% damage; sword arc 120° +30° per extra shot (max 240°), +15 / 20 / 35% damage with 2 / 3 / more shots; tears share the damage: 2 × 70%, 3 × 55%, 5 × 40%; reach 54 px × range/300 (0.8–1.6×). Fireball: ×3 damage after 0.8 s, pierces, bursts for 60% in 80 px. Base DPS leaves out powers and statuses: Rupture alone takes the Bladesmith to about 35 against one target.
 
 ## Hero elements and powers
 
@@ -47,24 +47,24 @@ Luck: +2% Rare per point. Actives: 25% of pedestals. Shop prices: 10 / 15 / 22 c
 
 | Relic | Rarity | Pools | Tags | Effect | Unlock |
 |---|---|---|---|---|---|
-| Veil Tear | Common | Treasure, Shop | Stat | Damage Up! (+1.5 Damage) | start |
-| Quickening Shard | Common | Treasure, Shop | Stat | Tears Up! (+Attack Speed (Tears Up)) | start |
+| Veil Tear | Common | Treasure, Shop | Stat | Damage Up! (+20% Damage) | start |
+| Quickening Shard | Common | Treasure, Shop | Stat | Attack faster! (20% less time between attacks) | start |
 | Astral Boots | Common | Treasure, Shop | Stat, Mobility | Speed Up! (+50 Speed) | start |
 | Soul Vessel | Common | Treasure, Shop | Stat, Defense | Max HP Up! (+1 Max Heart) | start |
-| Ghost Needle | Uncommon | Treasure | Stat | Range & Damage Up! (+0.8 Damage · +120 Range) | start |
-| Twin Prism | Uncommon | Treasure, Secret | Projectile | Double Shot! (2 Parallel Tears) (+0.5 Damage · +1 Extra Tear) | start |
-| Trinity Core | Rare | Treasure, Secret | Projectile | Triple Shot! (3 Spreading Tears) (+Attack Speed (Tears Up) · +2 Extra Tear) | start |
-| Death Scythe | Rare | Treasure, Secret | Projectile | Spectral Piercing Tears! (+1 Damage · Piercing Tears) | start |
+| Ghost Needle | Uncommon | Treasure | Stat | Range & Damage Up! (+12% Damage · +120 Range) | start |
+| Twin Prism | Uncommon | Treasure, Secret | Projectile | Two shots of 70% each · a blade swings wider and 15% harder | start |
+| Trinity Core | Rare | Treasure, Secret | Projectile | Three shots of 55% each · a blade swings far wider and 20% harder | start |
+| Death Scythe | Rare | Treasure, Secret | Projectile | Spectral Piercing Tears! (+12% Damage · Piercing Tears) | start |
 | Rubber Core | Uncommon | Treasure, Secret | Projectile | Bouncing Projectiles! (+20 Speed · Bouncing Tears) | start |
-| Viper Fang | Uncommon | Treasure | Status | Poison Tears (Damage over Time)! (+0.5 Damage · Inflicts Poison (Damage Over Time)) | start |
-| Solar Core | Uncommon | Treasure | Status | Burn Tears (Flaming rapid ticks)! (+0.8 Damage · Inflicts Burn (Rapid Fire Damage)) | start |
+| Viper Fang | Uncommon | Treasure | Status | Poison Tears (Damage over Time)! (+5% Damage · Inflicts Poison (Damage Over Time)) | start |
+| Solar Core | Uncommon | Treasure | Status | Burn Tears (Flaming rapid ticks)! (+5% Damage · Inflicts Burn (Rapid Fire Damage)) | start |
 | Frost Needle | Uncommon | Treasure | Status | Frost Slow (Chills and slows monsters)! (+80 Range · Inflicts Frost (Slows Enemies)) | start |
 | Hollow Comet | Uncommon | Treasure | Projectile | Homing attacks! (Homing) | Wanderer's Mark |
 | Splinterglass | Uncommon | Treasure | Projectile | Shots split into 2 shards on hit! (Splitting) | Into the Sanctum |
-| Wraithglass Lens | Uncommon | Treasure | Projectile | Spectral shots pass through rocks! (+0.3 Damage · Spectral) | start |
+| Wraithglass Lens | Uncommon | Treasure | Projectile | Spectral shots pass through rocks! (+5% Damage · Spectral) | start |
 | Swelling Ember | Uncommon | Treasure | Projectile | Shots grow stronger as they fly (+50%)! (Swelling) | start |
 | Sermon Bell | Rare | Treasure | Projectile | Every 6th attack rings out 8 shots! | Beyond the Veil |
-| Heavy Reliquary | Common | Treasure, Shop | Stat | Damage Up! (heavier, slower shots) (+1 Damage) | start |
+| Heavy Reliquary | Common | Treasure, Shop | Stat | Damage Up! (heavier, slower shots) (+25% Damage) | start |
 | Thorned Rosary | Common | Treasure | Status | Hits may make foes bleed! | start |
 | Stormglass Vial | Uncommon | Treasure | Status | Hits arc lightning to a nearby foe! | First Rite of Union |
 | Winter's Hymn | Uncommon | Treasure | Status | Hits chill. The 3rd in a row freezes the foe! | start |
@@ -78,12 +78,12 @@ Luck: +2% Rare per point. Actives: 25% of pedestals. Shop prices: 10 / 15 / 22 c
 | Shroud of Ash | Uncommon | Treasure | Mobility | Dashing leaves a burning trail! | start |
 | Last Vigil | Common | Treasure | Defense | At 1 heart or less: +30% damage, +15% speed! | start |
 | Lucky Knucklebone | Common | Treasure, Shop | Economy | Luck Up! (rarer items) | start |
-| Gilded Edge | Uncommon | Shop | Economy | +0.1 damage per 5 coins held (max +2)! | Tithe Warden's Mark |
+| Gilded Edge | Uncommon | Shop | Economy | +1.5% damage per 5 coins held (max +30%)! | Tithe Warden's Mark |
 | Tithe Purse | Common | Shop | Economy | Each floor: +1 coin per 10 held! | Patron of the Broker |
 | Gargoyle Pup | Rare | Treasure | Familiar | A stone familiar copies your attacks! | Synergist |
 | Orbiting Skull | Uncommon | Treasure | Defense, Familiar | A skull circles you, blocking shots! | Crypt Breaker |
 | Lantern Wisp | Common | Secret | Familiar | A wisp lights your way · Range Up! (+30 Range) | Hidden Door |
-| Hollowed Heart | Uncommon | Shrine | Curse | CURSE: +2 Damage · -1 heart container (+2 Damage · -1 Max Heart) | start |
+| Hollowed Heart | Uncommon | Shrine | Curse | CURSE: Damage Up · -1 heart container (+35% Damage · -1 Max Heart) | start |
 | Blindfold Veil | Uncommon | Shrine | Curse | CURSE: piercing spectral shots · -30% range (Piercing Tears · Spectral) | start |
 | Gravebloom Seed | Rare | Treasure | Projectile | Shots burst into bone shards when they land! (gravebloom) | Reaper's Tally |
 | Returning Sickle | Rare | Treasure | Projectile | Shots fly back to you, hitting again! (boomerang) | start |
@@ -158,14 +158,14 @@ Room-clear drops (ordinary rooms): trinket 7%, Omen 10%. Every shop sells one Om
 | Caustic Flame | Viper Fang + Solar Core | Tears poison AND burn · Afflicted foes explode on death |
 | Reaper's Ricochet | Death Scythe + Rubber Core | Piercing tears bounce 4 times · +15% damage per bounce |
 | Glacial Lance | Frost Needle + Ghost Needle | Hits on slowed foes SHATTER for +75% damage |
-| Prism Storm | Twin Prism + Trinity Core | +1 extra tear · Faster fire rate |
+| Prism Storm | Twin Prism + Trinity Core | Five shots of 40%, or a swing 35% harder · 8% less time between attacks |
 | Wind Walker | Astral Boots + Quickening Shard | Dodge dash cooldown -40% |
 | Glass Requiem | Splinterglass + Death Scythe | Split shards pierce |
 | Comet Pyre | Swelling Ember + Solar Core | Shots that reach full range explode in fire |
 | Arcing Ricochet | Rubber Core + Stormglass Vial | Every bounce throws a lightning arc |
 | Gargoyle's Gaze | Gargoyle Pup + Hollow Comet | The gargoyle's shots home and pierce |
 | Pyre Harvest | Witchfire Wick + Ossuary Drum | Corpse explosions set everything they hit on fire |
-| Usurer's Blade | Tithe Purse + Gilded Edge | Purse interest up to 10 · Gilded Edge up to +3 damage |
+| Usurer's Blade | Tithe Purse + Gilded Edge | Purse interest up to 10 · Gilded Edge up to +45% damage |
 | Frozen Hour | Orbiting Skull + Hourglass of Time | During the Hourglass, skulls spin twice as fast and freeze what they touch |
 | Bloodletter | Thorned Rosary + Bloodlust Sigil | Each bleed feeds Bloodlust and counts for Rally like a swing |
 | Tolling Dusk | Sermon Bell + Cracked Bell | The Sermon Bell's ring always stuns |

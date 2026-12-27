@@ -46,11 +46,11 @@ public static class BalanceSheet
             if (h.ChainShots) rules.Add("shots chain 50%");
             if (h.StaticDash) rules.Add("dash stuns");
             if (h.CoinsAsHealth) rules.Add($"coins are health (starts {h.StartingCoins}), +50% coins, -25% prices");
-            if (h.DualForm) rules.Add("dash swaps tears/blade (85% stats)");
+            if (h.DualForm) rules.Add($"dash swaps tears ({CharacterCatalog.SoulShare:P0} of the Wanderer's damage) and blade ({CharacterCatalog.BodyShare:P0} of the Bladesmith's)");
             sb.AppendLine($"| {h.Title} | {h.Attack} | {h.MaxHealth / 2f:0.#} | {h.Damage:0.0} | {h.FireRate:0.00} | {aps:0.0} | {dps} | {h.MoveSpeed:0} | {h.ProjectileRange:0} | {string.Join(", ", rules)} | {Unlock("char:" + h.Id)} |");
         }
         sb.AppendLine();
-        sb.AppendLine($"Blade Echo: {Player.PlayerController.BladeEchoDamage:P0} damage; sword arc {CharacterDef.SwordSlashArcDegrees:0}° +30° per extra shot (max 240°), reach 54 px × range/300 (0.8–1.6×). Fireball: ×{Player.PlayerController.FireballDamage} damage after {Player.PlayerController.ChargeTime} s, pierces, bursts for 60% in 80 px. Base DPS leaves out powers and statuses: Rupture alone takes the Bladesmith to about 35 against one target.");
+        sb.AppendLine($"Blade Echo: {Player.PlayerController.BladeEchoDamage:P0} damage; sword arc {CharacterDef.SwordSlashArcDegrees:0}° +30° per extra shot (max 240°), +15 / 20 / 35% damage with 2 / 3 / more shots; tears share the damage: 2 × 70%, 3 × 55%, 5 × 40%; reach 54 px × range/300 (0.8–1.6×). Fireball: ×{Player.PlayerController.FireballDamage} damage after {Player.PlayerController.ChargeTime} s, pierces, bursts for 60% in 80 px. Base DPS leaves out powers and statuses: Rupture alone takes the Bladesmith to about 35 against one target.");
         sb.AppendLine();
 
         sb.AppendLine("## Hero elements and powers");

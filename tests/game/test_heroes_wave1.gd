@@ -164,7 +164,7 @@ func _process(_d):
 			ok("knucklebone_luck", snap()["luck"] == 2.0)
 			var before = snap()
 			p.GrantRelic("hollowed_heart")
-			ok("hollowed_heart_curse", snap()["max_hp"] == before["max_hp"] - 2 and is_equal_approx(snap()["damage"], before["damage"] + 2.0), str(snap()))
+			ok("hollowed_heart_curse", snap()["max_hp"] == before["max_hp"] - 2 and is_equal_approx(snap()["damage"], before["damage"] * 1.35), str(snap()))
 			# Familiars
 			p.GrantRelic("gargoyle_pup"); p.GrantRelic("orbiting_skull"); p.GrantRelic("lantern_wisp")
 			var c = snap()["companions"]
@@ -265,7 +265,8 @@ func _process(_d):
 			p.DebugSetCoins(50)
 			next_stage()
 		15:
-			var expect = (memo["dmg"] + 1.0) * 1.3
+			# Ten steps of the Gilded Edge 15%, Last Vigil 30%: shares add up
+			var expect = memo["dmg"] * 1.45
 			# The ticker runs on game time, which falls behind the clock when the PC stutters
 			if ms < 500 or (ms < 3000 and absf(snap()["damage"] - expect) >= 0.05): return false
 			ok("last_vigil_and_gilded", absf(snap()["damage"] - expect) < 0.05, "%s -> %s (expect %s)" % [memo["dmg"], snap()["damage"], expect])
@@ -282,7 +283,7 @@ func _process(_d):
 			var d0 = snap()["damage"]
 			p.DebugSetHealth(4)
 			p.DebugUseActive()
-			ok("chalice_costs_half_heart_buffs", snap()["hp"] == 3 and snap()["damage"] >= (memo["dmg"] + 1.0) * 1.5 - 0.01, "hp=%d dmg %s->%s" % [snap()["hp"], d0, snap()["damage"]])
+			ok("chalice_costs_half_heart_buffs", snap()["hp"] == 3 and snap()["damage"] >= memo["dmg"] * 1.65 - 0.01, "hp=%d dmg %s->%s" % [snap()["hp"], d0, snap()["damage"]])
 			p.DebugSetHealth(1)
 			p.DebugUseActive()
 			ok("chalice_never_lethal", snap()["hp"] == 1)

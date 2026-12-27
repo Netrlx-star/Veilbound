@@ -64,7 +64,7 @@ public class SynergyData
         new SynergyData
         {
             Id = "prism_storm", Name = "Prism Storm",
-            Description = "+1 extra tear · Faster fire rate",
+            Description = "Five shots of 40%, or a swing 35% harder · 8% less time between attacks",
             Members = new[] { "twin_prism", "trinity_core" },
             Color = new Color(0.45f, 1.0f, 0.90f)
         },
@@ -113,7 +113,7 @@ public class SynergyData
         new SynergyData
         {
             Id = "usurers_blade", Name = "Usurer's Blade",
-            Description = "Purse interest up to 10 · Gilded Edge up to +3 damage",
+            Description = "Purse interest up to 10 · Gilded Edge up to +45% damage",
             Members = new[] { "tithe_purse", "gilded_edge" },
             Color = new Color(1.0f, 0.85f, 0.30f)
         },
@@ -297,7 +297,7 @@ public class SynergyData
             case "wind_walker":     stats.DashCooldownMultiplier = 0.6f; break;
             case "prism_storm" when isNew:
                 stats.Block.Add(new Player.StatMod(Player.Stat.Multishot, Player.ModKind.Flat, 1, "syn:prism_storm"));
-                stats.Block.Add(new Player.StatMod(Player.Stat.FireDelay, Player.ModKind.Flat, -0.03f, "syn:prism_storm"));
+                stats.Block.Add(new Player.StatMod(Player.Stat.FireDelay, Player.ModKind.PercentMult, -0.08f, "syn:prism_storm"));
                 break;
             case "mothkin" when isNew:
                 stats.Block.Add(new Player.StatMod(Player.Stat.Range, Player.ModKind.Flat, 60, "syn:mothkin"));

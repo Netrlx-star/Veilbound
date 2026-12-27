@@ -978,10 +978,11 @@ public partial class PlayerController : CharacterBody2D
         direction = direction.Normalized();
         var fb = _projectileScene.Instantiate<Projectile>();
         fb.Look = ProjectileLook.Fireball;
-        fb.Attack = Powers.Begin(Hero.Element, charged: true);
+        float share = ShotShare.Blade(Stats.Multishot);
+        fb.Attack = Powers.Begin(Hero.Element, share, charged: true);
         fb.Direction = direction;
         fb.Speed = Stats.ProjectileSpeed * 0.85f;
-        fb.Damage = Stats.Damage * FireballDamage;
+        fb.Damage = Stats.Damage * share * FireballDamage;
         fb.MaxRange = Stats.ProjectileRange * 1.2f;
         fb.Knockback = 260f;
         fb.Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses);
@@ -1102,13 +1103,14 @@ public partial class PlayerController : CharacterBody2D
         _backhand = _sinceSwing < SwingMemory && !_backhand;
         _sinceSwing = 0f;
 
-        // Projectile relics shape the blade too: extra shots widen the arc, range lengthens it
+        // Projectile relics shape the blade too: extra shots widen the arc and add weight, range lengthens it
+        float share = ShotShare.Blade(Stats.Multishot);
         var slash = new SwordSlashArc
         {
-            Attack = Powers.Begin(Hero.Element),
+            Attack = Powers.Begin(Hero.Element, share),
             SlashDirection = direction,
             Backhand = _backhand,
-            Damage = Stats.Damage,
+            Damage = Stats.Damage * share,
             KnockbackForce = Stats.KnockbackForce,
             Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses),
             SweepDegrees = BladeSweepDegrees(Stats.Multishot),
@@ -1125,7 +1127,7 @@ public partial class PlayerController : CharacterBody2D
             echo.Source = HitSource.BladeEcho;
             echo.Direction = direction;
             echo.Speed = Stats.ProjectileSpeed * 1.1f;
-            echo.Damage = Stats.Damage * BladeEchoDamage;
+            echo.Damage = Stats.Damage * share * BladeEchoDamage;
             echo.MaxRange = Stats.ProjectileRange * 0.75f;
             echo.Knockback = Stats.KnockbackForce * 0.4f;
             echo.Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses);
@@ -1198,7 +1200,7 @@ public partial class PlayerController : CharacterBody2D
         ShowAttack("cast", direction); // only if the pack has a "cast" animation
         Recoil(direction, 3f);
         int count = Mathf.Max(1, Stats.Multishot);
-        var attack = Powers.Begin(Hero.Element);
+        var attack = Powers.Begin(Hero.Element, ShotShare.Tear(count));
         Systems.GameEvents.RaisePlayerAttacked(direction);
 
         if (count == 1)
@@ -1234,7 +1236,7 @@ public partial class PlayerController : CharacterBody2D
         projectile.Direction = direction;
         projectile.Speed = Stats.ProjectileSpeed;
         projectile.Attack = attack;
-        projectile.Damage = Stats.Damage * (attack?.Star == true ? HeroPowers.StarDamage : 1f);
+        projectile.Damage = (attack?.BaseDamage ?? Stats.Damage) * (attack?.Star == true ? HeroPowers.StarDamage : 1f);
         projectile.MaxRange = Stats.ProjectileRange;
         projectile.Source = HitSource.Tear;
         // Every status relic stacks (Caustic Flame's poison + burn come from its two relics);
@@ -1484,11 +1486,11 @@ public partial class PlayerController : CharacterBody2D
         NotifyStatsChanged();
     }
 
-    /// <summary>The Sundered's forms use 85% of the matching hero's numbers.</summary>
+    /// <summary>The Sundered's forms have a share of the matching hero's damage.</summary>
     private void ApplyFormStats(Systems.CharacterDef src)
     {
         var b = Stats.Block;
-        b.SetBase(Stat.Damage, src.Damage * 0.85f);
+        b.SetBase(Stat.Damage, src.Damage * (InBodyForm ? Systems.CharacterCatalog.BodyShare : Systems.CharacterCatalog.SoulShare));
         b.SetBase(Stat.FireDelay, src.FireRate);
         b.SetBase(Stat.Knockback, src.KnockbackForce);
         b.SetBase(Stat.Range, src.ProjectileRange);

@@ -262,7 +262,7 @@ public static class CharacterCatalog
             AltarFeetOffset = 98f,
             PlaceholderTexture = () => AssetGenerator.PlayerTexture,
             Attack = AttackStyle.Tears,
-            MaxHealth = 5, Damage = 2.4f, FireRate = 0.28f, MoveSpeed = 225f,
+            MaxHealth = 5, Damage = 2.8f, FireRate = 0.28f, MoveSpeed = 225f,
             KnockbackForce = 130f, ProjectileRange = 260f,
             ChainShots = true, StaticDash = true, DashCooldownMult = 0.7f
         },
@@ -304,18 +304,21 @@ public static class CharacterCatalog
             AltarFeetOffset = 98f,
             PlaceholderTexture = () => AssetGenerator.PlayerTexture,
             Attack = AttackStyle.Tears,
-            MaxHealth = 6, Damage = 2.98f, FireRate = 0.40f, MoveSpeed = 205f,
+            MaxHealth = 6, Damage = 3.64f, FireRate = 0.36f, MoveSpeed = 205f,
             KnockbackForce = 150f, ProjectileRange = 300f,
             DualForm = true
         }
     };
 
-    /// <summary>The Sundered's starting (soul) form uses 85% of the Wanderer's numbers.</summary>
+    /// <summary>What the Sundered's forms have of the Bladesmith's and of the Wanderer's damage.</summary>
+    public const float BodyShare = 0.85f, SoulShare = 0.91f;
+
+    /// <summary>The Sundered's starting (soul) form.</summary>
     private static CharacterDef SunderedSoul(CharacterDef def)
     {
         var w = Get(PlayerClass.Wanderer);
         var r = def.Clone();
-        r.Damage = w.Damage * 0.85f;
+        r.Damage = w.Damage * SoulShare;
         r.FireRate = w.FireRate;
         r.ProjectileRange = w.ProjectileRange;
         r.KnockbackForce = w.KnockbackForce;

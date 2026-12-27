@@ -16,8 +16,10 @@ public class ItemData
     public Color ItemColor { get; set; }
 
     // Stat Modifiers
-    public float DamageBonus { get; set; } = 0.0f;
-    public float FireRateReduction { get; set; } = 0.0f; // Lowers shoot cooldown (Tears up)
+    /// <summary>+0.20 is 20% more damage. Shares add up, so a relic is worth the same to every hero.</summary>
+    public float DamageShare { get; init; }
+    /// <summary>0.20 is 20% less time between two attacks. These multiply.</summary>
+    public float DelayShare { get; init; }
     public float SpeedBonus { get; set; } = 0.0f;
     public int MaxHealthBonus { get; set; } = 0;
     public float RangeBonus { get; set; } = 0.0f;
@@ -38,16 +40,18 @@ public class ItemData
     /// <summary>Plain stat relics the pools may repeat once every item has been seen.</summary>
     public bool Filler => Id is "veil_tear" or "quickening_shard" or "astral_boots" or "soul_vessel";
 
+    /// <summary>The shares as the cards show them, or "".</summary>
+    public string ShareText => DamageShare > 0f ? $"+{Mathf.RoundToInt(DamageShare * 100f)}% Damage"
+        : DelayShare > 0f ? $"{Mathf.RoundToInt(DelayShare * 100f)}% less time between attacks" : "";
+
     public string GetStatSummary()
     {
         var stats = new List<string>();
-        if (DamageBonus > 0) stats.Add($"+{DamageBonus:0.#} Damage");
-        if (FireRateReduction > 0) stats.Add("+Attack Speed (Tears Up)");
+        if (ShareText != "") stats.Add(ShareText);
         if (SpeedBonus > 0) stats.Add($"+{SpeedBonus:0} Speed");
         if (MaxHealthBonus > 0) stats.Add($"+{MaxHealthBonus / 2} Max Heart");
         if (RangeBonus > 0) stats.Add($"+{RangeBonus:0} Range");
         if (MaxHealthBonus < 0) stats.Add($"{MaxHealthBonus / 2} Max Heart");
-        if (MultishotBonus > 0) stats.Add($"+{MultishotBonus} Extra Tear");
         if (GrantsPiercing) stats.Add("Piercing Tears");
         if (GrantsBouncing) stats.Add("Bouncing Tears");
         if (Behaviours != null)
@@ -81,16 +85,16 @@ public class ItemData
             Name = "Veil Tear",
             Description = "Damage Up!",
             ItemColor = new Color(0.3f, 0.7f, 1.0f),
-            DamageBonus = 1.5f
+            DamageShare = 0.20f
         },
         new ItemData
         {
             Id = "quickening_shard",
             Quality = ItemQuality.Common, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Stat,
             Name = "Quickening Shard",
-            Description = "Tears Up!",
+            Description = "Attack faster!",
             ItemColor = new Color(0.4f, 1.0f, 0.5f),
-            FireRateReduction = 0.1f
+            DelayShare = 0.20f
         },
         new ItemData
         {
@@ -117,7 +121,7 @@ public class ItemData
             Name = "Ghost Needle",
             Description = "Range & Damage Up!",
             ItemColor = new Color(0.75f, 0.4f, 0.95f),
-            DamageBonus = 0.8f,
+            DamageShare = 0.12f,
             RangeBonus = 120.0f
         },
         new ItemData
@@ -125,20 +129,18 @@ public class ItemData
             Id = "twin_prism",
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure | ItemPools.Secret, Tags = ItemTags.Projectile,
             Name = "Twin Prism",
-            Description = "Double Shot! (2 Parallel Tears)",
+            Description = "Two shots of 70% each · a blade swings wider and 15% harder",
             ItemColor = new Color(0.25f, 0.95f, 0.85f),
-            MultishotBonus = 1,
-            DamageBonus = 0.5f
+            MultishotBonus = 1
         },
         new ItemData
         {
             Id = "trinity_core",
             Quality = ItemQuality.Rare, Pools = ItemPools.Treasure | ItemPools.Secret, Tags = ItemTags.Projectile,
             Name = "Trinity Core",
-            Description = "Triple Shot! (3 Spreading Tears)",
+            Description = "Three shots of 55% each · a blade swings far wider and 20% harder",
             ItemColor = new Color(0.98f, 0.45f, 0.15f),
-            MultishotBonus = 2,
-            FireRateReduction = 0.04f
+            MultishotBonus = 2
         },
         new ItemData
         {
@@ -147,7 +149,7 @@ public class ItemData
             Name = "Death Scythe",
             Description = "Spectral Piercing Tears!",
             ItemColor = new Color(0.85f, 0.85f, 0.95f),
-            DamageBonus = 1.0f,
+            DamageShare = 0.12f,
             GrantsPiercing = true
         },
         new ItemData
@@ -167,7 +169,7 @@ public class ItemData
             Name = "Viper Fang",
             Description = "Poison Tears (Damage over Time)!",
             ItemColor = new Color(0.25f, 0.95f, 0.35f),
-            DamageBonus = 0.5f,
+            DamageShare = 0.05f,
             InflictsStatus = Enemies.StatusEffectType.Poison
         },
         new ItemData
@@ -177,7 +179,7 @@ public class ItemData
             Name = "Solar Core",
             Description = "Burn Tears (Flaming rapid ticks)!",
             ItemColor = new Color(1.0f, 0.45f, 0.1f),
-            DamageBonus = 0.8f,
+            DamageShare = 0.05f,
             InflictsStatus = Enemies.StatusEffectType.Burn
         },
         new ItemData
@@ -217,7 +219,7 @@ public class ItemData
             Name = "Wraithglass Lens",
             Description = "Spectral shots pass through rocks!",
             ItemColor = new Color(0.75f, 0.70f, 1.00f),
-            DamageBonus = 0.3f, Behaviours = new[] { "spectral" }
+            DamageShare = 0.05f, Behaviours = new[] { "spectral" }
         },
         new ItemData
         {
@@ -243,7 +245,7 @@ public class ItemData
             Name = "Heavy Reliquary",
             Description = "Damage Up! (heavier, slower shots)",
             ItemColor = new Color(0.80f, 0.62f, 0.35f),
-            DamageBonus = 1.0f, ExtraMods = new[] { new Player.StatMod(Player.Stat.ProjectileSpeed, Player.ModKind.PercentAdd, -0.10f, "") }
+            DamageShare = 0.25f, ExtraMods = new[] { new Player.StatMod(Player.Stat.ProjectileSpeed, Player.ModKind.PercentAdd, -0.10f, "") }
         },
         new ItemData
         {
@@ -355,7 +357,7 @@ public class ItemData
             Id = "gilded_edge",
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Shop, Tags = ItemTags.Economy,
             Name = "Gilded Edge",
-            Description = "+0.1 damage per 5 coins held (max +2)!",
+            Description = "+1.5% damage per 5 coins held (max +30%)!",
             ItemColor = new Color(1.00f, 0.82f, 0.30f)
         },
         new ItemData
@@ -396,9 +398,9 @@ public class ItemData
             Id = "hollowed_heart",
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Shrine, Tags = ItemTags.Curse,
             Name = "Hollowed Heart",
-            Description = "CURSE: +2 Damage · -1 heart container",
+            Description = "CURSE: Damage Up · -1 heart container",
             ItemColor = new Color(0.55f, 0.05f, 0.12f),
-            DamageBonus = 2.0f, MaxHealthBonus = -2
+            DamageShare = 0.35f, MaxHealthBonus = -2
         },
         new ItemData
         {
@@ -548,8 +550,8 @@ public class ItemData
     {
         var b = stats.Block;
         void Flat(Player.Stat s, float v) { if (v != 0) b.Add(new Player.StatMod(s, Player.ModKind.Flat, v, Id)); }
-        Flat(Player.Stat.Damage, DamageBonus);
-        Flat(Player.Stat.FireDelay, -FireRateReduction);
+        if (DamageShare != 0f) b.Add(new(Player.Stat.Damage, Player.ModKind.PercentAdd, DamageShare, Id));
+        if (DelayShare != 0f) b.Add(new(Player.Stat.FireDelay, Player.ModKind.PercentMult, -DelayShare, Id));
         Flat(Player.Stat.MoveSpeed, SpeedBonus);
         Flat(Player.Stat.MaxHealth, MaxHealthBonus);
         Flat(Player.Stat.Range, RangeBonus);

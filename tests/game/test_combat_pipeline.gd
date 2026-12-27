@@ -109,10 +109,10 @@ func _process(_d):
 			p.DebugRemoveMods("buff:test")
 			var d2 = p.DebugSnapshot()["damage"]
 			ok("stat_percent_buff", is_equal_approx(d1, 6.0) and is_equal_approx(d2, 4.0), "%s -> %s" % [d1, d2])
-			# Prism Storm through the stack: 1 + 1 + 2 + 1 shots, 0.36 - 0.04 - 0.03 delay
+			# Prism Storm through the stack: 1 + 1 + 2 + 1 shots, 8% less than 0.36 s
 			p.GrantRelic("twin_prism"); p.GrantRelic("trinity_core")
 			var s = p.DebugSnapshot()
-			ok("prism_storm_stack", s["multishot"] == 5 and absf(s["fire_rate"] - 0.29) < 0.001, "shots=%d delay=%s" % [s["multishot"], s["fire_rate"]])
+			ok("prism_storm_stack", s["multishot"] == 5 and absf(s["fire_rate"] - 0.3312) < 0.001, "shots=%d delay=%s" % [s["multishot"], s["fire_rate"]])
 			# Status relics stack instead of replacing each other
 			p.GrantRelic("viper_fang"); p.GrantRelic("frost_needle")
 			ok("statuses_stack", p.DebugSnapshot()["statuses"] == ["Poison", "Slow"], str(p.DebugSnapshot()["statuses"]))
@@ -125,7 +125,7 @@ func _process(_d):
 		3:
 			if ms < 1500 or pl() == null or rm() == null: return false
 			var s = pl().DebugSnapshot()
-			ok("restore_rebuilds_stats", s["multishot"] == 5 and absf(s["fire_rate"] - 0.29) < 0.001 and s["statuses"] == ["Poison", "Slow"], str(s))
+			ok("restore_rebuilds_stats", s["multishot"] == 5 and absf(s["fire_rate"] - 0.3312) < 0.001 and s["statuses"] == ["Poison", "Slow"], str(s))
 			ok("restore_room_items", rm().DebugRoomItems() == memo["items_seed_a"], rm().DebugRoomItems())
 			ok("restore_seed", gm.DebugRunSeed() == "424242")
 			gm.EndRun(false)

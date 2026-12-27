@@ -839,7 +839,7 @@ public partial class LoadoutTicker : Node
         int gildedSteps = 0;
         if (s.HasRelic("gilded_edge"))
         {
-            int cap = s.HasSynergy("usurers_blade") ? 30 : 20; // tenths of damage
+            int cap = s.HasSynergy("usurers_blade") ? 30 : 20;
             gildedSteps = Mathf.Min(cap, s.Coins / 5);
         }
         string state = $"{vigil}|{gildedSteps}";
@@ -853,7 +853,7 @@ public partial class LoadoutTicker : Node
             s.Block.Add(new StatMod(Stat.Damage, ModKind.PercentAdd, 0.30f, "cond:last_vigil"));
             s.Block.Add(new StatMod(Stat.MoveSpeed, ModKind.PercentAdd, 0.15f, "cond:last_vigil"));
         }
-        if (gildedSteps > 0) s.Block.Add(new StatMod(Stat.Damage, ModKind.Flat, gildedSteps * 0.1f, "cond:gilded_edge"));
+        if (gildedSteps > 0) s.Block.Add(new StatMod(Stat.Damage, ModKind.PercentAdd, gildedSteps * 0.015f, "cond:gilded_edge"));
         s.Recalculate();
         p.NotifyStatsChanged();
     }

@@ -261,6 +261,7 @@ public partial class ItemPedestal : Node2D
     private string CardFor(Player.PlayerController hero)
     {
         string text = $"{DisplayName}\n{CardKind}\n{DisplayDesc}";
+        if (Item?.ShareText is { Length: > 0 } share) text += "\n" + share;
         var s = hero.Stats;
         var owned = SynergyData.OwnedBeside(ItemId, s);
         if (!owned.Contains(ItemId))

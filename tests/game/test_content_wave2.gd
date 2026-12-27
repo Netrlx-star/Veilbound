@@ -147,7 +147,7 @@ func _process(_d):
 			if not ready_run(ms): return false
 			var s = snap()
 			memo["soul_dmg"] = s["damage"]
-			ok("sundered_starts_soul", s["hero"] == "sundered" and s["attack"] == 0 and not s["form_body"] and absf(s["damage"] - 3.4) < 0.01, str(s))
+			ok("sundered_starts_soul", s["hero"] == "sundered" and s["attack"] == 0 and not s["form_body"] and absf(s["damage"] - 3.64) < 0.01, str(s))
 			pl().DebugAttack(Vector2.LEFT)   # look left, then dash straight up
 			Input.action_press("move_up"); Input.action_press("dash")
 			next_stage()

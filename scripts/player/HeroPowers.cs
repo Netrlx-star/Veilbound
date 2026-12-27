@@ -13,7 +13,7 @@ namespace Veilbound.Player;
 public sealed class HeroAttack
 {
     public HeroElement Element { get; init; }
-    /// <summary>The hero's damage when the attack was made: what makes a hit heavy (HitWeights.Of).</summary>
+    /// <summary>What one plain hit of this attack deals: what makes a hit heavy (HitWeights.Of).</summary>
     public float BaseDamage { get; init; }
     /// <summary>This attack is the Wanderer's Bright Star.</summary>
     public bool Star { get; init; }
@@ -67,10 +67,10 @@ public sealed class HeroPowers
     public HeroPowers(PlayerController hero) => _hero = hero;
 
     /// <summary>Starts an attack: call once per slash or shot, and hand the result to everything it sends out.</summary>
-    public HeroAttack Begin(HeroElement element, bool charged = false)
+    public HeroAttack Begin(HeroElement element, float share = 1f, bool charged = false)
     {
         Counts.PowerAttacks++;
-        return new HeroAttack { Element = element, BaseDamage = Counts.Damage, Charged = charged, Star = element?.Power == HeroPower.BrightStar && Counts.PowerAttacks % StarEvery == 0 };
+        return new HeroAttack { Element = element, BaseDamage = Counts.Damage * share, Charged = charged, Star = element?.Power == HeroPower.BrightStar && Counts.PowerAttacks % StarEvery == 0 };
     }
 
     /// <summary>The next attack (Bright Star) or hit (Wisp, Toll) sets off the power.</summary>
