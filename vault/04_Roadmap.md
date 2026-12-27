@@ -41,7 +41,7 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 ## Open: bugs and gaps
 - [x] On Hard floors 1 to 3 every hit cost half a heart as on Normal; announced attacks now cost a whole one `5d0aab2`
 - [x] Hourglass of Time said "Freeze" but only slows; Winter's Hymn did nothing without a slowing relic `b662bf1`
-- [ ] The Vow-Keeper on Hard: bots win 11 of 24, 14 when they step aside, and 24 before release 4. Rushes and leaps kill a hero with one heart. Too hard in play?
+- [ ] The Vow-Keeper on Hard: bots win 11 of 24, 14 when they step aside, and 24 before release 4. Rushes and leaps kill a hero with one heart. User (2026-12-27): leave it until it has been played.
 - [ ] The Stormcantor's bot, which never steps aside, wins 14 of 24 on Normal (16 before release 4; 18 were the aim). No hero numbers changed.
 - [ ] One of about 100 bot programs, each playing 12 whole runs, crashed in the middle of floor 3 (exit 139, on a changed copy of the game). Cause not looked into.
 - [ ] The frame in which the Goliath dies is at the limit through ANGLE: 34 to 40 ms in some runs, 33 allowed. Older than release 3 (`c03c85a` too).
