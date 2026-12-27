@@ -53,6 +53,8 @@ public class ActiveItemData
         ChargeKind.Health => Cost == 1 ? "costs ½ heart" : $"costs {Cost / 2f:0.#} hearts",
         _ => MaxCharges == 1 ? "1 room" : $"{MaxCharges} rooms"
     };
+    /// <summary>What it is for: a treasure room offers two of one role.</summary>
+    public ItemRole Role { get; init; }
     public ItemQuality Quality { get; init; } = ItemQuality.Common;
     public ItemPools Pools { get; init; } = ItemPools.Treasure;
     public ItemTags Tags { get; init; }
@@ -63,7 +65,7 @@ public class ActiveItemData
         new ActiveItemData
         {
             Type = ActiveItemType.AstralBurst,
-            Id = "astral_burst",
+            Id = "astral_burst", Role = ItemRole.Rest,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Defense,
             Name = "Astral Burst",
             Description = "Clear bullets & blast enemies! (2 Charges)",
@@ -73,7 +75,7 @@ public class ActiveItemData
         new ActiveItemData
         {
             Type = ActiveItemType.HourglassOfTime,
-            Id = "hourglass_of_time",
+            Id = "hourglass_of_time", Role = ItemRole.Rest,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Defense,
             Name = "Hourglass of Time",
             Description = "Slow all enemies for 4s! (3 Charges)",
@@ -83,7 +85,7 @@ public class ActiveItemData
         new ActiveItemData
         {
             Type = ActiveItemType.CrucibleOfGreed,
-            Id = "alchemists_crucible",
+            Id = "alchemists_crucible", Role = ItemRole.Rest,
             Quality = ItemQuality.Common, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Economy,
             Name = "Alchemist's Crucible",
             Description = "Turn rocks & pots into riches! (4 Charges)",
@@ -93,7 +95,7 @@ public class ActiveItemData
         new ActiveItemData
         {
             Type = ActiveItemType.BloodRitual,
-            Id = "bloodbound_dagger",
+            Id = "bloodbound_dagger", Role = ItemRole.Attack,
             Quality = ItemQuality.Rare, Pools = ItemPools.Treasure | ItemPools.Secret, Tags = ItemTags.Projectile,
             Name = "Bloodbound Dagger",
             Description = "Pay blood for a 360° blade storm! (1 Charge)",
@@ -103,7 +105,7 @@ public class ActiveItemData
         new ActiveItemData
         {
             Type = ActiveItemType.Bellshatter,
-            Id = "bellshatter",
+            Id = "bellshatter", Role = ItemRole.Rest,
             Quality = ItemQuality.Common, Pools = ItemPools.Treasure, Tags = ItemTags.Defense,
             Name = "Bellshatter",
             Description = "Stun nearby foes and shake them apart!",
@@ -113,7 +115,7 @@ public class ActiveItemData
         new ActiveItemData
         {
             Type = ActiveItemType.ShadowstepCharm,
-            Id = "shadowstep_charm",
+            Id = "shadowstep_charm", Role = ItemRole.Rest,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Mobility,
             Name = "Shadowstep Charm",
             Description = "Blink through the dark, untouchable!",
@@ -123,7 +125,7 @@ public class ActiveItemData
         new ActiveItemData
         {
             Type = ActiveItemType.EmberCenser,
-            Id = "ember_censer",
+            Id = "ember_censer", Role = ItemRole.Attack,
             Quality = ItemQuality.Common, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
             Name = "Ember Censer",
             Description = "Swing a ring of fire around you!",
@@ -133,7 +135,7 @@ public class ActiveItemData
         new ActiveItemData
         {
             Type = ActiveItemType.CrimsonChalice,
-            Id = "crimson_chalice",
+            Id = "crimson_chalice", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Secret, Tags = ItemTags.Stat,
             Name = "Crimson Chalice",
             Description = "Drink deep: +50% damage for 8s!",
@@ -143,7 +145,7 @@ public class ActiveItemData
         new ActiveItemData
         {
             Type = ActiveItemType.CoinEaterIdol,
-            Id = "coin_eater_idol",
+            Id = "coin_eater_idol", Role = ItemRole.Rest,
             Quality = ItemQuality.Common, Pools = ItemPools.Shop, Tags = ItemTags.Economy,
             Name = "Coin-Eater Idol",
             Description = "Feed it coins, it mends your heart!",
@@ -153,7 +155,7 @@ public class ActiveItemData
         new ActiveItemData
         {
             Type = ActiveItemType.MirrorOfRebuke,
-            Id = "mirror_of_rebuke",
+            Id = "mirror_of_rebuke", Role = ItemRole.Rest,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Defense,
             Name = "Mirror of Rebuke",
             Description = "Throw every enemy shot back!",
@@ -163,7 +165,7 @@ public class ActiveItemData
         new ActiveItemData
         {
             Type = ActiveItemType.RiteCandle,
-            Id = "rite_candle",
+            Id = "rite_candle", Role = ItemRole.Rest,
             Quality = ItemQuality.Rare, Pools = ItemPools.Secret, Tags = ItemTags.Economy,
             Name = "Rite Candle",
             Description = "Reroll the items in this room (burns out)!",
@@ -173,7 +175,7 @@ public class ActiveItemData
         new ActiveItemData
         {
             Type = ActiveItemType.GravecallHorn,
-            Id = "gravecall_horn",
+            Id = "gravecall_horn", Role = ItemRole.Attack,
             Quality = ItemQuality.Rare, Pools = ItemPools.Treasure, Tags = ItemTags.Familiar,
             Name = "Gravecall Horn",
             Description = "Summon three ghostly allies!",

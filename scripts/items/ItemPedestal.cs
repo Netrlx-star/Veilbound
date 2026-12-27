@@ -22,6 +22,11 @@ public partial class ItemPedestal : Node2D
     /// <summary>Raised once when the player takes the item (rooms use it to not respawn it).</summary>
     public event System.Action Collected;
     private float _armTimer = 0.25f;   // seconds before touching the pedestal can collect it
+    /// <summary>0 or 1 for the item a room was dealt, -1 for one that was dropped here or came with an Omen.</summary>
+    public int Slot { get; set; } = -1;
+    /// <summary>It is one of two, and the other crumbles when it is taken.</summary>
+    public bool HasOther { get; set; }
+    public ItemRole Role => ActiveItem?.Role ?? Item?.Role ?? ItemRole.None;
     /// <summary>For an active item the player dropped: its remaining charges (-1 = full).</summary>
     public int DroppedCharges { get; set; } = -1;
     /// <summary>True while the player still stands on a just-dropped item, so it isn't picked straight back up.</summary>
@@ -34,7 +39,7 @@ public partial class ItemPedestal : Node2D
     public ItemQuality Quality => ActiveItem?.Quality ?? Item?.Quality ?? Trinket?.Quality ?? Omen?.Quality ?? ItemQuality.Common;
 
     public string ItemName => DisplayName;
-    public bool Taken => _collected;
+    public bool Taken => _collected && !_crumbled;
     /// <summary>How long its card has been shown to the hero.</summary>
     public float SeenSeconds { get; private set; }
     private string DisplayName => ActiveItem?.Name ?? Item?.Name ?? Trinket?.Name ?? Omen?.Name ?? "Item";
@@ -54,7 +59,8 @@ public partial class ItemPedestal : Node2D
     private float _floatTimer = 0.0f;
     private float _flashCooldown = 0.0f;
     private bool _refused;   // the hero stands here without the money and has heard so
-    private bool _collected = false;
+    private bool _collected = false;   // nothing here any more
+    private bool _crumbled;
     private Label _synergyBadge;
 
     /// <summary>
@@ -262,6 +268,7 @@ public partial class ItemPedestal : Node2D
     {
         string text = $"{DisplayName}\n{CardKind}\n{DisplayDesc}";
         if (Item?.ShareText is { Length: > 0 } share) text += "\n" + share;
+        if (HasOther) text += "\nTake one: the other crumbles";
         var s = hero.Stats;
         var owned = SynergyData.OwnedBeside(ItemId, s);
         if (!owned.Contains(ItemId))
@@ -548,6 +555,29 @@ public partial class ItemPedestal : Node2D
         }));
 
         return true;
+    }
+
+    /// <summary>The hero took the other one: this item falls to dust, and its empty pedestal stays.</summary>
+    public void Crumble()
+    {
+        if (_collected) return;
+        _collected = _crumbled = true;
+        if (_appraisalCard != null) _appraisalCard.Visible = false;
+        if (_synergyBadge != null) _synergyBadge.Visible = false;
+        QueueRedraw();
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.PotBreak, 0.05f, -5f);
+        var dust = new CpuParticles2D
+        {
+            Position = _itemSprite.Position, Emitting = true, OneShot = true, Explosiveness = 0.85f, Amount = 14, Lifetime = 0.6,
+            Direction = Vector2.Down, Spread = 60f, Gravity = new Vector2(0, 160), InitialVelocityMin = 8f, InitialVelocityMax = 34f,
+            EmissionShape = CpuParticles2D.EmissionShapeEnum.Sphere, EmissionSphereRadius = 9f, ScaleAmountMin = 1.5f, ScaleAmountMax = 3f,
+            Color = new Color(0.62f, 0.58f, 0.60f)
+        };
+        AddChild(dust);
+        var fade = CreateTween().SetParallel();
+        fade.TweenProperty(_itemSprite, "modulate", new Color(0.4f, 0.4f, 0.4f, 0f), 0.35);
+        fade.TweenProperty(_itemSprite, "position:y", _itemSprite.Position.Y + 10f, 0.35);
+        fade.Chain().TweenCallback(Callable.From(() => { _itemSprite.Visible = false; dust.QueueFree(); })).SetDelay(0.4);
     }
 
     private void SpawnPurchaseParticles(Vector2 pos)

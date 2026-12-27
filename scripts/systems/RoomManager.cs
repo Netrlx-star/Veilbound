@@ -158,6 +158,7 @@ public partial class RoomManager : Node2D
                 if (_grid[x, y] == 0 || _grid[x, y] == 1 && !start || !station.Pedestals.TryGetValue(_grid[x, y], out var id)) continue;
                 GameManager.Instance.ItemPool.Remove(id);
                 _offers[cell] = id;
+                _planned.Add(cell);
                 if (start) _offers.SetPlace(cell, new Vector2(Room.RoomWidth / 2f + 170f, Room.RoomHeight / 2f - 90f));
             }
     }
@@ -655,6 +656,9 @@ public partial class RoomManager : Node2D
 
     // ── Pedestal items (seeded pools) ──
     private readonly RoomOffers _offers = new();
+    private readonly HashSet<Vector2I> _planned = new();   // a showcase chose these: nothing beside them
+    /// <summary>Where a treasure room's two pedestals stand, seen from its middle: no straight way from a door touches one.</summary>
+    private static readonly Vector2[] PairPlaces = { new(-90f, -60f), new(90f, -60f) };
     private readonly Dictionary<Vector2I, int> _heartsDropped = new();
     public const int MostHearts = 2;
 
@@ -762,8 +766,8 @@ public partial class RoomManager : Node2D
 
     public int DebugFightsBeforeBoss() => FloorPlan.FightsBeforeBoss(_grid);
 
-    /// <summary>All of this floor's pedestal items as "x,y=id" (debug/test helper).</summary>
-    public string DebugRoomItems() => _offers.Text((cell, id) => $"{cell.X},{cell.Y}={id}");
+    /// <summary>All of this floor's pedestal items as "x,y=id", or "x,y=id+id" where the hero chooses (debug/test helper).</summary>
+    public string DebugRoomItems() => _offers.Text((cell, id) => $"{cell.X},{cell.Y}={id}{(_offers.Second(cell) is { Length: > 0 } other ? "+" + other : "")}");
 
     /// <summary>Where a room type's pedestal stands (used when a saved run doesn't know).</summary>
     private static Vector2 DefaultPedestalPos(int roomType)
@@ -855,13 +859,15 @@ public partial class RoomManager : Node2D
             if (child is not Items.ItemPedestal ped || !ped.CanReroll) continue;
             // A reroll always changes the item (a few tries; plain stat relics can come back as filler)
             Items.ItemData relic = null; Items.ActiveItemData active = null;
+            var role = ped.HasOther ? ped.Role : Items.ItemRole.None;   // two to choose from stay of one kind
             for (int attempt = 0; attempt < 4; attempt++)
             {
-                pool.Draw(PoolForRoom(_grid[_currentRoomPos.X, _currentRoomPos.Y]), DifficultyScaler.CurrentFloor, luck, rng, out relic, out active);
+                pool.Draw(PoolForRoom(_grid[_currentRoomPos.X, _currentRoomPos.Y]), DifficultyScaler.CurrentFloor, luck, rng, out relic, out active, role);
                 if ((relic?.Id ?? active?.Id) != ped.ItemId) break;
             }
+            if (relic == null && active == null) continue;   // that role has run out: it stays
             ped.ReplaceItem(relic, active);
-            if (_offers.PlaceOf(_currentRoomPos) == ped.Position) _offers[_currentRoomPos] = ped.ItemId;
+            if (ped.Slot >= 0) _offers.Put(_currentRoomPos, ped.Slot, ped.ItemId);
             n++;
         }
         return n;
@@ -917,6 +923,7 @@ public partial class RoomManager : Node2D
             && GameManager.ShowcaseItems.TryGetValue(roomType, out var planned) && !pool.IsRemoved(planned))
         {
             pool.Remove(planned);
+            _planned.Add(gridPos);
             return _offers[gridPos] = planned;
         }
         float luck = (GetTree().GetFirstNodeInGroup("player") as Player.PlayerController)?.Stats.Luck ?? 0f;
@@ -935,7 +942,24 @@ public partial class RoomManager : Node2D
                 int t = _grid[x, y];
                 if (t == 3 || t == 4 || t == SecretRoomType) ItemForRoom(new Vector2I(x, y));
             }
+
+        // Then the other item of each treasure room, of the same role. After all first ones, so it takes none of theirs
+        var pool = GameManager.Instance?.ItemPool;
+        if (pool == null) return;
+        int floor = DifficultyScaler.CurrentFloor;
+        float luck = (GetTree().GetFirstNodeInGroup("player") as Player.PlayerController)?.Stats.Luck ?? 0f;
+        for (int y = 0; y < GridSize; y++)
+            for (int x = 0; x < GridSize; x++)
+            {
+                var cell = new Vector2I(x, y);
+                if (_grid[x, y] != 3 || _planned.Contains(cell)) continue;
+                using var rng = RunRng.ForRoom("second", floor, cell);
+                pool.Draw(Items.ItemPools.Treasure, floor, luck, rng, out var relic, out var active, RoleOf(_offers[cell]));
+                if ((active?.Id ?? relic?.Id) is { } id) _offers.Put(cell, 1, id);
+            }
     }
+
+    private static Items.ItemRole RoleOf(string id) => Items.ActiveItemData.FindById(id)?.Role ?? Items.ItemData.FindById(id)?.Role ?? Items.ItemRole.Attack;
 
     /// <summary>Puts a room's item on a pedestal (relic or active, chosen by id).</summary>
     private static void AssignItem(Items.ItemPedestal pedestal, string id)
@@ -951,13 +975,27 @@ public partial class RoomManager : Node2D
         var pedestalScene = GD.Load<PackedScene>("res://scenes/items/ItemPedestal.tscn");
         if (pedestalScene == null) return;
 
-        var pedestal = pedestalScene.Instantiate<Items.ItemPedestal>();
-        pedestal.Position = customPosition ?? new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f);
-        AssignItem(pedestal, ItemForRoom(gridPos));
-        _offers.SetPlace(gridPos, pedestal.Position);
-        // Once taken it never comes back; until then it waits in the room
-        pedestal.Collected += () => _offers.Take(gridPos);
-        room.CallDeferred(Node.MethodName.AddChild, pedestal);
+        Vector2 at = customPosition ?? new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f);
+        _offers.SetPlace(gridPos, at);
+        Items.ItemPedestal Pedestal(int slot, string id, Vector2 place)
+        {
+            var pedestal = pedestalScene.Instantiate<Items.ItemPedestal>();
+            pedestal.Position = place;
+            pedestal.Slot = slot;
+            AssignItem(pedestal, id);
+            // Once taken it never comes back; until then it waits in the room
+            pedestal.Collected += () => _offers.Take(gridPos);
+            room.CallDeferred(Node.MethodName.AddChild, pedestal);
+            return pedestal;
+        }
+
+        string own = ItemForRoom(gridPos), other = _offers.Second(gridPos);
+        if (other == "") { Pedestal(0, own, at); return; }
+        var left = Pedestal(0, own, at + PairPlaces[0]);
+        var right = Pedestal(1, other, at + PairPlaces[1]);
+        left.HasOther = right.HasOther = true;
+        left.Collected += right.Crumble;
+        right.Collected += left.Crumble;
     }
 
     /// <summary>Called by a pedestal when the player swaps an active item: the old one stays here.</summary>

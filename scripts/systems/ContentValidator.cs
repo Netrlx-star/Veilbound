@@ -76,9 +76,13 @@ public static class ContentValidator
                     if (Array.IndexOf(Player.ProjectileBehaviours.Known, b) < 0)
                         problems.Add($"relic '{item.Id}' grants unknown behaviour '{b}'");
             if (item.Pools == Items.ItemPools.None) problems.Add($"relic '{item.Id}' is in no pool (it can never appear)");
+            if (item.Role == Items.ItemRole.None) problems.Add($"relic '{item.Id}' has no role (treasure rooms offer two of one role)");
         }
         foreach (var item in Items.ActiveItemData.ActiveItemCatalog)
+        {
             if (item.Pools == Items.ItemPools.None) problems.Add($"active item '{item.Id}' is in no pool (it can never appear)");
+            if (item.Role == Items.ItemRole.None) problems.Add($"active item '{item.Id}' has no role (treasure rooms offer two of one role)");
+        }
 
         // The pools' last resort repeats Common stat relics, so at least one must exist
         if (!Items.ItemData.ItemCatalog.Exists(i => i.Filler))

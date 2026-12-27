@@ -33,6 +33,8 @@ public class ItemData
     /// <summary>Percent or other modifiers the simple bonus fields above can't express.</summary>
     public Player.StatMod[] ExtraMods { get; init; }
 
+    /// <summary>What it is for: a treasure room offers two of one role.</summary>
+    public ItemRole Role { get; init; }
     // ── Pools and rarity (see ItemPool) ──
     public ItemQuality Quality { get; init; } = ItemQuality.Common;
     public ItemPools Pools { get; init; } = ItemPools.Treasure;
@@ -80,7 +82,7 @@ public class ItemData
     {
         new ItemData
         {
-            Id = "veil_tear",
+            Id = "veil_tear", Role = ItemRole.Attack,
             Quality = ItemQuality.Common, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Stat,
             Name = "Veil Tear",
             Description = "Damage Up!",
@@ -89,7 +91,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "quickening_shard",
+            Id = "quickening_shard", Role = ItemRole.Attack,
             Quality = ItemQuality.Common, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Stat,
             Name = "Quickening Shard",
             Description = "Attack faster!",
@@ -98,7 +100,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "astral_boots",
+            Id = "astral_boots", Role = ItemRole.Rest,
             Quality = ItemQuality.Common, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Stat | ItemTags.Mobility,
             Name = "Astral Boots",
             Description = "Speed Up!",
@@ -107,7 +109,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "soul_vessel",
+            Id = "soul_vessel", Role = ItemRole.Rest,
             Quality = ItemQuality.Common, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Stat | ItemTags.Defense,
             Name = "Soul Vessel",
             Description = "Max HP Up!",
@@ -116,7 +118,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "ghost_needle",
+            Id = "ghost_needle", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Stat,
             Name = "Ghost Needle",
             Description = "Range & Damage Up!",
@@ -126,7 +128,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "twin_prism",
+            Id = "twin_prism", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure | ItemPools.Secret, Tags = ItemTags.Projectile,
             Name = "Twin Prism",
             Description = "Two shots of 70% each · a blade swings wider and 15% harder",
@@ -135,7 +137,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "trinity_core",
+            Id = "trinity_core", Role = ItemRole.Attack,
             Quality = ItemQuality.Rare, Pools = ItemPools.Treasure | ItemPools.Secret, Tags = ItemTags.Projectile,
             Name = "Trinity Core",
             Description = "Three shots of 55% each · a blade swings far wider and 20% harder",
@@ -144,7 +146,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "death_scythe",
+            Id = "death_scythe", Role = ItemRole.Attack,
             Quality = ItemQuality.Rare, Pools = ItemPools.Treasure | ItemPools.Secret, Tags = ItemTags.Projectile,
             Name = "Death Scythe",
             Description = "Spectral Piercing Tears!",
@@ -154,7 +156,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "rubber_core",
+            Id = "rubber_core", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure | ItemPools.Secret, Tags = ItemTags.Projectile,
             Name = "Rubber Core",
             Description = "Bouncing Projectiles!",
@@ -164,7 +166,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "viper_fang",
+            Id = "viper_fang", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
             Name = "Viper Fang",
             Description = "Poison Tears (Damage over Time)!",
@@ -174,7 +176,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "solar_core",
+            Id = "solar_core", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
             Name = "Solar Core",
             Description = "Burn Tears (Flaming rapid ticks)!",
@@ -184,7 +186,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "frost_needle",
+            Id = "frost_needle", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
             Name = "Frost Needle",
             Description = "Frost Slow (Chills and slows monsters)!",
@@ -196,7 +198,7 @@ public class ItemData
         // ── Wave 1 (content expansion) ──
         new ItemData
         {
-            Id = "hollow_comet",
+            Id = "hollow_comet", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Projectile,
             Name = "Hollow Comet",
             Description = "Homing attacks!",
@@ -205,7 +207,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "splinterglass",
+            Id = "splinterglass", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Projectile,
             Name = "Splinterglass",
             Description = "Shots split into 2 shards on hit!",
@@ -214,7 +216,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "wraithglass_lens",
+            Id = "wraithglass_lens", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Projectile,
             Name = "Wraithglass Lens",
             Description = "Spectral shots pass through rocks!",
@@ -223,7 +225,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "swelling_ember",
+            Id = "swelling_ember", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Projectile,
             Name = "Swelling Ember",
             Description = "Shots grow stronger as they fly (+50%)!",
@@ -232,7 +234,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "sermon_bell",
+            Id = "sermon_bell", Role = ItemRole.Attack,
             Quality = ItemQuality.Rare, Pools = ItemPools.Treasure, Tags = ItemTags.Projectile,
             Name = "Sermon Bell",
             Description = "Every 6th attack rings out 8 shots!",
@@ -240,7 +242,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "heavy_reliquary",
+            Id = "heavy_reliquary", Role = ItemRole.Attack,
             Quality = ItemQuality.Common, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Stat,
             Name = "Heavy Reliquary",
             Description = "Damage Up! (heavier, slower shots)",
@@ -249,7 +251,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "thorned_rosary",
+            Id = "thorned_rosary", Role = ItemRole.Attack,
             Quality = ItemQuality.Common, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
             Name = "Thorned Rosary",
             Description = "Hits may make foes bleed!",
@@ -257,7 +259,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "stormglass_vial",
+            Id = "stormglass_vial", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
             Name = "Stormglass Vial",
             Description = "Hits arc lightning to a nearby foe!",
@@ -265,7 +267,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "winters_hymn",
+            Id = "winters_hymn", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
             Name = "Winter's Hymn",
             Description = "Hits chill. The 3rd in a row freezes the foe!",
@@ -273,7 +275,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "witchfire_wick",
+            Id = "witchfire_wick", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
             Name = "Witchfire Wick",
             Description = "Burning foes spread fire when they die!",
@@ -281,7 +283,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "carrion_moths",
+            Id = "carrion_moths", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Familiar,
             Name = "Carrion Moths",
             Description = "Kills may release a hunting moth!",
@@ -289,7 +291,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "ossuary_drum",
+            Id = "ossuary_drum", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
             Name = "Ossuary Drum",
             Description = "Kills may make corpses explode!",
@@ -297,7 +299,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "bloodlust_sigil",
+            Id = "bloodlust_sigil", Role = ItemRole.Attack,
             Quality = ItemQuality.Common, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
             Name = "Bloodlust Sigil",
             Description = "Each kill in a room: +4% attack speed!",
@@ -305,7 +307,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "executioners_brand",
+            Id = "executioners_brand", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Status,
             Name = "Executioner's Brand",
             Description = "Foes below 20% health take double damage!",
@@ -313,7 +315,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "vampiric_thorn",
+            Id = "vampiric_thorn", Role = ItemRole.Rest,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Secret, Tags = ItemTags.Defense,
             Name = "Vampiric Thorn",
             Description = "Every 25th kill heals half a heart!",
@@ -321,7 +323,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "candle_ward",
+            Id = "candle_ward", Role = ItemRole.Rest,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Defense,
             Name = "Candle Ward",
             Description = "A Ward blocks one hit · refills each room!",
@@ -329,7 +331,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "shroud_of_ash",
+            Id = "shroud_of_ash", Role = ItemRole.Rest,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Mobility,
             Name = "Shroud of Ash",
             Description = "Dashing leaves a burning trail!",
@@ -337,7 +339,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "last_vigil",
+            Id = "last_vigil", Role = ItemRole.Rest,
             Quality = ItemQuality.Common, Pools = ItemPools.Treasure, Tags = ItemTags.Defense,
             Name = "Last Vigil",
             Description = "At 1 heart or less: +30% damage, +15% speed!",
@@ -345,7 +347,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "lucky_knucklebone",
+            Id = "lucky_knucklebone", Role = ItemRole.Rest,
             Quality = ItemQuality.Common, Pools = ItemPools.Treasure | ItemPools.Shop, Tags = ItemTags.Economy,
             Name = "Lucky Knucklebone",
             Description = "Luck Up! (rarer items)",
@@ -354,7 +356,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "gilded_edge",
+            Id = "gilded_edge", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Shop, Tags = ItemTags.Economy,
             Name = "Gilded Edge",
             Description = "+1.5% damage per 5 coins held (max +30%)!",
@@ -362,7 +364,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "tithe_purse",
+            Id = "tithe_purse", Role = ItemRole.Rest,
             Quality = ItemQuality.Common, Pools = ItemPools.Shop, Tags = ItemTags.Economy,
             Name = "Tithe Purse",
             Description = "Each floor: +1 coin per 10 held!",
@@ -370,7 +372,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "gargoyle_pup",
+            Id = "gargoyle_pup", Role = ItemRole.Attack,
             Quality = ItemQuality.Rare, Pools = ItemPools.Treasure, Tags = ItemTags.Familiar,
             Name = "Gargoyle Pup",
             Description = "A stone familiar copies your attacks!",
@@ -378,7 +380,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "orbiting_skull",
+            Id = "orbiting_skull", Role = ItemRole.Rest,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Familiar | ItemTags.Defense,
             Name = "Orbiting Skull",
             Description = "A skull circles you, blocking shots!",
@@ -386,7 +388,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "lantern_wisp",
+            Id = "lantern_wisp", Role = ItemRole.Rest,
             Quality = ItemQuality.Common, Pools = ItemPools.Secret, Tags = ItemTags.Familiar,
             Name = "Lantern Wisp",
             Description = "A wisp lights your way · Range Up!",
@@ -395,7 +397,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "hollowed_heart",
+            Id = "hollowed_heart", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Shrine, Tags = ItemTags.Curse,
             Name = "Hollowed Heart",
             Description = "CURSE: Damage Up · -1 heart container",
@@ -404,7 +406,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "blindfold_veil",
+            Id = "blindfold_veil", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Shrine, Tags = ItemTags.Curse,
             Name = "Blindfold Veil",
             Description = "CURSE: piercing spectral shots · -30% range",
@@ -415,7 +417,7 @@ public class ItemData
         // ── Wave 2 ──
         new ItemData
         {
-            Id = "gravebloom_seed",
+            Id = "gravebloom_seed", Role = ItemRole.Attack,
             Quality = ItemQuality.Rare, Pools = ItemPools.Treasure, Tags = ItemTags.Projectile,
             Name = "Gravebloom Seed",
             Description = "Shots burst into bone shards when they land!",
@@ -424,7 +426,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "returning_sickle",
+            Id = "returning_sickle", Role = ItemRole.Attack,
             Quality = ItemQuality.Rare, Pools = ItemPools.Treasure, Tags = ItemTags.Projectile,
             Name = "Returning Sickle",
             Description = "Shots fly back to you, hitting again!",
@@ -433,7 +435,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "lingering_shade",
+            Id = "lingering_shade", Role = ItemRole.Attack,
             Quality = ItemQuality.Common, Pools = ItemPools.Treasure, Tags = ItemTags.Familiar,
             Name = "Lingering Shade",
             Description = "Slain foes rise as allied ghosts for a moment!",
@@ -441,7 +443,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "bramble_mail",
+            Id = "bramble_mail", Role = ItemRole.Rest,
             Quality = ItemQuality.Common, Pools = ItemPools.Treasure, Tags = ItemTags.Defense,
             Name = "Bramble Mail",
             Description = "Foes that touch you take 3x your damage!",
@@ -449,7 +451,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "bone_cage",
+            Id = "bone_cage", Role = ItemRole.Rest,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Treasure, Tags = ItemTags.Defense,
             Name = "Bone Cage",
             Description = "+2 Wards that never refill!",
@@ -457,7 +459,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "gravediggers_spade",
+            Id = "gravediggers_spade", Role = ItemRole.Rest,
             Quality = ItemQuality.Common, Pools = ItemPools.Shop, Tags = ItemTags.Economy,
             Name = "Gravedigger's Spade",
             Description = "+2 Bombs · secret rooms show on the map!",
@@ -465,7 +467,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "wardens_keyring",
+            Id = "wardens_keyring", Role = ItemRole.Rest,
             Quality = ItemQuality.Common, Pools = ItemPools.Shop, Tags = ItemTags.Economy,
             Name = "Warden's Keyring",
             Description = "+2 Keys · shop doors open for you!",
@@ -473,7 +475,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "grave_moth",
+            Id = "grave_moth", Role = ItemRole.Rest,
             Quality = ItemQuality.Common, Pools = ItemPools.Treasure, Tags = ItemTags.Familiar,
             Name = "Grave Moth",
             Description = "A moth fetches pickups for you!",
@@ -481,7 +483,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "spectral_blade",
+            Id = "spectral_blade", Role = ItemRole.Attack,
             Quality = ItemQuality.Rare, Pools = ItemPools.Treasure, Tags = ItemTags.Familiar,
             Name = "Spectral Blade",
             Description = "A ghost sword circles you, slashing foes!",
@@ -489,7 +491,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "pact_of_hunger",
+            Id = "pact_of_hunger", Role = ItemRole.Rest,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Shrine, Tags = ItemTags.Curse,
             Name = "Pact of Hunger",
             Description = "CURSE: every 15th kill heals · hearts never drop",
@@ -497,7 +499,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "gamblers_eye",
+            Id = "gamblers_eye", Role = ItemRole.Rest,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Shrine, Tags = ItemTags.Curse,
             Name = "Gambler's Eye",
             Description = "CURSE: double coin drops · shop prices +50%",
@@ -505,7 +507,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "bargain_of_bones",
+            Id = "bargain_of_bones", Role = ItemRole.Rest,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Shrine, Tags = ItemTags.Curse,
             Name = "Bargain of Bones",
             Description = "CURSE: actives charge twice as fast · each use costs half a heart",
@@ -513,7 +515,7 @@ public class ItemData
         },
         new ItemData
         {
-            Id = "ember_covenant",
+            Id = "ember_covenant", Role = ItemRole.Attack,
             Quality = ItemQuality.Uncommon, Pools = ItemPools.Shrine, Tags = ItemTags.Curse,
             Name = "Ember Covenant",
             Description = "CURSE: every hit burns · burning foes hit you twice as hard",

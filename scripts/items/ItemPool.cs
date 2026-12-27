@@ -18,6 +18,9 @@ public enum ItemPools
     Shrine = 8     // opt-in curses / dark bargains (Phase 2)
 }
 
+/// <summary>Attack: raises the damage or the number of the hero's attacks, or hurts foes by itself. Rest: everything else.</summary>
+public enum ItemRole { None, Attack, Rest }
+
 /// <summary>What an item is about — for synergy sets, achievements and filtering.</summary>
 [Flags]
 public enum ItemTags
@@ -108,8 +111,11 @@ public class ItemPool
     }
 
     public void Draw(ItemPools pool, int floor, float luck, RandomNumberGenerator rng,
-                     out ItemData relic, out ActiveItemData active)
+                     out ItemData relic, out ActiveItemData active, ItemRole role = ItemRole.None)
     {
+        // Of one role: nothing at all when that role has run out
+        var relics = role == ItemRole.None ? ItemData.ItemCatalog : ItemData.ItemCatalog.FindAll(i => i.Role == role);
+        var actives = role == ItemRole.None ? ActiveItemData.ActiveItemCatalog : ActiveItemData.ActiveItemCatalog.FindAll(a => a.Role == role);
         relic = null; active = null;
         bool wantActive = rng.Randf() < ActiveShare;
         var quality = RollQuality(rng, floor, luck);
@@ -119,12 +125,14 @@ public class ItemPool
         {
             foreach (bool asActive in new[] { wantActive, !wantActive })
             {
-                if (asActive) active = Pick(ActiveItemData.ActiveItemCatalog, a => a.Id, a => a.Quality, a => a.Pools, p, quality, rng);
-                else relic = Pick(ItemData.ItemCatalog, i => i.Id, i => i.Quality, i => i.Pools, p, quality, rng);
+                if (asActive) active = Pick(actives, a => a.Id, a => a.Quality, a => a.Pools, p, quality, rng);
+                else relic = Pick(relics, i => i.Id, i => i.Quality, i => i.Pools, p, quality, rng);
                 if (active != null) { Remove(active.Id); return; }
                 if (relic != null) { Remove(relic.Id); return; }
             }
         }
+
+        if (role != ItemRole.None) return;
 
         // Everything has been seen: repeat a common stat relic (better than an empty pedestal)
         var filler = ItemData.ItemCatalog.FindAll(i => i.Filler);
