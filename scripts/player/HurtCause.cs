@@ -10,7 +10,7 @@ public sealed record HurtCause(string Name, string Tip)
         Shooter = new("a Shooter", "Touching foes hurts too. Keep a little distance."),
         ShooterShot = new("a Shooter's tear", "It raises its arm before each shot. Step aside then."),
         Charger = new("a Charger", "It rushes along rows and columns. Stand at an angle to it."),
-        ChargerRush = new("a Charger's rush", "It rushes in a straight line. Step aside and strike while it is dazed."),
+        ChargerRush = new("a Charger's rush", "It rushes in a straight line, and deeper down once more if it missed. Step aside twice, then strike while it is dazed."),
         Turret = new("a Stone Eye", "It never moves. Attack from a distance or between its shots."),
         TurretShot = new("a Stone Eye's orb", "It fires a cross that turns. Stand between the arms."),
         Guard = new("a Grave Guard", "Nothing pushes it back. Step away from it, and strike while it rests."),

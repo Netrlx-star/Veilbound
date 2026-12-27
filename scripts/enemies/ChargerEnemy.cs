@@ -5,7 +5,8 @@ namespace Veilbound.Enemies;
 /// <summary>
 /// Horned Charger: plods around until it lines up with the player on a straight row or column,
 /// paws the ground (a red "!" telegraph), then charges in a straight line until it slams into a wall
-/// or rock, leaving it dazed for a moment and open to punishment.
+/// or rock, leaving it dazed for a moment and open to punishment. From floor 3 on, a rush that never
+/// touched the hero is followed by a second one, warned as fully as the first, and then a longer daze.
 /// </summary>
 public partial class ChargerEnemy : BaseEnemy
 {
@@ -17,6 +18,9 @@ public partial class ChargerEnemy : BaseEnemy
     private const double MaxChargeTime = 1.4;
     private const double DazedTime = 0.9;
     private const double ChargeCooldown = 1.1;
+    private const int SecondRushFrom = 3;
+    private const double SecondMaxTime = 0.98, SecondDazedTime = 1.1;
+    private bool _second, _touched;
 
     private ChargerState _state = ChargerState.Wander;
     private double _stateTimer = 0.0;
@@ -35,6 +39,10 @@ public partial class ChargerEnemy : BaseEnemy
     protected override float DustEvery => _state == ChargerState.Charging ? 0.05f : 0.35f;
 
     protected override bool WindingUp => _state == ChargerState.Telegraph;
+
+    /// <summary>"Wander", "Telegraph", "Charging" or "Dazed"; whether it is the second rush (debug/test helpers).</summary>
+    public string DebugState => _state.ToString();
+    public bool DebugSecond => _second;
 
     protected override void EnemyReady()
     {
@@ -88,15 +96,18 @@ public partial class ChargerEnemy : BaseEnemy
 
         if (_player == null || _cooldown > 0) return;
 
-        Vector2 delta2 = _player.GlobalPosition - GlobalPosition;
-        if (Mathf.Abs(delta2.X) <= AlignTolerance && Mathf.Abs(delta2.Y) > 60.0f)
-        {
-            StartTelegraph(new Vector2(0, Mathf.Sign(delta2.Y)));
-        }
-        else if (Mathf.Abs(delta2.Y) <= AlignTolerance && Mathf.Abs(delta2.X) > 60.0f)
-        {
-            StartTelegraph(new Vector2(Mathf.Sign(delta2.X), 0));
-        }
+        _second = false;
+        if (Lane() is { } dir) StartTelegraph(dir);
+    }
+
+    /// <summary>The way of a rush that would meet the hero: on one row or column with it, and not too close.</summary>
+    private Vector2? Lane()
+    {
+        if (_player == null) return null;
+        Vector2 to = _player.GlobalPosition - GlobalPosition;
+        if (Mathf.Abs(to.X) <= AlignTolerance && Mathf.Abs(to.Y) > 60.0f) return new Vector2(0, Mathf.Sign(to.Y));
+        if (Mathf.Abs(to.Y) <= AlignTolerance && Mathf.Abs(to.X) > 60.0f) return new Vector2(Mathf.Sign(to.X), 0);
+        return null;
     }
 
     private void StartTelegraph(Vector2 dir)
@@ -141,7 +152,8 @@ public partial class ChargerEnemy : BaseEnemy
         if (Sprite != null) Sprite.Position = Vector2.Zero;
 
         _state = ChargerState.Charging;
-        _stateTimer = MaxChargeTime;
+        _touched = false;
+        _stateTimer = _second ? SecondMaxTime : MaxChargeTime;
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.EnemyDash);
     }
 
@@ -150,25 +162,33 @@ public partial class ChargerEnemy : BaseEnemy
         bool hitSolid = false;
         for (int i = 0; i < GetSlideCollisionCount(); i++)
         {
-            if (GetSlideCollision(i).GetCollider() is StaticBody2D) hitSolid = true;
+            var met = GetSlideCollision(i).GetCollider();
+            if (met is StaticBody2D) hitSolid = true;
+            if (met is Player.PlayerController) _touched = true;
         }
 
         if (hitSolid || _stateTimer <= 0)
         {
+            Vector2? again = !_second && !_touched && EffectiveFloor >= SecondRushFrom ? Lane() : null;
             _state = ChargerState.Dazed;
-            _stateTimer = hitSolid ? DazedTime : DazedTime * 0.5;
+            _stateTimer = _second ? SecondDazedTime : hitSolid ? DazedTime : DazedTime * 0.5;
             Velocity = Vector2.Zero;
             if (hitSolid)
             {
                 Systems.CameraShaker.Shake(0.18f);
                 Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.ChargerCrash);
-                if (Sprite != null)
+                if (Sprite != null && again == null)
                 {
                     var tween = CreateTween();
                     tween.TweenProperty(Sprite, "rotation", 0.35f, 0.08);
                     tween.TweenProperty(Sprite, "rotation", -0.25f, 0.18);
                     tween.TweenProperty(Sprite, "rotation", 0.0f, 0.2);
                 }
+            }
+            if (again is { } dir)
+            {
+                _second = true;
+                StartTelegraph(dir);
             }
             return;
         }
