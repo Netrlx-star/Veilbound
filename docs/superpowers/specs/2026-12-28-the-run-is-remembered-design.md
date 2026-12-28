@@ -1,6 +1,6 @@
 # Release 6: the run is remembered
 
-From the report `reports/Veilbound depth and challenge.md`, chapter 6, checked against the code on 28 December 2026 by two reviewers (19 findings, all settled below). **Waiting for the user's yes.**
+From the report `reports/Veilbound depth and challenge.md`, chapter 6, checked against the code on 28 December 2026 by two reviewers (20 findings, all settled below). **Waiting for the user's yes.**
 No seed changes, the dungeon stays version 3. The server isn't touched.
 
 ## Why
@@ -43,7 +43,7 @@ The upgrade only adds and runs as one transaction: it happens completely or not 
 Runs from release 4 and 5 show up, without bars.
 
 ## 3. Burdens
-Rules the player adds to a run. They open with the first win and can be mixed freely, on every difficulty. Not in the Daily Rite, Trials and showcases.
+Rules the player adds to a run. They open with the first win and can be mixed freely, on every difficulty (Heavy Blows only on Normal). Not in the Daily Rite, Trials and showcases.
 **None of them raises foe health.** The report had four; measured, only one of them did anything. So two got sharper and one went.
 
 | Burden | Rule | In the report |
@@ -119,6 +119,8 @@ A small simplification: when a Pyre Acolyte also carries Solar Core, all burning
 
 ## Numbers to reach
 Bots on the finished game, all eight heroes, 24 runs each.
+The report asked that each burden alone costs 25% more health or makes the last boss 15% longer. Heavy Blows passes, Lean Altar passes for the sword (19%) but not for the Wanderer (11%),
+**Thin Blood doesn't pass**: alone it takes healing away without costing a clear number of wins. It stays because all three together are what makes the difference, so two aims below are softer than the report's.
 
 | | Aim | Otherwise |
 |---|---|---|
