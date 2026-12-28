@@ -18,13 +18,18 @@ public static class BurdenCatalog
     {
         new BurdenDef(HeavyBlows, "Heavy Blows", "🔨", "Rushes, leaps, spades and orbs cost a whole heart (6 coins for the Tithe Warden). Chargers can rush twice from floor 1."),
         new BurdenDef(ThinBlood, "Thin Blood", "🩸", "Ordinary foes drop no hearts, and striking back takes one hit more for half a heart."),
-        new BurdenDef(LeanAltar, "Lean Altar", "🕯️", "Bosses and secret rooms give no relic. A boss pays more coins instead.")
+        new BurdenDef(LeanAltar, "Lean Altar", "🕯", "Bosses and secret rooms give no relic. A boss pays more coins instead.")
     };
 
     /// <summary>More coins from a boss under Lean Altar, before the hero's own share is worked out.</summary>
     public const int LeanBossPurse = 5;
 
     public static BurdenDef Find(string id) => All.FirstOrDefault(b => b.Id == id);
+
+    /// <summary>The icons of these burdens side by side, "" for none.</summary>
+    public static string Icons(IEnumerable<string> ids) => string.Concat(Known(ids).Select(id => Find(id).Icon));
+    /// <summary>Icons and names, "" for none.</summary>
+    public static string Names(IEnumerable<string> ids, string between = " · ") => string.Join(between, Known(ids).Select(id => $"{Find(id).Icon} {Find(id).Name}"));
 
     /// <summary>The run being played has it.</summary>
     public static bool Has(string id) => GameManager.Instance?.RunBurdens.Contains(id) == true;

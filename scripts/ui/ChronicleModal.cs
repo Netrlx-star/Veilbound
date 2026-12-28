@@ -199,7 +199,7 @@ public partial class ChronicleModal : Control
 
     // ── Pieces ──
 
-    private static Control Window(Control content, Vector2 size)
+    internal static Control Window(Control content, Vector2 size)
     {
         var all = new Control { MouseFilter = MouseFilterEnum.Stop };
         all.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -220,7 +220,7 @@ public partial class ChronicleModal : Control
         return all;
     }
 
-    private static HBoxContainer Row(Container into)
+    internal static HBoxContainer Row(Container into)
     {
         var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         row.AddThemeConstantOverride("separation", 10);
@@ -228,7 +228,7 @@ public partial class ChronicleModal : Control
         return row;
     }
 
-    private static Label Text(string text, int size, Color color, HorizontalAlignment align)
+    internal static Label Text(string text, int size, Color color, HorizontalAlignment align)
     {
         var l = new Label { Text = text, HorizontalAlignment = align, MouseFilter = MouseFilterEnum.Ignore };
         l.AddThemeFontSizeOverride("font_size", size);
@@ -236,7 +236,7 @@ public partial class ChronicleModal : Control
         return l;
     }
 
-    private static Button Push(Container row, string name, string text, System.Action go)
+    internal static Button Push(Container row, string name, string text, System.Action go)
     {
         var b = new Button { Name = name, Text = text, CustomMinimumSize = new Vector2(150, 34) };
         b.AddThemeFontSizeOverride("font_size", 14);
@@ -285,6 +285,11 @@ public partial class RunLine : Button
         Cell(RunRecord.Time(Run.Seconds), 64, UiTheme.Text);
 
         // The relics as small icons; what doesn't fit is a number
+        if (BurdenCatalog.Icons(Run.Burdens) is { Length: > 0 } burdens)
+        {
+            DrawString(font, new Vector2(x, y), burdens, HorizontalAlignment.Left, -1, size, new Color(0.95f, 0.45f, 0.40f));
+            x += font.GetStringSize(burdens, HorizontalAlignment.Left, -1, size).X + 8;
+        }
         int fit = (int)(Size.X - x - 30) / 18, left = Run.Relics.Count - fit;
         for (int i = 0; i < System.Math.Min(fit, Run.Relics.Count); i++)
         {

@@ -26,7 +26,7 @@ public partial class PauseMenu : Control
     private Label _inspectionDesc;
     private Label _inspectionStats;
 
-    private Label _summaryFloorLabel;
+    private Label _summaryFloorLabel, _burdensLabel;
     private Label _summaryRoomsLabel;
     private Label _summaryKillsLabel;
     private Label _summaryTreasuryLabel;
@@ -549,6 +549,14 @@ public partial class PauseMenu : Control
         {
             _summaryFloorLabel.Text = $"Floor {floor} · {chapter.ShortName} · {profile.ShortName} ({hpMult:F2}× HP)";
             _summaryFloorLabel.AddThemeColorOverride("font_color", profile.AccentColor);
+            if (_burdensLabel == null)
+            {
+                _summaryFloorLabel.AddSibling(_burdensLabel = new Label { Name = "Burdens" });
+                _burdensLabel.AddThemeColorOverride("font_color", new Color(0.95f, 0.45f, 0.40f));
+                _burdensLabel.AddThemeFontSizeOverride("font_size", 13);
+            }
+            _burdensLabel.Text = Systems.BurdenCatalog.Names(Systems.GameManager.Instance?.RunBurdens, "\n");
+            _burdensLabel.Visible = _burdensLabel.Text != "";
         }
 
         if (_summaryRoomsLabel != null)

@@ -790,7 +790,7 @@ public partial class HUD : CanvasLayer
 
     public void UpdateRoomsDisplay(int rooms)
     {
-        if (_roomsLabel != null) _roomsLabel.Text = $"Rooms: {rooms}";
+        if (_roomsLabel != null) _roomsLabel.Text = $"{Systems.BurdenCatalog.Icons(Systems.GameManager.Instance?.RunBurdens)} Rooms: {rooms}".TrimStart();
     }
 
     public void UpdateMinimap(int[,] grid, HashSet<Vector2I> visited, Vector2I currentPos)

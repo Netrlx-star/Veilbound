@@ -22,6 +22,7 @@ public partial class RunPanel : VBoxContainer
     {
         Line(heading, 13, UiTheme.TextDim, "Heading");
         Line(run.BuildName(), 19, UiTheme.GoldBright, "BuildName");
+        if (BurdenCatalog.Names(run.Burdens) is { Length: > 0 } burdens) Line(burdens, 13, new Color(0.95f, 0.45f, 0.40f), "Burdens");
         Relics(run);
 
         var biggest = run.Biggest();

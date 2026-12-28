@@ -2,7 +2,7 @@ extends SceneTree
 
 # Burdens: locked until Hard is open, each rule for itself and for the heroes whose life is not in hearts, kept by Continue, forgotten with the
 # account, never in a Daily Rite, a Trial or the showcase, never ranked, and a seed gives the same rooms, foes and relics with and without them.
-# BURDEN_PART: rules, seed.
+# BURDEN_PART: rules, seed, menu.
 
 const BLOWS := "heavy_blows"
 const BLOOD := "thin_blood"
@@ -84,6 +84,7 @@ func pedestals() -> Array[Node]:
 func run() -> void:
 	await ticks(20)
 	if OS.get_environment("BURDEN_PART") == "seed": await seeds()
+	elif OS.get_environment("BURDEN_PART") == "menu": await menu()
 	else: await rules()
 	finish()
 
@@ -222,6 +223,65 @@ func rules() -> void:
 	await ready_run()
 	await ticks(20)
 	ok("also_after_continue", pedestals().size() == 1, pedestals().size())
+
+func part(name: String) -> Node: return current_scene.find_child(name, true, false)
+
+func to_menu() -> void:
+	paused = false
+	gm.ReturnToMenu()
+	for i in 400:
+		await physics_frame
+		if current_scene != null and part("BurdensButton") != null and i > 70: break
+
+func open_window() -> Node:
+	part("BurdensButton").pressed.emit()
+	await ticks(2)
+	return part("BurdensModal")
+
+func menu() -> void:
+	await to_menu()
+	var window := await open_window()
+	ok("locked_and_says_how", part("BurdensButton").text.contains("🔒") and window.find_child("Note", true, false).text.contains("Win a run") and window.find_child(BLOOD, true, false).disabled, window.find_child("Note", true, false).text)
+	window.find_child("Close", true, false).pressed.emit()
+	gm.DebugUnlockAll()
+	gm.SelectedClass = 0
+	gm.SelectedDifficulty = 0
+	window = await open_window()
+	for id: String in [BLOWS, ALTAR]: window.find_child(id, true, false).button_pressed = true
+	window.find_child("Close", true, false).pressed.emit()
+	ok("chosen", gm.DebugChosenBurdens() == "heavy_blows,lean_altar" and part("BurdensButton").text == "BURDENS · 2", part("BurdensButton").text)
+	gm.SelectedDifficulty = 1
+	window = await open_window()
+	var blows: Node = window.find_child(BLOWS, true, false)
+	ok("grey_on_hard", blows.disabled and not blows.button_pressed and not window.find_child(ALTAR, true, false).disabled)
+	window.find_child("Close", true, false).pressed.emit()
+	ok("one_counts_on_hard", part("BurdensButton").text == "BURDENS · 1" and gm.DebugChosenBurdens() == "heavy_blows,lean_altar", part("BurdensButton").text)
+	gm.SelectedDifficulty = 0
+	part("PlayButton").pressed.emit()
+	await ready_run()
+	ok("the_run_has_them", gm.DebugRunBurdens() == "heavy_blows,lean_altar", gm.DebugRunBurdens())
+	ok("in_the_hud", part("RoomsLabel").text == "🔨🕯 Rooms: 0", part("RoomsLabel").text)
+	hero.DebugInvincible = true
+	gm.EndRun(true)
+	await ticks(10)
+	ok("on_the_end_page", part("RunPanel").find_child("Burdens", true, false).text == "🔨 Heavy Blows · 🕯 Lean Altar")
+	part("HarderButton").pressed.emit()
+	await ready_run()
+	ok("again_on_hard_keeps_the_other", gm.DebugRunBurdens() == ALTAR, gm.DebugRunBurdens())
+	await to_menu()
+	ok("beside_the_marks", part("BurdensButton").text == "BURDENS · 1" and str(current_scene.get_node("%MarksLabel").text if current_scene.has_node("%MarksLabel") else find_marks()).contains("BURDENS"))
+	gm.StartNewRun()
+	await ready_run()
+	gm.DebugChooseBurdens("")
+	gm.SelectedDifficulty = 0
+	gm.StartNewRun()
+	await ready_run()
+	ok("no_icons_without", part("RoomsLabel").text == "Rooms: 0", part("RoomsLabel").text)
+
+func find_marks() -> String:
+	for n in current_scene.find_children("*", "RichTextLabel", true, false):
+		if n.text.contains("MARKS"): return n.text
+	return ""
 
 ## Everything a seed decides on floors 1 to 3, with the bosses beaten and the secret rooms seen.
 func dungeon(burdens: String) -> Array[String]:

@@ -20,6 +20,8 @@ public partial class MainMenu : Control
     private ReliquaryModal _reliquaryModal;
     private Button _reliquaryButton;
     private readonly ChronicleModal _chronicleModal = new();
+    private readonly BurdensModal _burdensModal = new();
+    private Button _burdensButton;
     private Button _achievementsButton;
     private RichTextLabel _marksLabel;
     private Label _demoBadge;
@@ -202,6 +204,11 @@ public partial class MainMenu : Control
         _reliquaryButton = Beside(_achievementsButton, "ReliquaryButton", "▸ RELIQUARY");
         var metaRow = _achievementsButton.GetParent();
         AddChild(_chronicleModal);
+        AddChild(_burdensModal);
+        _burdensButton = Beside(_playButton, "BurdensButton", "BURDENS");
+        _burdensButton.Pressed += _burdensModal.Open;
+        _burdensModal.Closed += () => { UpdateDifficultyDisplay(animate: false); _burdensButton.GrabFocus(); };
+        StyleGothicButton(_burdensButton);
         var chronicleButton = Beside(_leaderboardButton, "ChronicleButton", "▸ CHRONICLE");
         chronicleButton.Pressed += _chronicleModal.Open;
         StyleGothicButton(chronicleButton, isGoldAccent: true);
@@ -542,6 +549,7 @@ public partial class MainMenu : Control
     {
         var selected = Systems.DifficultyScaler.CurrentMode;
         var profile = Systems.DifficultyScaler.GetProfile(selected);
+        if (_burdensButton != null) _burdensButton.Text = BurdensModal.ButtonText();
 
         var buttonModes = new (Button Btn, Systems.DifficultyMode Mode)[]
         {
@@ -655,6 +663,15 @@ public partial class MainMenu : Control
         if (_stations != null) _stations.Visible = pm?.DemoMode == true;
     }
 
+    /// <summary>The most burdens this hero has won with, "" for none.</summary>
+    private static string Burdens(Systems.ProgressionManager pm, string heroId)
+    {
+        long normal = pm.Profile.Counter(Systems.ProgressionManager.BurdenCounter(heroId, Systems.DifficultyMode.Normal));
+        long hard = pm.Profile.Counter(Systems.ProgressionManager.BurdenCounter(heroId, Systems.DifficultyMode.Hard));
+        if (normal + hard == 0) return "";
+        return "   [color=#8a809c]BURDENS[/color]  " + (normal > 0 ? $"[color=#b8b4c0]{normal}[/color] " : "") + (hard > 0 ? $"[color=#e0404a]{hard}[/color]" : "");
+    }
+
     /// <summary>Locked hero: dark silhouette, "???" stats and the unlock hint. Unlocked: completion marks.</summary>
     private void ApplyHeroLock(Systems.CharacterDef hero)
     {
@@ -670,7 +687,7 @@ public partial class MainMenu : Control
                 string Mark(Systems.DifficultyMode m, string color) =>
                     pm.HasMark(hero.Id, m) ? $"[color={color}]◆[/color]" : "[color=#3a3448]◇[/color]";
                 _marksLabel.Text = $"[center][color=#8a809c]MARKS[/color]  {Mark(Systems.DifficultyMode.Normal, "#b8b4c0")} " +
-                                   $"{Mark(Systems.DifficultyMode.Hard, "#e0404a")} {Mark(Systems.DifficultyMode.Nightmare, "#a060ff")}[/center]";
+                                   $"{Mark(Systems.DifficultyMode.Hard, "#e0404a")} {Mark(Systems.DifficultyMode.Nightmare, "#a060ff")}{Burdens(pm, hero.Id)}[/center]";
             }
         }
         if (!locked) return;
