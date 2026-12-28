@@ -87,9 +87,9 @@ public partial class ChargerEnemy : BaseEnemy
         {
             // Drift loosely toward the player so it eventually lines up
             Vector2 toward = _player != null ? (_player.GlobalPosition - GlobalPosition).Normalized() : Vector2.Zero;
-            var random = new Vector2((float)GD.RandRange(-1.0, 1.0), (float)GD.RandRange(-1.0, 1.0)).Normalized();
+            var random = new Vector2((float)Roll(-1.0, 1.0), (float)Roll(-1.0, 1.0)).Normalized();
             _wanderDir = (toward * 0.6f + random * 0.4f).Normalized();
-            _wanderTimer = GD.RandRange(0.8, 1.6);
+            _wanderTimer = Roll(0.8, 1.6);
         }
         Velocity = _wanderDir * MoveSpeed;
         if (Sprite != null && Velocity.X != 0) Sprite.FlipH = Velocity.X < 0;

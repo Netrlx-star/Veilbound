@@ -76,10 +76,10 @@ public partial class FlyEnemy : BaseEnemy
         if (_wanderTimer <= 0)
         {
             _wanderDirection = new Vector2(
-                (float)GD.RandRange(-1.0, 1.0),
-                (float)GD.RandRange(-1.0, 1.0)
+                (float)Roll(-1.0, 1.0),
+                (float)Roll(-1.0, 1.0)
             ).Normalized();
-            _wanderTimer = WanderChangeTime + GD.RandRange(-0.5, 0.5);
+            _wanderTimer = WanderChangeTime + Roll(-0.5, 0.5);
         }
 
         Velocity = _wanderDirection * MoveSpeed * 0.5f;
@@ -91,8 +91,8 @@ public partial class FlyEnemy : BaseEnemy
 
         // Add slight randomness to make movement less perfectly linear
         var noise = new Vector2(
-            (float)GD.RandRange(-0.2, 0.2),
-            (float)GD.RandRange(-0.2, 0.2)
+            (float)Roll(-0.2, 0.2),
+            (float)Roll(-0.2, 0.2)
         );
 
         Velocity = (dirToPlayer + noise).Normalized() * MoveSpeed;

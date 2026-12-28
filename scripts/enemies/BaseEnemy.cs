@@ -34,6 +34,9 @@ public partial class BaseEnemy : CharacterBody2D
     /// <summary>Set by the room before adding the enemy to the scene: champion, start values and drop come
     /// from it, so the same run seed gives the same enemy. 0: not seeded.</summary>
     public ulong SpawnSeed { get; set; } = 0;
+    private System.Random _dice;
+    /// <summary>This foe's own dice for how it moves and when it shoots. Never Godot's global ones: decoration rolls those too, so other art would mean other fights.</summary>
+    protected double Roll(double from, double to) => from + _dice.NextDouble() * (to - from);
     /// <summary>Seconds in which its touch doesn't hurt yet. The room sets it: enemies stand anywhere when the hero comes in.</summary>
     public float HarmlessFor { get; set; }
     /// <summary>The enemy's own generator. Only valid during _Ready (use it in EnemyReady).</summary>
@@ -124,6 +127,7 @@ public partial class BaseEnemy : CharacterBody2D
         }
 
         using var rng = new RandomNumberGenerator { Seed = SpawnSeed != 0 ? SpawnSeed : GD.Randi() };
+        _dice = new System.Random((int)(rng.Seed ^ (rng.Seed >> 32)));
         SpawnRng = rng;
         _dropRoll = rng.Randf();
 

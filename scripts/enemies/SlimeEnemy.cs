@@ -135,7 +135,7 @@ public partial class SlimeEnemy : BaseEnemy
                 if (_stateTimer <= 0)
                 {
                     _state = SlimeState.Idle;
-                    _stateTimer = (float)GD.RandRange(0.6, HopInterval);
+                    _stateTimer = (float)Roll(0.6, HopInterval);
 
                     // Spring back to normal scale
                     if (Sprite != null)

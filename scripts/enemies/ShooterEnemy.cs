@@ -102,7 +102,7 @@ public partial class ShooterEnemy : BaseEnemy
             _warning = false;
             if (!HasAnimatedArt) Glow(Colors.White, 0.1);
             ShootAtPlayer(dirToPlayer);
-            _fireTimer = FireInterval + (float)GD.RandRange(-0.3, 0.3);
+            _fireTimer = FireInterval + (float)Roll(-0.3, 0.3);
         }
 
         // Flip sprite

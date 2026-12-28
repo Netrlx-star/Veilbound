@@ -681,12 +681,14 @@ public partial class ShadowWeaverBoss : SpineBoss
 
     public void OnSacPopped(EggSac sac) => AddBreak(FragileBreak);
 
+    private int _hatched;
     public void OnSacHatched(EggSac sac)
     {
         if (IsDead || InTransition || _flyScene == null || GetParent() is not Node2D parent) return;
         if (BroodCount() >= MaxBrood) return;
         var fly = _flyScene.Instantiate<Enemies.BaseEnemy>();
         fly.IsSummon = true;
+        fly.SpawnSeed = Systems.RunRng.Fnv1a(Systems.RunRng.Seed, $"brood:f{SpawnFloor}:{_hatched++}") | 1UL;   // 0 would mean "none"
         fly.SpawnFloor = SpawnFloor;
         fly.SpawnDifficulty = SpawnDifficulty;
         fly.Position = parent.ToLocal(sac.GlobalPosition);
