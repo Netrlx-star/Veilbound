@@ -70,6 +70,7 @@ public partial class ChronicleModal : Control
         _next = Push(bottom, "Next", "OLDER ▶", () => Turn(1));
         _deleteAll = Push(bottom, "DeleteAll", "DELETE ALL SHOWN", AskAll);
         _close = Push(bottom, "Close", "▸ RETURN", Close);
+        FocusKeeper.KeepIn(this);
     }
 
     public void Open()
@@ -164,6 +165,7 @@ public partial class ChronicleModal : Control
 
     private void ShowRun(RunRecord r)
     {
+        if (_open != null) return;
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 8);
         box.AddChild(RunPanel.Of(r, $"{Date(r)} · {r.Difficulty} · {RunRecord.Time(r.Seconds)}\n{r.Result()}"));
@@ -173,12 +175,14 @@ public partial class ChronicleModal : Control
         Push(row, "Delete", "DELETE", () => AskFirst.Show(_open, "This run is forgotten for good. Scores and achievements stay.", "DELETE", () => Forget(new List<RunRecord> { r })));
         AddChild(_open = Window(box, new Vector2(400, 0)));
         _open.Name = "OneRun";
+        FocusKeeper.KeepIn(_open);
         back.GrabFocus();
     }
 
     private void Shut()
     {
         if (_open == null) return;
+        _open.Hide();   // or it would keep the focus
         _open.QueueFree();
         _open = null;
         _close.GrabFocus();

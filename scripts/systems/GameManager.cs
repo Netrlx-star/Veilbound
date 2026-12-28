@@ -194,6 +194,7 @@ public partial class GameManager : Node
     /// <summary>Starts the same kind of run again: this Daily Rite, this Trial, or a new run with this hero.</summary>
     public void RestartRun()
     {
+        SaveManager.SaveCurrentRun();   // a run left from the pause menu is given up as it stands, not as it was at the last door
         // The server takes a Daily Rite until the end of the next day; the run needs up to two hours of that
         if (ActiveStation != null) Showcase.Instance.StartAgain();
         else if (IsDailyRun) StartDailyRun(string.CompareOrdinal(DailyDate, System.DateTime.UtcNow.AddHours(2).AddDays(-1).ToString("yyyy-MM-dd")) >= 0 ? DailyDate : DailyRite.Today);

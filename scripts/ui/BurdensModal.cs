@@ -52,6 +52,7 @@ public partial class BurdensModal : Control
             _switches[burden.Id] = on;
         }
         _close = ChronicleModal.Push(ChronicleModal.Row(root), "Close", "▸ RETURN", Close);
+        FocusKeeper.KeepIn(this);
     }
 
     private static Label Wrapped(string text, Color color, HorizontalAlignment align)

@@ -249,6 +249,13 @@ func menu() -> void:
 	window = await open_window()
 	for id: String in [BLOWS, ALTAR]: window.find_child(id, true, false).button_pressed = true
 	window.find_child("Close", true, false).pressed.emit()
+	window = await open_window()
+	part("HardDiffBtn").grab_focus()   # where the arrow keys would lead
+	await ticks(3)
+	ok("the_keys_stay_in_the_window", window.is_ancestor_of(root.gui_get_focus_owner()), root.gui_get_focus_owner())
+	window.find_child("Close", true, false).pressed.emit()
+	await ticks(2)
+	ok("and_leave_with_it", root.gui_get_focus_owner() == part("BurdensButton"), root.gui_get_focus_owner())
 	ok("chosen", gm.DebugChosenBurdens() == "heavy_blows,lean_altar" and part("BurdensButton").text == "BURDENS · 2", part("BurdensButton").text)
 	gm.SelectedDifficulty = 1
 	window = await open_window()

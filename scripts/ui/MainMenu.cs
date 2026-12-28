@@ -812,7 +812,8 @@ public partial class MainMenu : Control
         _continueButton.Text = damaged ? "SAVED RUN IS DAMAGED" : _continueText;
         if (damaged) hasSave = false;
 
-        if (hasSave && (_accountModal == null || !_accountModal.Visible) && GetNodeOrNull("AskFirst") == null)   // an open question keeps the keys
+        // An open window or question keeps the keys: the answer about the account can come seconds after the start
+        if (hasSave && GetNodeOrNull("AskFirst") == null && (GetViewport().GuiGetFocusOwner() is not { } holder || GetNode("ParallaxRoot").IsAncestorOf(holder)) && _accountModal?.Visible != true)
         {
             _continueButton.GrabFocus();
         }

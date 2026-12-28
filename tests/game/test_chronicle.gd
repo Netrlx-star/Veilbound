@@ -127,6 +127,12 @@ func run() -> void:
 	var open := part("OneRun")
 	ok("a_run_opens", open != null and open.find_child("RunPanel", true, false) != null
 		and open.find_children("*", "Label", true, false).any(func(l: Node) -> bool: return l.text == "Seed %s · dungeon version 3" % all[2].Seed))
+	rows()[3].grab_focus()   # where the arrow keys would lead
+	await frames(3)
+	ok("the_keys_stay_in_it", open.is_ancestor_of(root.gui_get_focus_owner()), root.gui_get_focus_owner())
+	rows()[3].pressed.emit()
+	await frames(2)
+	ok("only_one_at_a_time", open.get_parent().get_children().filter(func(n: Node) -> bool: return n is Control and n.find_child("RunPanel", true, false) != null).size() == 1)
 	open.find_child("Delete", true, false).pressed.emit()
 	await frames(2)
 	ok("asks_first", stored().size() == 500 and open.find_child("AskFirst", true, false) != null)

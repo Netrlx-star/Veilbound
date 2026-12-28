@@ -113,17 +113,27 @@ func run() -> void:
 	gm.EndRun(false)
 	await ticks(5)
 	ok("only_once", stored().size() == 4)
+	await start("24")
+	gm.OnRoomCleared()   # and no door since
+	hero().GrantRelic("viper_fang")
+	gm.RestartRun()
+	await ticks(130)
+	r = stored()[-1]
+	ok("restart_gives_it_up_as_it_stands", stored().size() == 5 and r.GivenUp == "1" and r.Seed == "24" and r.Rooms == "1" and r.Relics == "viper_fang", r)
+	gm.EndRun(false)
+	await ticks(5)
+	var many := stored().size()
 
 	# A database of release 4 or 5 keeps its runs
 	gm.DebugUpgradeFromVersion4()
 	var after := stored()
-	ok("old_runs_are_kept", gm.DebugSchemaVersion() == 5 and after.size() == 4 and after[2].Relics == "viper_fang,solar_core" and after[2].Synergies == "" and after[2].Damage == "", after)
+	ok("old_runs_are_kept", gm.DebugSchemaVersion() == 5 and after.size() == many and after[2].Relics == "viper_fang,solar_core" and after[2].Synergies == "" and after[2].Damage == "", after)
 	var saved := false
 	for f in DirAccess.get_files_at("user://"): saved = saved or f.ends_with(".bak-v4")
 	ok("with_a_backup", saved)
 	gm.DebugMoveGuestRuns("user:999")
 	after = stored()
-	ok("a_merge_takes_them_along", after.size() == 4 and after.all(func(x: Dictionary) -> bool: return x.ProfileKey == "user:999"))
+	ok("a_merge_takes_them_along", after.size() == many and after.all(func(x: Dictionary) -> bool: return x.ProfileKey == "user:999"))
 
 	# An older database: the backup is kept, the tables come back, runs are stored again
 	gm.DebugUpgradeFromVersion3()
