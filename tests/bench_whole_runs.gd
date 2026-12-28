@@ -6,7 +6,7 @@ extends "res://tests/game/test_boss_fights.gd"
 # It teleports between rooms, so the walk and what is found on it are missing. Its numbers compare two versions of the game, not two people.
 # Run it like a test, with a profile folder of its own (see tests/run_tests.ps1), --headless --fixed-fps 60, and:
 # W_HERO 0..7, W_FIRST first seed, W_SEEDS how many, W_MODE 0 Normal 1 Hard 2 Nightmare, W_KIT none|careful|greedy, W_STYLE 0 only tears 1 only
-# blade (the Mummer), W_DODGE, W_BOT nodash|dash, W_DMG times the hero's damage, W_PICK 0 the first of two relics 1 the one with more damage.
+# blade (the Mummer), W_DODGE, W_BURDEN ids of burdens with commas, W_BOT nodash|dash, W_DMG times the hero's damage, W_PICK 0 the first of two relics 1 the one with more damage.
 # Prints WHOLE (averages of a run), CAUSE (health lost by cause) and ROWS (seed:lost:won by striking back:lowest:deaths).
 
 # What a relic adds to the damage of an ordinary hero, roughly, in percent (W_PICK=1)
@@ -237,6 +237,7 @@ func run():
 	while runs < int(env("W_SEEDS", "20")) and sd < firstseed + 100:
 		gm.DebugUnlockAll()
 		gm.SelectedClass = h; gm.SelectedDifficulty = int(env("W_MODE", "0"))
+		gm.DebugChooseBurdens(env("W_BURDEN", ""))   # ids, separated by commas
 		gm.DebugSetNextSeed(str(sd)); gm.StartNewRun()
 		seed(sd)
 		await ticks(110)
@@ -268,7 +269,7 @@ func run():
 				var two := offers[i].get_slice("=", 1).split("+")
 				if two.size() > 1: tre.append(two[1] if env("W_PICK", "0") == "1" and WORTH.get(two[1], 0) > WORTH.get(two[0], 0) else two[0])
 				elif typed[i].begins_with("3:"): tre.append(two[0])
-				else: rest.append(two[0])
+				elif not (typed[i].begins_with("5:") and "lean_altar" in gm.DebugRunBurdens()): rest.append(two[0])
 			for i in cells.size():
 				place = "f%d" % f
 				await room_fight(cells[i])
@@ -276,7 +277,7 @@ func run():
 			if kit == "greedy": ids += rest; await give(rest)
 			place = "boss%d" % f
 			await boss_fight()
-			if f < 3 and kit != "none":
+			if f < 3 and kit != "none" and not "lean_altar" in gm.DebugRunBurdens():
 				for x in gm.DebugDrawSequence(str(sd * 10 + f), 30, f, 0.0).split(","):
 					var id = x.split(":")[0]
 					if not id in ids: ids.append(id); await give([id]); break
@@ -294,6 +295,7 @@ func run():
 		stats.get("gross", 0) / r, stats.get("room", 0) / r, stats.get("boss", 0) / r, stats.get("rally", 0) / r, stats.get("hearts", 0) / r,
 		stats.get("t1", 0) / maxf(1, stats.get("n1", 0)), stats.get("t2", 0) / maxf(1, stats.get("n2", 0)), stats.get("t3", 0) / maxf(1, stats.get("n3", 0)),
 		stats.get("b1", 0) / r, stats.get("b2", 0) / r, stats.get("b3", 0) / r, first_at, by])
+	print("BURDENS|" + gm.DebugRunBurdens())
 	print("CAUSE|%s|floors=%.1f/%.1f/%.1f" % [cause, flo[0] / r, flo[1] / r, flo[2] / r])
 	print("ROWS|" + ",".join(rows))
 	quit()
