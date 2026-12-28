@@ -3,7 +3,7 @@ title: Veilbound Vault Index
 tags:
   - index
 active_step: "Release 5, a new foe and a real choice, is built, tested and in the Windows build"
-next_up: "the user plays release 5 and talks to the supervisor (school from 4 January 2027); changes come after that talk. Then release 6 (list of runs, burdens), not designed. Still open: runs on Normal and with a sword, two friends (docs/playtest-guide.md), the weak laptop (docs/laptop-test.md)"
+next_up: "the user plays release 5 and talks to the supervisor (school from 4 January 2027); changes come after that talk. Release 6 (end page, Chronicle, three burdens) is designed and waits for a yes: `docs/superpowers/specs/2026-12-28-the-run-is-remembered-design.md`. Still open: runs on Normal and with a sword, two friends (docs/playtest-guide.md), the weak laptop (docs/laptop-test.md)"
 ---
 
 # Veilbound Vault Index
