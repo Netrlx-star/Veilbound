@@ -47,7 +47,8 @@ public sealed class RunRecord
             Seed = RunRng.Seed.ToString(), ContentVersion = gm.RunContentVersion, Victory = victory, Floor = floor, Rooms = gm.RoomsCleared,
             Kills = s.EnemiesKilled, Seconds = gm.RunElapsedSeconds, KilledBy = victory ? "" : hero.LastHurtBy?.Name ?? HurtCause.Unknown.Name,
             MaxHealth = s.MaxHealth, Health = s.CurrentHealth,
-            Relics = s.CollectedItems.ConvertAll(i => i.Id), Synergies = s.ActiveSynergies.ToList(), Attack = OneAttack(hero.Hero, s.Block)
+            Relics = s.CollectedItems.ConvertAll(i => i.Id), Synergies = s.ActiveSynergies.ToList(), Attack = OneAttack(hero.Hero, s.Block),
+            Burdens = new(gm.RunBurdens)
         };
         r.Take(s.Tally);
         return r;
@@ -63,7 +64,7 @@ public sealed class RunRecord
             Difficulty = d.Difficulty, Kind = KindOf(d.TrialId, d.Mode == "daily", d.Mode == "seeded"),
             Seed = d.Seed.ToString(), ContentVersion = d.ContentVersion, Floor = d.CurrentFloor, Rooms = d.RoomsCleared,
             Kills = d.EnemiesKilled, Seconds = d.DurationSeconds, MaxHealth = d.MaxHealth, Health = d.CurrentHealth,
-            Relics = d.RelicKeys().ConvertAll(k => ItemData.Find(k)?.Id ?? k), Synergies = d.SynergyIds
+            Relics = d.RelicKeys().ConvertAll(k => ItemData.Find(k)?.Id ?? k), Synergies = d.SynergyIds, Burdens = BurdenCatalog.Known(d.Burdens)
         };
         r.Take(d.Tally ?? new RunTally { Partial = true });
         return r;

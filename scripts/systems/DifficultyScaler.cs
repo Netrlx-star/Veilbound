@@ -184,8 +184,8 @@ public static class DifficultyScaler
     /// <summary>A rush, a leap, a Stone Eye's orb: what a foe announces costs at least a whole heart above Normal.</summary>
     public static int AnnouncedDamage(int scaled, DifficultyMode mode) => HeavyHits(mode) ? Mathf.Max(2, scaled) : scaled;
 
-    /// <summary>Hard and Nightmare: announced attacks cost a whole heart, and a hit of a whole heart takes six coins instead of three.</summary>
-    public static bool HeavyHits(DifficultyMode mode) => mode != DifficultyMode.Normal;
+    /// <summary>Hard, Nightmare and the burden of Heavy Blows: announced attacks cost a whole heart, and a hit of a whole heart takes six coins instead of three.</summary>
+    public static bool HeavyHits(DifficultyMode mode) => mode != DifficultyMode.Normal || BurdenCatalog.Has(BurdenCatalog.HeavyBlows);
 
     public static float GetProjectileSpeedMultiplier(int floor, DifficultyMode mode)
     {

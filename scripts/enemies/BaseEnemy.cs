@@ -971,6 +971,7 @@ public partial class BaseEnemy : CharacterBody2D
             : player?.CanUseHeart() == true ? 0.30f : 0.10f;
         float heartChance = baseHeartChance * Systems.DifficultyScaler.GetHeartDropMultiplier(EffectiveDifficulty)
                             * Items.ItemEffects.HeartDropMultiplier();
+        if (!boss && Systems.BurdenCatalog.Has(Systems.BurdenCatalog.ThinBlood)) heartChance = 0f;
         if (roll < heartChance)
         {
             if (!boss && Systems.RoomManager.Instance?.TakeHeartDrop() == false) return;

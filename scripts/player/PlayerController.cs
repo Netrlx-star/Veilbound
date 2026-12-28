@@ -1447,7 +1447,8 @@ public partial class PlayerController : CharacterBody2D
 
     /// <summary>One swing or shot that hit (test helper).</summary>
     public void DebugStrikeBack(bool blade) => StrikeBack(Rally.Worth(blade, false));
-    public int DebugRallyPoints => Rally.Points;
+    public int DebugRallyPoints => Rally.Sixths;
+    public int DebugStrikesNeeded(bool blade) => Rally.Needed(blade);
 
     /// <summary>Half a heart of Rally comes back.</summary>
     public void WinBack()

@@ -1118,11 +1118,17 @@ public partial class RoomManager : Node2D
         return best;
     }
 
+    /// <summary>No relic from bosses and secret rooms. It is drawn all the same and counts as taken: so the seed's later items stay what they are.</summary>
+    private static bool LeanAltar => BurdenCatalog.Has(BurdenCatalog.LeanAltar);
+    private static int BossPay => Items.ItemEffects.PurseValue(DifficultyScaler.BossPurse + (LeanAltar ? BurdenCatalog.LeanBossPurse : 0));
+    public int DebugBossPay() => BossPay;
+
     private void SpawnSecretRoomRewards(Room room, Vector2I gridPos)
     {
         float centerX = Room.RoomWidth / 2.0f;
         float centerY = Room.RoomHeight / 2.0f;
 
+        if (LeanAltar) _offers.Take(gridPos);
         SpawnTreasurePedestal(room, gridPos, new Vector2(centerX, centerY - 20.0f));
 
         // Dark bargain: a cursed relic on a blood-red pedestal beside it — power with a price, opt-in.
@@ -1479,12 +1485,13 @@ public partial class RoomManager : Node2D
         boss.EnemyDied += () =>
         {
             _clearedRooms.Add(gridPos);
-            PayHero(room, boss.GlobalPosition, Items.ItemEffects.PurseValue(DifficultyScaler.BossPurse));
+            PayHero(room, boss.GlobalPosition, BossPay);
             EmitSignal(SignalName.BossDefeated);
             GameEvents.RaiseBossDefeated(bossName, DifficultyScaler.CurrentFloor);
             GameManager.Instance?.OnRoomCleared();
             // The victory counts now, the relic too: whoever quits during the show finds everything after Continue
             ItemForRoom(gridPos);
+            if (LeanAltar) _offers.Take(gridPos);
             _offers.SetPlace(gridPos, DefaultPedestalPos(2));
             if (boss.HasFinale) boss.FinaleEnded += Open;
             else Open();

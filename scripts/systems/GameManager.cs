@@ -222,6 +222,12 @@ public partial class GameManager : Node
     /// <summary>The player chose the seed: the run is stored, but never ranked.</summary>
     public bool IsSeededRun { get; private set; }
 
+    /// <summary>Burdens chosen in the menu for the next run. Forgotten when the game closes or the account changes.</summary>
+    public System.Collections.Generic.HashSet<string> ChosenBurdens { get; } = new();
+    /// <summary>The burdens of this run (ids of BurdenCatalog).</summary>
+    public System.Collections.Generic.IReadOnlyList<string> RunBurdens { get; private set; } = System.Array.Empty<string>();
+    public static bool BurdensOpen => ProgressionManager.Instance is { DemoMode: false } pm && pm.IsModeUnlocked(DifficultyMode.Hard);
+
     /// <summary>The content version this run started with. Continue keeps it, however often.</summary>
     public int RunContentVersion { get; private set; } = ContentVersion.Current;
     /// <summary>The run was started before the dungeon last changed.</summary>
@@ -246,6 +252,8 @@ public partial class GameManager : Node
         if (!IsDailyRun) DailyDate = "";
         _startingDaily = false;
         IsSeededRun = ChosenSeed != 0 && NextRunSeed == 0 && ActiveTrial == null && !DemoMode;
+        RunBurdens = IsDailyRun || ActiveTrial != null || ActiveStation != null || !BurdensOpen ? System.Array.Empty<string>()
+            : BurdenCatalog.Known(ChosenBurdens).FindAll(id => BurdenCatalog.Fits(id, SelectedDifficulty));
         RunRng.Begin(NextRunSeed != 0 ? NextRunSeed : DemoMode ? ShowcaseSeed : IsSeededRun ? ChosenSeed : 0);
         NextRunSeed = 0;
         ItemPool.Reset();
@@ -295,6 +303,12 @@ public partial class GameManager : Node
         IsSeededRun = data.Mode == "seeded";
         ActiveTrial = MetaCatalog.FindTrial(data.TrialId);
         DailyDate = IsDailyRun ? data.DailyDate ?? "" : "";
+        RunBurdens = BurdenCatalog.Known(data.Burdens);
+        if (!IsDailyRun && ActiveTrial == null)   // "Play again" keeps them
+        {
+            ChosenBurdens.Clear();
+            ChosenBurdens.UnionWith(RunBurdens);
+        }
         RunRng.Restore(data.Seed, data.RngStates);   // older saves: a fresh seed
         ItemPool.Restore(data.PoolRemoved);
 
@@ -514,6 +528,10 @@ public partial class GameManager : Node
         ALTER TABLE RunHistory DROP COLUMN Coins; PRAGMA user_version = 4;
         """);
 
+    /// <summary>Chooses burdens for the next run, separated by commas, and tells those of this one (debug/test helpers).</summary>
+    public void DebugChooseBurdens(string ids) { ChosenBurdens.Clear(); ChosenBurdens.UnionWith(ids.Split(',')); }
+    public string DebugRunBurdens() => string.Join(",", RunBurdens);
+    public string DebugChosenBurdens() => string.Join(",", BurdenCatalog.Known(ChosenBurdens));
     public void DebugMakeUpRuns(int count) => RunHistory.DebugMakeUp(count);
     public long DebugLooseRunRows() => RunHistory.DebugLoose();
     public void DebugMoveGuestRuns(string to) => RunHistory.MoveGuestRuns(to);

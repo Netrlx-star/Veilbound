@@ -271,6 +271,7 @@ public static class ItemEffects
         EnsureAura(p, "OssuaryAura", s.HasSynergy("ossuary"), new Color(0.92f, 0.88f, 0.75f, 0.8f));
         s.RallyWindow = s.HasSynergy("bloodsworn") ? 4.0f : 2.5f;
         p.Rally.Quick = s.HasSynergy("bloodsworn") || Systems.GameManager.Instance?.TrialIs("bloodtide") == true;
+        p.Rally.Thin = BurdenCatalog.Has(BurdenCatalog.ThinBlood);
     }
 
     private static void Ensure<T>(Node parent, string name, bool wanted) where T : Node, new()

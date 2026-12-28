@@ -74,6 +74,7 @@ public class SavedRunData
     public string TrialId { get; set; } = "";
     public string HeldOmenId { get; set; } = "";
     public string DailyDate { get; set; } = "";
+    public List<string> Burdens { get; set; } = new();                // missing in saves before there were any
     public int KillCounter { get; set; } = 0;
     public int AttackCounter { get; set; } = 0;
     public int PowerAttacks { get; set; } = 0;
@@ -208,6 +209,7 @@ public static class SaveManager
         data.Mode = gm.IsDailyRun ? "daily" : gm.IsSeededRun ? "seeded" : "standard";
         data.Tally = player.Stats.Tally;
         data.DailyDate = gm.DailyDate;
+        data.Burdens.AddRange(gm.RunBurdens);
         data.KillCounter = player.Stats.KillCounter;
         data.AttackCounter = player.Stats.AttackCounter;
         data.PowerAttacks = player.Stats.PowerAttacks;

@@ -171,7 +171,7 @@ public partial class ChargerEnemy : BaseEnemy
 
         if (hitSolid || _stateTimer <= 0)
         {
-            Vector2? again = !_second && !_touched && EffectiveFloor >= SecondRushFrom ? Lane() : null;
+            Vector2? again = !_second && !_touched && (EffectiveFloor >= SecondRushFrom || Systems.BurdenCatalog.Has(Systems.BurdenCatalog.HeavyBlows)) ? Lane() : null;
             _state = ChargerState.Dazed;
             _stateTimer = _second ? SecondDazedTime : hitSolid ? DazedTime : DazedTime * 0.5;
             Velocity = Vector2.Zero;

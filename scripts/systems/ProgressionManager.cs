@@ -259,6 +259,7 @@ public partial class ProgressionManager : Node
 
     private void LoadProfile()
     {
+        GameManager.Instance?.ChosenBurdens.Clear();   // another player
         Profile = ProgressionStore.Load(CurrentProfileKey());
         Grandfather();
         // Rewards can change between versions: earned achievements always grant their current rewards
@@ -556,6 +557,8 @@ public partial class ProgressionManager : Node
         return false;
     }
 
+    /// <summary>The most burdens a hero has won with, on Normal and on Hard or above.</summary>
+    public static string BurdenCounter(string heroId, DifficultyMode mode) => (mode == DifficultyMode.Normal ? "burdens_" : "burdens_hard_") + heroId;
     public bool HasMark(string heroId, DifficultyMode mode) => Profile.Marks.Contains($"{heroId}:{mode}");
 
     /// <summary>"Kill 20 burning enemies (7/20)" — how to unlock a locked hero.</summary>
@@ -673,6 +676,7 @@ public partial class ProgressionManager : Node
             if (mode >= DifficultyMode.Nightmare) Add("wins_nightmare");
             // Completion marks: a higher mark also awards the lower ones
             for (var m = DifficultyMode.Normal; m <= mode; m++) Mark($"{hero.Id}:{m}");
+            if (GameManager.Instance?.RunBurdens.Count is > 0 and int burdens) SetMax(BurdenCounter(hero.Id, mode), burdens);
             CountDerived();   // marks and Trials
             if (Profile.Counter("wins_wanderer") > 0 && Profile.Counter("wins_bladesmith") > 0) SetMax("both_starters", 1);
             if ((Player.PlayerController.Instance?.Stats.MaxHealth ?? 99) <= 4) Add("glass_wins");

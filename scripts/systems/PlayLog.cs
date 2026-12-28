@@ -94,6 +94,7 @@ public partial class PlayLog : Node
         _roomSince = Now;
         _display = Display();
         string kind = gm.ActiveStation != null ? $"station {gm.ActiveStation.Number}" : gm.ActiveTrial != null ? $"trial {gm.ActiveTrial.Id}" : gm.IsDailyRun ? "daily" : gm.DemoMode ? "demo" : gm.IsSeededRun ? "chosen seed" : "run";
+        if (gm.RunBurdens.Count > 0) kind += " with " + string.Join("+", gm.RunBurdens);
         Add(continued ? "continued" : "start", Letter, $"{hero.Class}", $"{mode}", kind, $"seed {RunRng.Seed}", $"version {gm.RunContentVersion}", _display);
         if (hero.RandomKit)
         {
