@@ -91,16 +91,6 @@ public partial class GameOverScreen : Control
         victory && Systems.GameManager.Instance is { SelectedDifficulty: Systems.DifficultyMode.Normal, IsDailyRun: false, ActiveTrial: null, ActiveStation: null, DemoMode: false }
         && Systems.ProgressionManager.Instance?.IsModeUnlocked(Systems.DifficultyMode.Hard) == true;
 
-    /// <summary>How close a won run was: "Lowest: one heart, floor 3". Null for the heroes whose life is not in hearts, and when it isn't known.</summary>
-    private static string LowestLine()
-    {
-        var hero = Player.PlayerController.Instance;
-        if (hero?.Stats?.Tally is not { Partial: false } tally || hero.Hero?.Class is Systems.PlayerClass.VowKeeper or Systems.PlayerClass.TitheWarden) return null;
-        if (tally.LowestFloor == 0) return "Not one heart lost";
-        string left = tally.Lowest switch { 1 => "half a heart", 2 => "one heart", int n when n % 2 == 0 => $"{n / 2} hearts", int n => $"{n / 2}½ hearts" };
-        return $"Lowest: {left}, floor {tally.LowestFloor}";
-    }
-
     private MenuBackdrop _mist;
 
     private void StyleModal(bool victory)
@@ -115,10 +105,7 @@ public partial class GameOverScreen : Control
 
         if (_panel != null)
         {
-            Color borderColor = victory
-                ? new Color(1.0f, 0.86f, 0.30f, 0.96f)
-                : new Color(0.70f, 0.18f, 0.28f, 0.95f);
-
+            Color borderColor = BorderOf(victory);
             var style = new UI.GothicStyleBox
             {
                 BgColor = new Color(0.08f, 0.06f, 0.12f, 0.96f),
@@ -147,6 +134,8 @@ public partial class GameOverScreen : Control
         StyleButton(_leaderboardButton, new Color(0.14f, 0.12f, 0.24f, 0.95f), new Color(0.26f, 0.22f, 0.40f, 1.0f));
         StyleButton(_menuButton, new Color(0.18f, 0.15f, 0.25f, 0.9f), new Color(0.35f, 0.30f, 0.45f, 1.0f));
     }
+
+    private static Color BorderOf(bool victory) => victory ? new Color(1.0f, 0.86f, 0.30f, 0.96f) : new Color(0.70f, 0.18f, 0.28f, 0.95f);
 
     private static void StyleButton(Button btn, Color normalBg, Color hoverBg)
     {
@@ -223,9 +212,11 @@ public partial class GameOverScreen : Control
             int totalSecs = Mathf.Max(0, (int)durationSeconds);
             int mins = totalSecs / 60;
             int secs = totalSecs % 60;
-            _durationStatLabel.Text = $"⏱️  Descent Time: {mins:D2}:{secs:D2}{(victory && LowestLine() is { } lowest ? "   ·   " + lowest : "")}";
+            _durationStatLabel.Text = $"⏱️  Descent Time: {mins:D2}:{secs:D2}";
         }
 
+        _panel?.GetParent().GetNodeOrNull("RunFrame")?.Free();
+        if (Systems.RunHistory.Last is { } run) _panel?.AddSibling(RunPanel.Framed(RunPanel.Of(run), BorderOf(victory)));
         ShowProgress();
         // A banner still fading from the run (synergy, achievement…) shouldn't sit over the title;
         // what it announced is on the cards above

@@ -31,23 +31,28 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="PanelContainer" type="PanelContainer" parent="CenterContainer"]
+[node name="Panels" type="HBoxContainer" parent="CenterContainer"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="PanelContainer" type="PanelContainer" parent="CenterContainer/Panels"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(490, 0)
 layout_mode = 2
+size_flags_vertical = 4
 
-[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/PanelContainer"]
+[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/Panels/PanelContainer"]
 layout_mode = 2
 theme_override_constants/margin_left = 30
 theme_override_constants/margin_top = 24
 theme_override_constants/margin_right = 30
 theme_override_constants/margin_bottom = 24
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/Panels/PanelContainer/MarginContainer"]
 layout_mode = 2
 theme_override_constants/separation = 11
 
-[node name="TitleLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+[node name="TitleLabel" type="Label" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.25, 0.3, 1)
@@ -55,7 +60,7 @@ theme_override_font_sizes/font_size = 30
 text = "SUCCUMBED TO THE VEIL"
 horizontal_alignment = 1
 
-[node name="SubtitleLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+[node name="SubtitleLabel" type="Label" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.65, 0.7, 1)
@@ -63,7 +68,7 @@ theme_override_font_sizes/font_size = 13
 text = "— Your journey ends in darkness —"
 horizontal_alignment = 1
 
-[node name="ScoreBannerLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+[node name="ScoreBannerLabel" type="Label" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.38, 1)
@@ -71,7 +76,7 @@ theme_override_font_sizes/font_size = 20
 text = "SCORE: 0"
 horizontal_alignment = 1
 
-[node name="DbStatusLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+[node name="DbStatusLabel" type="Label" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.5, 0.92, 0.62, 1)
@@ -80,60 +85,60 @@ text = ""
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="Divider" type="ColorRect" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+[node name="Divider" type="ColorRect" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
 color = Color(0.35, 0.15, 0.2, 1)
 
-[node name="StatsContainer" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+[node name="StatsContainer" type="VBoxContainer" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_constants/separation = 7
 
-[node name="FloorStatLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/StatsContainer"]
+[node name="FloorStatLabel" type="Label" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer/StatsContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
 theme_override_font_sizes/font_size = 15
 text = "Floor: 1"
 
-[node name="RoomsStatLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/StatsContainer"]
+[node name="RoomsStatLabel" type="Label" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer/StatsContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
 theme_override_font_sizes/font_size = 15
 text = "Rooms Cleared: 0"
 
-[node name="EnemiesStatLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/StatsContainer"]
+[node name="EnemiesStatLabel" type="Label" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer/StatsContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
 theme_override_font_sizes/font_size = 15
 text = "Enemies Vanquished: 0"
 
-[node name="ItemsStatLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/StatsContainer"]
+[node name="ItemsStatLabel" type="Label" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer/StatsContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
 theme_override_font_sizes/font_size = 15
 text = "Relics Collected: 0"
 
-[node name="DurationStatLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/StatsContainer"]
+[node name="DurationStatLabel" type="Label" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer/StatsContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.82, 0.95, 1)
 theme_override_font_sizes/font_size = 15
 text = "⏱️  Duration: 00:00"
 
-[node name="Spacer" type="Control" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+[node name="Spacer" type="Control" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 8)
 
-[node name="FirstRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+[node name="FirstRow" type="HBoxContainer" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_constants/separation = 11
 
-[node name="RestartButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/FirstRow"]
+[node name="RestartButton" type="Button" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer/FirstRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
@@ -141,7 +146,7 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 text = "▸ PLAY AGAIN"
 
-[node name="HarderButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/FirstRow"]
+[node name="HarderButton" type="Button" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer/FirstRow"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 42)
@@ -150,18 +155,18 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 text = "▸ AGAIN, ON HARD"
 
-[node name="SecondRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+[node name="SecondRow" type="HBoxContainer" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_constants/separation = 11
 
-[node name="LeaderboardButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/SecondRow"]
+[node name="LeaderboardButton" type="Button" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer/SecondRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "🏆 LEADERBOARD"
 
-[node name="MenuButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/SecondRow"]
+[node name="MenuButton" type="Button" parent="CenterContainer/Panels/PanelContainer/MarginContainer/VBoxContainer/SecondRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2

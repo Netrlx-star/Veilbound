@@ -26,7 +26,7 @@ func _initialize() -> void:
 func ticks(n: int) -> void: for i in n: await physics_frame
 func over() -> Node: return current_scene.find_child("GameOverScreen", true, false)
 func harder() -> Button: return over().find_child("HarderButton", true, false)
-func words() -> String: return over().get_node("%DurationStatLabel").text
+func words() -> String: return over().find_child("Health", true, false).text
 
 func start(hero: int, mode: int) -> void:
 	paused = false

@@ -108,6 +108,7 @@ $suites = @(
     @{ File = "tests/game/test_second_hand.gd"; Area = "The Second Hand: every 4th attack again after 0.9 s from the old place at 60%, no attack of its own, gone with the room"; FixedFps = $true; Timeout = 90 },
     @{ File = "tests/game/test_folded_veil.gd"; Area = "Folded Veil: a shot goes on from the wall across, once, at 70%, corners too; no attack of its own, and with Rubber Core it folds, then bounces"; FixedFps = $true; Timeout = 90 },
     @{ File = "tests/game/test_strike_back.gd"; Area = "A struck Chaser stands firm, Rally takes three swings or two shots, one attack counts once, a heart fills the wound, nobody is stuck in a corner"; FixedFps = $true },
+    @{ File = "tests/game/test_end_page.gd"; Area = "YOUR RUN beside the end screen says what is stored: build, relics, damage shares, one attack, health; both windows fit at every text size"; FixedFps = $true; Timeout = 60 },
     @{ File = "tests/game/test_again_harder.gd"; Area = "After a won Normal run the end screen tells the lowest health and offers Hard; never otherwise, and it still fits"; FixedFps = $true },
     @{ File = "tests/game/test_guard_edge.gd"; Area = "The boss bar shows the guard and its openings, one hint once, Winter's Hymn works alone, banners stay as long as their text needs"; FixedFps = $true },
     @{ File = "tests/game/test_honest_hard.gd"; Area = "What every foe costs on floors 1 to 9 in the three modes; a whole heart takes six coins on Hard, one Ward stops any hit"; FixedFps = $true },
