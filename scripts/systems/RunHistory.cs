@@ -133,6 +133,32 @@ public static class RunHistory
         return cmd;
     }
 
+    /// <summary>Stores made-up runs of every kind, always the same ones (debug/test helper).</summary>
+    public static void DebugMakeUp(int count)
+    {
+        string[] kinds = { "standard", "standard", "daily", "trial:bloodtide", "seeded" }, relics = { "viper_fang", "solar_core", "rubber_core", "splinterglass", "second_hand", "astral_boots" };
+        for (int i = 0; i < count; i++)
+        {
+            bool won = i % 3 == 0 || i % 7 == 1, left = !won && i % 5 == 2;
+            Store(new RunRecord
+            {
+                EndedAt = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc).AddHours(i), Hero = CharacterCatalog.All[i % 8].Id, Difficulty = ((DifficultyMode)(i / 2 % 3)).ToString(),
+                Kind = kinds[i % 5], Seed = (1000 + i).ToString(), ContentVersion = 3, Victory = won, GivenUp = left, Floor = won ? 3 : 1 + i % 3, KilledBy = won || left ? "" : "a Shooter's tear",
+                Seconds = 600 + i * 37 % 900, Relics = relics.Take(i % 7).ToList(), Synergies = i % 7 > 1 ? new() { "caustic_flame" } : new(), Attack = "One attack 4 > 4.4",
+                Dealt = new float[] { 100, i, 50, 0, 3 }, StartHealth = 6, MaxHealth = 6, Health = 3, HealthLost = 5, HealthWon = 2, RallyWon = 1, LowestHealth = 1, LowestFloor = 1
+            });
+        }
+    }
+
+    /// <summary>Relics and damage of runs that are gone (debug/test helper).</summary>
+    public static long DebugLoose()
+    {
+        using var conn = DatabaseManager.Instance?.OpenSharedConnection();
+        return conn == null ? -1 : Convert.ToInt64(Command(conn, null, """
+            SELECT (SELECT COUNT(*) FROM RunRelics WHERE RunId NOT IN (SELECT Id FROM RunHistory)) + (SELECT COUNT(*) FROM RunDamage WHERE RunId NOT IN (SELECT Id FROM RunHistory));
+            """).ExecuteScalar());
+    }
+
     /// <summary>All stored runs of this PC, oldest first, each with its profile, relics and damage by source (debug/test helper).</summary>
     public static Godot.Collections.Array<Godot.Collections.Dictionary> DebugAll()
     {

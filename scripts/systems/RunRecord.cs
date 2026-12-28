@@ -34,7 +34,7 @@ public sealed class RunRecord
     /// <summary>"Vow-Keeper".</summary>
     public string HeroName => NameOf(HeroDef);
     public static string NameOf(CharacterDef hero) =>
-        CultureInfo.InvariantCulture.TextInfo.ToTitleCase(hero.Title.Replace("THE ", "").ToLowerInvariant());
+        CultureInfo.InvariantCulture.TextInfo.ToTitleCase(hero.Title["THE ".Length..].ToLowerInvariant());
 
     /// <summary>The run that is being played, as it stands now.</summary>
     public static RunRecord OfCurrent(GameManager gm, PlayerController hero, bool victory, int floor)

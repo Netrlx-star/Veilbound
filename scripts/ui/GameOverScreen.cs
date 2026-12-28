@@ -28,6 +28,8 @@ public partial class GameOverScreen : Control
     private Button _leaderboardButton;
     private Button _menuButton;
     private LeaderboardModal _leaderboardModal;
+    private readonly ChronicleModal _chronicle = new();
+    private Button _chronicleButton;
 
     public override void _Ready()
     {
@@ -76,6 +78,8 @@ public partial class GameOverScreen : Control
             MoveChild(_mist, _vignette.GetIndex() + 1);
         }
 
+        AddChild(_chronicle);
+        _chronicle.Closed += () => { if (IsInstanceValid(_chronicleButton)) _chronicleButton.GrabFocus(); };
         StyleModal(victory: false);
         Visible = false;
     }
@@ -216,7 +220,19 @@ public partial class GameOverScreen : Control
         }
 
         _panel?.GetParent().GetNodeOrNull("RunFrame")?.Free();
-        if (Systems.RunHistory.Last is { } run) _panel?.AddSibling(RunPanel.Framed(RunPanel.Of(run), BorderOf(victory)));
+        if (Systems.RunHistory.Last is { } run)
+        {
+            var mine = RunPanel.Of(run);
+            if (run.Id > 0)   // a showcase stores nothing
+            {
+                _chronicleButton = new Button { Name = "ChronicleButton", Text = "▸ ALL MY RUNS", CustomMinimumSize = new Vector2(0, 36) };
+                _chronicleButton.AddThemeFontSizeOverride("font_size", 14);
+                StyleButton(_chronicleButton, new Color(0.14f, 0.12f, 0.24f, 0.95f), new Color(0.26f, 0.22f, 0.40f, 1.0f));
+                _chronicleButton.Pressed += _chronicle.Open;
+                mine.AddChild(_chronicleButton);
+            }
+            _panel?.AddSibling(RunPanel.Framed(mine, BorderOf(victory)));
+        }
         ShowProgress();
         // A banner still fading from the run (synergy, achievement…) shouldn't sit over the title;
         // what it announced is on the cards above

@@ -514,6 +514,8 @@ public partial class GameManager : Node
         ALTER TABLE RunHistory DROP COLUMN Coins; PRAGMA user_version = 4;
         """);
 
+    public void DebugMakeUpRuns(int count) => RunHistory.DebugMakeUp(count);
+    public long DebugLooseRunRows() => RunHistory.DebugLoose();
     public void DebugMoveGuestRuns(string to) => RunHistory.MoveGuestRuns(to);
 
     private static void UpgradeAgain(string back)

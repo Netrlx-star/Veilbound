@@ -19,6 +19,7 @@ public partial class MainMenu : Control
     private AchievementsModal _achievementsModal;
     private ReliquaryModal _reliquaryModal;
     private Button _reliquaryButton;
+    private readonly ChronicleModal _chronicleModal = new();
     private Button _achievementsButton;
     private RichTextLabel _marksLabel;
     private Label _demoBadge;
@@ -196,17 +197,14 @@ public partial class MainMenu : Control
         _reliquaryModal = new ReliquaryModal();
         AddChild(_reliquaryModal);
         _reliquaryModal.VisibilityChanged += () => { if (!_reliquaryModal.Visible) { RefreshProgression(); UpdateCharacterDisplay(false); } };
-        _reliquaryButton = new Button { Name = "ReliquaryButton", Text = "▸ RELIQUARY", CustomMinimumSize = new Vector2(167, 40), SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _reliquaryButton.AddThemeFontSizeOverride("font_size", 15);
-        var metaRow = new HBoxContainer { Name = "MetaRow", CustomMinimumSize = new Vector2(340, 40) };
-        metaRow.AddThemeConstantOverride("separation", 6);
-        metaRow.AddChild(_achievementsButton);
-        metaRow.AddChild(_reliquaryButton);
-        if (_creditsButton.GetParent() is Container buttonsBox)
-        {
-            buttonsBox.AddChild(metaRow);
-            buttonsBox.MoveChild(metaRow, _creditsButton.GetIndex());
-        }
+        _creditsButton.GetParent().AddChild(_achievementsButton);
+        _creditsButton.GetParent().MoveChild(_achievementsButton, _creditsButton.GetIndex());
+        _reliquaryButton = Beside(_achievementsButton, "ReliquaryButton", "▸ RELIQUARY");
+        var metaRow = _achievementsButton.GetParent();
+        AddChild(_chronicleModal);
+        var chronicleButton = Beside(_leaderboardButton, "ChronicleButton", "▸ CHRONICLE");
+        chronicleButton.Pressed += _chronicleModal.Open;
+        StyleGothicButton(chronicleButton, isGoldAccent: true);
         _achievementsButton.Pressed += () => _achievementsModal.Open();
         _reliquaryButton.Pressed += () => _reliquaryModal.Open();
         StyleGothicButton(_achievementsButton);
@@ -310,6 +308,24 @@ public partial class MainMenu : Control
         Modulate = new Color(1, 1, 1, 0);
         var fadeIn = CreateTween();
         fadeIn.TweenProperty(this, "modulate:a", 1.0f, 0.55f);
+    }
+
+    /// <summary>A new button that shares the row of one that had it alone: the column is full.</summary>
+    private static Button Beside(Button first, string name, string text)
+    {
+        var row = new HBoxContainer { Name = name.Replace("Button", "Row"), CustomMinimumSize = new Vector2(340, 40) };
+        row.AddThemeConstantOverride("separation", 6);
+        first.AddSibling(row);
+        first.Reparent(row, false);
+        var second = new Button { Name = name, Text = text };
+        row.AddChild(second);
+        foreach (var b in new[] { first, second })
+        {
+            b.CustomMinimumSize = new Vector2(167, 40);
+            b.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            b.AddThemeFontSizeOverride("font_size", 15);
+        }
+        return second;
     }
 
     public override void _Process(double delta)

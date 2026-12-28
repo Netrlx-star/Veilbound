@@ -45,14 +45,14 @@ public partial class RunPanel : VBoxContainer
     private void Relics(RunRecord run)
     {
         if (run.Relics.Count == 0) { Line("No relics", 13, UiTheme.TextDim, "RelicName"); return; }
-        AddChild(Icons(run, 32, name => _relicName.Text = name ?? Count(run)));
+        AddChild(Icons(run));
         _relicName = Line(Count(run), 13, UiTheme.TextDim, "RelicName");
     }
 
     private static string Count(RunRecord run) => run.Relics.Count == 1 ? "1 relic" : $"{run.Relics.Count} relics, in the order you took them";
 
-    /// <summary>The relics in the order they were taken. With <paramref name="named"/> they can be pointed at: it gets the name, and null when none is.</summary>
-    public static Control Icons(RunRecord run, int pixels, System.Action<string> named = null)
+    /// <summary>The name of a relic stands below while the mouse or the focus is on it.</summary>
+    private Control Icons(RunRecord run)
     {
         var row = new HFlowContainer { Name = "Relics", Alignment = FlowContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("h_separation", 3);
@@ -60,16 +60,14 @@ public partial class RunPanel : VBoxContainer
         foreach (string id in run.Relics)
         {
             var relic = ItemData.FindById(id);
-            var icon = new TextureRect { Name = id, MouseFilter = named == null ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop };
-            ItemIcons.Show(icon, ItemIcons.Get(relic?.Name) ?? PlaceholderSprite.CreateCircleTexture(7, relic?.ItemColor ?? UiTheme.TextDim), pixels);
+            var icon = new TextureRect { Name = id, FocusMode = FocusModeEnum.All };
+            ItemIcons.Show(icon, ItemIcons.Get(relic?.Name) ?? PlaceholderSprite.CreateCircleTexture(7, relic?.ItemColor ?? UiTheme.TextDim), 32);
             row.AddChild(icon);
-            if (named == null) continue;
             string name = relic?.Name ?? id;
-            icon.FocusMode = FocusModeEnum.All;
             foreach (var (on, off) in new[] { (Control.SignalName.MouseEntered, Control.SignalName.MouseExited), (Control.SignalName.FocusEntered, Control.SignalName.FocusExited) })
             {
-                icon.Connect(on, Callable.From(() => { icon.Modulate = new Color(1.5f, 1.4f, 1.1f); named(name); }));
-                icon.Connect(off, Callable.From(() => { icon.Modulate = Colors.White; named(null); }));
+                icon.Connect(on, Callable.From(() => { icon.Modulate = new Color(1.5f, 1.4f, 1.1f); _relicName.Text = name; }));
+                icon.Connect(off, Callable.From(() => { icon.Modulate = Colors.White; _relicName.Text = Count(run); }));
             }
         }
         return row;

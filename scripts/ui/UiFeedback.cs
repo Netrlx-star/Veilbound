@@ -10,12 +10,15 @@ namespace Veilbound.UI;
 /// </summary>
 public static class UiFeedback
 {
+    private const string Hooked = "vb_ui_feedback";
+
     public static void Install(SceneTree tree)
     {
         if (tree == null) return;
         tree.NodeAdded += node =>
         {
-            if (node is not BaseButton button || button is Button { Flat: true }) return;
+            if (node is not BaseButton button || button is Button { Flat: true } || button.HasMeta(Hooked)) return;
+            button.SetMeta(Hooked, true);   // a button moved to another place enters the tree again
             button.MouseEntered += () =>
             {
                 if (!button.Disabled)
