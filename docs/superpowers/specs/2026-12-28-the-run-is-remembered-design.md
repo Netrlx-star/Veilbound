@@ -1,6 +1,6 @@
 # Release 6: the run is remembered
 
-From the report `reports/Veilbound depth and challenge.md`, chapter 6, checked against the code on 28 December 2026 by two reviewers (20 findings, all settled below). **Waiting for the user's yes.**
+From the report `reports/Veilbound depth and challenge.md`, chapter 6, checked against the code on 28 December 2026 by two reviewers (20 findings, all settled below). **Approved by the user and built on 28 December 2026** (`986fa9b` to `20b660c`).
 No seed changes, the dungeon stays version 3. The server isn't touched.
 
 ## Why
@@ -76,7 +76,7 @@ Vow-Keeper: 21 wins without, 2 with all three. Tithe Warden: 23 and 1.
 - **Faster shots** (30%): nothing at all (12.0 and 23.9).
 - **Thin Blood without the Rally part:** no win fewer, because striking back heals enough.
 
-Not measured yet: the other four heroes, the fireball's two thirds, the extra coins (the bot doesn't shop).
+Not measured: the extra coins (the bot doesn't shop). The finished game stands under "Numbers reached".
 
 ### In the menu and in the run
 - PLAY shares its row with a button "BURDENS · 0". It opens a small window with the three rules, each a switch with its icon. Before the first win it shows a lock and how to open it. The lock is `mode:hard`, not the counter of wins,
@@ -129,6 +129,19 @@ The report asked that each burden alone costs 25% more health or makes the last 
 | Lean Altar | last boss at least 10% longer | the shop sells no relic either |
 | All three, any hero | at most 12 of 24 wins | the weakest burden gets sharper, once |
 | All three, a bot that sidesteps | at least 4 of 24 wins for each hero | Thin Blood lets one heart a room fall |
+
+## Numbers reached
+The finished game, seeds 37 to 60, all eight heroes (Wanderer, Bladesmith, Pyre Acolyte, Vow-Keeper, Mummer, Stormcantor, Tithe Warden, Sundered).
+
+| Aim | Reached |
+|---|---|
+| Heavy Blows, Bladesmith: 25% more lost | 11.8 > 19.0, **+61%** |
+| Thin Blood: 15% less won back | Pyre Acolyte **48%**. **Wanderer 14%, missed** (72 pairs of runs, 11.7 > 10.0, difference 1.6 with an error of 0.3; wins 49 > 37) |
+| Lean Altar: last boss 10% longer | Wanderer 73 > 81 s, Bladesmith 32 > 37 s |
+| All three: at most 12 of 24 wins | 4, 9, 1, 6, 10, 5, 2, 3 (without burdens 17, 24, 23, 21, 24, 18, 23, 20) |
+| All three, sidestepping: at least 4 of 24 | 16, 23, 19, 21, 23, 15, 19, 14 |
+
+The missed one was to cost one more shot. **Not done:** it costs the Wanderer a sixth of the wins already, and four shots would hit the Pyre Acolyte hardest, who has the fewest wins with all three.
 
 ## Order
 One commit each, nothing exported before the last.

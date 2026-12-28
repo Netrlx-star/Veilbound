@@ -53,6 +53,8 @@ exists yet. Suites are in `tests/game/`.
 - [Thesis-Evidence] The game shows its own fairness limits live: `GlassView.cs`, `BossAudit.cs` + to draw + `test_glass_view`
 - [Thesis-Evidence] A change traced to its cause: the game built after each step, 72 seeded runs on each: `tests/bench_whole_runs.gd` + to draw + `test_damage_shares`
 - [Thesis-Evidence] Difficulty tuned against 24 fixed seeds per hero, with stop rules written down first: `tests/bench_whole_runs.gd`, `HeroPowers.cs` + to draw + `test_strike_back`, `test_honest_hard`
+- [Thesis-Evidence] A bug of repeatability found by comparing the game with and without its art, 16 fights each: `BaseEnemy.cs` (`Roll`) + to draw + `test_foe_dice`
+- [Thesis-Evidence] A run explained from its own data, five sources of damage: `RunTally.cs`, `RunPanel.cs` + to draw + `test_damage_sources`, `test_end_page`
 
-**Careful:** the seed fixes floors, rooms, items and boss patterns. How enemies wander and luck-based relics still differ, so don't
+**Careful:** the seed fixes floors, rooms, items and boss patterns. Foes roll their own seeded dice since `4429407`, but luck-based relics still differ, so don't
 claim that a whole run repeats exactly.

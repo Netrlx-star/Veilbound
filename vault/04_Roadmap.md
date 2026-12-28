@@ -21,8 +21,10 @@ Research and one plan (2026-12-24): repo `reports/Veilbound whole game advanceme
   guard on the boss bar `5b314e8`, true item texts `b662bf1`, banners `e8d5abb`, honest Hard `5d0aab2` `8576753` `bf3e09f`, review `f8fdc14` to `ddae7b4`, flashes `80fa1c4`
 - [x] Release 5, a new foe and a real choice (2026-12-27, all seeds changed): room offers `45f7a41`, shares `98ceca0`, fewer hearts `7ad443c`, Grave Guard `05efee3`,
   second rush `cee3a22`, one of two `9e7acde`, The Second Hand `0a98534`, Folded Veil `64f3b1c`, review `ed9c5e8` `d5cd2ee`
+- [x] Release 6, the run is remembered (2026-12-28, no seed changes): damage by source `986fa9b`, end page `b7d41ca`, Chronicle `bd16b57`, burdens `91783ae` `e6435a0`,
+  the Weaver without art `4429407`, review `67e3556`, bots `ac9117a`, crowds of numbers `20b1be8`
 - [ ] Changes after the talk with the supervisor (from 4 January 2027): the user brings notes.
-- [ ] Releases 6 to 8 are proposed: repo `reports/Veilbound depth and challenge.md`. 6 list of runs and burdens, 7 second ways to play three heroes, 8 event rooms (optional). No new content after 2 April 2027.
+- [ ] Releases 7 and 8 are proposed: repo `reports/Veilbound depth and challenge.md`. 7 second ways to play three heroes, 8 event rooms (optional). No new content after 2 April 2027.
 
 ## Before it: Boss Change
 **Outcome:** better boss fights to play and watch, for every hero and difficulty, still fair, seeded and tested.
@@ -41,8 +43,6 @@ the full run is green with `-Heavy` and `-Cloud`.
 Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 
 ## Open: bugs and gaps
-- [x] On Hard floors 1 to 3 every hit cost half a heart as on Normal; announced attacks now cost a whole one `5d0aab2`
-- [x] Hourglass of Time said "Freeze" but only slows; Winter's Hymn did nothing without a slowing relic `b662bf1`
 - [ ] The Vow-Keeper on Hard: bots win 11 of 24, 14 when they step aside, and 24 before release 4. Rushes and leaps kill a hero with one heart. User (2026-12-27): leave it until it has been played.
 - [x] The Stormcantor's bot won 14 of 24 on Normal; with 2.8 damage it wins 19 `98ceca0`
 - [ ] **The Wanderer pays most for release 5** (bots, Normal, 72 runs): unbeaten in 52 instead of 60, last boss 71 s instead of 52. The shares do it; milder shares or 10% more
@@ -57,8 +57,8 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [ ] **A run can be stored twice in the cloud:** if the server saves it but the answer takes longer than 3 s, the game sends
   it again later. Needs a run id that the Worker checks, so the user has to deploy. Found by reading the code.
 - [x] The Stormcantor's benchmark no longer stands still: 24 of 24 trials ended in 14 to 22 s, 12 of them in real time (since foes walk around stones, `22dd12a`?)
-- [ ] **The Weaver's fight depends on the art packs:** without `assets/licensed/` the same seed gives other fights (16 fights, 7 differ, one takes
-  58 s instead of 91). Older than phase 6. The build has the art, a clone of the repo doesn't. Why is not known yet.
+- [x] The Weaver's fight depended on the art packs: 8 of 16 fights differed, now none `4429407`
+- [ ] Thin Blood takes 14% of what the Wanderer wins back, 15% was the aim; left so on purpose. `flashes_build_reduced` ended after 3 s once in a full run (cause unknown, 6 good runs since). Runs from before release 4 that were finished later may show incomplete health.
 - [ ] Hard, Nightmare and floors 4–9 were not measured again after the hero powers (`-BossMatrix`).
 - [ ] Rare .NET crash while Godot closes, cause unknown. See [[03_Pitfalls_And_Invariants]].
 - [ ] Out of date: `docs/architecture.md` section 7 (number of suites) and `README.md` section 3 (enemies and bosses).
@@ -101,8 +101,7 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 
 ## Done
 - [x] First playable loop with the first boss (2026-10-22, `979e74b`)
-- [x] Obstacles, bombs, settings (2026-10-29, `d2d4064`)
-- [x] Bladesmith, minimap, save and continue (2026-11-05, `6b1ac16`)
+- [x] Obstacles, bombs, settings, Bladesmith, minimap, save and continue (2026-10-29 `d2d4064`, 2026-11-05 `6b1ac16`)
 - [x] Shop, parry, statuses, champions, active items (2026-11-13, `ac87e2b`)
 - [x] UI and hit feel (2026-11-26, `af40e7a`)
 - [x] Hard, Nightmare, accounts, leaderboard (2026-12-03, `c7e92f4`)

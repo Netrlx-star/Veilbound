@@ -12,8 +12,7 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - A new action works on a fresh profile but not with an old settings file → saved keys override `project.godot` → **add an
   action in `project.godot`, `ConfigurableActions` and the fallback in `LoadSettings`; if it takes over an old default key,
   add a migration.** `SettingsManager.cs`, `c1cfea8`
-- Two actions share a key without a warning → `ApplyKeybind` only looks at its own action → **don't assume keys are unique;
-  show keys with `GetActionKeyName`, never as fixed text.**
+- Two actions share a key without a warning → **don't assume keys are unique; show keys with `GetActionKeyName`, never as fixed text.**
 - `AudioManager._Ready` seems to load the settings twice → its buses don't exist when `SettingsManager` loads first → **keep
   `LoadSettings` after `EnsureAudioBuses`.** `519ecc0`
 
@@ -27,8 +26,7 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   step that removes it.** `d49cb59`
 - A struck foe flies further with every hit, or goes on leaping after a thaw → its own movement starts from the pushed or kept Velocity →
   **keep its own speed apart and clear it in `OnFrozen`.** `SlimeEnemy._own`, `f8fdc14`
-- An enemy keeps a wrong size after quick hits → a tween returned to a scale read in the middle of another tween → **tween back
-  to a stored resting value and kill the old tween.** `53b0d86`
+- An enemy keeps a wrong size after quick hits → two tweens at once → **tween back to a stored resting value and kill the old one.** `53b0d86`
 
 ## HUD and UI
 - Two popups on one relic → the HUD draws its own card and Godot adds a tooltip → **never set `TooltipText` on a HUD control
@@ -42,6 +40,10 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - The game stays paused behind a hidden menu after fast presses → the old fade-out hid it after it was opened again → **keep the
   fade tween in a field and kill it in `Open` and `Close`.** `dc51a6a`
 - A label keeps its old text on screen, but `.Text` is new → it was changed inside its `Draw` signal → **use `SetDeferred`.** `051f392`
+
+- "Signal 'pressed' is already connected" → a reparented button enters the tree again and `NodeAdded` runs twice → **mark it with a meta (`UiFeedback`).** `bd16b57`
+- Arrow keys press something behind an open window → Godot's focus search ignores what covers a control → **`FocusKeeper.KeepIn(window)`.** `67e3556`
+- The same seed gives another fight on another PC → decoration rolls Godot's global dice as often as there is art → **foes use `BaseEnemy.Roll`.** `4429407`
 
 ## Shutdown
 - Godot reports leaked resources on exit → C# wrappers in static fields outlive its cleanup → **prefer resources per node, or
@@ -127,12 +129,10 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - An event of the old run hits the new one → after `StartNewRun` the old scene plays on for 0.25 s while it fades out → **compare
   `GameManager.RunNumber`, or ignore events until the first `RoomEntered`.** `90f983b`
 - A test stands still after many rooms → 90 or more rooms built in one frame take the engine minutes to free → **one frame per room.** `b878169`
-- An overlay "darkens" by the numbers but not on the screen → its colour is lighter than the dark rooms → **black, and measure a picture.** `5b2d2e2`
-- The music's parts seem out of step now and then → the sound thread moves on between two reads → **read positions under
-  `AudioServer.Lock`.** `415683e`
+- The music's parts seem out of step → the sound thread moves on between two reads → **read under `AudioServer.Lock`.** `415683e`
 - A sound of a blow is taken for a warning → its ringing outlasts the low hit, so it ends higher → **`test_sound_voices` after every
   new sound; tune the ring lower.** `808150f`
-- A menu fades in very slowly → its tween follows the slow motion of a kill → **`SetIgnoreTimeScale` on every menu tween.** `c0dbeac`
+- A menu fades in very slowly → a kill's slow motion → **`SetIgnoreTimeScale` on every menu tween.** `c0dbeac`
 - Music can be lowered in four places → `Music` is the slider, `Bed` the dip under warnings, `Score` dulling and fanfares, the players the
   parts → **never set another's volume.** `72492aa`
 - An effect freezes although its material was prepared → a material that ignores light has a second shader where a lamp reaches it → **prepare
@@ -144,7 +144,7 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - Old sounds change when a new one is added → a sound's random numbers follow its place in the list → **new `SfxType` entries go last.** `05efee3`
 - A frame is 6 to 10 ms longer when a room appears → saving is slow → **`SaveManager` writes on another thread; call `FinishWriting` before reading or deleting, tests too.**
 - The flash test fails without a new flash → own shots fly along the same lines at foes that stand still (again since Chasers stand firm) → **`Projectile.SwarmFade`,
-  `BaseEnemy.FlashRest`; find the culprit by hiding one kind of node per run, don't guess.**
+  `BaseEnemy.FlashRest`, `FloatingCombatText.CrowdAlpha` (`20b1be8`); find the culprit by hiding one kind of node per run, don't guess.**
 - A synced counter stops growing → the server caps counters at 10,000,000 (`COUNTER_MAX`) → **store dates as days since 1970 (`daily_last`).** `3903c55`
 - A test of frame times proves nothing → `FrameClock` skips 0.5 s of real time after a fade, and a test is faster → **`OS.delay_msec(600)`, then wait for
   `process_frame`; two physics ticks can fall into one drawn frame.** `test_glass_view`

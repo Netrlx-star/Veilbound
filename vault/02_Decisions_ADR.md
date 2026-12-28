@@ -62,13 +62,11 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - Rejected: one saved stream for all rooms, because the order of the visits would change them. A trinket or curse still appears
   once a run, so one that was already found is replaced.
 
-**Tab opens the stats, `M` the map** (2026-12-22, `051f392`)
-- The stats keep Tab and the map gets its own key that can be changed. Who had moved the stats to `M` keeps Tab for the map.
+**Tab opens the stats, `M` the map** (2026-12-22, `051f392`): the map has its own key that can be changed.
 
 ## Bosses
 
-**One service slows time** (2026-12-20, `d794fdd`): `TimeScaleService` keeps all slow-downs and runs at the slowest.
-- Rejected: each effect setting the time scale itself (a hit-stop ended a boss's slow motion).
+**One service slows time** (2026-12-20, `d794fdd`): `TimeScaleService` runs at the slowest. Rejected: each effect setting it itself.
 
 **Fights are seeded and ignore where the player stands** (2026-12-20, `d794fdd`, `dabfee7`)
 - Context: everyone should meet the same fight in the Daily Rite.
@@ -104,7 +102,6 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - Rejected: effect packs (eight matching ones are hard to find), and only recolouring the old effects.
 
 **Powers keep fight times** (`52ccdc4`): within 15% on Normal; only the Stormcantor, the slowest, became 14–27% faster on purpose.
-**The index has no `last_commit`** (2026-12-22): committing the note makes a newer commit, so it would always be out of date.
 
 **Weight first, then spectacle; free recordings allowed** (user, 2026-12-22)
 - Every hit gets a weight first, big moments follow. Sounds start in code; CC0 recordings may replace what sounds fake.
@@ -128,7 +125,6 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **The item banner stays at least 0.6 s and never takes the key** (`790f75f`): or a held W would close it unseen, or stop the hero.
 **Effects are prepared at launch, keys wait for it** (`a0d3e91`). Rejected: quietly in the menu (it stutters, a quick player still freezes).
 **One full flash per foe in 0.35 s** (`654a982`): faster hits only shimmer. Rejected: fewer hits, or a dimmer flash for everyone.
-**No comparison of two builds with testers** (user, 2026-12-23): it was part of phase 7 and taken out.
 **A parry hint instead of a parry button for all heroes** (`bcc8569`, user): the button would need every boss balanced again.
 **Any win opens the Trials** (`3903c55`, user). Rejected: a win on Hard, because few players would ever see them.
 **Mouse, arrows and F all aim by default** (`9c0f96b`, `7e38587`, user): the one pressed last wins; old settings moved once. Rejected: mouse only.
@@ -148,3 +144,7 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **Two items of one role, take one** (user; `9e7acde`). Rejected: one attack item and one other, because whoever wants damage would then get it every time (simulated value 2.86 against 1.81).
 **The Grave Guard's arc is 40 degrees each way, not 50** (`05efee3`): with 50 a step to the side was too short. **It replaces a Chaser**, so rooms don't fill up.
 **An echo or a folded shot is no attack** (`0a98534`, `64f3b1c`): no Rally, power or relic, or they would feed themselves.
+**Three burdens, none raises foe health** (user, 2026-12-28; `91783ae`): not ranked, Heavy Blows only on Normal. Rejected after measuring: more champions and faster shots (no win fewer).
+**Lean Altar still draws the relics and marks them taken** (`91783ae`): or every later item of the seed would change.
+**Thin Blood stays at three shots although the Wanderer misses the aim by 1%**: a fourth would hit the Pyre Acolyte hardest, who wins least with all three.
+**A run left before its first won room is not stored** (`986fa9b`): a mistaken start is no loss, and leaving later can't save a row of wins.
