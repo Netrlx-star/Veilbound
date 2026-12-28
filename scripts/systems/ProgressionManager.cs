@@ -241,7 +241,11 @@ public partial class ProgressionManager : Node
     /// <summary>Answer to the guest-merge offer: merge (or not) and never ask again for this account.</summary>
     public void ResolveGuestMerge(bool merge)
     {
-        if (merge) MergeIn(ToDto(ProgressionStore.Load("guest")));
+        if (merge)
+        {
+            MergeIn(ToDto(ProgressionStore.Load("guest")));
+            RunHistory.MoveGuestRuns(Profile.ProfileKey);
+        }
         SetMax("guest_merge_done", 1);
         Flush();
         if (merge) SyncWithCloud();

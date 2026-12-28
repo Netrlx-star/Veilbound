@@ -94,6 +94,7 @@ public class PlayerStats
     public bool HasSynergy(string id) => ActiveSynergies.Contains(id);
 
     // ── Relic Synergies (see Items.SynergyData) ──
+    // Nothing is ever taken out during a run, so it stays in the order the pairs and sets were completed (RunRecord names the build after it)
     public System.Collections.Generic.HashSet<string> ActiveSynergies { get; } = new();
     public bool HasCausticFlame { get; set; } = false;    // Viper Fang + Solar Core
     public bool HasReaperRicochet { get; set; } = false;  // Death Scythe + Rubber Core

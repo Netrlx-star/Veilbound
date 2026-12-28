@@ -6,7 +6,7 @@ namespace Veilbound.Systems;
 public enum HitWeight { Tick, Light, Medium, Heavy }
 
 /// <summary>What the look and sound of a hit need to know. The weight is stated by whoever deals it, never guessed.</summary>
-public readonly record struct HitInfo(HitWeight Weight, Vector2 Direction = default, HeroElement Element = null,
+public readonly record struct HitInfo(HitWeight Weight, DamageSource From, Vector2 Direction = default, HeroElement Element = null,
     Player.HitSource Source = Player.HitSource.Proc, bool ShowNumber = true);
 
 /// <summary>

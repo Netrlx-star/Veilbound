@@ -427,12 +427,15 @@ public static class ItemEffects
             var hit = new HitContext
             {
                 Damage = damage, Source = HitSource.Proc, Direction = to == Vector2.Zero ? Vector2.Up : to.Normalized(),
-                Knockback = 120f, ProcCoefficient = 0f, ProcDepth = depth, Element = element
+                Knockback = 120f, ProcCoefficient = 0f, ProcDepth = depth, Element = element, From = OwnOrRelic(element)
             };
             if (status != StatusEffectType.None) hit.Statuses.Add(status);
             CombatPipeline.HitEnemy(e, hit);
         }
     }
+
+    /// <summary>Bursts and arcs with an element are the hero's power, the others come from relics.</summary>
+    private static DamageSource OwnOrRelic(HeroElement element) => element != null ? DamageSource.Power : DamageSource.Relics;
 
     /// <summary>Only the picture of an area effect.</summary>
     public static void Ring(Vector2 pos, float radius, Color color) =>
@@ -451,7 +454,7 @@ public static class ItemEffects
         var hit = new HitContext
         {
             Damage = damage, Source = HitSource.Proc, Direction = (target.GlobalPosition - from).Normalized(),
-            ProcCoefficient = 0f, ProcDepth = depth, Element = element
+            ProcCoefficient = 0f, ProcDepth = depth, Element = element, From = OwnOrRelic(element)
         };
         CombatPipeline.HitEnemy(target, hit);
         if (element != null && hit.Dealt > 0f) GameEvents.RaisePowerStruck(new(element, at, at - from) { From = from, HalfWidth = target.HalfWidth });

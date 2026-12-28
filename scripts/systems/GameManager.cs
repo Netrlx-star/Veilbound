@@ -233,6 +233,7 @@ public partial class GameManager : Node
     public void StartNewRun()
     {
         PlayLog.Instance?.GiveUp();   // while the old run still has its time and rooms
+        RunHistory.StoreGivenUp();
         SaveManager.ClearSavedRun();
         if (DemoMode) SettingsManager.Instance?.ShowHintsAgain();   // the next visitor sees what the first one saw
         ShouldLoadSavedRun = false;
@@ -504,12 +505,23 @@ public partial class GameManager : Node
     public Godot.Collections.Array<Godot.Collections.Dictionary> DebugRunHistory() => RunHistory.DebugAll();
 
     /// <summary>Makes the database one of an older version again and upgrades it anew (debug/test helper).</summary>
-    public void DebugUpgradeFromVersion3()
+    public void DebugUpgradeFromVersion3() => UpgradeAgain("DROP TABLE RunDamage; DROP TABLE RunRelics; DROP TABLE RunHistory; PRAGMA user_version = 3;");
+    /// <summary>Makes the database one of release 4 or 5 with its runs and upgrades it (debug/test helper).</summary>
+    public void DebugUpgradeFromVersion4() => UpgradeAgain("""
+        DROP TABLE RunDamage;
+        ALTER TABLE RunHistory DROP COLUMN Burdens; ALTER TABLE RunHistory DROP COLUMN Synergies; ALTER TABLE RunHistory DROP COLUMN Attack;
+        ALTER TABLE RunHistory DROP COLUMN GivenUp; ALTER TABLE RunHistory DROP COLUMN Partial; ALTER TABLE RunHistory DROP COLUMN Wards;
+        ALTER TABLE RunHistory DROP COLUMN Coins; PRAGMA user_version = 4;
+        """);
+
+    public void DebugMoveGuestRuns(string to) => RunHistory.MoveGuestRuns(to);
+
+    private static void UpgradeAgain(string back)
     {
         using (var conn = DatabaseManager.Instance.OpenSharedConnection())
         using (var cmd = conn.CreateCommand())
         {
-            cmd.CommandText = "DROP TABLE RunRelics; DROP TABLE RunHistory; PRAGMA user_version = 3;";
+            cmd.CommandText = back;
             cmd.ExecuteNonQuery();
         }
         ProgressionStore.Migrate();

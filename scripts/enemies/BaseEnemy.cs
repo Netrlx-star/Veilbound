@@ -580,13 +580,13 @@ public partial class BaseEnemy : CharacterBody2D
     }
 
     /// <summary>A plain light hit, for tests (the game states a weight and calls <see cref="TakeHit"/>).</summary>
-    public float TakeDamage(float damage, bool spawnFct = true) => TakeHit(damage, new(Systems.HitWeight.Light, ShowNumber: spawnFct));
+    public float TakeDamage(float damage, bool spawnFct = true) => TakeHit(damage, new(Systems.HitWeight.Light, Systems.DamageSource.None, ShowNumber: spawnFct));
 
     /// <summary>A hit of a given weight, from a blade or not. It flashes fully, however soon it follows another (debug/test helper).</summary>
     public float DebugTakeHit(float damage, int weight, bool blade)
     {
         _fullFlashAfter = 0;
-        return TakeHit(damage, new((Systems.HitWeight)weight, Vector2.Right, Source: blade ? Player.HitSource.Blade : Player.HitSource.Tear));
+        return TakeHit(damage, new((Systems.HitWeight)weight, Systems.DamageSource.None, Vector2.Right, Source: blade ? Player.HitSource.Blade : Player.HitSource.Tear));
     }
     /// <summary>The weights of the hits taken so far (debug/test helper).</summary>
     public Godot.Collections.Array<int> DebugHitWeights { get; } = new();
@@ -934,7 +934,7 @@ public partial class BaseEnemy : CharacterBody2D
                 if (node is BaseEnemy other && IsInstanceValid(other) && !other.IsDead && other != this &&
                     other.GlobalPosition.DistanceTo(origin) <= CausticBurstRadius)
                 {
-                    other.TakeHit(damage, new(Systems.HitWeight.Light, other.GlobalPosition - origin));
+                    other.TakeHit(damage, new(Systems.HitWeight.Light, Systems.DamageSource.Relics, other.GlobalPosition - origin));
                     other.StatusManager?.ApplyEffect(StatusEffectType.Poison, 2.5f, damage * 0.25f);
                 }
             }

@@ -135,7 +135,7 @@ public partial class StatusEffectManager : Node
                 if (existing.Stacks >= 3)
                 {
                     // Bleed rupture burst!
-                    float burst = _enemy.TakeHit(RuptureDamage, new(Systems.HitWeight.Heavy, _enemy.LastBlow, _enemy.HitElement, ShowNumber: false));
+                    float burst = _enemy.TakeHit(RuptureDamage, new(Systems.HitWeight.Heavy, From(Systems.HeroPower.Rupture), _enemy.LastBlow, _enemy.HitElement, ShowNumber: false));
                     // The steel cut is the Bladesmith's, whatever made the last stack: with other heroes a Rupture keeps the plain look
                     if (burst > 0f && Player.PlayerController.Instance?.Hero?.Element is { Power: Systems.HeroPower.Rupture } steel)
                         Systems.GameEvents.RaisePowerStruck(new(steel, _enemy.GlobalPosition, _enemy.LastBlow) { HalfWidth = _enemy.HalfWidth });
@@ -162,10 +162,14 @@ public partial class StatusEffectManager : Node
         UpdateModulation();
     }
 
+    /// <summary>An ailment that is the hero's own power counts as that, whoever caused it: a flame doesn't know who lit it.</summary>
+    private static Systems.DamageSource From(Systems.HeroPower power) =>
+        Player.PlayerController.Instance?.Hero?.Element?.Power == power ? Systems.DamageSource.Power : Systems.DamageSource.Ailments;
+
     /// <summary>A tick hurts and shows its number, nothing more. The number is what was really dealt.</summary>
     private void Tick(float damage, UI.NumberKind kind)
     {
-        float dealt = _enemy.TakeHit(damage, new(Systems.HitWeight.Tick, ShowNumber: false));
+        float dealt = _enemy.TakeHit(damage, new(Systems.HitWeight.Tick, kind == UI.NumberKind.Burn ? From(Systems.HeroPower.Burn) : Systems.DamageSource.Ailments, ShowNumber: false));
         if (dealt > 0f && _enemy.ShowsDamageNumbers)
             UI.FloatingCombatText.Spawn(GetTree().CurrentScene, _enemy.GlobalPosition, dealt, kind);
     }

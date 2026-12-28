@@ -70,6 +70,10 @@ func run() -> void:
 	ok("lowest", r.LowestHealth == "0" and r.LowestFloor == "1")
 	ok("relics_in_order", r.Relics == "viper_fang,veil_tear", r.Relics)
 
+	ok("damage_wards_coins", r.Damage.split(",").size() == 5 and r.Wards == "0" and r.Coins == "0" and r.GivenUp == "0" and r.Partial == "0", r)
+	ok("one_attack", r.Attack.begins_with("One attack 4 > ") and r.Attack.contains(" · every 0.36 s"), r.Attack)
+	ok("no_pair", r.Synergies == "" and r.Burdens == "")
+
 	# The seed from the command line
 	await start()
 	gm.EndRun(true)
@@ -89,9 +93,41 @@ func run() -> void:
 	gm.DebugSetDemoMode(false)
 	await ticks(10)
 
+	# A run that gives way to a new one is given up, from its first won room on
+	await start("21")
+	gm.ReturnToMenu()
+	await ticks(70)
+	await start("22")
+	ok("left_in_the_first_room", stored().size() == 2, stored().size())
+	hero().GrantRelic("viper_fang")
+	hero().GrantRelic("solar_core")
+	gm.OnRoomCleared()
+	await ticks(10)
+	gm.ReturnToMenu()
+	await ticks(70)
+	gm.DebugFinishSaving()
+	await start("23")
+	r = stored()[-1]
+	ok("given_up", stored().size() == 3 and r.GivenUp == "1" and r.Victory == "0" and r.Seed == "22" and r.Rooms == "1" and r.Relics == "viper_fang,solar_core", r)
+	ok("its_pair", r.Synergies == "caustic_flame", r.Synergies)
+	gm.EndRun(false)
+	await ticks(5)
+	ok("only_once", stored().size() == 4)
+
+	# A database of release 4 or 5 keeps its runs
+	gm.DebugUpgradeFromVersion4()
+	var after := stored()
+	ok("old_runs_are_kept", gm.DebugSchemaVersion() == 5 and after.size() == 4 and after[2].Relics == "viper_fang,solar_core" and after[2].Synergies == "" and after[2].Damage == "", after)
+	var saved := false
+	for f in DirAccess.get_files_at("user://"): saved = saved or f.ends_with(".bak-v4")
+	ok("with_a_backup", saved)
+	gm.DebugMoveGuestRuns("user:999")
+	after = stored()
+	ok("a_merge_takes_them_along", after.size() == 4 and after.all(func(x: Dictionary) -> bool: return x.ProfileKey == "user:999"))
+
 	# An older database: the backup is kept, the tables come back, runs are stored again
 	gm.DebugUpgradeFromVersion3()
-	ok("upgraded", gm.DebugSchemaVersion() == 4 and stored().is_empty())
+	ok("upgraded", gm.DebugSchemaVersion() == 5 and stored().is_empty())
 	var kept := false
 	for f in DirAccess.get_files_at("user://"): kept = kept or f.ends_with(".bak-v3")
 	ok("backup_is_kept", kept, DirAccess.get_files_at("user://"))

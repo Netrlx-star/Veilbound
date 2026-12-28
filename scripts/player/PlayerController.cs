@@ -248,7 +248,8 @@ public partial class PlayerController : CharacterBody2D
             ["lost"] = Stats.Tally.Lost,
             ["won"] = Stats.Tally.Won,
             ["rally_won"] = Stats.Tally.Rally,
-            ["lowest"] = Stats.Tally.Lowest
+            ["lowest"] = Stats.Tally.Lowest,
+            ["dealt"] = new Godot.Collections.Array<float>(Stats.Tally.Dealt ?? System.Array.Empty<float>())
         };
     }
 
@@ -571,7 +572,7 @@ public partial class PlayerController : CharacterBody2D
                     if (enemyNode is Enemies.BaseEnemy e)
                     {
                         Vector2 pushDir = (e.GlobalPosition - GlobalPosition).Normalized();
-                        e.TakeHit(10.0f, new(Systems.HitWeight.Heavy, pushDir));
+                        e.TakeHit(10.0f, new(Systems.HitWeight.Heavy, Systems.DamageSource.Relics, pushDir));
                         e.ApplyKnockback(pushDir, 350.0f);
                     }
                 }
@@ -1315,6 +1316,7 @@ public partial class PlayerController : CharacterBody2D
         {
             int pay = Mathf.Min(heavy ? 6 : 3, Stats.Coins);
             Stats.Coins -= pay;
+            Stats.Tally.CoinsPaid += pay;
             EmitSignal(SignalName.ConsumablesChanged, Stats.Coins, Stats.Bombs, Stats.Keys);
             _invincibilityTimer = InvincibilityDuration;
             FeelHurt();
@@ -1330,6 +1332,7 @@ public partial class PlayerController : CharacterBody2D
         if (Stats.Wards > 0 && amount > 0)
         {
             Stats.Wards--;
+            Stats.Tally.WardsBroken++;
             _invincibilityTimer = InvincibilityDuration;
             FeelHurt();
             Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.WardBreak);

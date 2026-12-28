@@ -41,6 +41,8 @@ public class HitContext
 
     /// <summary>The hero's own attack that made this hit; null for echoes, shards, familiars and effects (see HeroPowers).</summary>
     public HeroAttack Attack;
+    /// <summary>What the damage counts as when it isn't the hero's own attack.</summary>
+    public Systems.DamageSource From = Systems.DamageSource.Relics;
     /// <summary>Colour and shape of the hit effect (null = the plain sparks).</summary>
     public Systems.HeroElement Element;
     /// <summary>The Stormcantor's arc found a second foe, so the first gets no Grounding spark.</summary>
@@ -84,7 +86,7 @@ public static class CombatPipeline
         if (ctx.Cancelled) return 0f;
 
         // A refused hit (a boss in its intro, a phase change, a veil) carries no statuses, knockback or healing
-        if (enemy.IsInvulnerable) { enemy.TakeHit(ctx.Damage, new(Systems.HitWeight.Light)); return 0f; }
+        if (enemy.IsInvulnerable) { enemy.TakeHit(ctx.Damage, new(Systems.HitWeight.Light, Systems.DamageSource.None)); return 0f; }
 
         var player = PlayerController.Instance;
         float damage = ctx.Damage;
@@ -99,7 +101,7 @@ public static class CombatPipeline
         }
 
         enemy.HitElement = ctx.Element ?? ctx.Attack?.Element;
-        float dealt = enemy.TakeHit(damage, new(ctx.Weight ?? Systems.HitWeights.Of(ctx, damage), ctx.Direction, enemy.HitElement, ctx.Source, ctx.Label == null));
+        float dealt = enemy.TakeHit(damage, new(ctx.Weight ?? Systems.HitWeights.Of(ctx, damage), ctx.Attack != null ? Systems.DamageSource.Attack : ctx.From, ctx.Direction, enemy.HitElement, ctx.Source, ctx.Label == null));
         ctx.Dealt = dealt;
         if (ctx.Label != null && dealt > 0f && enemy.ShowsDamageNumbers)
             UI.FloatingCombatText.SpawnPower(enemy.GetTree().CurrentScene, enemy.OverHead + new Vector2(0, -20f * ctx.LabelRow),

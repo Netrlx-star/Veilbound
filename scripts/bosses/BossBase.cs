@@ -62,7 +62,7 @@ public partial class BossBase : Enemies.BaseEnemy
     public virtual void DebugKill()
     {
         DebugEndIntro();
-        TakeHit(CurrentHealth + 999999f, new(Systems.HitWeight.Light, ShowNumber: false));
+        TakeHit(CurrentHealth + 999999f, new(Systems.HitWeight.Light, Systems.DamageSource.None, ShowNumber: false));
     }
 
     /// <summary>Skips the intro wait (debug/test helper).</summary>

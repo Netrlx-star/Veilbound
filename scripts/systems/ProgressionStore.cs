@@ -90,6 +90,21 @@ public static class ProgressionStore
                 PRIMARY KEY (RunId, Position),
                 FOREIGN KEY (RunId) REFERENCES RunHistory(Id) ON DELETE CASCADE
             );
+            """),
+        // v5 (2026-12): burdens, pairs and sets, what relics did to one attack, runs given up, damage by source. Empty: not known.
+        (5, """
+            ALTER TABLE RunHistory ADD COLUMN Burdens TEXT;
+            ALTER TABLE RunHistory ADD COLUMN Synergies TEXT;
+            ALTER TABLE RunHistory ADD COLUMN Attack TEXT;
+            ALTER TABLE RunHistory ADD COLUMN GivenUp INTEGER;
+            ALTER TABLE RunHistory ADD COLUMN Partial INTEGER;
+            ALTER TABLE RunHistory ADD COLUMN Wards INTEGER;
+            ALTER TABLE RunHistory ADD COLUMN Coins INTEGER;
+            CREATE TABLE IF NOT EXISTS RunDamage (
+                RunId INTEGER NOT NULL, Source INTEGER NOT NULL, Amount REAL NOT NULL,
+                PRIMARY KEY (RunId, Source),
+                FOREIGN KEY (RunId) REFERENCES RunHistory(Id) ON DELETE CASCADE
+            );
             """)
     };
 
@@ -161,16 +176,18 @@ public static class ProgressionStore
 
     private static string Now => DateTime.UtcNow.ToString("o");
 
-    internal static long ProfileId(SqliteConnection conn, string key)
+    internal static long ProfileId(SqliteConnection conn, string key, SqliteTransaction tx = null)
     {
         using (var ins = conn.CreateCommand())
         {
+            ins.Transaction = tx;
             ins.CommandText = "INSERT OR IGNORE INTO Profiles (ProfileKey, CreatedAt) VALUES ($k, $t);";
             ins.Parameters.AddWithValue("$k", key);
             ins.Parameters.AddWithValue("$t", Now);
             ins.ExecuteNonQuery();
         }
         using var sel = conn.CreateCommand();
+        sel.Transaction = tx;
         sel.CommandText = "SELECT Id FROM Profiles WHERE ProfileKey = $k;";
         sel.Parameters.AddWithValue("$k", key);
         return Convert.ToInt64(sel.ExecuteScalar());

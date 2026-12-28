@@ -82,23 +82,27 @@ public class StatBlock
     private void Recompute()
     {
         _cache.Clear();
-        foreach (Stat stat in Enum.GetValues(typeof(Stat)))
-        {
-            float flat = GetBase(stat), add = 0f, mult = 1f;
-            foreach (var m in _mods)
-            {
-                if (m.Stat != stat) continue;
-                switch (m.Kind)
-                {
-                    case ModKind.Flat: flat += m.Value; break;
-                    case ModKind.PercentAdd: add += m.Value; break;
-                    case ModKind.PercentMult: mult *= 1f + m.Value; break;
-                }
-            }
-            float value = flat * (1f + add) * mult;
-            if (Limits.TryGetValue(stat, out var lim)) value = Math.Clamp(value, lim.Min, lim.Max);
-            _cache[stat] = value;
-        }
+        foreach (Stat stat in Enum.GetValues(typeof(Stat))) _cache[stat] = Value(stat, GetBase(stat), false);
         _dirty = false;
+    }
+
+    /// <summary>The value from another base, without what comes and goes ("buff:…" and "cond:…").</summary>
+    public float Lasting(Stat stat, float from) => Value(stat, from, true);
+
+    private float Value(Stat stat, float flat, bool lasting)
+    {
+        float add = 0f, mult = 1f;
+        foreach (var m in _mods)
+        {
+            if (m.Stat != stat || (lasting && (m.Source.StartsWith("buff:") || m.Source.StartsWith("cond:")))) continue;
+            switch (m.Kind)
+            {
+                case ModKind.Flat: flat += m.Value; break;
+                case ModKind.PercentAdd: add += m.Value; break;
+                case ModKind.PercentMult: mult *= 1f + m.Value; break;
+            }
+        }
+        float value = flat * (1f + add) * mult;
+        return Limits.TryGetValue(stat, out var lim) ? Math.Clamp(value, lim.Min, lim.Max) : value;
     }
 }

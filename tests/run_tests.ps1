@@ -99,6 +99,7 @@ $suites = @(
     @{ File = "tests/game/test_glass_view.gd"; Area = "Glass View: says what the attack data, the limits and the room's plan say; only in a demo run"; FixedFps = $true },
     @{ File = "tests/game/test_play_log.gd"; Area = "Play Log: no file while off; on, one file per run with every line of the design and no names"; FixedFps = $true; Timeout = 60 },
     @{ File = "tests/game/test_run_history.gd"; Area = "Every finished run is remembered on this PC: health adds up, relics in order, chosen seed never ranked, showcase stores nothing, old database upgraded"; FixedFps = $true; UserArgs = @("--seed=77") },
+    @{ File = "tests/game/test_damage_sources.gd"; Area = "Every hit counts for its own source, together exactly what the foes lost; Continue goes on, an old save stays unknown"; FixedFps = $true; Timeout = 60 },
     @{ File = "tests/game/test_damage_shares.gd"; Area = "A damage relic is the same share for every hero in any order; more shots share the damage out, a blade and the fireball swing harder"; FixedFps = $true; Timeout = 60 },
     @{ File = "tests/game/test_fewer_hearts.gd"; Area = "Ordinary foes drop fewer hearts, at most two a room, for each hero's own kind of health; champions and bosses as before"; FixedFps = $true; Timeout = 60 },
     @{ File = "tests/game/test_grave_guard.gd"; Area = "The Grave Guard warns, strikes only inside its arc, rests and is open then; Freeze and death take the blow back; every hero can walk out of it"; FixedFps = $true; Timeout = 90 },

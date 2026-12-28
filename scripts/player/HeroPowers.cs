@@ -158,7 +158,7 @@ public sealed class HeroPowers
         var sign = new PowerHit(element, foe.GlobalPosition, direction) { HalfWidth = foe.HalfWidth, Volley = volley };
         var hit = new HitContext
         {
-            Damage = damage, Weight = weight, Direction = direction, Source = HitSource.Proc, ProcCoefficient = 0f, ProcDepth = 1,
+            Damage = damage, Weight = weight, Direction = direction, Source = HitSource.Proc, From = DamageSource.Power, ProcCoefficient = 0f, ProcDepth = 1,
             Element = element, Label = label, LabelRow = row
         };
         CombatPipeline.HitEnemy(foe, hit);
