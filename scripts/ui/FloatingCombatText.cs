@@ -15,6 +15,10 @@ public partial class FloatingCombatText : Node2D
     public const int Max = 24;
     private const string Group = "damage_numbers";
     private const float Lifetime = 0.55f;
+    // Two dozen bright numbers on one spot can't be read, they only flicker (measured by test_flashes): from the ninth on they get fainter
+    private const int CrowdFrom = 8;
+    private const float CrowdAlpha = 0.5f;
+    private static int _standing;    // numbers in the scene when the last one was taken
 
     /// <summary>Heavy hits: pale and bigger. Not gold, which means "parry".</summary>
     public static readonly Color HeavyColor = new(1.0f, 0.99f, 0.94f);
@@ -30,6 +34,7 @@ public partial class FloatingCombatText : Node2D
     private Label _label;
     private Vector2 _velocity;
     private float _timer;
+    private float _strength = 1f;
     private Tween _pop;
     private Color _boost = Colors.White; // cancels the room's dark ambient so numbers stay readable
 
@@ -68,14 +73,16 @@ public partial class FloatingCombatText : Node2D
     {
         if (parent == null) return null;
         int count = 0;
-        FloatingCombatText oldest = null;
+        FloatingCombatText oldest = null, idle = null;
         foreach (Node n in parent.GetTree().GetNodesInGroup(Group))
         {
             if (n is not FloatingCombatText t || t.GetParent() != parent || t.IsQueuedForDeletion()) continue;
-            if (!t.Visible) return t;
+            if (!t.Visible) { idle ??= t; continue; }
             count++;
             if (oldest == null || t._timer > oldest._timer) oldest = t;
         }
+        _standing = count;
+        if (idle != null) return idle;
         if (count >= Max) return oldest;
         var fresh = new FloatingCombatText { ZIndex = 25 }; // above room obstacles and enemies
         parent.AddChild(fresh);
@@ -107,7 +114,8 @@ public partial class FloatingCombatText : Node2D
         _word = null;
         _timer = 0f;
         _boost = Systems.RoomLighting.EmissiveBoost();
-        Modulate = _boost;
+        _strength = steady ? 1f : Mathf.Lerp(1f, CrowdAlpha, Mathf.Clamp((_standing - CrowdFrom) / (float)(Max - CrowdFrom), 0f, 1f));
+        Modulate = new Color(_boost, _strength);
         _label.Text = text;
         _label.AddThemeColorOverride("font_color", color);
         _label.AddThemeFontSizeOverride("font_size", fontSize);
@@ -130,7 +138,7 @@ public partial class FloatingCombatText : Node2D
         _velocity.Y += 120.0f * (float)delta;
 
         float fade = Mathf.Clamp((_timer - Lifetime * 0.5f) / (Lifetime * 0.5f), 0f, 1f);
-        Modulate = new Color(_boost, 1f - fade);
+        Modulate = new Color(_boost, _strength * (1f - fade));
         if (_timer < Lifetime) return;
         Visible = false;
         SetProcess(false);
