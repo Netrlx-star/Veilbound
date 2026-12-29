@@ -37,10 +37,9 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   it with tabs → **`git restore` it and close the tab; the test runner switches the conversion off.**
 - An overlay opens but its key doesn't close it → `Game` is paused then and gets no input → **an open overlay closes itself
   (`ProcessMode` Always).** `TacticalMapOverlay`, `PauseMenu`, `051f392`
-- The game stays paused behind a hidden menu after fast presses → the old fade-out hid it after it was opened again → **keep the
-  fade tween in a field and kill it in `Open` and `Close`.** `dc51a6a`
+- The game stays paused behind a hidden menu after fast presses → the old fade-out hid it after it was opened again → **keep the fade tween in a field and kill it in `Open` and `Close`.** `dc51a6a`
 - A label keeps its old text on screen, but `.Text` is new → it was changed inside its `Draw` signal → **use `SetDeferred`.** `051f392`
-
+- A sign shows as an empty box → the interface font only has the signs drawn in `UiGlyphs.cs` → **draw it there first.** `6ae263b`
 - "Signal 'pressed' is already connected" → a reparented button enters the tree again and `NodeAdded` runs twice → **mark it with a meta (`UiFeedback`).** `bd16b57`
 - Arrow keys press something behind an open window → Godot's focus search ignores what covers a control → **`FocusKeeper.KeepIn(window)`.** `67e3556`
 - The same seed gives another fight on another PC → decoration rolls Godot's global dice as often as there is art → **foes use `BaseEnemy.Roll`.** `4429407`
@@ -70,8 +69,7 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 
 ## Tests and builds
 - A GDScript test can't call a C# method → default arguments don't exist there → **pass every argument.**
-- The runner refuses to start → a leftover `override.cfg` from a hard stop → **delete it only when no run is active; never
-  commit it.** `9afb23c`
+- The runner refuses to start → a leftover `override.cfg` from a hard stop → **delete it only when no run is active; never commit it.** `9afb23c`
 - State worked out in `_Draw` stays empty in a headless test → nothing is drawn there → **work it out in `_Process`.** `5b314e8`
 - A test passes even when the rule is broken → it never proved that the situation happened, or a check reads `a if found else true` → **break the rule once and see it fail.** `53b0d86`
 - A sound counted in a `FixedFps` suite never repeats → sounds have a shortest gap in real time → **test repeats without `FixedFps`.** `test_sound_voices`
@@ -107,6 +105,7 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   use `MotionMode.Floating` (`BaseEnemy._Ready`).** `22dd12a`
 - "Can't change this state while flushing queries" → collision objects changed inside a physics signal → **`CallDeferred`, `SetDeferred`.** `b6475c0`
 - A shot sent to the other wall from a corner dies at once → it still flies at the second wall → **flip both axes; expect two walls in one step.** `64f3b1c`
+- An area that others ignored for a while is never noticed again → an overlap is reported once, and switching `Monitorable` doesn't repeat it → **set `CollisionLayer` to 0 and back.** `dfe9fa1`
 
 ## Bosses
 - Under Freeze or Slow a warning and its strike drift apart → something runs on its own timer → **drive decals and poses from the

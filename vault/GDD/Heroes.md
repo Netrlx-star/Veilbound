@@ -39,7 +39,13 @@ with its own sign (`HeroElement.cs`, `HeroPowers.cs`, `SignatureArt.cs`).
 
 Only the hero's own attack counts, not echoes, shards or familiars. Pieces circling the hero's feet show that the next hit
 sets off Bright Star, Wisp or Toll; pieces at a foe's feet show the same for Rupture, Icebreak and Reckoning; small ◆ marks on a foe show Icebreak's and Reckoning's count.
-Idea for later: elements from novels, such as Space and Time.
+Idea for later: more elements from novels.
+
+## Paths: three heroes, played another way
+Chosen per hero in the Reliquary, open after the first win with them (`HeroPaths.cs`). Never in a Daily Rite, Trial or station, never ranked.
+- **Anvil** (Bladesmith): a tap is a slash for 0.8x that opens a wound; hold 0.6 s and let go for a half circle of 2.25x that bursts it. Only the cut returns shots and parries.
+- **Hanging Stars** (Wanderer, Space): shots stop at 60% of the range and hang; stop attacking and all fly home, 0.6x each way. 2.5 s and six shots at most (`HangingStars.cs`).
+- **Left Behind** (Sundered, Time): the form left by a dash stays 3 s and repeats three attacks for 30%; the dash needs 1.5 s (`LeftBehind.cs`).
 
 Each hero has **completion marks** (Normal / Hard / Nightmare wins), shown above the altar;
 marks unlock themed items and skins. Melee heroes trade safety for damage (the Bladesmith's base

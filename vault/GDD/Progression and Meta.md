@@ -23,6 +23,7 @@ Every run earns Soul Ash: 2 per floor, 3 per boss, 10 for a win, ×1.5 Hard / ×
 (nothing raises damage, health or speed, so leaderboards stay fair):
 - **Vestments** — two alternate starting kits per hero (16).
 - **Skins** — Crimson (Hard mark), Gilded (Nightmare mark), Spectral (bought).
+- **Paths** — another way to play the Bladesmith, the Wanderer and the Sundered, free after the first win with them ([[Heroes]]).
 - **Codex & Pool** — browse every item; seal up to 5 found items out of the pools; consecrate a locked item.
 
 ## Modes

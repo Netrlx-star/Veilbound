@@ -23,8 +23,10 @@ Research and one plan (2026-12-24): repo `reports/Veilbound whole game advanceme
   second rush `cee3a22`, one of two `9e7acde`, The Second Hand `0a98534`, Folded Veil `64f3b1c`, review `ed9c5e8` `d5cd2ee`
 - [x] Release 6, the run is remembered (2026-12-28, no seed changes): damage by source `986fa9b`, end page `b7d41ca`, Chronicle `bd16b57`, burdens `91783ae` `e6435a0`,
   the Weaver without art `4429407`, review `67e3556`, bots `ac9117a`, crowds of numbers `20b1be8`
+- [x] Release 7, your hero another way (2026-12-29, no seed changes): Paths `a4d9f1d`, Anvil `6ae263b`, Hanging Stars `1042735`, Left Behind `0a44d07`, review `dfe9fa1`, bots and flashes `7bed09c`
+- [ ] The user plays each Path three times: keep it or take it out.
 - [ ] Changes after the talk with the supervisor (from 4 January 2027): the user brings notes.
-- [ ] Releases 7 and 8 are proposed: repo `reports/Veilbound depth and challenge.md`. 7 second ways to play three heroes, 8 event rooms (optional). No new content after 2 April 2027.
+- [ ] Release 8 is proposed: repo `reports/Veilbound depth and challenge.md`, event rooms (optional). No new content after 2 April 2027.
 
 ## Before it: Boss Change
 **Outcome:** better boss fights to play and watch, for every hero and difficulty, still fair, seeded and tested.

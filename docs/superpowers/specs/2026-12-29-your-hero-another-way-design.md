@@ -71,6 +71,9 @@ Folded Veil and bounces work on the way out. An echo of the Second Hand is a pla
 
 **Changed from the report** (40%, no price): it was only a bonus, up to a third more attack damage for whoever dashes all the time. With 30% and the slower dash I expect about 12% more at most, marks included.
 
+**Measured** (24 runs, a bot that dashes whenever it can): boss times 31/38/55 s against 40/44/71 s of the normal Sundered. With copies of 0% they are 35/41/60 s, so the copies shorten fights by 7 to 11%, as expected;
+the rest is the slower dash, which leaves the bot more time to strike. The number stays.
+
 ## 5. How it is built
 Considered:
 1. **Paths as rules of their own, asked at the few places where they matter** (chosen). A small catalog `HeroPaths.cs` like the burdens; the run holds the Path's id. The normal hero's code runs unchanged when there is none.
@@ -86,6 +89,7 @@ Order: the frame with Anvil, then Hanging Stars, then Left Behind, each committe
 - Each rule above has a check, and each check is seen failing once.
 - Nothing on Normal needs the dash with Anvil, although taps return no shots. Bots play the bosses with it.
 - Flashes stay under the limit with 6 volleys hanging, and frame times stay as they are.
+  **Measured** (RX 6800, nine relics, eight foes, two rounds): flashes at most 45% of the limit. Average frame 1.84 ms with Hanging Stars against 1.54, Left Behind 1.65 against 1.52, Anvil 0.77 against 1.34; the slowest single frame 20 to 27 ms with Stars and Anvil against 12 to 16.
 - **Bots, 24 runs each:** Anvil's boss times within 15% of the normal Bladesmith, rooms on floor 1 at most 10% faster. If not, the numbers above are changed, not the rule.
   For the other two the bots only check that nothing is far too strong or weak: they can't judge where you stand.
 - **Stop rules, the user's:** a Path goes out again if it isn't fun after three runs, and Anvil if you still just hold the button.

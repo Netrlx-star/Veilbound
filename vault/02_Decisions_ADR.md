@@ -23,8 +23,7 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - Rejected: a 640×360 base (doubles the UI), 1:1 art (uneven on 1080p), the `expand` aspect (shows the void around rooms).
 
 **Licensed art is optional and has a drawn fallback** (2026-12-18, `f38318a`)
-- Context: the CraftPix licence allows use in the game but not sharing the files, and the repo would share them.
-- Decision: packs sit in the ignored `assets/licensed/`; a missing file means art drawn in code.
+- The CraftPix licence allows use in the game but not sharing the files, and the repo would share them. So packs sit in the ignored `assets/licensed/`; a missing file means art drawn in code.
 - Rejected: committing the packs. A set that may be committed was only the backup plan.
 
 **Content is C# catalogs, not `.tres`** (2026-12-19, `f8ac851`)
@@ -34,8 +33,7 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 ## Combat, runs and progress
 
 **One hit pipeline** (2026-12-19, `c61b005`)
-- Context: many relics and 4 of 5 synergies did little or nothing for the Bladesmith.
-- Decision: every hit goes through `CombatPipeline.HitEnemy`; blades use projectile relics through the Blade Echo.
+- Many relics and 4 of 5 synergies did little or nothing for the Bladesmith. So every hit goes through `CombatPipeline.HitEnemy`; blades use projectile relics through the Blade Echo.
 - Rejected: separate damage paths with each effect checked by hand.
 
 **Effects chain at most two deep** (2026-12-19, `c61b005`; powers 2026-12-22, `9116f93`)
@@ -57,8 +55,7 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - Rejected: locking every shop. On 101 of 1,200 floors a hero without a key could not have reached the boss.
 
 **One generator per room** (2026-12-22, `bd44f42`)
-- Context: the same seed gave different rooms, because rooms used the global generator that effects also use.
-- Decision: a fresh generator from seed, floor and cell for each room, so the walking order doesn't matter either.
+- The same seed gave different rooms, because rooms used the global generator that effects also use. So a fresh generator from seed, floor and cell for each room, so the walking order doesn't matter either.
 - Rejected: one saved stream for all rooms, because the order of the visits would change them. A trinket or curse still appears
   once a run, so one that was already found is replaced.
 
@@ -69,8 +66,7 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **One service slows time** (2026-12-20, `d794fdd`): `TimeScaleService` runs at the slowest. Rejected: each effect setting it itself.
 
 **Fights are seeded and ignore where the player stands** (2026-12-20, `d794fdd`, `dabfee7`)
-- Context: everyone should meet the same fight in the Daily Rite.
-- Decision: fresh streams per fight and a shuffle bag; a move out of range is skipped without using a random number.
+- Everyone should meet the same fight in the Daily Rite: fresh streams per fight and a shuffle bag; a move out of range is skipped without using a random number.
 
 **Attacks are data on the physics tick** (2026-12-20, `dabfee7`)
 - Decision: a `BossDef` holds steps (warning, damage, recovery), played by one `AttackRunner`.
@@ -148,3 +144,6 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **Lean Altar still draws the relics and marks them taken** (`91783ae`): or every later item of the seed would change.
 **Thin Blood stays at three shots although the Wanderer misses the aim by 1%**: a fourth would hit the Pyre Acolyte hardest, who wins least with all three.
 **A run left before its first won room is not stored** (`986fa9b`): a mistaken start is no loss, and leaving later can't save a row of wins.
+**A Path is a rule asked for at a few places, not a ninth hero** (user, 2026-12-29; `a4d9f1d`): the Daily picks by the number of heroes and the server refuses unknown ones. Not ranked.
+**Anvil taps for 0.8x and cuts for 2.25x, not 0.7x and 2x** (`6ae263b`): bots took 14% longer for bosses; now 10%, the Weaver 25%, because the normal blade returns her needles. Rejected: moving the 15% limit.
+**Left Behind stays at 30%** (`0a44d07`): bosses die 15 to 22% sooner, but measured with 0% the copies make up 7 to 11% of it, the slower dash the rest.
