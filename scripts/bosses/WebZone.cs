@@ -54,7 +54,7 @@ public partial class WebZone : Area2D, IBreakable
 
     private void OnAreaEntered(Area2D area)
     {
-        if (!IsActive || area is not Player.Projectile || HeroInside()) return;
+        if (!IsActive || area is not Player.Projectile { Hangs: false } || HeroInside()) return;
         if (_age - _lastTear < TearWindow || !_counted.Add(area.GetInstanceId())) return;   // a returning tear counts once
         _lastTear = _age;
         _tornBy++;

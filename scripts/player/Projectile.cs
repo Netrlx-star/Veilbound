@@ -19,6 +19,8 @@ public partial class Projectile : Area2D
     public HitSource Source { get; set; } = HitSource.Tear;
     public List<Enemies.StatusEffectType> Statuses { get; set; } = new();
     public List<IProjectileBehaviour> Behaviours { get; set; } = new();
+    /// <summary>The shot it belongs to on the Hanging Stars Path, null for any other projectile.</summary>
+    public StarShot Shot { get; set; }
     /// <summary>True for the shards a split creates (they never split again).</summary>
     public bool IsSplitShard { get; set; }
     /// <summary>How it looks (and, for Fireball, how big it is).</summary>
@@ -46,6 +48,14 @@ public partial class Projectile : Area2D
     private readonly HashSet<Node2D> _hitEnemies = new();
     private bool _dead;
 
+    // ── Hanging Stars ──
+    private enum StarWay { Out, Hangs, Home }
+    private StarWay _star;
+    private float _hung;
+    private int _mayHit;   // foes left on this way
+    /// <summary>It hangs in the air: it hurts nobody and touches nothing.</summary>
+    public bool Hangs => Shot != null && _star == StarWay.Hangs && !_dead;
+
     private float _age;
     private bool _drawFireball;   // no art pack: the flame is drawn
     /// <summary>The trail's colour: a relic's status, or the element.</summary>
@@ -67,6 +77,7 @@ public partial class Projectile : Area2D
         AddToGroup("player_projectiles");
         if (Source == HitSource.BladeEcho) AddToGroup("blade_echo");
         if (IsSplitShard) AddToGroup("split_shards");
+        if (Shot != null) _mayHit = FoesPerWay;
 
         var sprite = GetNodeOrNull<Sprite2D>("Sprite2D");
         if (Source == HitSource.BladeEcho) Look = ProjectileLook.Echo;
@@ -91,12 +102,13 @@ public partial class Projectile : Area2D
     private const float SwarmAlpha = 0.18f;   // 0.35 until Chasers stood firm: now every shot takes the same line
     private static int _flying;
     public override void _EnterTree() => _flying++;
-    public override void _ExitTree() => _flying--;
+    public override void _ExitTree() { if (Shot == null || _star != StarWay.Hangs) _flying--; }   // one that hangs doesn't flicker
     private static float SwarmFade => Mathf.Lerp(1f, SwarmAlpha, Mathf.Clamp((_flying - SwarmFrom) / (float)(SwarmFull - SwarmFrom), 0f, 1f));
 
     public override void _PhysicsProcess(double delta)
     {
         if (_dead) return;
+        if (Shot != null && _star != StarWay.Out) { MoveStar((float)delta); return; }
         SelfModulate = new Color(1f, 1f, 1f, SwarmFade);
         float dt = (float)delta;
         foreach (var b in Behaviours) b.OnTick(this, dt);
@@ -110,13 +122,71 @@ public partial class Projectile : Area2D
         if (_distanceTraveled >= MaxRange)
         {
             foreach (var b in Behaviours) b.OnExpire(this); // e.g. fireball / Comet Pyre bursts
+            if (Shot != null) { Hang(); return; }
             Systems.GameEvents.RaiseShotEnded(GlobalPosition, Direction, ShownElement, false);
             DestroyProjectile();
         }
     }
 
+    // ── Hanging Stars: out, hang, home ──
+
+    private int FoesPerWay => Behaviours.Exists(b => b is PierceBehaviour) ? int.MaxValue : Attack?.Star == true ? 2 : 1;
+
+    private void Hang()
+    {
+        _star = StarWay.Hangs;
+        _flying--;
+        SelfModulate = Colors.White;
+        PlayerController.Instance?.Stars.Stopped();
+    }
+
+    private void MoveStar(float dt)
+    {
+        _age += dt;
+        QueueRedraw();
+        var hero = PlayerController.Instance;
+        if (hero == null) { DestroyProjectile(); return; }
+        if (_star == StarWay.Hangs)
+        {
+            _hung += dt;
+            if (hero.Stars.Called) GoHome();
+            else if (_hung >= HangingStars.HangTime) hero.Stars.LetGo(Shot);
+            return;
+        }
+        SelfModulate = new Color(1f, 1f, 1f, SwarmFade);
+        Vector2 to = hero.GlobalPosition - GlobalPosition;
+        float step = Speed * HangingStars.HomeSpeed * dt;
+        if (to.Length() <= step + 12f) { DestroyProjectile(); return; }
+        Direction = to.Normalized();
+        Rotation = Direction.Angle();
+        GlobalPosition += Direction * step;
+    }
+
+    /// <summary>Back to the hero, through walls and stones. Whoever stands in it now is the first to be hurt.</summary>
+    public void GoHome()
+    {
+        _star = StarWay.Home;
+        _flying++;
+        _mayHit = FoesPerWay;
+        ClearHits();
+        if (PlayerController.Instance is { } hero) Direction = (hero.GlobalPosition - GlobalPosition).Normalized();
+        foreach (var body in GetOverlappingBodies()) OnBodyEntered(body);
+    }
+
+    public void GoOut()
+    {
+        Systems.GameEvents.RaiseShotEnded(GlobalPosition, Direction, ShownElement, false);
+        DestroyProjectile();
+    }
+
     public override void _Draw()
     {
+        if (Shot != null)
+        {
+            float left = _star == StarWay.Hangs ? HangingStars.HangTime - _hung : HangingStars.HangTime;
+            ElementArt.DrawHangingStar(this, _age, Attack?.Star == true, _star == StarWay.Hangs, Mathf.Clamp(left / 0.8f, 0.45f, 1f) * (Attack == null ? 0.8f : 1f), Trail);
+            return;
+        }
         switch (Look)
         {
             case ProjectileLook.Tear:
@@ -145,7 +215,8 @@ public partial class Projectile : Area2D
 
     private void OnBodyEntered(Node2D body)
     {
-        if (_dead) return;
+        if (_dead || Hangs) return;
+        if (Shot != null && _star == StarWay.Home && body is StaticBody2D) return;   // nothing stops it on the way back
 
         // Walls: a behaviour may bounce it; otherwise it breaks
         if (body is StaticBody2D)
@@ -154,6 +225,13 @@ public partial class Projectile : Area2D
             foreach (var b in Behaviours)
                 if (b.OnHitWall(this, body)) return;
             EndedOnWall = true;
+            if (Shot != null)   // it hangs in front of it
+            {
+                GlobalPosition -= Direction * 8f;
+                foreach (var b in Behaviours) b.OnExpire(this);
+                Hang();
+                return;
+            }
             Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.WallHit);
             Systems.GameEvents.RaiseShotEnded(GlobalPosition, Direction, ShownElement, true);
             foreach (var b in Behaviours) b.OnExpire(this);
@@ -162,6 +240,7 @@ public partial class Projectile : Area2D
         }
 
         if (!body.IsInGroup("enemies") || _hitEnemies.Contains(body)) return;
+        if (Shot != null && _mayHit-- <= 0) { _mayHit = 0; return; }
         _hitEnemies.Add(body);
 
         if (body is Enemies.BaseEnemy enemy)
@@ -182,7 +261,7 @@ public partial class Projectile : Area2D
             bool survive = false;
             foreach (var b in Behaviours)
                 survive |= b.OnHitEnemy(this, enemy); // every behaviour reacts (a split also fires on a piercing tear)
-            if (!survive)
+            if (!survive && Shot == null)
             {
                 foreach (var b in Behaviours) b.OnExpire(this);
                 DestroyProjectile();
@@ -191,13 +270,13 @@ public partial class Projectile : Area2D
         else if (body.HasMethod("TakeDamage"))
         {
             body.Call("TakeDamage", Damage);
-            DestroyProjectile();
+            if (Shot == null) DestroyProjectile();
         }
     }
 
     private void OnAreaEntered(Area2D area)
     {
-        if (_dead || !area.IsInGroup("enemy_hurtbox")) return;
+        if (_dead || Shot != null || !area.IsInGroup("enemy_hurtbox")) return;
         var enemy = area.GetParent();
         if (enemy != null && enemy.HasMethod("TakeDamage")) enemy.Call("TakeDamage", Damage);
         DestroyProjectile();

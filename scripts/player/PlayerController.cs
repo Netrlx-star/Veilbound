@@ -164,6 +164,7 @@ public partial class PlayerController : CharacterBody2D
         AddChild(_chargeOrb);
         _anvilSign = new AnvilSign { Name = "AnvilSign" };
         AddChild(_anvilSign);
+        Stars = new HangingStars(this);
         AddChild(new PowerGlow { Name = "PowerGlow", Position = new Vector2(0, 14) });
 
         // A new run hands out the hero's starting items (a continued run has them in its save)
@@ -1062,6 +1063,11 @@ public partial class PlayerController : CharacterBody2D
         GetTree().CurrentScene.AddChild(fb);
     }
 
+    /// <summary>The Wanderer's Path, Hanging Stars.</summary>
+    public HangingStars Stars { get; private set; }
+    private static bool OnStars => Systems.HeroPaths.Has(Systems.HeroPaths.HangingStars);
+    public int DebugHanging => Stars.Hanging;
+
     private void HandleShooting(double delta)
     {
         _shootCooldown -= delta;
@@ -1074,6 +1080,7 @@ public partial class PlayerController : CharacterBody2D
             return;
         }
         if (OnAnvil) { HandleAnvil(delta, shootDir); return; }
+        if (OnStars) Stars.Tick((float)delta, shootDir != Vector2.Zero);
         if (shootDir != Vector2.Zero && _shootCooldown <= 0)
         {
             switch (Hero?.Attack ?? Systems.AttackStyle.Tears)
@@ -1280,24 +1287,26 @@ public partial class PlayerController : CharacterBody2D
         ShowAttack("cast", direction); // only if the pack has a "cast" animation
         Recoil(direction, 3f);
         int count = Mathf.Max(1, Stats.Multishot);
-        var attack = Powers.Begin(Hero.Element, ShotShare.Tear(count));
+        var shot = OnStars ? Stars.Begin() : null;
+        var attack = Powers.Begin(Hero.Element, ShotShare.Tear(count) * (shot != null ? HangingStars.Share : 1f));
+        float echo = AttackEcho.Share / (shot != null ? HangingStars.Share : 1f);   // of a plain tear, which it is
         Systems.GameEvents.RaisePlayerAttacked(direction);
-        Volley(spawnPos, direction, count, attack);
-        AttackEcho.Leave(this, spawnPos, () => { Volley(spawnPos, direction, count, attack, AttackEcho.Share); EchoSound(attack.Element.AttackSfx); });
+        Volley(spawnPos, direction, count, attack, shot: shot);
+        AttackEcho.Leave(this, spawnPos, () => { Volley(spawnPos, direction, count, attack, echo); EchoSound(attack.Element.AttackSfx); });
     }
 
-    private void Volley(Vector2 spawnPos, Vector2 direction, int count, HeroAttack attack, float echo = 0f)
+    private void Volley(Vector2 spawnPos, Vector2 direction, int count, HeroAttack attack, float echo = 0f, StarShot shot = null)
     {
         if (count == 1)
         {
-            SpawnSingleProjectile(spawnPos, direction, attack, echo);
+            SpawnSingleProjectile(spawnPos, direction, attack, echo, shot);
         }
         else if (count == 2)
         {
             // Twin parallel shots offset along normal vector
             Vector2 normal = new Vector2(-direction.Y, direction.X).Normalized();
-            SpawnSingleProjectile(spawnPos + normal * 8.0f, direction, attack, echo);
-            SpawnSingleProjectile(spawnPos - normal * 8.0f, direction, attack, echo);
+            SpawnSingleProjectile(spawnPos + normal * 8.0f, direction, attack, echo, shot);
+            SpawnSingleProjectile(spawnPos - normal * 8.0f, direction, attack, echo, shot);
         }
         else
         {
@@ -1310,12 +1319,12 @@ public partial class PlayerController : CharacterBody2D
             {
                 float angle = startAngle + i * spreadStep;
                 Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                SpawnSingleProjectile(spawnPos + dir * 6.0f, dir, attack, echo);
+                SpawnSingleProjectile(spawnPos + dir * 6.0f, dir, attack, echo, shot);
             }
         }
     }
 
-    private Projectile SpawnSingleProjectile(Vector2 position, Vector2 direction, HeroAttack attack = null, float echo = 0f)
+    private Projectile SpawnSingleProjectile(Vector2 position, Vector2 direction, HeroAttack attack = null, float echo = 0f, StarShot shot = null)
     {
         var projectile = _projectileScene.Instantiate<Projectile>();
         projectile.Direction = direction;
@@ -1330,6 +1339,14 @@ public partial class PlayerController : CharacterBody2D
         projectile.Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses);
         projectile.Behaviours = ProjectileBehaviours.Create(Stats);
         if (star) projectile.Behaviours.Add(new PierceOnceBehaviour());
+        if (shot != null)
+        {
+            projectile.Shot = shot;
+            shot.Tears.Add(projectile);
+            projectile.MaxRange *= HangingStars.Reach;
+            projectile.ProcCoefficient = HangingStars.Share;   // it can hit twice
+            projectile.Behaviours.RemoveAll(b => b is BoomerangBehaviour);   // the Returning Sickle calls the oldest home instead
+        }
         if (echo > 0f) MakeEcho(projectile, attack, echo);
         projectile.GlobalPosition = position;
         GetTree().CurrentScene.AddChild(projectile);

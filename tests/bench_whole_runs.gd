@@ -7,7 +7,7 @@ extends "res://tests/game/test_boss_fights.gd"
 # Run it like a test, with a profile folder of its own (see tests/run_tests.ps1), --headless --fixed-fps 60, and:
 # W_HERO 0..7, W_FIRST first seed, W_SEEDS how many, W_MODE 0 Normal 1 Hard 2 Nightmare, W_KIT none|careful|greedy, W_STYLE 0 only tears 1 only
 # blade (the Mummer), W_DODGE, W_BURDEN ids of burdens with commas, W_BOT nodash|dash, W_DMG times the hero's damage, W_PICK 0 the first of two relics 1 the one with more damage.
-# W_PATH 1: with the hero's Path. W_RHYTHM for Anvil: both (tap, then cut)|tap|hold.
+# W_PATH 1: with the hero's Path. W_RHYTHM for Anvil: both (tap, then cut)|tap|hold; for Hanging Stars: both (2 s, then a pause of 0.3 s)|hold.
 # Prints WHOLE (averages of a run), CAUSE (health lost by cause) and ROWS (seed:lost:won by striking back:lowest:deaths).
 
 # What a relic adds to the damage of an ordinary hero, roughly, in percent (W_PICK=1)
@@ -103,7 +103,16 @@ func anvil_down(near: bool) -> bool:
 		blow = (blow + 1) % (4 if rhythm == "both" else 2)
 	return blow % 2 == 0
 
+var stars := false
+var star_t := 0
+func stars_rest() -> bool:
+	star_t = (star_t + 1) % 138
+	return env("W_RHYTHM", "both") == "both" and star_t >= 120
+
 func attack(dt: float):
+	if stars and stars_rest():
+		for a in ["shoot_up", "shoot_down", "shoot_left", "shoot_right"]: press(a, false)
+		return
 	if not anvil: super(dt); return
 	var d: Vector2 = aim_at() - hero.global_position
 	var want := ("shoot_right" if d.x > 0 else "shoot_left") if absf(d.x) > absf(d.y) else ("shoot_down" if d.y > 0 else "shoot_up")
@@ -167,6 +176,8 @@ func play(blade: bool, reach: float):
 		charge_t += 1.0 / 60.0
 		if charge_t > 0.1 and held != "": want = held
 		if charge_t > 0.85 and (minf(absf(d.x), absf(d.y)) < 34.0 or charge_t > 1.6): charge_t = 0.0; let_go_attack(); return
+	if stars and stars_rest():
+		let_go_attack(); return
 	if anvil and not anvil_down(d.length() < 75.0):
 		let_go_attack(); return
 	if want != held:
@@ -202,7 +213,7 @@ func room_fight(cell):
 	var t := 0.0
 	while not foes().is_empty() and t < 60.0:
 		charging = s["attack"] == 2
-		play(s["attack"] == 1, s["range"])
+		play(s["attack"] == 1, s["range"] * (0.73 if stars else 1.0))   # it stands at 70% of that, the stars stop at 60%
 		await physics_frame
 		t += 1.0 / 60.0
 		tick()
@@ -223,7 +234,7 @@ func boss_fight():
 	room = Rect2(origin + Vector2(78, 80), Vector2(1280 - 156, 720 - 160))
 	var s = hero.DebugSnapshot()
 	melee = s["attack"] == 1; charging = s["attack"] == 2
-	speed = s["speed"]; reach_px = s["range"] * (0.5 if "boomerang" in s["behaviours"] else 1.0)
+	speed = s["speed"]; reach_px = s["range"] * (0.6 if stars else 0.5 if "boomerang" in s["behaviours"] else 1.0)
 	charge_t = 0.0; aim = null; lanes = {}; why = {}; trail.clear()
 	bot = env("W_BOT", "nodash")
 	boss = load(BOSSES[fl - 1][1]).instantiate()
@@ -275,6 +286,7 @@ func run():
 			gm.EndRun(false); await ticks(5); sd += 1; continue
 		runs += 1
 		anvil = hero.DebugSnapshot()["path"] == "anvil"
+		stars = hero.DebugSnapshot()["path"] == "hanging_stars"
 		var g0 = stats.get("gross", 0); var ral0 = stats.get("rally", 0); low_life = 99
 		seen_picks = {}; deaths = []; rallied = 0
 		top = hero.DebugSnapshot()["max_hp"]; life = top

@@ -58,6 +58,8 @@ public partial class AudioManager
         HeroPower(SfxType.AnvilCut, 0.26f, [Hiss(1700f, 620f, 0.9f, 15f, 1.3f), Tone(150f, 62f, 1f, 14f, delay: 0.03f) with { Drive = 1.3f }, .. Ring(292f, 0.45f, 13f, 0.03f, 1f, 2.76f)]);
         // A low bell, then a softer one below it
         HeroPower(SfxType.StarPower, 0.35f, [.. Ring(494f, 1f, 9f, 0f, 1f, 2.0f), .. Ring(370f, 0.7f, 7f, 0.10f, 1f, 2.0f)]);
+        // The hanging stars turn round: a breath drawn in, and two bells further away than the others
+        HeroDash(SfxType.StarsHome, 0.24f, [Hiss(820f, 420f, 0.8f, 9f, 2f, attack: 0.03f), .. Ring(330f, 0.6f, 12f, 0.02f, 1f, 2.0f), .. Ring(277f, 0.4f, 11f, 0.08f, 1f)]);
         // A deep burst with crackle
         HeroPower(SfxType.FlamePower, 0.35f, Hiss(380f, 150f, 1f, 8f, 0.8f), Tone(90f, 38f, 0.9f, 8f) with { Drop = 12f }, Hiss(1900f, 1100f, 0.45f, 8f) with { Crackle = 70f });
         // Three cracks within 40 ms, then splinters

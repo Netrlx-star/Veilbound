@@ -170,7 +170,7 @@ public partial class EnemyProjectile : Area2D
     private void OnAreaEntered(Area2D area)
     {
         // A player tear pops a fragile orb
-        if (!IsParked && Kind == BulletKind.Fragile && !IsDeflected && area is Player.Projectile)
+        if (!IsParked && Kind == BulletKind.Fragile && !IsDeflected && area is Player.Projectile { Hangs: false })
             Pop();
     }
 

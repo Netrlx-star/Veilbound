@@ -171,6 +171,7 @@ public sealed class RunRecord
         if (HeroPaths.Has(HeroPaths.Anvil))
             return Line("Tap", b, damage * PlayerController.AnvilTap, delay, true) + "\nHeld cut "
                  + Change(Whole(damage * PlayerController.AnvilCut, Shots(b, false), true), Whole(b.Lasting(Stat.Damage, damage) * PlayerController.AnvilCut, Shots(b, true), true));
+        if (HeroPaths.Has(HeroPaths.HangingStars)) return Line("Out and back, each", b, damage * HangingStars.Share, delay, false);
         if (hero.Attack != AttackStyle.Charge) return Line("One attack", b, damage, delay, hero.Attack == AttackStyle.Blade);
         return Line("Ember", b, damage, delay, false) + "\nFull fireball "
              + Change(Whole(damage * PlayerController.FireballDamage, Shots(b, false), true), Whole(b.Lasting(Stat.Damage, damage) * PlayerController.FireballDamage, Shots(b, true), true));

@@ -129,6 +129,20 @@ public static class ElementArt
         }
     }
 
+    /// <summary>A star of the Hanging Stars Path: ink with a pale rim. It hangs almost still, and shrinks before it goes out.</summary>
+    public static void DrawHangingStar(CanvasItem c, float t, bool star, bool hangs, float size, Color trail)
+    {
+        float r = (star ? 13f : 9.5f) * size, spin = hangs ? t * 0.8f : t * 6f;
+        if (!hangs)
+            for (int i = 1; i <= Detail(2); i++) Star(c, new Vector2(-7f - 6f * i, 0f), 4.5f - i, i, Fade(trail, 0.55f - i * 0.15f), 4);
+        Star(c, Vector2.Zero, r, spin, Rim, 4);
+        c.DrawCircle(Vector2.Zero, r * 0.52f, Rim);
+        Star(c, Vector2.Zero, r * 0.72f, spin, Night, 4);
+        c.DrawCircle(Vector2.Zero, r * 0.38f, Night);
+        if (star) c.DrawCircle(Vector2.Zero, r * 0.14f, Rim);
+    }
+    private static readonly Color Rim = new(0.80f, 0.88f, 0.92f), Night = new(0.05f, 0.07f, 0.16f);
+
     /// <summary>The Blade Echo: the hero's slash, small and flying.</summary>
     public static void DrawCrescent(CanvasItem c, HeroElement e, float t, Color trail)
     {

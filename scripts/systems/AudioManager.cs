@@ -84,6 +84,7 @@ public enum SfxType
     BossCrack,    // a part comes off a beaten boss
     GuardWarn, GuardBlow,
     AnvilCut,   // the held cut of a Path (HeroSounds.cs)
+    StarsHome,  // the hanging stars of a Path fly back
     // New ones at the end: the noise of a recording depends on its place in this list
 }
 

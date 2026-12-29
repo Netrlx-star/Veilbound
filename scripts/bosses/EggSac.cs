@@ -41,7 +41,7 @@ public partial class EggSac : Area2D, IBreakable
         CollisionLayer = 16u;   // enemy bullets: what a blade's sweep looks for
         CollisionMask = 8u;     // player tears
         AddChild(new CollisionShape2D { Shape = new CircleShape2D { Radius = HitRadius } });
-        AreaEntered += area => { if (area is Player.Projectile) Break(); };
+        AreaEntered += area => { if (area is Player.Projectile { Hangs: false }) Break(); };
     }
 
     public override void _PhysicsProcess(double delta)

@@ -3,7 +3,8 @@ extends SceneTree
 # Paths: another way to play a hero. Closed until the first win with that hero, kept by Continue, never in a Daily Rite, a Trial or the showcase,
 # never ranked, and an old save has none.
 # Anvil: a tap leaves a Bleed and returns nothing, the held cut bursts it, returns shots and parries.
-# PATH_PART: frame, anvil.
+# Hanging Stars: a shot hangs on its way and comes home when the hero stops; 0.6x each way, six at most, the oldest goes out.
+# PATH_PART: frame, anvil, stars.
 
 var gm: Node
 var hero: Node2D
@@ -53,6 +54,7 @@ func start(hero_class: int, on: bool, mode := 0) -> void:
 func run() -> void:
 	await ticks(20)
 	if OS.get_environment("PATH_PART") == "anvil": await anvil()
+	elif OS.get_environment("PATH_PART") == "stars": await stars()
 	else: await frame()
 	finish()
 
@@ -340,3 +342,165 @@ func anvil() -> void:
 	await ticks(10)
 	var stored: Array = gm.DebugRunHistory()
 	ok("the_end_page_names_both_blows", stored[-1].Attack.contains("Tap") and stored[-1].Attack.contains("Held cut 14.6"), stored[-1].Attack)
+
+func shots() -> Array: return get_nodes_in_group("player_projectiles").filter(func(p: Node) -> bool: return not p.is_queued_for_deletion())
+
+## One shot to the right with the button kept down for so many steps (the next would come after a minute).
+func one(steps: int) -> void:
+	hero.DebugMouse(hero.global_position + Vector2.RIGHT * 300.0, true)
+	await ticks(mini(steps, 20))
+	hero.DebugMouse(hero.global_position + Vector2.UP * 300.0, true)   # whatever comes later goes elsewhere
+	await ticks(maxi(0, steps - 20))
+
+func let_go(wait := 90) -> void:
+	hero.DebugMouse(hero.global_position + Vector2.RIGHT * 300.0, false)
+	await ticks(wait)
+
+## A fresh run in the middle of the first room, with these relics.
+func stage(relics: Array[String] = [], slow := true) -> void:
+	await start(0, true)
+	hero.DebugInvincible = true
+	for id: String in relics: hero.GrantRelic(id)
+	await calm()
+	if slow: hero.DebugAddMod(2, 0, 60.0, "test")
+	await ticks(2)
+
+func stars() -> void:
+	gm.DebugUnlockAll()
+	await start(0, false)
+	hero.DebugInvincible = true
+	await calm()
+	var f := foe(Vector2(90, 0))
+	var dmg: float = snap("damage")
+	hero.DebugAttack(Vector2.RIGHT)
+	await ticks(60)
+	ok("the_normal_tear_is_as_ever", near(lost(f), dmg) and shots().is_empty(), lost(f))
+
+	await stage()
+	f = foe(Vector2(90, 0))
+	hero.DebugAttack(Vector2.RIGHT)
+	await ticks(25)
+	ok("a_star_flies_on_through_a_foe", near(lost(f), dmg * 0.6) and shots().size() == 1, "%s %s" % [lost(f), shots().size()])
+	await ticks(90)
+	ok("one_tap_comes_home_by_itself", near(lost(f), dmg * 1.2) and shots().is_empty(), "%s %s" % [lost(f), shots().size()])
+
+	await stage()
+	f = foe(Vector2(90, 0))
+	var far := foe(Vector2(140, 0))
+	await one(60)
+	var star: Node2D = shots()[0]
+	var place: Vector2 = star.global_position
+	ok("it_hangs_at_60_percent_of_the_range", star.Hangs and absf(place.x - hero.global_position.x - 180.0) < 14.0, place - hero.global_position)
+	ok("only_the_first_foe_on_the_way_out", near(lost(f), dmg * 0.6) and lost(far) == 0.0, "%s %s" % [lost(f), lost(far)])
+	var inside := foe(place - hero.global_position + Vector2(0, 4))
+	var orb: Node2D = load("res://scenes/enemies/EnemyProjectile.tscn").instantiate()
+	current_scene.add_child(orb)
+	orb.Launch(place + Vector2(0, -40), Vector2.DOWN, 120.0, 1, 1, null, null)
+	await ticks(50)
+	ok("it_hurts_nobody_while_it_hangs", star.Hangs and lost(inside) == 0.0 and star.global_position == place, lost(inside))
+	ok("and_stops_no_shots", is_instance_valid(orb) and orb.visible and orb.global_position.y > place.y + 20.0)
+	var wall := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	shape.shape.size = Vector2(10, 200)
+	wall.add_child(shape)
+	room().add_child(wall)
+	wall.global_position = hero.global_position + Vector2(60, 0)
+	hero.DebugMouse(hero.global_position + Vector2.RIGHT * 300.0, false)
+	await ticks(12)
+	ok("not_before_a_quarter_second", star.Hangs)
+	var closest := INF
+	for i in 70:
+		await physics_frame
+		if is_instance_valid(star): closest = minf(closest, star.global_position.distance_to(hero.global_position))
+	ok("home_through_a_wall", closest < 30.0 and shots().is_empty(), closest)
+	ok("the_first_foe_on_the_way_back_was_inside", near(lost(inside), dmg * 0.6) and near(lost(f), dmg * 0.6) and lost(far) == 0.0, "%s %s %s" % [lost(inside), lost(f), lost(far)])
+
+	await stage()
+	await one(60)
+	star = shots()[0]
+	inside = foe(star.global_position - hero.global_position + Vector2(0, 4))
+	await ticks(30)
+	ok("nor_one_that_has_hurt_nobody_yet", star.Hangs and lost(inside) == 0.0, lost(inside))
+	await let_go(60)
+	ok("but_whoever_stands_in_it_is_hurt_when_it_leaves", near(lost(inside), dmg * 0.6), lost(inside))
+
+	# Held for too long
+	await stage()
+	f = foe(Vector2(90, 0))
+	await one(60)
+	ok("still_there", hero.DebugHanging == 1)
+	await ticks(150)
+	ok("after_2_5_s_it_goes_out", shots().all(func(p: Node2D) -> bool: return absf(p.global_position.x - hero.global_position.x) < 5.0) and near(lost(f), dmg * 0.6), "%s %s" % [shots().size(), lost(f)])
+	await let_go()
+	await stage(["returning_sickle"])
+	f = foe(Vector2(90, 0))
+	await one(260)
+	ok("with_the_sickle_it_comes_home", near(lost(f), dmg * 1.2), "%s %s" % [shots().size(), lost(f)])
+	await let_go()
+
+	# Too many: quick shots
+	await stage([], false)
+	hero.DebugAddMod(2, 2, -0.5, "test")
+	hero.DebugMouse(hero.global_position + Vector2.RIGHT * 300.0, true)
+	var most := 0
+	for i in 240:
+		await physics_frame
+		most = maxi(most, hero.DebugHanging)
+	ok("six_at_most", most == 6, most)
+	hero.DebugMouse(hero.global_position + Vector2.RIGHT * 300.0, false)
+	await ticks(70)
+	ok("all_come_home", shots().is_empty(), shots().size())
+
+	# The Bright Star is the 4th shot
+	await stage()
+	f = foe(Vector2(70, 0))
+	far = foe(Vector2(120, 0))
+	var last := foe(Vector2(160, 0))
+	for i in 3:
+		hero.DebugAttack(Vector2.UP)
+		await ticks(3)
+	hero.DebugAttack(Vector2.RIGHT)
+	await ticks(140)
+	ok("the_bright_star_hurts_two_each_way", near(lost(f), dmg * 0.75) and near(lost(far), dmg * 1.5) and near(lost(last), dmg * 0.75), "%s %s %s" % [lost(f), lost(far), lost(last)])
+
+	# Relics
+	await stage(["death_scythe"])
+	dmg = snap("damage")
+	f = foe(Vector2(70, 0))
+	far = foe(Vector2(120, 0))
+	hero.DebugAttack(Vector2.RIGHT)
+	await ticks(140)
+	ok("with_a_piercing_relic_everyone", near(lost(f), dmg * 1.2) and near(lost(far), dmg * 1.2), "%s %s of %s" % [lost(f), lost(far), dmg])
+	await stage(["trinity_core"])
+	await one(60)
+	ok("a_volley_is_one_shot", shots().size() >= 3 and hero.DebugHanging == 1, "%s %s" % [shots().size(), hero.DebugHanging])
+	await let_go()
+	await stage(["gravebloom_seed"])
+	var seen := {}
+	hero.DebugAttack(Vector2.RIGHT)
+	for i in 140:
+		await physics_frame
+		for s: Node in get_nodes_in_group("split_shards"): seen[s.get_instance_id()] = true
+	ok("gravebloom_goes_off_once", seen.size() == 6, seen.size())
+	await stage(["second_hand"])
+	dmg = snap("damage")
+	f = foe(Vector2(90, 0))
+	for i in 4:
+		hero.DebugAttack(Vector2.RIGHT)
+		await ticks(4)
+	await ticks(170)
+	ok("an_echo_is_a_plain_tear", near(lost(f), dmg * (3.6 + 1.5 + 0.6)), "%s of %s" % [lost(f), dmg])
+
+	# A wall, and another room
+	await stage()
+	hero.global_position = room().global_position + Vector2(1130, 200)
+	await one(50)
+	ok("at_a_wall_it_hangs_in_front", hero.DebugHanging == 1 and shots()[0].global_position.x < room().global_position.x + 1230.0, shots()[0].global_position - room().global_position)
+	gm.OnRoomCleared()
+	for d: Array in [["bottom", Vector2i.UP], ["top", Vector2i.DOWN], ["right", Vector2i.LEFT], ["left", Vector2i.RIGHT]]:
+		if rooms().IsRoomAt(Vector2i(4, 4) + d[1]):
+			rooms().EnterRoom(Vector2i(4, 4) + d[1], d[0])
+			break
+	await ticks(3)
+	ok("nothing_follows_into_another_room", shots().is_empty() and hero.DebugHanging == 0)

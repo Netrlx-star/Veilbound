@@ -17,6 +17,7 @@ All values are first drafts for play-testing.
 | THE SUNDERED | Tears | 3 | 3.6 | 0.36 | 2.8 | 10.1 | 205 | 300 | dash swaps tears (91% of the Wanderer's damage) and blade (85% of the Bladesmith's) | Two Souls, One Road |
 
 Path Anvil (Bladesmith): tap ×0.8, held cut ×2.25 over at least 180° after 2 attack delays (never under 0.3 s), which bursts a Bleed for 12 at once; 75% walking speed while holding. About 41 damage a second against one target with tap and cut in turn, 31 with taps only, 23 with cuts only.
+Path Hanging Stars (Wanderer): ×0.6 out and ×0.6 back, hangs at 60% of the range for up to 2.5 s, at most 6 shots; all fly home 0.25 s after the last attack. About 13 damage a second against one target when let go in time, 7 when only held (normal 12).
 Blade Echo: 40% damage; sword arc 120° +30° per extra shot (max 240°), +15 / 20 / 35% damage with 2 / 3 / more shots; tears share the damage: 2 × 70%, 3 × 55%, 5 × 40%; reach 54 px × range/300 (0.8–1.6×). Fireball: ×3 damage after 0.8 s, pierces, bursts for 60% in 80 px. Base DPS leaves out powers and statuses: Rupture alone takes the Bladesmith to about 35 against one target.
 
 ## Hero elements and powers
