@@ -27,6 +27,10 @@ public partial class Projectile : Area2D
     public ProjectileLook Look { get; set; } = ProjectileLook.Tear;
     /// <summary>The hero attack it belongs to; null for echoes, shards, bell shots and familiars.</summary>
     public HeroAttack Attack { get; set; }
+    /// <summary>What its damage counts as when it is no attack of the hero's.</summary>
+    public Systems.DamageSource From { get; set; } = Systems.DamageSource.Relics;
+    /// <summary>A colour over its own.</summary>
+    public Color SelfTint { get; set; } = Colors.White;
     /// <summary>What it looks like; the hero's current element unless the spawner knows better.</summary>
     public Systems.HeroElement Element { get; set; }
     /// <summary>Proc guard values handed to every hit (see HitContext).</summary>
@@ -109,7 +113,7 @@ public partial class Projectile : Area2D
     {
         if (_dead) return;
         if (Shot != null && _star != StarWay.Out) { MoveStar((float)delta); return; }
-        SelfModulate = new Color(1f, 1f, 1f, SwarmFade);
+        SelfModulate = new Color(SelfTint, SwarmFade);
         float dt = (float)delta;
         foreach (var b in Behaviours) b.OnTick(this, dt);
         Rotation = Direction.Angle();
@@ -255,6 +259,7 @@ public partial class Projectile : Area2D
                 ProcCoefficient = ProcCoefficient,
                 ProcDepth = ProcDepth,
                 Attack = Attack,
+                From = From,
                 Element = ShownElement
             });
 

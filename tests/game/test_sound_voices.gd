@@ -12,7 +12,7 @@ const NEW := ["HitTick", "HitLight", "HitMedium", "HitHeavy", "MatFlesh", "MatSl
 	"KillWet", "KillHeavy", "KillBrittle", "WallHit", "PotBreak", "RockBreak", "OrbPop", "WebBreak", "EggBreak", "EggLay", "WardBreak",
 	"CoinHit", "BombPlace", "BombFuse", "NotPossible", "Bell", "Bellshatter", "Horn", "Fireball", "Censer", "SlimeLeap", "SlimeLand",
 	"ShooterWarn", "EnemyDash", "ChargerCrash", "BossRush", "BossImpact", "BossBurst",
-	"StoneSwing", "CinderBlast", "SilkSnap", "NeedleSting", "GreatBlade", "WallCrash", "WingBeat", "BurstFan", "BurstRing", "BurstSpiral", "BossCrack", "AnvilCut", "StarsHome", "DoorClose", "DoorOpen", "NextFloor", "Defeat"]
+	"StoneSwing", "CinderBlast", "SilkSnap", "NeedleSting", "GreatBlade", "WallCrash", "WingBeat", "BurstFan", "BurstRing", "BurstSpiral", "BossCrack", "AnvilCut", "StarsHome", "BoneStrike", "DoorClose", "DoorOpen", "NextFloor", "Defeat"]
 
 var gm
 var audio

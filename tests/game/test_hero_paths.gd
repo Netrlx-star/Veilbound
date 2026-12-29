@@ -4,7 +4,8 @@ extends SceneTree
 # never ranked, and an old save has none.
 # Anvil: a tap leaves a Bleed and returns nothing, the held cut bursts it, returns shots and parries.
 # Hanging Stars: a shot hangs on its way and comes home when the hero stops; 0.6x each way, six at most, the oldest goes out.
-# PATH_PART: frame, anvil, stars.
+# Left Behind: the form that is left repeats three attacks for 30%, for 3 s, and sets off nothing; the dash needs 1.5 s.
+# PATH_PART: frame, anvil, stars, behind.
 
 var gm: Node
 var hero: Node2D
@@ -55,6 +56,7 @@ func run() -> void:
 	await ticks(20)
 	if OS.get_environment("PATH_PART") == "anvil": await anvil()
 	elif OS.get_environment("PATH_PART") == "stars": await stars()
+	elif OS.get_environment("PATH_PART") == "behind": await behind()
 	else: await frame()
 	finish()
 
@@ -504,3 +506,98 @@ func stars() -> void:
 			break
 	await ticks(3)
 	ok("nothing_follows_into_another_room", shots().is_empty() and hero.DebugHanging == 0)
+
+func dash(way := "move_right", wait := 25) -> void:
+	Input.action_press(way)
+	Input.action_press("dash")
+	await ticks(2)
+	Input.action_release("dash")
+	await ticks(wait)
+	Input.action_release(way)
+	await ticks(1)
+
+func forms() -> Array: return get_nodes_in_group("left_behind").filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+
+func behind() -> void:
+	gm.DebugUnlockAll()
+	await start(7, false)
+	await calm()
+	await dash()
+	ok("the_normal_sundered_is_as_ever", forms().is_empty() and near(snap("dash_seconds"), 1.2) and hero.InBodyForm)
+
+	await start(7, true)
+	hero.DebugInvincible = true
+	hero.GrantRelic("frost_needle")
+	await calm()
+	ok("the_price", near(snap("dash_seconds"), 1.5), snap("dash_seconds"))
+	var soul: float = snap("damage")
+	var from: Vector2 = hero.global_position
+	await dash()
+	ok("the_old_form_stays", forms().size() == 1 and forms()[0].global_position.distance_to(from) < 8.0 and hero.global_position.x - from.x > 100.0, forms().size())
+	ok("it_looks_like_the_hero", forms()[0].get_child_count() == 1 and forms()[0].get_child(0).texture != null and absf(forms()[0].get_child(0).position.x) < 20.0)
+	hero.global_position = from + Vector2(400, 0)
+	var f := foe(Vector2(-460, 0))           # near the form, far from the hero
+	var other := foe(Vector2(100, 0))        # nearer to the hero
+	hero.DebugAttack(Vector2.UP)
+	await ticks(20)
+	ok("the_soul_throws_a_tear", near(lost(f), soul * 0.3) and lost(other) == 0.0, "%s of %s" % [lost(f), soul])
+	ok("no_mark_and_no_relic", f.StatusManager.PowerCount == 0 and not f.StatusManager.HasEffect(3), f.StatusManager.PowerCount)
+	hero.DebugAttack(Vector2.UP)
+	await ticks(12)
+	hero.DebugAttack(Vector2.UP)
+	await ticks(12)
+	hero.DebugAttack(Vector2.UP)
+	await ticks(40)
+	ok("three_times", near(lost(f), soul * 0.9) and forms().is_empty(), "%s of %s" % [lost(f), soul])
+
+	# The body stays: a slash, no parry, no shot sent back
+	await calm()
+	await ticks(90)
+	from = hero.global_position
+	var body: float = snap("damage")
+	ok("in_the_body", hero.InBodyForm)
+	await dash("move_left")
+	hero.global_position = from + Vector2(-400, 0)
+	f = foe(Vector2(435, 0))
+	var b: Node2D = load("res://scenes/enemies/EnemyProjectile.tscn").instantiate()
+	b.Speed = 1.0
+	b.Direction = Vector2.LEFT
+	b.position = from + Vector2(40, 6)
+	current_scene.add_child(b)
+	hero.DebugAttack(Vector2.UP)
+	await ticks(15)
+	ok("the_body_slashes", near(lost(f), body * 0.3) and body > soul, "%s of %s" % [lost(f), body])
+	ok("and_returns_nothing", is_instance_valid(b) and not b.IsDeflected)
+	await ticks(100)
+	await dash()
+	ok("only_one_at_a_time", forms().size() == 1 and forms()[0].global_position.distance_to(hero.global_position) < 250.0, forms().size())
+	await ticks(130)
+	ok("it_stays_for_3_s", forms().size() == 1)
+	await ticks(35)
+	ok("and_then_goes", forms().is_empty())
+
+	# Nobody there: nothing is used up. Rally gets nothing
+	await calm()
+	await dash("move_left")
+	hero.DebugAttack(Vector2.UP)
+	await ticks(3)
+	ok("without_a_foe_it_waits", forms().size() == 1 and forms()[0].Left == 3)
+	await ticks(100)
+	hero.DebugInvincible = false
+	hero.DebugSetHealthPool(12)
+	hero.TakeDamage(2)
+	from = hero.global_position
+	await dash("move_left")
+	hero.global_position = from + Vector2(-300, 0)
+	f = foe(Vector2(330, 0))
+	hero.DebugAttack(Vector2.UP)
+	await ticks(20)
+	ok("rally_gets_nothing", lost(f) > 0.0 and hero.DebugRallyPoints == 0 and snap("rally_won") == 0, "%s %s" % [lost(f), hero.DebugRallyPoints])
+	hero.DebugInvincible = true
+	gm.OnRoomCleared()
+	for d: Array in [["bottom", Vector2i.UP], ["top", Vector2i.DOWN], ["right", Vector2i.LEFT], ["left", Vector2i.RIGHT]]:
+		if rooms().IsRoomAt(Vector2i(4, 4) + d[1]):
+			rooms().EnterRoom(Vector2i(4, 4) + d[1], d[0])
+			break
+	await ticks(3)
+	ok("it_stays_in_its_room", forms().is_empty())

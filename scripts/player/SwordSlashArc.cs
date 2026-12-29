@@ -22,6 +22,8 @@ public partial class SwordSlashArc : Area2D
     public bool IsEcho { get; set; }
     /// <summary>With the Anvil Path a tap returns no shots and parries nothing, and the held cut bursts a Bleed instead of leaving one.</summary>
     public BladeBlow Blow { get; set; }
+    /// <summary>What its damage counts as when it is no attack of its own.</summary>
+    public Systems.DamageSource From { get; set; } = Systems.DamageSource.Relics;
     /// <summary>Statuses from relics.</summary>
     public List<Enemies.StatusEffectType> Statuses { get; set; } = new();
     /// <summary>Arc width in degrees (wider with extra-shot relics).</summary>
@@ -113,6 +115,7 @@ public partial class SwordSlashArc : Area2D
                 Damage = Damage,
                 Source = HitSource.Blade,
                 Attack = Attack,
+                From = From,
                 Element = Element,
                 ProcCoefficient = IsEcho ? 0f : 1f,
                 Direction = hitDir,

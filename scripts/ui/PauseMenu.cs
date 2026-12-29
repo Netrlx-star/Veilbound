@@ -329,7 +329,7 @@ public partial class PauseMenu : Control
         if (Systems.HeroPaths.Find(Systems.GameManager.Instance?.RunPath) is { } path) Explained("Path", path.Name, Systems.HeroPaths.Color, path.Rule);
 
         string dashKey = Systems.SettingsManager.Instance?.GetActionKeyName("dash") ?? "Shift";
-        float dashCd = (float)Player.PlayerController.DashCooldown * stats.DashCooldownMultiplier;
+        float dashCd = (float)(Player.PlayerController.Instance?.DashSeconds ?? Player.PlayerController.DashCooldown);
         AddTelemetryRow($"Dodge Dash [{dashKey}]", $"{dashCd:F1}s cooldown", stats.DashCooldownMultiplier < 1.0f ? CyanAccentColor : DefaultTextColor);
 
         _telemetryBox.AddChild(new HSeparator());

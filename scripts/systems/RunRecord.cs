@@ -165,7 +165,8 @@ public sealed class RunRecord
             var soul = CharacterCatalog.Get(PlayerClass.Wanderer);
             var body = CharacterCatalog.Get(PlayerClass.Bladesmith);
             return Line("Soul", b, soul.Damage * CharacterCatalog.SoulShare, soul.FireRate, false) + "\n"
-                 + Line("Blade", b, body.Damage * CharacterCatalog.BodyShare, body.FireRate, true);
+                 + Line("Blade", b, body.Damage * CharacterCatalog.BodyShare, body.FireRate, true)
+                 + (HeroPaths.Has(HeroPaths.LeftBehind) ? $"\nLeft behind: {LeftBehind.Strikes} x {LeftBehind.Share:P0} of its form" : "");
         }
         float damage = b.GetBase(Stat.Damage), delay = b.GetBase(Stat.FireDelay);
         if (HeroPaths.Has(HeroPaths.Anvil))

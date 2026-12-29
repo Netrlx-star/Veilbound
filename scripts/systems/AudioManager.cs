@@ -85,6 +85,7 @@ public enum SfxType
     GuardWarn, GuardBlow,
     AnvilCut,   // the held cut of a Path (HeroSounds.cs)
     StarsHome,  // the hanging stars of a Path fly back
+    BoneStrike, // the form left behind strikes
     // New ones at the end: the noise of a recording depends on its place in this list
 }
 

@@ -249,6 +249,7 @@ public partial class PlayerController : CharacterBody2D
             ["element"] = Hero?.Element?.Id ?? "",
             ["path"] = Systems.GameManager.Instance?.RunPath ?? "",
             ["charge"] = ChargeRatio,
+            ["dash_seconds"] = DashSeconds,
             ["power_ready"] = Powers.Ready,
             ["lost"] = Stats.Tally.Lost,
             ["won"] = Stats.Tally.Won,
@@ -761,6 +762,10 @@ public partial class PlayerController : CharacterBody2D
         _dashMeter?.SetRatio(DashReadyRatio);
     }
 
+    private static bool OnLeftBehind => Systems.HeroPaths.Has(Systems.HeroPaths.LeftBehind);
+    /// <summary>Seconds from one dash to the next.</summary>
+    public double DashSeconds => (OnLeftBehind ? LeftBehind.DashCooldown : DashCooldown) * Stats.DashCooldownMultiplier;
+
     private void StartDash()
     {
         var inputDir = ReadMoveInput();
@@ -774,10 +779,11 @@ public partial class PlayerController : CharacterBody2D
         Systems.GameEvents.RaiseDustKicked(GlobalPosition + Feet, -_dashDirection, 6);
         if (Hero?.DualForm == true)
         {
+            if (OnLeftBehind) LeftBehind.Stay(this, Ghost(Colors.White));
             SwapForm();
             Systems.GameEvents.RaiseFormChanged(this, InBodyForm);
         }
-        _dashCooldownMax = DashCooldown * Stats.DashCooldownMultiplier; // Wind Walker synergy shortens it
+        _dashCooldownMax = DashSeconds; // Wind Walker synergy shortens it
         _dashCooldownTimer = _dashCooldownMax;
         _afterimageTimer = 0.0;
 
@@ -806,43 +812,44 @@ public partial class PlayerController : CharacterBody2D
         }
     }
 
-    private void SpawnAfterimage()
+    /// <summary>The hero as they look now, as a picture of its own; its position is that of the picture from the hero.</summary>
+    private Sprite2D Ghost(Color tint)
     {
-        var scene = GetTree().CurrentScene;
-        if (scene == null || _sprite == null) return;
-
-        Sprite2D ghost;
+        if (_sprite == null) return null;
         var frameTex = _visual?.CurrentFrameTexture;
         if (frameTex != null)
         {
             // Ghost of the current animation frame of the pack art
-            ghost = new Sprite2D
+            return new Sprite2D
             {
                 Texture = frameTex,
                 FlipH = _visual.FlipH,
                 Offset = _visual.Offset,
-                GlobalPosition = _visual.GlobalPosition,
-                GlobalScale = _visual.GlobalScale,
-                Modulate = new Color(Hero.Element.Color, 0.45f),
-                ZIndex = ZIndex - 1
+                Position = _visual.GlobalPosition - GlobalPosition,
+                Scale = _visual.GlobalScale,
+                Modulate = tint
             };
         }
-        else
+        if (_sprite.Texture == null) return null;
+        return new Sprite2D
         {
-            if (_sprite.Texture == null) return;
-            ghost = new Sprite2D
-            {
-                Texture = _sprite.Texture,
-                FlipH = _sprite.FlipH,
-                Hframes = _sprite.Hframes,
-                Vframes = _sprite.Vframes,
-                Frame = _sprite.Frame,
-                GlobalPosition = _sprite.GlobalPosition,
-                GlobalScale = _sprite.GlobalScale,
-                Modulate = new Color(Hero.Element.Color, 0.45f),
-                ZIndex = ZIndex - 1
-            };
-        }
+            Texture = _sprite.Texture,
+            FlipH = _sprite.FlipH,
+            Hframes = _sprite.Hframes,
+            Vframes = _sprite.Vframes,
+            Frame = _sprite.Frame,
+            Position = _sprite.GlobalPosition - GlobalPosition,
+            Scale = _sprite.GlobalScale,
+            Modulate = tint
+        };
+    }
+
+    private void SpawnAfterimage()
+    {
+        var scene = GetTree().CurrentScene;
+        if (scene == null || Ghost(new Color(Hero.Element.Color, 0.45f)) is not { } ghost) return;
+        ghost.Position += GlobalPosition;
+        ghost.ZIndex = ZIndex - 1;
         scene.AddChild(ghost);
         if (!Systems.GraphicsQuality.FewerPieces)
             scene.AddChild(new ElementBurst { Element = Hero.Element, Position = GlobalPosition + new Vector2(0, 6), Trail = true });
@@ -1187,6 +1194,7 @@ public partial class PlayerController : CharacterBody2D
         ShowAttack(_backhand && _visual?.Has("attack2") == true ? "attack2" : "attack", direction);
         Systems.GameEvents.RaisePlayerAttacked(direction);
         AttackEcho.Leave(this, from, () => { Swing(from, direction, backhand, attack, AttackEcho.Share); EchoSound(sound); });
+        if (OnLeftBehind) LeftBehind.Repeat(GetTree());
     }
 
     private void Swing(Vector2 from, Vector2 direction, bool backhand, HeroAttack attack, float echo = 0f)
@@ -1293,6 +1301,7 @@ public partial class PlayerController : CharacterBody2D
         Systems.GameEvents.RaisePlayerAttacked(direction);
         Volley(spawnPos, direction, count, attack, shot: shot);
         AttackEcho.Leave(this, spawnPos, () => { Volley(spawnPos, direction, count, attack, echo); EchoSound(attack.Element.AttackSfx); });
+        if (OnLeftBehind) LeftBehind.Repeat(GetTree());
     }
 
     private void Volley(Vector2 spawnPos, Vector2 direction, int count, HeroAttack attack, float echo = 0f, StarShot shot = null)
