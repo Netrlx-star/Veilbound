@@ -120,6 +120,24 @@ func frame() -> void:
 	await start(1, false)
 	ok("only_when_chosen", gm.DebugRunPath() == "", gm.DebugRunPath())
 
+	# The pause menu fits with every text size and font
+	for h: int in [0, 1, 7]:
+		await start(h, true)
+		for size: int in 3:
+			for font_choice: int in 2:
+				root.get_node("SettingsManager").SetTextSize(size)
+				root.get_node("SettingsManager").SetFontChoice(font_choice)
+				await ticks(3)
+				cancel()
+				for i in 20: await process_frame
+				var panel: Control = part("PausePanel")
+				ok("pause_fits_%d_%d_%d" % [h, size, font_choice], panel.is_visible_in_tree() and panel.get_global_rect().size.y <= 717.0 and panel.get_global_rect().position.y >= 0.0, panel.get_global_rect())
+				cancel()
+				for i in 20: await process_frame
+	root.get_node("SettingsManager").SetTextSize(1)
+	root.get_node("SettingsManager").SetFontChoice(0)
+	await start(1, false)
+
 	# A save from before there were Paths
 	gm.OnRoomCleared()
 	await ticks(5)
@@ -169,6 +187,12 @@ func frame() -> void:
 	window.hide()
 	await ticks(5)
 	ok("the_altar_shows_the_path", texts(current_scene).contains("THE BLADESMITH · ANVIL") and texts(current_scene).contains("hold: 180"), texts(current_scene).left(600))
+
+func cancel() -> void:
+	var ev := InputEventAction.new()
+	ev.action = "ui_cancel"
+	ev.pressed = true
+	Input.parse_input_event(ev)
 
 # ── The attacks ──
 
@@ -253,6 +277,18 @@ func anvil() -> void:
 	Input.action_release("dash")
 	await ticks(20)
 	ok("a_dash_keeps_it", snap("charge") == 1.0)
+
+	# A pause takes the mouse button away: nothing is struck
+	await calm()
+	f = foe(Vector2(35, 0))
+	for steps: int in [60, 15]:
+		hero.DebugMouse(hero.global_position + Vector2.RIGHT * 200.0, true)
+		await ticks(steps)
+		paused = true
+		await ticks(5)
+		paused = false
+		await ticks(40)
+		ok("a_pause_drops_the_blow_%d" % steps, lost(f) == 0.0 and snap("charge") == 0.0 and not hero.get_node("AnvilSign").visible, "%s %s" % [lost(f), snap("charge")])
 
 	# Two quick taps: the second waits for the arm
 	await calm()
@@ -340,6 +376,15 @@ func anvil() -> void:
 	hero.DebugAddMod(2, 2, -0.8, "test")   # a fifth of the attack delay
 	await ticks(1)
 	ok("faster_but_never_under_0_3", near(slow, 0.6) and hero.AnvilTime >= 0.3 and hero.AnvilTime < slow, "%s %s" % [slow, hero.AnvilTime])
+	hero.DebugMouse(hero.global_position + Vector2.RIGHT * 200.0, true)
+	await ticks(60)
+	var shown: bool = hero.get_node("AnvilSign").visible
+	hero.DebugInvincible = false
+	hero.DebugSetHealthPool(1)
+	await ticks(80)
+	hero.TakeDamage(20)
+	await ticks(5)
+	ok("death_takes_the_sign_away", shown and not hero.get_node("AnvilSign").visible, shown)
 	gm.EndRun(true)
 	await ticks(10)
 	var stored: Array = gm.DebugRunHistory()
@@ -426,6 +471,30 @@ func stars() -> void:
 	ok("nor_one_that_has_hurt_nobody_yet", star.Hangs and lost(inside) == 0.0, lost(inside))
 	await let_go(60)
 	ok("but_whoever_stands_in_it_is_hurt_when_it_leaves", near(lost(inside), dmg * 0.6), lost(inside))
+
+	# What a boss leaves lying about: a star that hangs touches nothing, but tears it when it flies on
+	await stage()
+	var sounds: Node = root.get_node("AudioManager")
+	var heard: int = sounds.DebugPlayed("StarsHome")
+	await one(60)
+	var sac: Node2D = load("res://scripts/bosses/EggSac.cs").new()
+	room().add_child(sac)
+	sac.global_position = shots()[0].global_position
+	await ticks(20)
+	ok("a_hanging_star_breaks_no_sac", is_instance_valid(sac) and not sac.IsDone and shots().size() == 1)
+	await let_go(40)
+	ok("but_a_star_flying_on_does", not is_instance_valid(sac) or sac.IsDone)
+	ok("one_sound_for_all", sounds.DebugPlayed("StarsHome") == heard + 1, sounds.DebugPlayed("StarsHome") - heard)
+	hero.DebugAttack(Vector2.RIGHT)
+	await ticks(90)
+	ok("a_single_tap_is_heard_too", shots().is_empty() and sounds.DebugPlayed("StarsHome") >= heard + 1, sounds.DebugPlayed("StarsHome") - heard)
+	await stage()
+	heard = sounds.DebugPlayed("StarsHome")
+	hero.DebugMouse(hero.global_position + Vector2.RIGHT * 300.0, true)
+	await ticks(3)
+	hero.DebugMouse(hero.global_position + Vector2.RIGHT * 300.0, false)
+	await ticks(100)
+	ok("heard_after_a_tap_with_the_button", sounds.DebugPlayed("StarsHome") == heard + 1, sounds.DebugPlayed("StarsHome") - heard)
 
 	# Held for too long
 	await stage()

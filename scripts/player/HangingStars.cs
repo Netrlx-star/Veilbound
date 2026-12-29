@@ -24,6 +24,7 @@ public sealed class HangingStars
     private readonly PlayerController _hero;
     private readonly List<StarShot> _shots = new();   // the oldest first
     private float _idle;
+    private bool _heard;   // the sound comes once each time the hero stops
 
     public HangingStars(PlayerController hero) => _hero = hero;
 
@@ -42,9 +43,16 @@ public sealed class HangingStars
     public void Tick(float delta, bool attacking)
     {
         _idle = attacking ? 0f : _idle + delta;
-        bool called = _idle >= CallAfter;
-        if (called && !Called && Hanging > 0) Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.StarsHome);
-        Called = called;
+        Called = _idle >= CallAfter;
+        if (!Called) _heard = false;
+    }
+
+    /// <summary>A star flies home.</summary>
+    public void Turned()
+    {
+        if (_heard) return;
+        _heard = Called;
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.StarsHome);
     }
 
     /// <summary>A tear has just stopped. One shot too many: the oldest makes room.</summary>

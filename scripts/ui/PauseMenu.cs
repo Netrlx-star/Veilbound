@@ -61,6 +61,7 @@ public partial class PauseMenu : Control
 
         _vignetteOverlay = GetNodeOrNull<TextureRect>("%VignetteOverlay");
         _pausePanel = GetNodeOrNull<VBoxContainer>("%PausePanel");
+        if (_pausePanel != null) _pausePanel.Resized += FitHeight;
         _titleLabel = GetNodeOrNull<Label>("%TitleLabel");
         UiFonts.ApplyTitle(_titleLabel);
         // A little room in the header so the bobbing title never brushes the rune line above it
@@ -162,6 +163,14 @@ public partial class PauseMenu : Control
         _titleTimer += (float)delta * 2.0f;
         _titleLastWritten = new Vector2(_titleBasePos.X, _titleBasePos.Y + Mathf.Sin(_titleTimer) * 2.5f);
         _titleLabel.Position = _titleLastWritten;
+    }
+
+    /// <summary>With large text the hero's column is taller than the window: then the whole menu is drawn a little smaller.</summary>
+    private void FitHeight()
+    {
+        if (_pausePanel.GetParent() is not Control frame) return;
+        frame.PivotOffset = frame.Size / 2f;
+        frame.Scale = Vector2.One * Mathf.Min(1f, (GetViewportRect().Size.Y - 8f) / Mathf.Max(1f, _pausePanel.Size.Y));
     }
 
     private bool _hasTitleBase;
@@ -326,7 +335,7 @@ public partial class PauseMenu : Control
             _telemetryBox.AddChild(text);
         }
         Explained("Power", played.Element.PowerName, played.TitleColor, played.Element.PowerText);
-        if (Systems.HeroPaths.Find(Systems.GameManager.Instance?.RunPath) is { } path) Explained("Path", path.Name, Systems.HeroPaths.Color, path.Rule);
+        if (Systems.HeroPaths.Find(Systems.GameManager.Instance?.RunPath) is { } path) Explained("Path", path.Name, Systems.HeroPaths.Color, path.Special);   // the whole rule is in the Reliquary: here it would be too tall
 
         string dashKey = Systems.SettingsManager.Instance?.GetActionKeyName("dash") ?? "Shift";
         float dashCd = (float)(Player.PlayerController.Instance?.DashSeconds ?? Player.PlayerController.DashCooldown);

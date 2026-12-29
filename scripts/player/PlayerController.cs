@@ -979,6 +979,22 @@ public partial class PlayerController : CharacterBody2D
     /// <summary>Seconds to hold for the cut.</summary>
     public float AnvilTime => Mathf.Max(AnvilFastest, 2f * Stats.FireRate);
 
+    /// <summary>A pause or another window takes the mouse button away: a blow that was held back is dropped, not struck.</summary>
+    public override void _Notification(int what)
+    {
+        if (_charge <= 0f || Hero == null) return;
+        if (what == NotificationApplicationFocusOut || what == NotificationWMWindowFocusOut
+            || (what == NotificationUnpaused && GetShootDirection() == Vector2.Zero)) DropCharge();
+    }
+
+    private void DropCharge()
+    {
+        _charge = 0f;
+        _tapWaits = false;
+        _anvilSign?.Show(0f, _chargeDir);
+        _chargeOrb?.SetRatio(0f);
+    }
+
     private void HandleAnvil(double delta, Vector2 shootDir)
     {
         if (shootDir != Vector2.Zero)
@@ -1668,6 +1684,7 @@ public partial class PlayerController : CharacterBody2D
         // The bell follows when the music has sunk (MusicDirector)
         // Disable player input and collision
         SetPhysicsProcess(false);
+        DropCharge();
         _collisionShape.SetDeferred("disabled", true);
 
         _motion.Rest();

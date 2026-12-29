@@ -56,6 +56,7 @@ public partial class Projectile : Area2D
     private enum StarWay { Out, Hangs, Home }
     private StarWay _star;
     private float _hung;
+    private uint _layer;
     private int _mayHit;   // foes left on this way
     /// <summary>It hangs in the air: it hurts nobody and touches nothing.</summary>
     public bool Hangs => Shot != null && _star == StarWay.Hangs && !_dead;
@@ -139,6 +140,8 @@ public partial class Projectile : Area2D
     private void Hang()
     {
         _star = StarWay.Hangs;
+        _layer = CollisionLayer;
+        SetDeferred(CollisionObject2D.PropertyName.CollisionLayer, 0u);   // sacs, webs and orbs meet it anew when it flies on
         _flying--;
         SelfModulate = Colors.White;
         PlayerController.Instance?.Stars.Stopped();
@@ -170,6 +173,8 @@ public partial class Projectile : Area2D
     public void GoHome()
     {
         _star = StarWay.Home;
+        SetDeferred(CollisionObject2D.PropertyName.CollisionLayer, _layer);
+        PlayerController.Instance?.Stars.Turned();
         _flying++;
         _mayHit = FoesPerWay;
         ClearHits();
