@@ -134,15 +134,7 @@ public partial class StatusEffectManager : Node
                 existing.Stacks++;
                 if (existing.Stacks >= 3)
                 {
-                    // Bleed rupture burst!
-                    float burst = _enemy.TakeHit(RuptureDamage, new(Systems.HitWeight.Heavy, From(Systems.HeroPower.Rupture), _enemy.LastBlow, _enemy.HitElement, ShowNumber: false));
-                    // The steel cut is the Bladesmith's, whatever made the last stack: with other heroes a Rupture keeps the plain look
-                    if (burst > 0f && Player.PlayerController.Instance?.Hero?.Element is { Power: Systems.HeroPower.Rupture } steel)
-                        Systems.GameEvents.RaisePowerStruck(new(steel, _enemy.GlobalPosition, _enemy.LastBlow) { HalfWidth = _enemy.HalfWidth });
-                    if (burst > 0f && _enemy.ShowsDamageNumbers)
-                        UI.FloatingCombatText.SpawnPower(GetTree().CurrentScene, _enemy.OverHead, $"💥 RUPTURE! {Mathf.Max(1, Mathf.RoundToInt(burst))}", new Color(0.98f, 0.25f, 0.35f));
-                    _activeEffects.Remove(type);
-                    UpdateModulation();
+                    Rupture();
                     return;
                 }
             }
@@ -159,6 +151,20 @@ public partial class StatusEffectManager : Node
             };
         }
 
+        UpdateModulation();
+    }
+
+    /// <summary>The Bleed on this foe bursts, however many stacks there are. Nothing happens without one.</summary>
+    public void Rupture()
+    {
+        if (_enemy == null || BleedStacks == 0) return;
+        float burst = _enemy.TakeHit(RuptureDamage, new(Systems.HitWeight.Heavy, From(Systems.HeroPower.Rupture), _enemy.LastBlow, _enemy.HitElement, ShowNumber: false));
+        // The steel cut is the Bladesmith's, whatever made the last stack: with other heroes a Rupture keeps the plain look
+        if (burst > 0f && Player.PlayerController.Instance?.Hero?.Element is { Power: Systems.HeroPower.Rupture } steel)
+            Systems.GameEvents.RaisePowerStruck(new(steel, _enemy.GlobalPosition, _enemy.LastBlow) { HalfWidth = _enemy.HalfWidth });
+        if (burst > 0f && _enemy.ShowsDamageNumbers)
+            UI.FloatingCombatText.SpawnPower(GetTree().CurrentScene, _enemy.OverHead, $"💥 RUPTURE! {Mathf.Max(1, Mathf.RoundToInt(burst))}", new Color(0.98f, 0.25f, 0.35f));
+        _activeEffects.Remove(StatusEffectType.Bleed);
         UpdateModulation();
     }
 

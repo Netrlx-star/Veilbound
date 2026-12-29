@@ -57,7 +57,7 @@ public partial class ParryHint : Label
         _toldAt = boss;
         _left = Seconds;
         settings.SetParryHintsLeft(settings.ParryHintsLeft - 1);
-        Text = "Strike the boss when it flashes gold to parry!";
+        Text = Systems.HeroPaths.Has(Systems.HeroPaths.Anvil) ? "Hold your cut and let go when the boss flashes gold to parry!" : "Strike the boss when it flashes gold to parry!";
         Text += $"  [{settings.AttackKeys()}]";
     }
 }

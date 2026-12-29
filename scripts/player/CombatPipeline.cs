@@ -51,6 +51,8 @@ public class HitContext
     public string Label;
     /// <summary>Labels that come together stand above each other: 0 is the lowest.</summary>
     public int LabelRow;
+    /// <summary>A bleeding foe bursts at once (the Anvil's held cut).</summary>
+    public bool Ruptures;
     /// <summary>What the foe really lost: 0 if it couldn't be hurt. Known once the hit has landed.</summary>
     public float Dealt;
 
@@ -114,13 +116,14 @@ public static class CombatPipeline
                 float potency = ctx.StatusPotency * (status == StatusEffectType.Burn ? (player?.Stats.BurnPotencyMult ?? 1f) : 1f);
                 enemy.StatusManager?.ApplyEffect(status, ctx.StatusDuration, ctx.Damage * potency);
             }
+        if (ctx.Ruptures) enemy.StatusManager?.Rupture();
         enemy.HitElement = null;   // only now: the Bladesmith's Rupture bursts in a status and shows his element too
 
         // Bloodbound Rally: the hero's own attacks win back recently lost health, each once (echoes, shards and familiars have none)
         if (ctx.Attack is { StruckBack: false } own && dealt > 0f && player?.Stats.RallyHealth > 0)
         {
             own.StruckBack = true;
-            player.StrikeBack(player.Rally.Worth(ctx.Source == HitSource.Blade, own.Charged));
+            player.StrikeBack(player.Rally.Worth(ctx.Source == HitSource.Blade, own.Charged) * own.Swings);
         }
 
         ctx.Damage = damage;

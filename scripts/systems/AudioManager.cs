@@ -83,6 +83,7 @@ public enum SfxType
     BurstFan, BurstRing, BurstSpiral,
     BossCrack,    // a part comes off a beaten boss
     GuardWarn, GuardBlow,
+    AnvilCut,   // the held cut of a Path (HeroSounds.cs)
     // New ones at the end: the noise of a recording depends on its place in this list
 }
 

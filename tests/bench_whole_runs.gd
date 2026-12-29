@@ -7,6 +7,7 @@ extends "res://tests/game/test_boss_fights.gd"
 # Run it like a test, with a profile folder of its own (see tests/run_tests.ps1), --headless --fixed-fps 60, and:
 # W_HERO 0..7, W_FIRST first seed, W_SEEDS how many, W_MODE 0 Normal 1 Hard 2 Nightmare, W_KIT none|careful|greedy, W_STYLE 0 only tears 1 only
 # blade (the Mummer), W_DODGE, W_BURDEN ids of burdens with commas, W_BOT nodash|dash, W_DMG times the hero's damage, W_PICK 0 the first of two relics 1 the one with more damage.
+# W_PATH 1: with the hero's Path. W_RHYTHM for Anvil: both (tap, then cut)|tap|hold.
 # Prints WHOLE (averages of a run), CAUSE (health lost by cause) and ROWS (seed:lost:won by striking back:lowest:deaths).
 
 # What a relic adds to the damage of an ordinary hero, roughly, in percent (W_PICK=1)
@@ -85,6 +86,31 @@ func tick():
 			life = top
 		sync()
 
+# ── Anvil: the button as a hand would press it, 4 steps (0.07 s) for every change ──
+var anvil := false
+var blow := 0      # 0 holds for a cut, 1 lets go, 2 taps, 3 lets go
+var blow_t := 0
+
+func anvil_down(near: bool) -> bool:
+	blow_t += 1
+	var rhythm: String = env("W_RHYTHM", "both")
+	var need: int = 4
+	if blow == 0:
+		if rhythm == "tap" and near: need = 4
+		else: need = int(hero.AnvilTime * 60.0) + 2
+	if blow_t > need and (blow != 0 or near):
+		blow_t = 1
+		blow = (blow + 1) % (4 if rhythm == "both" else 2)
+	return blow % 2 == 0
+
+func attack(dt: float):
+	if not anvil: super(dt); return
+	var d: Vector2 = aim_at() - hero.global_position
+	var want := ("shoot_right" if d.x > 0 else "shoot_left") if absf(d.x) > absf(d.y) else ("shoot_down" if d.y > 0 else "shoot_up")
+	# In reach of the blade; with a relic that makes the blade send a wave, from further away
+	if not anvil_down(d.length() < (85.0 if hero.DebugSnapshot()["behaviours"].is_empty() else 220.0)): want = ""
+	for a in ["shoot_up", "shoot_down", "shoot_left", "shoot_right"]: press(a, a == want)
+
 func let_go():
 	release_all(); held = ""
 
@@ -141,6 +167,8 @@ func play(blade: bool, reach: float):
 		charge_t += 1.0 / 60.0
 		if charge_t > 0.1 and held != "": want = held
 		if charge_t > 0.85 and (minf(absf(d.x), absf(d.y)) < 34.0 or charge_t > 1.6): charge_t = 0.0; let_go_attack(); return
+	if anvil and not anvil_down(d.length() < 75.0):
+		let_go_attack(); return
 	if want != held:
 		if held != "": Input.action_release(held)
 		Input.action_press(want); held = want
@@ -237,6 +265,7 @@ func run():
 	while runs < int(env("W_SEEDS", "20")) and sd < firstseed + 100:
 		gm.DebugUnlockAll()
 		gm.SelectedClass = h; gm.SelectedDifficulty = int(env("W_MODE", "0"))
+		for id in ["wanderer", "bladesmith", "sundered"]: gm.DebugSetPref("path_" + id, int(env("W_PATH", "0")))
 		gm.DebugChooseBurdens(env("W_BURDEN", ""))   # ids, separated by commas
 		gm.DebugSetNextSeed(str(sd)); gm.StartNewRun()
 		seed(sd)
@@ -245,6 +274,7 @@ func run():
 		if int(env("W_STYLE", "-1")) >= 0 and hero.DebugSnapshot()["attack"] != int(env("W_STYLE", "-1")):
 			gm.EndRun(false); await ticks(5); sd += 1; continue
 		runs += 1
+		anvil = hero.DebugSnapshot()["path"] == "anvil"
 		var g0 = stats.get("gross", 0); var ral0 = stats.get("rally", 0); low_life = 99
 		seen_picks = {}; deaths = []; rallied = 0
 		top = hero.DebugSnapshot()["max_hp"]; life = top

@@ -23,8 +23,8 @@ Three heroes get one. It must be different, not stronger, and the normal hero mu
 
 | | Rule |
 |---|---|
-| Tap | a slash for 0.7x that leaves a Bleed. It returns no shots and parries nothing, but still cuts silk and bursts fragile orbs |
-| Hold and let go | a 180 degree cut for 2x. A bleeding foe ruptures at once (12). It leaves no Bleed itself. **Only this cut returns shots and parries** |
+| Tap | a slash for 0.8x that leaves a Bleed. It returns no shots and parries nothing, but still cuts silk and bursts fragile orbs |
+| Hold and let go | a 180 degree cut for 2.25x. A bleeding foe ruptures at once (12). It leaves no Bleed itself. **Only this cut returns shots and parries** |
 | Charge time | twice the attack delay: 0.6 s at the start, shorter with attack speed, never under 0.3 s |
 | While holding | you walk at 75%. The charge can be kept as long as you like, and a dash keeps it |
 | Let go too early | it is a tap |
@@ -36,11 +36,15 @@ Three heroes get one. It must be different, not stronger, and the normal hero mu
 | Damage per second | start | double damage | double attack speed |
 |---|---|---|---|
 | normal Bladesmith | 35 | 57 | 70 |
-| **Anvil, tap then hold** | **38** | **60** | **62** |
-| Anvil, only taps | 29 | 44 | 57 |
-| Anvil, only holding | 20 | 40 | 37 |
+| **Anvil, tap then hold** | **41** | **66** | **67** |
+| Anvil, only taps | 31 | 48 | 61 |
+| Anvil, only holding | 23 | 45 | 42 |
 
 These are sums, not measurements: every blow hits and the finger needs 0.05 to 0.08 s. The report's bonus for a perfect release is left out: the rhythm is the skill already.
+
+**Measured while building** (bot, 24 whole runs each, greedy with relics). With the first numbers, tap 0.7x and cut 2x, the bosses took 14% longer than with the normal Bladesmith and the Weaver 29%.
+With 0.8x and 2.25x it is 10% in all: Goliath 3%, Sovereign 5%, the Weaver 25%, because the normal blade sends her needles back all the time without being asked and the bot never aims its cut at them.
+Rooms on floor 1 take 4% longer. Only holding takes 31% longer at the bosses than the normal Bladesmith.
 
 ## 3. Wanderer: Hanging Stars (Space)
 **You decide when they come home, and from where.**

@@ -20,6 +20,8 @@ public partial class SwordSlashArc : Area2D
     public Systems.HeroElement Element { get; set; }
     /// <summary>The Second Hand's copy of a swing: it hurts, but sets off no relic, returns no shots, cuts no silk and breaks no boss's guard.</summary>
     public bool IsEcho { get; set; }
+    /// <summary>With the Anvil Path a tap returns no shots and parries nothing, and the held cut bursts a Bleed instead of leaving one.</summary>
+    public BladeBlow Blow { get; set; }
     /// <summary>Statuses from relics.</summary>
     public List<Enemies.StatusEffectType> Statuses { get; set; } = new();
     /// <summary>Arc width in degrees (wider with extra-shot relics).</summary>
@@ -94,7 +96,7 @@ public partial class SwordSlashArc : Area2D
 
         if (body is Enemies.BaseEnemy enemy)
         {
-            if (!IsEcho) enemy.OnMeleeHit(SlashDirection);
+            if (!IsEcho && Blow != BladeBlow.Tap) enemy.OnMeleeHit(SlashDirection);
             Vector2 hitDir = (enemy.GlobalPosition - GlobalPosition).Normalized();
             if (hitDir == Vector2.Zero) hitDir = SlashDirection;
 
@@ -103,8 +105,11 @@ public partial class SwordSlashArc : Area2D
             var statuses = new List<Enemies.StatusEffectType>(Statuses);
             if (Attack?.Element?.Power == Systems.HeroPower.Rupture && !statuses.Contains(Enemies.StatusEffectType.Bleed))
                 statuses.Add(Enemies.StatusEffectType.Bleed);
+            bool cut = Blow == BladeBlow.Cut;
+            if (cut) statuses.Remove(Enemies.StatusEffectType.Bleed);
             CombatPipeline.HitEnemy(enemy, new HitContext
             {
+                Ruptures = cut && !IsEcho,
                 Damage = Damage,
                 Source = HitSource.Blade,
                 Attack = Attack,
@@ -135,6 +140,7 @@ public partial class SwordSlashArc : Area2D
             if (projectile.IsParked) return;
             // Fragile orbs burst under the blade instead of bouncing back
             if (projectile.Kind == Bosses.Spine.BulletKind.Fragile && !projectile.IsDeflected) { projectile.Pop(); return; }
+            if (Blow == BladeBlow.Tap) return;
             if (!projectile.IsDeflected)
             {
                 Systems.GameEvents.RaiseProjectileDeflected();
@@ -152,5 +158,8 @@ public partial class SwordSlashArc : Area2D
         if (_slashProgress >= 1.0f) return;
 
         ElementArt.DrawSlash(this, Attack?.Element ?? Element ?? Systems.ElementCatalog.Get("steel"), Backhand ? _startAngle + _sweepAngle : _startAngle, Backhand ? -_sweepAngle : _sweepAngle, SlashRadius, _slashProgress, _glow);
+        if (Blow == BladeBlow.Cut)   // a second, thin edge outside: the cut is told from a tap at a glance
+            DrawArc(Vector2.Zero, SlashRadius * (1.04f + 0.10f * _slashProgress), _startAngle, _startAngle + _sweepAngle, 32,
+                new Color(Systems.ElementCatalog.Get("steel").Core, 0.8f * (1f - _slashProgress)), 2.5f);
     }
 }

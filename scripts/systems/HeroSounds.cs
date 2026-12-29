@@ -54,6 +54,8 @@ public partial class AudioManager
         // ── Powers (measured by test_hero_signatures.gd) ──
         // Anvil and a dull tear
         HeroPower(SfxType.SteelPower, 0.30f, [Tone(170f, 70f, 0.8f, 16f), Hiss(1500f, 500f, 1.5f, 15f, 1.2f, delay: 0.02f) with { Crackle = 110f }, .. Ring(365f, 1f, 11f, 0f, 1f, 2.76f, 5.4f)]);
+        // The held cut of the Anvil Path: a heavy blade through the air, then the hammer
+        HeroPower(SfxType.AnvilCut, 0.26f, [Hiss(1700f, 620f, 0.9f, 15f, 1.3f), Tone(150f, 62f, 1f, 14f, delay: 0.03f) with { Drive = 1.3f }, .. Ring(292f, 0.45f, 13f, 0.03f, 1f, 2.76f)]);
         // A low bell, then a softer one below it
         HeroPower(SfxType.StarPower, 0.35f, [.. Ring(494f, 1f, 9f, 0f, 1f, 2.0f), .. Ring(370f, 0.7f, 7f, 0.10f, 1f, 2.0f)]);
         // A deep burst with crackle

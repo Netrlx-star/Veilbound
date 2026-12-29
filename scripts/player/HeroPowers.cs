@@ -5,6 +5,9 @@ using Veilbound.Systems;
 
 namespace Veilbound.Player;
 
+/// <summary>How a blade strikes. Tap and Cut belong to the Anvil Path.</summary>
+public enum BladeBlow { Slash, Tap, Cut }
+
 /// <summary>
 /// One attack the hero made: the slash, or all the tears of one shot, share it. Echoes, shards, bell shots and
 /// familiars have none, so powers never count them. It keeps the element it was made with: a tear still in the
@@ -21,6 +24,9 @@ public sealed class HeroAttack
     public bool HasHit { get; set; }
     /// <summary>A fully charged fireball.</summary>
     public bool Charged { get; init; }
+    public BladeBlow Blow { get; init; }
+    /// <summary>What it counts for with Rally: the held cut is worth two swings.</summary>
+    public int Swings => Blow == BladeBlow.Cut ? 2 : 1;
     /// <summary>It has counted for Rally (RallyCount).</summary>
     public bool StruckBack { get; set; }
     private readonly HashSet<ulong> _foes = new();
@@ -67,10 +73,10 @@ public sealed class HeroPowers
     public HeroPowers(PlayerController hero) => _hero = hero;
 
     /// <summary>Starts an attack: call once per slash or shot, and hand the result to everything it sends out.</summary>
-    public HeroAttack Begin(HeroElement element, float share = 1f, bool charged = false)
+    public HeroAttack Begin(HeroElement element, float share = 1f, bool charged = false, BladeBlow blow = BladeBlow.Slash)
     {
         Counts.PowerAttacks++;
-        return new HeroAttack { Element = element, BaseDamage = Counts.Damage * share, Charged = charged, Star = element?.Power == HeroPower.BrightStar && Counts.PowerAttacks % StarEvery == 0 };
+        return new HeroAttack { Element = element, BaseDamage = Counts.Damage * share, Charged = charged, Blow = blow, Star = element?.Power == HeroPower.BrightStar && Counts.PowerAttacks % StarEvery == 0 };
     }
 
     /// <summary>The next attack (Bright Star) or hit (Wisp, Toll) sets off the power.</summary>
@@ -88,7 +94,7 @@ public sealed class HeroPowers
     /// <summary>The hero's next hit on this foe sets off the power.</summary>
     public bool ReadyOn(BaseEnemy foe) => foe.StatusManager is { } status && _hero.Hero?.Element?.Power switch
     {
-        HeroPower.Rupture => status.BleedStacks >= 2,
+        HeroPower.Rupture => status.BleedStacks >= (HeroPaths.Has(HeroPaths.Anvil) ? 1 : 2),   // the held cut bursts any bleeding foe
         HeroPower.Icebreak => status.PowerCount >= IceHits - 1,
         HeroPower.Reckoning => _hero.InBodyForm && status.PowerCount >= MarkMax - 1,   // only a body hit cuts, and it makes the last mark itself
         _ => false

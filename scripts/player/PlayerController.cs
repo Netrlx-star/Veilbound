@@ -162,6 +162,8 @@ public partial class PlayerController : CharacterBody2D
 
         _chargeOrb = new ChargeOrb { Name = "ChargeOrb", Position = new Vector2(0, -12) };
         AddChild(_chargeOrb);
+        _anvilSign = new AnvilSign { Name = "AnvilSign" };
+        AddChild(_anvilSign);
         AddChild(new PowerGlow { Name = "PowerGlow", Position = new Vector2(0, 14) });
 
         // A new run hands out the hero's starting items (a continued run has them in its save)
@@ -244,6 +246,8 @@ public partial class PlayerController : CharacterBody2D
             ["form_body"] = InBodyForm,
             ["dashing"] = IsDashing,
             ["element"] = Hero?.Element?.Id ?? "",
+            ["path"] = Systems.GameManager.Instance?.RunPath ?? "",
+            ["charge"] = ChargeRatio,
             ["power_ready"] = Powers.Ready,
             ["lost"] = Stats.Tally.Lost,
             ["won"] = Stats.Tally.Won,
@@ -328,6 +332,8 @@ public partial class PlayerController : CharacterBody2D
     }
 
     public void DebugFireball(Vector2 direction) => ReleaseFireball(direction);
+    /// <summary>The held cut of the Anvil Path (debug/test helper).</summary>
+    public void DebugCut(Vector2 direction) => SlashSword(direction.Normalized(), cut: true);
 
     /// <summary>Sword arc width and reach for the current stats (debug/test helper).</summary>
     public Vector2 DebugBladeShape() => new(BladeSweepDegrees(Stats.Multishot), BladeRadius(Stats.ProjectileRange));
@@ -869,6 +875,7 @@ public partial class PlayerController : CharacterBody2D
             speedFactor = _slowFactor;
             if (_slowTimer <= 0) _slowFactor = 1.0f;
         }
+        if (OnAnvil && _charge > ChargePoseAfter) speedFactor *= AnvilWalk;   // a tap slows nobody down
 
         Velocity = inputDir.Normalized() * Stats.MoveSpeed * speedFactor;
 
@@ -953,8 +960,43 @@ public partial class PlayerController : CharacterBody2D
     private Vector2 _chargeDir = Vector2.Right;
     private ChargeOrb _chargeOrb;
 
-    /// <summary>0..1 charge of the Pyre Acolyte's fireball (for the HUD orb and tests).</summary>
-    public float ChargeRatio => Mathf.Clamp(_charge / ChargeTime, 0f, 1f);
+    /// <summary>0..1 charge of the Pyre Acolyte's fireball or of the Anvil's cut (for the signs and tests).</summary>
+    public float ChargeRatio => Mathf.Clamp(_charge / (OnAnvil ? AnvilTime : ChargeTime), 0f, 1f);
+
+    // ── The Bladesmith's Path, Anvil: tap = a light slash that leaves a Bleed, hold and let go = a wide cut that bursts it ──
+    public const float AnvilTap = 0.8f, AnvilCut = 2.25f, AnvilWalk = 0.75f, AnvilFastest = 0.3f, AnvilSweep = 180f;
+    private AnvilSign _anvilSign;
+    private bool _tapWaits;   // let go before the arm was free again: the slash comes as soon as it is
+    private static bool OnAnvil => Systems.HeroPaths.Has(Systems.HeroPaths.Anvil);
+    /// <summary>Seconds to hold for the cut.</summary>
+    public float AnvilTime => Mathf.Max(AnvilFastest, 2f * Stats.FireRate);
+
+    private void HandleAnvil(double delta, Vector2 shootDir)
+    {
+        if (shootDir != Vector2.Zero)
+        {
+            _charge += (float)delta;
+            _chargeDir = shootDir;
+        }
+        else if (_charge > 0f)
+        {
+            if (_charge >= AnvilTime)
+            {
+                SlashSword(_chargeDir, cut: true);
+                _shootCooldown = Stats.FireRate;
+                _tapWaits = false;
+            }
+            else _tapWaits = true;
+            _charge = 0f;
+        }
+        if (_tapWaits && _shootCooldown <= 0)
+        {
+            _tapWaits = false;
+            SlashSword(_chargeDir);
+            _shootCooldown = Stats.FireRate;
+        }
+        _anvilSign.Show(_charge > ChargePoseAfter ? ChargeRatio : 0f, _chargeDir);
+    }
 
     private void HandleChargeAttack(double delta, Vector2 shootDir)
     {
@@ -1031,6 +1073,7 @@ public partial class PlayerController : CharacterBody2D
             HandleChargeAttack(delta, shootDir);
             return;
         }
+        if (OnAnvil) { HandleAnvil(delta, shootDir); return; }
         if (shootDir != Vector2.Zero && _shootCooldown <= 0)
         {
             switch (Hero?.Attack ?? Systems.AttackStyle.Tears)
@@ -1112,7 +1155,8 @@ public partial class PlayerController : CharacterBody2D
     /// <summary>Sword reach: 54 px at base range (300), scaled with range, 0.8×–1.6×.</summary>
     public static float BladeRadius(float range) => 54f * Mathf.Clamp(range / 300f, 0.8f, 1.6f);
 
-    private void SlashSword(Vector2 direction)
+    /// <summary>One swing. cut: the held one of the Anvil Path, where any other is a tap.</summary>
+    private void SlashSword(Vector2 direction, bool cut = false)
     {
         if (direction.X != 0 && _sprite != null)
         {
@@ -1123,20 +1167,25 @@ public partial class PlayerController : CharacterBody2D
         _sinceSwing = 0f;
 
         var from = GlobalPosition;
-        var attack = Powers.Begin(Hero.Element, ShotShare.Blade(Stats.Multishot));
+        var blow = !OnAnvil ? BladeBlow.Slash : cut ? BladeBlow.Cut : BladeBlow.Tap;
+        var attack = Powers.Begin(Hero.Element, ShotShare.Blade(Stats.Multishot) * (blow == BladeBlow.Tap ? AnvilTap : 1f), blow: blow);
+        var sound = cut ? Systems.SfxType.AnvilCut : Hero.Element.AttackSfx;
         bool backhand = _backhand;
         Swing(from, direction, backhand, attack);
 
         // Subtle thrust impulse forward with the swing
         Velocity += direction * 70.0f;
-        Systems.AudioManager.Instance?.PlaySfx(Hero.Element.AttackSfx);
+        Systems.AudioManager.Instance?.PlaySfx(sound);
+        if (cut) Systems.CameraShaker.Shake(0.12f);
         ShowAttack(_backhand && _visual?.Has("attack2") == true ? "attack2" : "attack", direction);
         Systems.GameEvents.RaisePlayerAttacked(direction);
-        AttackEcho.Leave(this, from, () => { Swing(from, direction, backhand, attack, AttackEcho.Share); EchoSound(attack.Element.AttackSfx); });
+        AttackEcho.Leave(this, from, () => { Swing(from, direction, backhand, attack, AttackEcho.Share); EchoSound(sound); });
     }
 
     private void Swing(Vector2 from, Vector2 direction, bool backhand, HeroAttack attack, float echo = 0f)
     {
+        bool cut = attack.Blow == BladeBlow.Cut;
+        float damage = attack.BaseDamage * (cut ? AnvilCut : 1f);
         // Projectile relics shape the blade too: extra shots widen the arc and add weight, range lengthens it
         var slash = new SwordSlashArc
         {
@@ -1145,10 +1194,11 @@ public partial class PlayerController : CharacterBody2D
             IsEcho = echo > 0f,
             SlashDirection = direction,
             Backhand = backhand,
-            Damage = attack.BaseDamage * (echo > 0f ? echo : 1f),
+            Blow = attack.Blow,
+            Damage = damage * (echo > 0f ? echo : 1f),
             KnockbackForce = Stats.KnockbackForce,
             Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses),
-            SweepDegrees = BladeSweepDegrees(Stats.Multishot),
+            SweepDegrees = cut ? Mathf.Max(AnvilSweep, BladeSweepDegrees(Stats.Multishot)) : BladeSweepDegrees(Stats.Multishot),
             SlashRadius = BladeRadius(Stats.ProjectileRange),
             GlobalPosition = from + direction * 16.0f
         };
@@ -1162,7 +1212,7 @@ public partial class PlayerController : CharacterBody2D
             wave.Source = HitSource.BladeEcho;
             wave.Direction = direction;
             wave.Speed = Stats.ProjectileSpeed * 1.1f;
-            wave.Damage = attack.BaseDamage * BladeEchoDamage;
+            wave.Damage = damage * BladeEchoDamage;
             wave.MaxRange = Stats.ProjectileRange * 0.75f;
             wave.Knockback = Stats.KnockbackForce * 0.4f;
             wave.Statuses = new System.Collections.Generic.List<Enemies.StatusEffectType>(Stats.InflictedStatuses);

@@ -16,8 +16,8 @@ public static class HeroPaths
 
     public static readonly IReadOnlyList<HeroPath> All = new[]
     {
-        new HeroPath(Anvil, "bladesmith", "Anvil", "⚒", "Tap: slash 0.7x · hold: 180° cut 2x", "The held cut tears wounds open and parries",
-            "Tap: a slash for 0.7x that leaves a Bleed. Hold and let go: a wide cut for 2x that bursts a bleeding foe at once. Only the cut returns shots and parries. You walk slower while you hold."),
+        new HeroPath(Anvil, "bladesmith", "Anvil", "⚒", "Tap: slash 0.8x · hold: 180° cut 2.25x", "The held cut tears wounds open and parries",
+            "Tap: a slash for 0.8x that leaves a Bleed. Hold and let go: a wide cut for 2.25x that bursts a bleeding foe at once. Only the cut returns shots and parries. You walk slower while you hold."),
         new HeroPath(HangingStars, "wanderer", "Hanging Stars", "✶", "Stars that hang in the air, 0.6x each way", "Let go and they all fly back to you",
             "Your shots stop on their way and hang there. Stop attacking and all fly back to you, for 0.6x each way. One that hangs over 2.5 s, or a seventh, makes the oldest go out."),
         new HeroPath(LeftBehind, "sundered", "Left Behind", "⏳", null, "The form you leave strikes 3 times more",
