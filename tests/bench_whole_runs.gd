@@ -8,6 +8,7 @@ extends "res://tests/game/test_boss_fights.gd"
 # W_HERO 0..7, W_FIRST first seed, W_SEEDS how many, W_MODE 0 Normal 1 Hard 2 Nightmare, W_KIT none|careful|greedy, W_STYLE 0 only tears 1 only
 # blade (the Mummer), W_DODGE, W_BURDEN ids of burdens with commas, W_BOT nodash|dash, W_DMG times the hero's damage, W_PICK 0 the first of two relics 1 the one with more damage.
 # W_PATH 1: with the hero's Path. W_RHYTHM for Anvil: both (tap, then cut)|tap|hold; for Hanging Stars: both (2 s, then a pause of 0.3 s)|hold.
+# W_DASH 1: dashes whenever it can, so the Sundered changes form all the time.
 # Prints WHOLE (averages of a run), CAUSE (health lost by cause) and ROWS (seed:lost:won by striking back:lowest:deaths).
 
 # What a relic adds to the damage of an ordinary hero, roughly, in percent (W_PICK=1)
@@ -184,6 +185,12 @@ func play(blade: bool, reach: float):
 		if held != "": Input.action_release(held)
 		Input.action_press(want); held = want
 
+# For the Sundered: a dash as soon as the last one has cooled down
+func swap():
+	if env("W_DASH", "0") != "1": return
+	if Input.is_action_pressed("dash"): Input.action_release("dash")
+	elif hero.DashReadyRatio >= 1.0: Input.action_press("dash")
+
 func let_go_attack():
 	if held != "": Input.action_release(held)
 	held = ""
@@ -213,6 +220,8 @@ func room_fight(cell):
 	var t := 0.0
 	while not foes().is_empty() and t < 60.0:
 		charging = s["attack"] == 2
+		swap()
+		s = hero.DebugSnapshot()
 		play(s["attack"] == 1, s["range"] * (0.73 if stars else 1.0))   # it stands at 70% of that, the stars stop at 60%
 		await physics_frame
 		t += 1.0 / 60.0
@@ -250,6 +259,8 @@ func boss_fight():
 		if dash_release: Input.action_release("dash"); dash_release = false
 		var dt = 1.0 / 60.0
 		t += dt; clock += dt
+		swap()
+		if env("W_DASH", "0") == "1": melee = hero.InBodyForm
 		attack(dt); watch()
 		if n % THINK == 0: think()
 		n += 1

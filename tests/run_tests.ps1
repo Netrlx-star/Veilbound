@@ -199,7 +199,7 @@ if ($Window) {
         $windowSuites += @{ File = "tests/game/test_first_use.gd"; Name = "first_use_again$tag"; Window = $true; Alone = $true; Driver = $driver
             Area = "The second launch has nothing to prepare, $how"; Env = @{ FIRST_PART = "again" }; Profile = "first_use_heroes$tag"; KeepProfile = $true }
     }
-    foreach ($mode in @("Full", "Reduced")) { foreach ($p in @("heroes", "goliath", "weaver", "sovereign", "build")) {
+    foreach ($mode in @("Full", "Reduced")) { foreach ($p in @("heroes", "goliath", "weaver", "sovereign", "build", "paths")) {
         $windowSuites += @{ File = "tests/game/test_flashes.gd"; Name = "flashes_${p}_$($mode.ToLower())"; Window = $true; FixedFps = $true; Timeout = 400
             Area = "Fast flashes stay on a small area, Screen Flashes ${mode}: $p"; Env = @{ FLASH_PART = $p; FLASH_MODE = $mode } }
     } }

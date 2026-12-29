@@ -1,7 +1,7 @@
 extends SceneTree
 
 # No large part of the screen flashes more than three times in a second (the general and the red flash of WCAG 2.2).
-# Needs a window (run_tests.ps1 -Window). FLASH_PART=heroes|goliath|weaver|sovereign|build, FLASH_MODE=Full|Reduced (the setting Screen Flashes).
+# Needs a window (run_tests.ps1 -Window). FLASH_PART=heroes|goliath|weaver|sovereign|build|paths, FLASH_MODE=Full|Reduced (the setting Screen Flashes).
 # The picture is counted in cells of 8x8 px. A cell flashes too fast with 7 changes of brightness, up and down, within 60 frames.
 # Allowed is a quarter of any 341x256 px, which is 341 cells; the test wants to stay under 80% of that, and with an extreme build under all of it.
 
@@ -187,6 +187,23 @@ func strike(seconds, near = 70.0):
 		wait = p.DebugSnapshot().fire_rate
 		p.DebugAttack((foes[0].global_position - p.global_position).normalized())
 
+# A Path with the button held for so many seconds, then let go; the Sundered dashes as often as they can
+func rhythm(seconds: float, held: float, free: float, dash: bool):
+	var t := 0.0
+	var most := 0
+	for i in int(seconds * 60):
+		await physics_frame
+		var p = pl()
+		var foes = get_nodes_in_group("enemies").filter(func(e): return not e.is_queued_for_deletion())
+		if p == null or foes.is_empty(): continue
+		if i % 45 == 0: p.global_position = rm().CurrentRoom.global_position + Vector2(640, 360) + Vector2.from_angle(i * 0.02) * 60
+		t = fmod(t + 1.0 / 60, held + free)
+		p.DebugMouse(foes[i / 20 % foes.size()].global_position, t < held)
+		most = maxi(most, p.DebugHanging)
+		if dash and i % 100 == 0: Input.action_press("dash")
+		elif dash and i % 100 == 3: Input.action_release("dash")
+	return most
+
 func boss_fight(index, hero):
 	await start(hero)
 	for e in get_nodes_in_group("enemies"): e.queue_free()
@@ -250,6 +267,20 @@ func run():
 			label = "hero %d with a full build" % hero
 			wave(mixed + ["ChaserEnemy", "SlimeEnemy"], true)
 			await strike(8.0)
+	elif part == "paths":
+		for path in ["path_wanderer", "path_bladesmith", "path_sundered"]: gm.DebugSetPref(path, 1)
+		for full in [false, true]:
+			for hero in [0, 1, 7]:
+				await start(hero)
+				if full:
+					for id in RELICS: pl().GrantRelic(id)
+					pl().DebugInvincible = true
+					await ticks(20)
+				label = "path of hero %d%s" % [hero, " with a full build" if full else " in a room"]
+				ok(label + " is on", pl().DebugSnapshot().path != "", pl().DebugSnapshot().path)
+				wave(mixed + (["ChaserEnemy", "SlimeEnemy"] if full else []), full)
+				var most = await rhythm(8.0, [2.4, 0.5, 9.0][[0, 1, 7].find(hero)], [0.5, 0.15, 0.0][[0, 1, 7].find(hero)], hero == 7)
+				if hero == 0: ok(label + ": many stars hung", most >= (6 if full else 4), str(most))
 	else:
 		for hero in [0, 4]: await boss_fight(["goliath", "weaver", "sovereign"].find(part), hero)
 	counting = false
@@ -260,6 +291,6 @@ func run():
 			var share = worst[name][k] * 100.0 / ALLOWED
 			if k == 0 or share > 0: print("FLASH %s, %s: %s %d px, %.0f%% of what is allowed" % [mode, name, ["brightness", "red"][k], worst[name][k] * 64, share])
 	var limit = LIMIT_BUILD if part == "build" else LIMIT
-	var over = worst.keys().filter(func(n): return maxi(worst[n][0], worst[n][1]) > limit)
+	var over = worst.keys().filter(func(n): return maxi(worst[n][0], worst[n][1]) > (LIMIT_BUILD if "full build" in n else limit))
 	ok("fast flashes stay under %d%% of the allowed area" % roundi(limit * 100.0 / ALLOWED), over.is_empty(), "; ".join(over.map(func(n): return "%s %s" % [n, worst[n]])))
 	finish()
