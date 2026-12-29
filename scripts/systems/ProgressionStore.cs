@@ -105,7 +105,9 @@ public static class ProgressionStore
                 PRIMARY KEY (RunId, Source),
                 FOREIGN KEY (RunId) REFERENCES RunHistory(Id) ON DELETE CASCADE
             );
-            """)
+            """),
+        // v6 (2026-12): the Path the hero was on. Empty: none.
+        (6, "ALTER TABLE RunHistory ADD COLUMN Path TEXT;")
     };
 
     public static int LatestVersion => Migrations[^1].Version;

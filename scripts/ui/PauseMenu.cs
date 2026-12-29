@@ -317,11 +317,16 @@ public partial class PauseMenu : Control
             _ => DimTextColor
         };
         AddTelemetryRow("Curse Afflicted", statusText, stats.HasCausticFlame ? new Color(0.75f, 0.95f, 0.25f) : statusColor);
-        AddTelemetryRow("Power", played.Element.PowerName, played.TitleColor);
-        var powerText = new Label { Text = played.Element.PowerText, AutowrapMode = TextServer.AutowrapMode.WordSmart, HorizontalAlignment = HorizontalAlignment.Right };
-        powerText.AddThemeColorOverride("font_color", DimTextColor);
-        powerText.AddThemeFontSizeOverride("font_size", 11);
-        _telemetryBox.AddChild(powerText);
+        void Explained(string kind, string name, Color color, string rule)
+        {
+            AddTelemetryRow(kind, name, color);
+            var text = new Label { Text = rule, AutowrapMode = TextServer.AutowrapMode.WordSmart, HorizontalAlignment = HorizontalAlignment.Right };
+            text.AddThemeColorOverride("font_color", DimTextColor);
+            text.AddThemeFontSizeOverride("font_size", 11);
+            _telemetryBox.AddChild(text);
+        }
+        Explained("Power", played.Element.PowerName, played.TitleColor, played.Element.PowerText);
+        if (Systems.HeroPaths.Find(Systems.GameManager.Instance?.RunPath) is { } path) Explained("Path", path.Name, Systems.HeroPaths.Color, path.Rule);
 
         string dashKey = Systems.SettingsManager.Instance?.GetActionKeyName("dash") ?? "Shift";
         float dashCd = (float)Player.PlayerController.DashCooldown * stats.DashCooldownMultiplier;

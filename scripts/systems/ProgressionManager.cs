@@ -419,6 +419,11 @@ public partial class ProgressionManager : Node
         return IsBought("vest", v.Id) ? v : null;
     }
 
+    /// <summary>The hero's Path may be walked: after the first win with them. The jury's profile plays the plain heroes.</summary>
+    public bool IsPathOpen(string heroId) => !DemoMode && (HasMark(heroId, DifficultyMode.Normal) || GetPref("paths_open") > 0);
+    /// <summary>The Path chosen for a hero, null for the hero as ever.</summary>
+    public HeroPath SelectedPath(string heroId) => GetPref("path_" + heroId) > 0 && IsPathOpen(heroId) ? HeroPaths.Of(heroId) : null;
+
     public bool IsSkinAvailable(string heroId, SkinDef skin) =>
         skin.Id == "default" || (skin.RequiredMark is { } m ? HasMark(heroId, m) : IsBought("skin", skin.Id));
 
@@ -764,6 +769,7 @@ public partial class ProgressionManager : Node
     public void UnlockEverything()
     {
         foreach (var u in LockedByDefault) Unlock(u);
+        if (!DemoMode) SetPref("paths_open", 1);   // only on this PC: the server knows no Paths
         _runUnlocks = null;
         Flush();
     }

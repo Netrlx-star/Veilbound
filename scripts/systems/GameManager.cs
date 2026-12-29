@@ -227,6 +227,8 @@ public partial class GameManager : Node
     public System.Collections.Generic.HashSet<string> ChosenBurdens { get; } = new();
     /// <summary>The burdens of this run (ids of BurdenCatalog).</summary>
     public System.Collections.Generic.IReadOnlyList<string> RunBurdens { get; private set; } = System.Array.Empty<string>();
+    /// <summary>The Path the hero of this run is on (an id of HeroPaths), "" for none.</summary>
+    public string RunPath { get; private set; } = "";
     public static bool BurdensOpen => ProgressionManager.Instance is { DemoMode: false } pm && pm.IsModeUnlocked(DifficultyMode.Hard);
 
     /// <summary>The content version this run started with. Continue keeps it, however often.</summary>
@@ -255,6 +257,7 @@ public partial class GameManager : Node
         IsSeededRun = ChosenSeed != 0 && NextRunSeed == 0 && ActiveTrial == null && !DemoMode;
         RunBurdens = IsDailyRun || ActiveTrial != null || ActiveStation != null || !BurdensOpen ? System.Array.Empty<string>()
             : BurdenCatalog.Known(ChosenBurdens).FindAll(id => BurdenCatalog.Fits(id, SelectedDifficulty));
+        RunPath = IsDailyRun || ActiveTrial != null || ActiveStation != null ? "" : ProgressionManager.Instance?.SelectedPath(CharacterCatalog.Get(SelectedClass).Id)?.Id ?? "";
         RunRng.Begin(NextRunSeed != 0 ? NextRunSeed : DemoMode ? ShowcaseSeed : IsSeededRun ? ChosenSeed : 0);
         NextRunSeed = 0;
         ItemPool.Reset();
@@ -305,6 +308,7 @@ public partial class GameManager : Node
         ActiveTrial = MetaCatalog.FindTrial(data.TrialId);
         DailyDate = IsDailyRun ? data.DailyDate ?? "" : "";
         RunBurdens = BurdenCatalog.Known(data.Burdens);
+        RunPath = HeroPaths.Find(data.Path)?.Id ?? "";
         if (!IsDailyRun && ActiveTrial == null)   // "Play again" keeps them
         {
             ChosenBurdens.Clear();
@@ -526,8 +530,11 @@ public partial class GameManager : Node
         DROP TABLE RunDamage;
         ALTER TABLE RunHistory DROP COLUMN Burdens; ALTER TABLE RunHistory DROP COLUMN Synergies; ALTER TABLE RunHistory DROP COLUMN Attack;
         ALTER TABLE RunHistory DROP COLUMN GivenUp; ALTER TABLE RunHistory DROP COLUMN Partial; ALTER TABLE RunHistory DROP COLUMN Wards;
-        ALTER TABLE RunHistory DROP COLUMN Coins; PRAGMA user_version = 4;
+        ALTER TABLE RunHistory DROP COLUMN Coins; ALTER TABLE RunHistory DROP COLUMN Path; PRAGMA user_version = 4;
         """);
+    /// <summary>Makes the database one of release 6 with its runs and upgrades it (debug/test helper).</summary>
+    public void DebugUpgradeFromVersion5() => UpgradeAgain("ALTER TABLE RunHistory DROP COLUMN Path; PRAGMA user_version = 5;");
+    public string DebugRunPath() => RunPath;
 
     /// <summary>Chooses burdens for the next run, separated by commas, and tells those of this one (debug/test helpers).</summary>
     public void DebugChooseBurdens(string ids) { ChosenBurdens.Clear(); ChosenBurdens.UnionWith(ids.Split(',')); }

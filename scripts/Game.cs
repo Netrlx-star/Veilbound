@@ -272,6 +272,11 @@ public partial class Game : Node2D
             _hud?.UpdateRunRecordOutcome(new Systems.RunRecordOutcome(previewScore, false, false, 0, "Run with burdens — not ranked."));
             return;
         }
+        if (gm is { RunPath: not "" })
+        {
+            _hud?.UpdateRunRecordOutcome(new Systems.RunRecordOutcome(previewScore, false, false, 0, "Run with a Path, not ranked."));
+            return;
+        }
         if (gm?.DemoMode == true)
         {
             _hud?.UpdateRunRecordOutcome(new Systems.RunRecordOutcome(previewScore, false, false, 0, "Showcase demo run — not recorded."));

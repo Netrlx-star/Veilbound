@@ -214,7 +214,17 @@ public partial class ReliquaryModal : Control
             if (!owned) AddButton(row, $"BUY {v.Cost} ✦", () => PM?.Buy("vest", v.Id, v.Cost), (PM?.AshBalance ?? 0) >= v.Cost);
             else AddButton(row, chosen == index ? "EQUIPPED" : "EQUIP", () => PM?.SetPref("vest_" + hero.Id, index), chosen != index);
         }
-        var note = new Label { Text = "Vestments are sidegrades: something gained, something given up. Not used in the Daily Rite or Trials.", AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        if (HeroPaths.Of(hero.Id) is { } path && PM?.DemoMode != true)
+        {
+            bool open = PM?.IsPathOpen(hero.Id) == true, on = PM?.SelectedPath(hero.Id) != null;
+            var row = Row($"{(open ? path.Icon : "🔒")} PATH · {path.Name}", open ? path.Rule + " Never ranked." : "Win once with this hero", on ? Gold : open ? Text : Dim);
+            if (open)
+            {
+                AddButton(row, "NORMAL", () => PM?.SetPref("path_" + hero.Id, 0), on);
+                AddButton(row, path.Name.ToUpperInvariant(), () => PM?.SetPref("path_" + hero.Id, 1), !on);
+            }
+        }
+        var note = new Label { Text = "Vestments are sidegrades: something gained, something given up. Vestments and Paths are not used in the Daily Rite or Trials.", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         note.AddThemeFontSizeOverride("font_size", 11);
         note.AddThemeColorOverride("font_color", Dim);
         _list.AddChild(note);

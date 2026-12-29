@@ -48,13 +48,13 @@ public static class RunHistory
         r.Id = Convert.ToInt64(Command(conn, tx, """
             INSERT INTO RunHistory (ProfileId, EndedAt, Hero, Difficulty, Kind, Seed, ContentVersion, Victory, Floor, Rooms, Kills, Seconds, KilledBy,
                 StartHealth, MaxHealth, Health, HealthLost, HealthWon, RallyWon, LowestHealth, LowestFloor,
-                Burdens, Synergies, Attack, GivenUp, Partial, Wards, Coins)
-            VALUES ($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27);
+                Burdens, Synergies, Attack, GivenUp, Partial, Wards, Coins, Path)
+            VALUES ($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28);
             SELECT last_insert_rowid();
             """, ProgressionStore.ProfileId(conn, ProfileKey, tx), r.EndedAt.ToString("o"), r.Hero, r.Difficulty, r.Kind, r.Seed, r.ContentVersion, r.Victory ? 1 : 0, r.Floor,
             r.Rooms, r.Kills, r.Seconds, r.KilledBy, r.StartHealth, r.MaxHealth, r.Health, r.HealthLost, r.HealthWon, r.RallyWon, r.LowestHealth, r.LowestFloor,
             string.Join(',', r.Burdens), r.Synergies == null ? DBNull.Value : string.Join(',', r.Synergies), r.Attack, r.GivenUp ? 1 : 0, r.Partial ? 1 : 0,
-            r.WardsBroken, r.CoinsPaid).ExecuteScalar());
+            r.WardsBroken, r.CoinsPaid, r.Path).ExecuteScalar());
         for (int i = 0; i < r.Relics.Count; i++)
             Command(conn, tx, "INSERT INTO RunRelics (RunId, Position, ItemId) VALUES ($0, $1, $2);", r.Id, i, r.Relics[i]).ExecuteNonQuery();
         for (int i = 0; i < (r.Dealt?.Length ?? 0); i++)
@@ -83,7 +83,7 @@ public static class RunHistory
                         StartHealth = Whole("StartHealth"), MaxHealth = Whole("MaxHealth"), Health = Whole("Health"), HealthLost = Whole("HealthLost"),
                         HealthWon = Whole("HealthWon"), RallyWon = Whole("RallyWon"), LowestHealth = Whole("LowestHealth"), LowestFloor = Whole("LowestFloor"),
                         Partial = Whole("Partial") == 1, Attack = Text("Attack"), WardsBroken = Whole("Wards"), CoinsPaid = Whole("Coins"),
-                        Burdens = Ids(Text("Burdens")), Synergies = row["Synergies"] is string syn ? Ids(syn) : null
+                        Burdens = Ids(Text("Burdens")), Path = Text("Path"), Synergies = row["Synergies"] is string syn ? Ids(syn) : null
                     };
                     all.Add(byId[r.Id] = r);
                 }

@@ -109,7 +109,7 @@ public partial class ChronicleModal : Control
             && _result.Selected switch { 1 => r.Victory, 2 => !r.Victory && !r.GivenUp, 3 => r.GivenUp, _ => true }
             && _kind.Selected switch
             {
-                1 => r.Kind == "standard" && r.Burdens.Count == 0,
+                1 => r.Kind == "standard" && r.Burdens.Count == 0 && r.Path == "",
                 2 => r.Burdens.Count > 0,
                 3 => r.Kind == "daily",
                 4 => r.Kind.StartsWith("trial:"),
@@ -288,12 +288,16 @@ public partial class RunLine : Button
         Cell(Run.Result(), 285, Run.Victory ? UiTheme.GoldBright : UiTheme.Text);
         Cell(RunRecord.Time(Run.Seconds), 64, UiTheme.Text);
 
-        // The relics as small icons; what doesn't fit is a number
-        if (BurdenCatalog.Icons(Run.Burdens) is { Length: > 0 } burdens)
+        void Icons(string icons, Color color)
         {
-            DrawString(font, new Vector2(x, y), burdens, HorizontalAlignment.Left, -1, size, new Color(0.95f, 0.45f, 0.40f));
-            x += font.GetStringSize(burdens, HorizontalAlignment.Left, -1, size).X + 8;
+            if (string.IsNullOrEmpty(icons)) return;
+            DrawString(font, new Vector2(x, y), icons, HorizontalAlignment.Left, -1, size, color);
+            x += font.GetStringSize(icons, HorizontalAlignment.Left, -1, size).X + 8;
         }
+        Icons(HeroPaths.Find(Run.Path)?.Icon, HeroPaths.Color);
+        Icons(BurdenCatalog.Icons(Run.Burdens), new Color(0.95f, 0.45f, 0.40f));
+
+        // The relics as small icons; what doesn't fit is a number
         int fit = (int)(Size.X - x - 30) / 18, left = Run.Relics.Count - fit;
         for (int i = 0; i < System.Math.Min(fit, Run.Relics.Count); i++)
         {

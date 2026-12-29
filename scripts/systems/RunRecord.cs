@@ -24,6 +24,8 @@ public sealed class RunRecord
     /// <summary>Pairs and sets in the order they were completed. Null in runs stored before database version 5.</summary>
     public List<string> Synergies;
     public List<string> Burdens = new();
+    /// <summary>An id of HeroPaths, "" for the hero as ever.</summary>
+    public string Path = "";
     /// <summary>What the relics did to one attack, ready to show; "" when it isn't known.</summary>
     public string Attack = "";
     /// <summary>Damage by <see cref="DamageSource"/>, Wards broken and coins paid for hits. Null when a part of the run wasn't counted.</summary>
@@ -48,7 +50,7 @@ public sealed class RunRecord
             Kills = s.EnemiesKilled, Seconds = gm.RunElapsedSeconds, KilledBy = victory ? "" : hero.LastHurtBy?.Name ?? HurtCause.Unknown.Name,
             MaxHealth = s.MaxHealth, Health = s.CurrentHealth,
             Relics = s.CollectedItems.ConvertAll(i => i.Id), Synergies = s.ActiveSynergies.ToList(), Attack = OneAttack(hero.Hero, s.Block),
-            Burdens = new(gm.RunBurdens)
+            Burdens = new(gm.RunBurdens), Path = gm.RunPath
         };
         r.Take(s.Tally);
         return r;
@@ -64,7 +66,7 @@ public sealed class RunRecord
             Difficulty = d.Difficulty, Kind = KindOf(d.TrialId, d.Mode == "daily", d.Mode == "seeded"),
             Seed = d.Seed.ToString(), ContentVersion = d.ContentVersion, Floor = d.CurrentFloor, Rooms = d.RoomsCleared,
             Kills = d.EnemiesKilled, Seconds = d.DurationSeconds, MaxHealth = d.MaxHealth, Health = d.CurrentHealth,
-            Relics = d.RelicKeys().ConvertAll(k => ItemData.Find(k)?.Id ?? k), Synergies = d.SynergyIds, Burdens = BurdenCatalog.Known(d.Burdens)
+            Relics = d.RelicKeys().ConvertAll(k => ItemData.Find(k)?.Id ?? k), Synergies = d.SynergyIds, Burdens = BurdenCatalog.Known(d.Burdens), Path = d.Path ?? ""
         };
         r.Take(d.Tally ?? new RunTally { Partial = true });
         return r;

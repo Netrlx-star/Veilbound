@@ -1,6 +1,6 @@
 # Release 7: your hero, another way
 
-From the report `reports/Veilbound depth and challenge.md`, chapter 4, checked against the code on 29 December 2026. **Draft, waits for the user's yes.**
+From the report `reports/Veilbound depth and challenge.md`, chapter 4, checked against the code on 29 December 2026. **Approved by the user on 29 December 2026.**
 No seed changes, the dungeon stays version 3. The server isn't touched.
 
 ## Why

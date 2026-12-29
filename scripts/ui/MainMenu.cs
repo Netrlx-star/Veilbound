@@ -471,6 +471,7 @@ public partial class MainMenu : Control
         var gm = Systems.GameManager.Instance;
         var hero = Systems.CharacterCatalog.Get(gm?.SelectedClass ?? Systems.PlayerClass.Wanderer);
         var next = Systems.CharacterCatalog.Next(hero.Class);
+        var path = Systems.ProgressionManager.Instance?.SelectedPath(hero.Id);
 
         if (_characterSelectBtn != null)
             _characterSelectBtn.Text = $"⟲ SWITCH TO {next.ShortTitle}";
@@ -479,7 +480,7 @@ public partial class MainMenu : Control
         if (_heroSprite != null) _heroSprite.Texture = hero.PlaceholderTexture?.Invoke();
         if (_heroTitleLabel != null)
         {
-            _heroTitleLabel.Text = hero.Title;
+            _heroTitleLabel.Text = path == null ? hero.Title : $"{hero.Title} · {path.Name.ToUpperInvariant()}";
             _heroTitleLabel.AddThemeColorOverride("font_color", hero.TitleColor);
         }
         if (_heroSubtitleLabel != null) _heroSubtitleLabel.Text = hero.MenuSubtitle;
@@ -492,8 +493,8 @@ public partial class MainMenu : Control
             : $"🗡️ Damage:     {hero.Damage:0.0} Base ({hero.AttackSummary})";
         if (_statSpeedLabel != null) _statSpeedLabel.Text = hero.RandomKit ? "⚡ Agility:    ???"
             : $"⚡ Agility:    {hero.MoveSpeed:0} Movement Speed";
-        if (_statWeaponLabel != null) _statWeaponLabel.Text = $"{hero.WeaponIcon} Weapon:     {hero.WeaponSummary}";
-        if (_statSpecialLabel != null) _statSpecialLabel.Text = $"⭐ Special:    {hero.SpecialText}";
+        if (_statWeaponLabel != null) _statWeaponLabel.Text = $"{hero.WeaponIcon} Weapon:     {path?.Weapon ?? hero.WeaponSummary}";
+        if (_statSpecialLabel != null) _statSpecialLabel.Text = $"⭐ Special:    {path?.Special ?? hero.SpecialText}";
         if (_statPowerLabel != null)
         {
             _statPowerLabel.Text = $"✦ {hero.Element.PowerName}:  {hero.Element.PowerText}";

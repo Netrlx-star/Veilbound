@@ -127,17 +127,19 @@ func run() -> void:
 	# A database of release 4 or 5 keeps its runs
 	gm.DebugUpgradeFromVersion4()
 	var after := stored()
-	ok("old_runs_are_kept", gm.DebugSchemaVersion() == 5 and after.size() == many and after[2].Relics == "viper_fang,solar_core" and after[2].Synergies == "" and after[2].Damage == "", after)
+	ok("old_runs_are_kept", gm.DebugSchemaVersion() == 6 and after.size() == many and after[2].Relics == "viper_fang,solar_core" and after[2].Synergies == "" and after[2].Damage == "", after)
 	var saved := false
 	for f in DirAccess.get_files_at("user://"): saved = saved or f.ends_with(".bak-v4")
 	ok("with_a_backup", saved)
+	gm.DebugUpgradeFromVersion5()
+	ok("runs_of_release_6_are_kept", gm.DebugSchemaVersion() == 6 and stored().size() == many and stored()[2].Path == "")
 	gm.DebugMoveGuestRuns("user:999")
 	after = stored()
 	ok("a_merge_takes_them_along", after.size() == many and after.all(func(x: Dictionary) -> bool: return x.ProfileKey == "user:999"))
 
 	# An older database: the backup is kept, the tables come back, runs are stored again
 	gm.DebugUpgradeFromVersion3()
-	ok("upgraded", gm.DebugSchemaVersion() == 5 and stored().is_empty())
+	ok("upgraded", gm.DebugSchemaVersion() == 6 and stored().is_empty())
 	var kept := false
 	for f in DirAccess.get_files_at("user://"): kept = kept or f.ends_with(".bak-v3")
 	ok("backup_is_kept", kept, DirAccess.get_files_at("user://"))

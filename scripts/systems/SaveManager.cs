@@ -75,6 +75,7 @@ public class SavedRunData
     public string HeldOmenId { get; set; } = "";
     public string DailyDate { get; set; } = "";
     public List<string> Burdens { get; set; } = new();                // missing in saves before there were any
+    public string Path { get; set; } = "";                            // an id of HeroPaths; missing in saves before there were any
     public int KillCounter { get; set; } = 0;
     public int AttackCounter { get; set; } = 0;
     public int PowerAttacks { get; set; } = 0;
@@ -210,6 +211,7 @@ public static class SaveManager
         data.Tally = player.Stats.Tally;
         data.DailyDate = gm.DailyDate;
         data.Burdens.AddRange(gm.RunBurdens);
+        data.Path = gm.RunPath;
         data.KillCounter = player.Stats.KillCounter;
         data.AttackCounter = player.Stats.AttackCounter;
         data.PowerAttacks = player.Stats.PowerAttacks;
