@@ -361,6 +361,7 @@ public partial class MusicDirector : Node
     /// The only way to change the volume of a sound that plays. Godot 4.7 gives it a new volume record and deletes the old one at
     /// the end of the next frame, without asking whether the sound thread is still copying it: on a busy PC that crashed the game.
     /// Under the lock that thread is never inside. A new Bus for a sound that plays, or a 2D sound player, would need the same.
+    /// Godot issue 124217, still open in 4.8; see docs/sound-crash.md.
     /// </summary>
     private static void SetVolume(AudioStreamPlayer player, float db)
     {

@@ -43,9 +43,18 @@ garbage, so that reading it is noticed. What is missing: the three crashes of De
 It depends on how often the sound is mixed: at the normal rate (44.1 kHz) only 1 of 12 stress programs crashed within 60 s, at 192 kHz none of 20. So a quiet run proves nothing: 24 old games
 also ran through for 4 to 7 minutes each.
 
+## Known at Godot
+
+The mistake is Godot issue [124217](https://github.com/godotengine/godot/issues/124217), reported on 6 October 2026 and still open on 30 December; version 4.8 has it too. The report was found only
+after the cause, the fix and the proof on this page were done, so the two confirm each other. One comment there describes the same program file (4.7.2, .NET, Windows) crashing at the same
+address with the same chain of calls, in a game that also set volumes in every frame.
+
+Other projects take the lock of the sound thread once in every frame and report no crash with it. This game takes it only when a volume changes, so nothing waits while the music stays as it is.
+That is enough as long as every change goes through `SetVolume`. A new report isn't needed.
+
 ## Check a new version of Godot
 
-Godot's newest code still had the mistake on 30 December 2026. To see whether a later version has it: put these four files into an empty folder outside this project, set the version in
+The lock can go once issue 124217 is closed and this check passes with the new version. Put these four files into an empty folder outside this project, set the version in
 `race.csproj`, build with `dotnet build`, and start about ten programs with `MODE=volume` and ten with `MODE=lock` side by side:
 
 ```
