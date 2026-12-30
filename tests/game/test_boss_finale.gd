@@ -158,7 +158,7 @@ func rooms() -> void:
 	ok("the room stays shut during the show", state() == "trapdoor 0 pedestal 0 cleared false", state())
 	await reach(3.2)
 	await ticks(5)
-	ok("then it opens", state() == "trapdoor 1 pedestal 1 cleared true", state())
+	ok("then it opens", state() == "trapdoor 2 pedestal 1 cleared true", state())
 
 func dash() -> void:
 	for oath in [false, true]:
@@ -177,7 +177,7 @@ func dash() -> void:
 		ok("dash jumps to the burst, oath %s" % oath, show() != null and show().DebugTime() >= 2.5 and show().DebugTime() < 2.7 and audio.DebugPlayed("BossDeath") == before + 1)
 		await frames(40)
 		await ticks(5)
-		ok("and the room opens, oath %s" % oath, normal() and state() == "trapdoor 1 pedestal 1 cleared true", state())
+		ok("and the room opens, oath %s" % oath, normal() and state() == "trapdoor %d pedestal 1 cleared true" % (1 if oath else 2), state())
 
 func pausing() -> void:
 	await start()
@@ -196,7 +196,7 @@ func pausing() -> void:
 		ok("and the speed is as it was at %.1f s" % at, is_equal_approx(speed, Engine.time_scale), str(speed))
 	await reach(3.2)
 	await ticks(5)
-	ok("paused thrice, it still ends well", normal() and state() == "trapdoor 1 pedestal 1 cleared true", state())
+	ok("paused thrice, it still ends well", normal() and state() == "trapdoor 2 pedestal 1 cleared true", state())
 
 func leaving() -> void:
 	for way in ["another room", "a new run", "the menu"]:
@@ -217,7 +217,7 @@ func leaving() -> void:
 				ok("hits count there", pl().DebugSnapshot()["hp"] < hearts)
 				rm().EnterRoom(rm().DebugFindRoom(2), "bottom")
 				await ticks(20)
-				ok("and the boss room is open on return", state() == "trapdoor 1 pedestal 1 cleared true", state())
+				ok("and the boss room is open on return", state() == "trapdoor 2 pedestal 1 cleared true", state())
 
 func fighter(file: String) -> Node2D:
 	for e in get_nodes_in_group("enemies"): e.queue_free()
@@ -327,4 +327,4 @@ func quitting() -> void:
 		gm.ContinueSavedRun()
 		await ready_run()
 		await ticks(10)
-		ok("quit at %.1f s: all is there after Continue" % at, state() == "trapdoor 1 pedestal 1 cleared true", state())
+		ok("quit at %.1f s: all is there after Continue" % at, state() == "trapdoor 2 pedestal 1 cleared true", state())
