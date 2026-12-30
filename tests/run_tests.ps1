@@ -329,7 +329,7 @@ if ($LASTEXITCODE -ne 0) { Write-Host "Build failed." -ForegroundColor Red; exit
 
 "[application]`n`nconfig/use_custom_user_dir=true`nconfig/custom_user_dir_name=`"VeilboundTest`"`n" | Set-Content "override.cfg" -Encoding ascii
 $oldApi = $env:VEILBOUND_API_URL
-$wrangler = $null; $slow = $null
+$wrangler = $null; $slowServer = $null
 # A program that crashes leaves a report here, which shows the place (a rare crash can't be repeated)
 $crashes = Join-Path $scratch "crashes"
 New-Item -ItemType Directory -Force $crashes | Out-Null
@@ -419,10 +419,10 @@ try {
         $results.Add($sync)
         foreach ($r in @(Invoke-Suites @(@{ File = "tests/cloud/test_offline_queue.gd"; Area = "Runs waiting for the cloud survive an expired sign-in" }) 1)) { $results.Add($r) }
         # The same through a server that saves the run but answers after the game has given up
-        $slow = Start-Process -FilePath "node" -ArgumentList "tests/cloud/slow_server.mjs" -PassThru -WindowStyle Hidden
+        $slowServer = Start-Process -FilePath "node" -ArgumentList "tests/cloud/slow_server.mjs" -PassThru -WindowStyle Hidden
         $env:VEILBOUND_API_URL = "http://127.0.0.1:8788"
         foreach ($r in @(Invoke-Suites @(@{ File = "tests/cloud/test_slow_answer.gd"; Area = "A run whose answer came too late is sent again and counted once" }) 1)) { $results.Add($r) }
-        Stop-Process -Id $slow.Id -Force -ErrorAction SilentlyContinue; $slow = $null
+        Stop-Process -Id $slowServer.Id -Force -ErrorAction SilentlyContinue; $slowServer = $null
         $user = (($sync.Lines | Where-Object { $_ -match '^USER ' } | Select-Object -First 1) -replace '^USER ', '').Trim()
         if ($user) {
             $v = @(node tests/cloud/verify_game_sync.mjs $user 2>&1 | ForEach-Object { "$_" })
@@ -435,7 +435,7 @@ try {
 }
 finally {
     Remove-Item "override.cfg" -Force -ErrorAction SilentlyContinue   # first: it must never stay behind
-    if ($slow) { Stop-Process -Id $slow.Id -Force -ErrorAction SilentlyContinue }
+    if ($slowServer) { Stop-Process -Id $slowServer.Id -Force -ErrorAction SilentlyContinue }
     if ($wrangler) { Stop-Tree $wrangler.Id }
     foreach ($r in $running.ToArray()) { if (-not $r.Process.HasExited) { Stop-Tree $r.Process.Id; $r.Process.WaitForExit() } }   # interrupted
     if (Test-Path $profiles) { Remove-Item $profiles -Recurse -Force -ErrorAction SilentlyContinue }
