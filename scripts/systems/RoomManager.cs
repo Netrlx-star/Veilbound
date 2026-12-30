@@ -114,9 +114,12 @@ public partial class RoomManager : Node2D
     // ── Player reference ──
     private Node2D _player;
 
+    public override void _ExitTree() => GameEvents.HeroHit -= _guests.HeroHit;
+
     public override void _Ready()
     {
         Instance = this;
+        GameEvents.HeroHit += _guests.HeroHit;
 
         _slimeEnemyScene = GD.Load<PackedScene>("res://scenes/enemies/SlimeEnemy.tscn");
         _flyEnemyScene = GD.Load<PackedScene>("res://scenes/enemies/FlyEnemy.tscn");
@@ -931,7 +934,9 @@ public partial class RoomManager : Node2D
     }
 
     /// <summary>"guest kind|cell|used|rings|fight left" and every gift (debug/test helper).</summary>
-    public string DebugGuest() => $"{GuestRooms.Kind}|{DebugFindRoom(GuestRooms.Type)}|{_guests.State.Used}|{_guests.State.Rings}|{FightLeft}";
+    public string DebugGuest() => $"{GuestRooms.Kind}|{DebugFindRoom(GuestRooms.Type)}|{_guests.State.Used}|{_guests.State.Rings}|{FightLeft}|{_guests.State.Stake}|{_guests.State.Hits}";
+    public string DebugGuestKind(string seed, int floor) => GuestRooms.KindOn(ulong.Parse(seed), floor);
+    public int DebugHitsAllowed(int hero, int floor) => GuestRooms.HitsAllowed(CharacterCatalog.Get((PlayerClass)hero), floor);
     public string DebugGifts() => string.Join(";", _gifts.ConvertAll(g => $"{g.Cell.X},{g.Cell.Y}={g.Id}{(g.Other != "" ? "+" + g.Other : "")}{(g.Taken ? " taken" : "")}"));
     public Vector2[] DebugGiftPlaces(string layout, bool flipX, bool flipY) => Environments.RoomLayoutCatalog.Find(layout).GiftPlaces(flipX, flipY).ToArray();
     public Vector2 DebugRewardPlaceOf(string layout, bool flipX, bool flipY) => Environments.RoomLayoutCatalog.Find(layout).RewardPlace(flipX, flipY);

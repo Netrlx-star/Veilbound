@@ -379,6 +379,13 @@ public partial class PlayerController : CharacterBody2D
         EmitSignal(SignalName.ConsumablesChanged, Stats.Coins, Stats.Bombs, Stats.Keys);
     }
 
+    /// <summary>A stake goes out or comes back. It is no income: the Broker takes no share.</summary>
+    public void MoveCoins(int by)
+    {
+        Stats.Coins += by;
+        NotifyStatsChanged();
+    }
+
     public void AddBombs(int amount)
     {
         Stats.Bombs += amount;

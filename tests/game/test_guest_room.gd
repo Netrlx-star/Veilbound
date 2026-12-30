@@ -109,14 +109,18 @@ func run() -> void:
 	await ticks(20)
 	places_for_rewards()
 	await start("11")
+	var bells: Array[String] = []
+	for s in range(11, 60):
+		if rooms().DebugGuestKind(str(s), 1) == "bell": bells.append(str(s))
+	deal()
 	await placement()
-	await start("11")
-	await ring_once()
-	await start("12")
-	await ring_twice()
-	await start("13")
+	await start(bells[0])
+	await ring_once(bells[0])
+	await start(bells[1])
+	await ring_twice(bells[1])
+	await start(bells[2])
 	await few_foes_left()
-	await start("11")
+	await start(bells[0])
 	await nothing_left()
 	await old_and_trial()
 	finish()
@@ -137,6 +141,15 @@ func places_for_rewards() -> void:
 					if all[i].distance_to(all[j]) < 90.0: bad.append("%s/%d %s %s" % [id, flips, all[i], all[j]])
 	rm.free()
 	ok("rewards_have_room_in_every_layout", checked == 72 and bad.is_empty(), "%d checked, %s" % [checked, bad])
+
+## Floors 1 and 2 have both, in either order.
+func deal() -> void:
+	var first := 0; var same := 0
+	for s in range(1, 201):
+		var one: String = rooms().DebugGuestKind(str(s), 1)
+		if one == "bell": first += 1
+		if one == rooms().DebugGuestKind(str(s), 2): same += 1
+	ok("both_on_the_first_two_floors", same == 0 and first > 70 and first < 130, "%d same, bell first %d of 200" % [same, first])
 
 func placement() -> void:
 	var rm := rooms()
@@ -170,12 +183,12 @@ func placement() -> void:
 		if rm.DebugPlanFor(s, 1 + s % 5, 0).split("\n", true, 1)[1] != plans[s - 1]: other += 1
 	ok("nor_in_the_fights", other == 0, other)
 
-func ring_once() -> void:
+func ring_once(with_bell: String) -> void:
 	var cell := fights()[0]
 	await enter(cell)
 	var usual: int = champions()
 	var before := kinds()
-	await start("11")
+	await start(with_bell)
 
 	var bell := await to_guest()
 	ok("a_bell_waits", bell != null and rooms().RoomName == "guest bell", rooms().RoomName)
@@ -217,11 +230,11 @@ func ring_once() -> void:
 	await enter(fights()[1])
 	ok("no_more_champions", empty_handed() == 0, empty_handed())
 
-func ring_twice() -> void:
+func ring_twice(with_bell: String) -> void:
 	var cell := fights()[1]
 	await enter(cell)
 	var usual := champions()
-	await start("12")
+	await start(with_bell)
 	var bell := await to_guest()
 	await choose(bell)
 	await choose(bell)
