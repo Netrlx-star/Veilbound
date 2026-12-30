@@ -11,7 +11,7 @@ tags:
 Chaser, Charger (telegraphs, then charges; from floor 3 on a second time after a miss), Fly, Shooter, Slime, Turret (stationary, fires),
 Grave Guard (from floor 2, at most one a room: nothing pushes it, a marked blow, then a rest in which it takes 1.5 times the damage). They come in 18 planned groups
 (`EncounterCatalog`) and walk around stones, so no stone is a safe place.
-**Champions** are stronger variants with a coloured aura (e.g. Volatile bursts into bullets on
+**Champions** are stronger variants, tinted as a whole (e.g. Volatile bursts into bullets on
 death). Enemies scale by floor and difficulty; statuses: Poison, Burn, Slow, Bleed, Freeze.
 
 ## Bosses

@@ -284,7 +284,7 @@ date or difficulty don't match.
 
 `tests/run_tests.ps1` runs more than 100 suites that drive the real game in an isolated user folder
 (`override.cfg` → `VeilboundTest`, no server). A full run (140 suites on 30 December 2026) adds `-Heavy` (long boss
-fights), `-Window` (suites that need a picture: flashes, first-use hitches, sharpness) and `-Cloud` (the Worker API and the
+fights), `-Window` (suites that need a picture: flashes, first-use hitches) and `-Cloud` (the Worker API and the
 game against a local throw-away Worker). It never touches the player's save or the live server.
 
 - Feature suites: content data, combat pipeline, heroes with their elements, powers and Paths, progression,
