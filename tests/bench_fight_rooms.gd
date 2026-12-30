@@ -4,7 +4,7 @@ extends SceneTree
 # through a door, and wins it. It prints hits taken, game time and foes for each floor, for one ranged and one blade hero.
 # It measures and doesn't judge: docs/fight-rooms.md keeps the numbers before and after a change of the rooms.
 #   BENCH_DARK=1 (the floor by the dark way)  BENCH_CHAMPIONS=1 (so many more in every fight, as the Bell calls them)
-#   BENCH_HEROES="0,1"  BENCH_FLOORS="1,2,3"  BENCH_SEEDS=10  BENCH_FIRST=1  BENCH_SPLIT=1 (also one line for each group of foes)
+#   BENCH_HEROES="0,1"  BENCH_FLOORS="1,2,3"  BENCH_SEEDS=10  BENCH_FIRST=1  BENCH_SPLIT=1 (also one line for each group of foes)  BENCH_LIST=1 (the hits of every fight, to compare fight by fight; -1 for one that wasn't won in time)
 # Run it like a test: headless, --fixed-fps 60, with a user folder of its own.
 
 const MAX_S := 60.0
@@ -92,6 +92,7 @@ func run() -> void:
 
 func measure(cls: int, floor_no: int) -> void:
 	var hits := []
+	var list: Array[String] = []
 	var times := []
 	var counts := []
 	var late := 0
@@ -128,6 +129,8 @@ func measure(cls: int, floor_no: int) -> void:
 			who = snap["hero"]
 			var hp: int = snap["hp"]
 			var wards: int = snap["wards"]
+			hero.DebugSetCoins(40)   # the Tithe Warden pays for hits with coins
+			var coins := 40
 			var taken := 0
 			var t := 0.0
 			counts.append(foes().size())
@@ -136,16 +139,16 @@ func measure(cls: int, floor_no: int) -> void:
 				await physics_frame
 				t += 1.0 / 60.0
 				var now: Dictionary = hero.DebugSnapshot()
-				if now["hp"] < hp or now["wards"] < wards:
-					taken += (hp - now["hp"] if now["hp"] < hp else 0) + (wards - now["wards"] if now["wards"] < wards else 0)
+				if now["hp"] < hp or now["wards"] < wards or now["coins"] < coins:
+					taken += (hp - now["hp"] if now["hp"] < hp else 0) + (wards - now["wards"] if now["wards"] < wards else 0) + maxi(0, coins - now["coins"])
 					causes[hero.DebugHurtBy] = causes.get(hero.DebugHurtBy, 0) + 1
 					hero.DebugSetHealth(40)
 					now = hero.DebugSnapshot()
-				hp = now["hp"]; wards = now["wards"]
+				hp = now["hp"]; wards = now["wards"]; coins = now["coins"]
 			let_go()
 			if t >= MAX_S: late += 1
 			for e: Node in foes(): e.queue_free()
-			hits.append(taken); times.append(t)
+			hits.append(taken); times.append(t); list.append(str(taken if t < MAX_S else -1))
 			var group := group_of(plan.get("%d,%d" % [cell.x, cell.y], ""))
 			if not groups.has(group): groups[group] = []
 			groups[group].append(taken)
@@ -165,4 +168,5 @@ func measure(cls: int, floor_no: int) -> void:
 	for h: float in hits: spread += (h - mean) ** 2
 	var n := 0.0
 	for c: float in counts: n += c
+	if env("BENCH_LIST", "") != "": print("LIST|" + ",".join(list))
 	print("ROOMS | %s | %d | %d | %.2f | %.2f ± %.2f | %.1f | %d |" % [who, floor_no, hits.size(), n / maxf(1.0, counts.size()), mean, 1.96 * sqrt(spread / maxf(1.0, hits.size() - 1.0) / maxf(1.0, hits.size())), median(times), late])

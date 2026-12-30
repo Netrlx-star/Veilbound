@@ -119,6 +119,8 @@ func run() -> void:
 	await ring_once(bells[0])
 	await start(bells[1])
 	await ring_twice(bells[1])
+	await start(bells[1])
+	await no_trinkets()
 	await start(bells[2])
 	await few_foes_left()
 	await start(bells[0])
@@ -271,6 +273,17 @@ func ring_twice(with_bell: String) -> void:
 		if "ItemId" in n and n.ItemId == two[0]: hero.global_position = n.global_position
 	await ticks(40)
 	ok("the_other_is_gone", rooms().DebugGifts().ends_with("taken") and hero.DebugSnapshot()["trinket"] == two[0] and not two[1] in gifts(), hero.DebugSnapshot()["trinket"])
+
+## Two rings and no trinket left in the run: an Omen, and the card says so.
+func no_trinkets() -> void:
+	for id: String in ["moth_eaten_glove", "cracked_bell", "wax_seal", "corroded_spur", "pilgrims_token", "gallows_reprieve"]: gm.DebugRemoveItem(id)
+	var bell := await to_guest()
+	ok("without_trinkets_two_rings_bring_an_omen", bell.DebugOffer().contains("two more champions, then an Omen"), bell.DebugOffer())
+	await choose(bell)
+	await choose(bell)
+	await enter(fights()[0])
+	await kill_all()
+	ok("and_it_comes", rooms().DebugGifts() != "" and not rooms().DebugGifts().contains("+"), rooms().DebugGifts())
 
 ## A group of two, and both are champions already: the missing ones come as extra foes.
 func few_foes_left() -> void:

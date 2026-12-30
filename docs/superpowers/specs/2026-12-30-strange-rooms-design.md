@@ -19,7 +19,7 @@ One on every floor, a dead end beside an ordinary fight room, never locked, with
 **Bell of Trial.** Ring it once: one more champion in your next fight, then an Omen. Ring it twice: two champions, then one of two trinkets.
 - The champions are foes of that room that would have been ordinary. If too few of those are left, the missing one comes as an extra foe.
 - They leave no gift of their own, or the danger would pay for itself: more champions once cost the bots not a single win.
-- If only one trinket is left it comes alone; if none is left, an Omen.
+- If only one trinket is left it comes alone; if none is left, an Omen. A young profile has no Omens unlocked: it gets a bomb and a key for each ring, and the card says so (added after the review).
 - For the Vow-Keeper the Bell is cheaper than for others, because her Wards come back after every fight. I accept that instead of a rule for one hero.
 
 **Swap Altar.** It holds out two of your relics (or the only one that fits). Give one and get another of the same rarity that does something else (no shared tag). What you would get is hidden; for 3 coins you see both. One swap.

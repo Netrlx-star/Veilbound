@@ -42,3 +42,42 @@ player never steps aside. If people struggle too, `watcher` and `cover` get a Fl
 
 Pots: a fight's pots hold 0.88 (floor 1) to 0.99 things (floor 3) on average; it was 1.12. In return every hero can break them now, not only
 blades and bombs.
+
+## Release 8: what the Bell and the dark way cost (2026-12-30)
+
+The same fight twice, as it is and with the added danger, compared pair by pair (`BENCH_LIST=1`, `BENCH_CHAMPIONS=1` or `BENCH_DARK=1`). Seeds 1 to 52
+for the Wanderer (1 to 78 on floor 3), 1 to 90 for the others. Only pairs won within 60 seconds count. A hit of the Tithe Warden is 3 coins.
+The limits, written down before: a champion of the Bell more hits than none, a dark floor at least 25% more, both beyond chance.
+
+| Hero | Danger | Floor | Pairs | Hits as it is | With it | More | Difference |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Wanderer | one champion | 1 | 192 | 0.42 | 0.59 | 42% | 0.18 ± 0.09 |
+| Wanderer | one champion | 2 | 207 | 1.43 | 1.83 | 28% | 0.41 ± 0.19 |
+| Bladesmith | one champion | 1 | 354 | 0.37 | 0.63 | 71% | 0.26 ± 0.07 |
+| Bladesmith | one champion | 2 | 366 | 1.23 | 1.53 | 25% | 0.31 ± 0.08 |
+| Vow-Keeper | one champion | 1 | 354 | 0.52 | 0.65 | 26% | 0.13 ± 0.05 |
+| Vow-Keeper | one champion | 2 | 365 | 1.27 | 1.34 | 6% | 0.07 ± 0.06 |
+| Tithe Warden | one champion | 1 | 354 | 0.57 | 0.67 | 16% | 0.09 ± 0.06 |
+| Tithe Warden | one champion | 2 | 365 | 1.21 | 1.39 | 15% | 0.18 ± 0.08 |
+| Wanderer | dark floor | 2 | 206 | 1.42 | 2.20 | 55% | 0.79 ± 0.19 |
+| Wanderer | dark floor | 3 | 249 | 3.20 | 4.04 | 26% | 0.84 ± 0.30 |
+| Bladesmith | dark floor | 2 | 366 | 1.23 | 1.66 | 35% | 0.43 ± 0.09 |
+| Bladesmith | dark floor | 3 | 391 | 1.54 | 1.96 | 27% | 0.41 ± 0.09 |
+| Vow-Keeper | dark floor | 2 | 366 | 1.27 | 1.65 | 30% | 0.39 ± 0.08 |
+| Vow-Keeper | dark floor | 3 | 391 | 1.61 | 2.05 | 27% | 0.44 ± 0.09 |
+| Tithe Warden | dark floor | 2 | 366 | 1.20 | 1.69 | 40% | 0.48 ± 0.10 |
+| Tithe Warden | dark floor | 3 | 389 | 1.77 | 2.22 | 26% | 0.45 ± 0.11 |
+
+On floor 3 the added foe is close to the limit for everyone. For the Wanderer 93 of 342 pairs are missing, because the bot didn't finish one of the
+two fights; with every fight counted, finished or not, seeds 1 to 52 say 22% more. For the Vow-Keeper the Bell is nearly free on floor 2, as the design expected.
+
+Whole runs on Normal without the dash, 24 seeds each (`tests/bench_whole_runs.gd`), with the first of the two relics taken:
+
+| Hero | Unbeaten: no dark floor | floor 2 dark | floors 2 and 3 dark | Last boss, seconds | floor 2 dark | both dark |
+| --- | --- | --- | --- | --- | --- | --- |
+| Wanderer | 23 | 21 | 21 | 72.8 | 69.3 | 70.5 |
+| Bladesmith | 24 | 24 | 24 | 33.0 | 32.8 | 32.3 |
+| Vow-Keeper | 23 | 23 | 22 | 32.5 | 31.8 | 31.8 |
+| Tithe Warden | 20 | 18 | 16 | 38.0 | 38.5 | 38.3 |
+
+The last boss falls 5% sooner at most (limit 10%), so the relics can stay relics.
