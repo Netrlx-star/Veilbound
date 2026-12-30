@@ -76,6 +76,7 @@ func run() -> void:
 	await ticks(10)
 	music = audio.get_node("MusicDirector")
 	ok("silent_suites_calculate_nothing", not music.DebugReady())
+	await drone()
 	music.DebugMake()
 	var t := Time.get_ticks_msec()
 	while not music.DebugReady() and Time.get_ticks_msec() - t < 60000: await process_frame
@@ -87,6 +88,7 @@ func run() -> void:
 		await deaths()
 	if OS.get_environment("MUSIC_PART") != "1":
 		await moods()
+		mixing()
 		await changing()
 		await dice()
 	finish()
@@ -137,6 +139,53 @@ func over_the_music() -> void:
 	var hiding := []
 	for b in blows: if blows[b] < 3.0: hiding.append(b)
 	ok("every_warning_is_over_the_blows_too", blows.size() == 11 and hiding.is_empty(), str(blows))
+
+# While Godot's sound thread mixes, it copies the volume of every sound. A replaced volume is deleted a frame later, even under that
+# copy: the rare crash of December 2026. So a change waits for the end of the mixing, and music that stays as it is never waits.
+# Without a window only the old drone plays, as in every bot program: there it happened
+func drone() -> void:
+	await start(0)
+	music.DebugHold(true)
+	ok("a_steady_drone_never_waits", not waits(step, 3))
+	pl().DebugInvincible = false
+	pl().DebugSetHealth(1)
+	pl().TakeDamage(1)
+	ok("a_sinking_drone_waits_for_the_sound_thread", waits(step) and mood() == "Falling", mood())
+	music.DebugHold(false)
+	gm.ReturnToMenu()
+	await secs(1.2)
+	var others := setters("res://scripts")
+	ok("volumes_are_set_in_two_files_only", others.is_empty(), others) # a tween on a volume would bring the crash back
+
+func mixing() -> void:
+	music.DebugHold(true)
+	rm().EnterRoom(rm().DebugFindRoom(2), "center")
+	ok("a_change_waits_for_the_sound_thread", waits(step) and mood() == "Boss", mood())
+	music.DebugStep(3.0)
+	ok("steady_music_never_waits", not waits(step, 3))
+	music.DebugHold(false)
+
+func step() -> void: music.DebugStep(1.0 / 60.0)
+
+# Does this wait while the sound thread mixes for 200 ms? With more tries: every time (a busy PC can be slow once)
+func waits(what: Callable, tries := 1) -> bool:
+	for i in tries:
+		music.DebugMix(200)   # it is back as soon as the lock is held
+		var t := Time.get_ticks_msec()
+		what.call()
+		var took := Time.get_ticks_msec() - t
+		OS.delay_msec(maxi(0, 220 - took))   # or the next one would wait for this mixing
+		if took < 150: return false
+	return true
+
+func setters(path: String) -> Array:
+	var found := []
+	for f in DirAccess.get_files_at(path):
+		if not f.ends_with(".cs") or f in ["MusicDirector.cs", "AudioManager.cs"]: continue
+		var code := FileAccess.get_file_as_string(path + "/" + f)
+		if ["VolumeDb =", "VolumeDb +=", "VolumeDb -=", "VolumeLinear", "volume_db", "volume_linear", "AudioStreamPlayer2D", "AudioStreamPlayer3D"].any(func(s): return code.contains(s)): found.append(f)
+	for d in DirAccess.get_directories_at(path): found.append_array(setters(path + "/" + d))
+	return found
 
 func in_step() -> bool:
 	var at: PackedFloat32Array = music.DebugPositions()

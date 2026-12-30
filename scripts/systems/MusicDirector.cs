@@ -314,7 +314,7 @@ public partial class MusicDirector : Node
         if (Drone == null || !Drone.Playing) return;
         bool silent = _mood is Mood.Falling or Mood.Silence;
         _droneGain = Mathf.MoveToward(_droneGain, silent || _playing ? 0f : 1f, seconds / (silent ? FallTime : Change));
-        Drone.VolumeDb = _droneVolume + Db(_droneGain);
+        SetVolume(Drone, _droneVolume + Db(_droneGain));
         if (_playing && _droneGain <= 0f) Drone.Stop();
     }
 
@@ -353,9 +353,21 @@ public partial class MusicDirector : Node
 
     private static void Set(AudioStreamPlayer player, float gain, float pitch)
     {
-        float db = Db(gain);
-        if (player.VolumeDb != db) player.VolumeDb = db;
+        SetVolume(player, Db(gain));
         if (player.PitchScale != pitch) player.PitchScale = pitch;
+    }
+
+    /// <summary>
+    /// The only way to change the volume of a sound that plays. Godot 4.7 gives it a new volume record and deletes the old one at
+    /// the end of the next frame, without asking whether the sound thread is still copying it: on a busy PC that crashed the game.
+    /// Under the lock that thread is never inside. A new Bus for a sound that plays, or a 2D sound player, would need the same.
+    /// </summary>
+    private static void SetVolume(AudioStreamPlayer player, float db)
+    {
+        if (player.VolumeDb == db) return;
+        AudioServer.Lock();
+        try { player.VolumeDb = db; }
+        finally { AudioServer.Unlock(); }
     }
 
     // ── For the tests ──
@@ -370,6 +382,13 @@ public partial class MusicDirector : Node
     /// <summary>Stops the clock; <see cref="DebugStep"/> moves it on.</summary>
     public void DebugHold(bool held) => _debugHeld = held;
     public void DebugStep(float seconds) { for (float t = 0f; t < seconds - 0.0001f; t += 1f / 60f) Step(1f / 60f); }
+    /// <summary>Holds the lock of the sound thread from another thread, as long as if it were mixing.</summary>
+    public void DebugMix(int ms)
+    {
+        using var mixing = new ManualResetEventSlim();
+        new Thread(() => { AudioServer.Lock(); mixing.Set(); Thread.Sleep(ms); AudioServer.Unlock(); }) { IsBackground = true }.Start();
+        mixing.Wait();
+    }
     public string DebugMood() => _mood.ToString();
     public float[] DebugGains() => (float[])_gain.Clone();
     public int[] DebugPieces() => (int[])_piece.Clone();
