@@ -251,8 +251,9 @@ planned floor-1 items.
 |---|---|---|
 | Settings, key bindings | `user://settings.cfg` (SettingsManager) | per device |
 | Run in progress | `user://veilbound_run_*.json` | version 3: item ids, seed, pool state; v1/v2 still load |
-| Accounts, run scores | SQLite `veilbound.db` (Users, RunScores) | legacy schema = v0 |
-| Progression | SQLite (Profiles, Unlocks, Achievements, StatCounters, CodexSeen, CompletionMarks) | per profile: `guest`, `user:<id>`, `demo`; schema v2 via `PRAGMA user_version` migrations, file backed up first |
+| Accounts, run scores | SQLite `veilbound.db` (Users, RunScores) | legacy schema = v0; a run that couldn't be sent waits with `Synced = 0`, and its `PlayedAt` names it, so the server counts it once |
+| Progression | SQLite (Profiles, Unlocks, Achievements, StatCounters, CodexSeen, CompletionMarks) | per profile: `guest`, `user:<id>`, `demo`; schema v6 via `PRAGMA user_version` migrations, file backed up first |
+| Run history (the Chronicle) | SQLite (RunHistory, RunRelics, RunDamage) | this PC only, also for guests; never synced |
 | Cloud progress | D1 (ProgressUnlocks, ProgressAchievements, ProgressCounters, ProgressCodex, ProgressMarks) | `POST /api/progress/sync` after sign-in and every run end; guest progress can be merged into an account once |
 | Leaderboards | Cloudflare Worker + D1 (RunScores with `Mode`, `Seed`, `DailyDate`) | standard board and one Daily Rite board per day (best run per player); hero whitelist in `backend/src/heroes.js`; light plausibility checks |
 
@@ -281,15 +282,18 @@ date or difficulty don't match.
 
 ## 7. Testing
 
-`tests/run_tests.ps1` runs 19 headless suites that drive the real game in an isolated user folder
-(`override.cfg` → `VeilboundTest`, no server), plus, with `-Cloud`, the Worker API and the game
-against a local throw-away Worker. It never touches the player's save or the live server.
+`tests/run_tests.ps1` runs more than 100 suites that drive the real game in an isolated user folder
+(`override.cfg` → `VeilboundTest`, no server). A full run (140 suites on 30 December 2026) adds `-Heavy` (long boss
+fights), `-Window` (suites that need a picture: flashes, first-use hitches, sharpness) and `-Cloud` (the Worker API and the
+game against a local throw-away Worker). It never touches the player's save or the live server.
 
-- Feature suites: content data, combat pipeline, both hero waves, progression, meta-progression,
-  demo profile, save and continue, floor layout, secret rooms, enemies, bosses
+- Feature suites: content data, combat pipeline, heroes with their elements, powers and Paths, progression,
+  meta-progression, run history, save and continue, floors, fight rooms and guests, secret rooms, enemies, bosses
+- `test_content_version` keeps a fingerprint of the dungeon: rooms can't change without a new version
 - A smoke tour: every hero with every relic, active, trinket and Omen, three floors
 - A balance benchmark: every hero against the same fixed wave (clear time, damage taken)
 - `docs/balance.md` is generated from the same tables (`BalanceSheet`) on every test run
+- A program that crashes leaves a report in `%TEMP%\veilbound-tests\crashes`, which shows the place
 
 Details and coverage: [testing.md](testing.md); latest results: [test-results.md](test-results.md).
 
