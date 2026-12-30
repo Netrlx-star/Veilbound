@@ -266,6 +266,7 @@ public partial class GameManager : Node
         FreshRunPending = true;
 
         CurrentFloor = ActiveStation?.Floor ?? 1;
+        DarkFloor = false;
         RoomsCleared = 0;
         RunElapsedSeconds = 0.0;
         IsRunActive = true;
@@ -327,6 +328,7 @@ public partial class GameManager : Node
             : DifficultyMode.Normal;
 
         CurrentFloor = data.CurrentFloor;
+        DarkFloor = data.DarkFloor;
         RoomsCleared = data.RoomsCleared;
         RunElapsedSeconds = data.DurationSeconds;
         IsRunActive = true;
@@ -367,8 +369,14 @@ public partial class GameManager : Node
     /// <summary>
     /// Advance to the next floor.
     /// </summary>
-    public void NextFloor()
+    public void NextFloor() => Descend(false);
+
+    /// <summary>This floor was reached by the dark way (see FloorPlan.Darken).</summary>
+    public bool DarkFloor { get; private set; }
+
+    public void Descend(bool dark)
     {
+        DarkFloor = dark;
         CurrentFloor++;
         AudioManager.Instance?.PlaySfx(SfxType.NextFloor);
         EmitSignal(SignalName.FloorChanged, CurrentFloor);

@@ -3,6 +3,7 @@ extends SceneTree
 # What today's fight rooms do to a hero: a simple player with the real controls walks into every fight of some seeded floors,
 # through a door, and wins it. It prints hits taken, game time and foes for each floor, for one ranged and one blade hero.
 # It measures and doesn't judge: docs/fight-rooms.md keeps the numbers before and after a change of the rooms.
+#   BENCH_DARK=1 (the floor by the dark way)  BENCH_CHAMPIONS=1 (so many more in every fight, as the Bell calls them)
 #   BENCH_HEROES="0,1"  BENCH_FLOORS="1,2,3"  BENCH_SEEDS=10  BENCH_FIRST=1  BENCH_SPLIT=1 (also one line for each group of foes)
 # Run it like a test: headless, --fixed-fps 60, with a user folder of its own.
 
@@ -106,7 +107,7 @@ func measure(cls: int, floor_no: int) -> void:
 		gm.StartNewRun()
 		await ticks(110)
 		while gm.CurrentFloor < floor_no:
-			gm.NextFloor()
+			gm.Descend(env("BENCH_DARK", "") != "" and gm.CurrentFloor == floor_no - 1)
 			await ticks(4)
 		var layout: String = rm().DebugLayout()
 		var plan := {}
@@ -121,6 +122,7 @@ func measure(cls: int, floor_no: int) -> void:
 				if rm().IsRoomAt(cell + d[1]): from = d[0]
 			rm().EnterRoom(cell, from)
 			await ticks(1)
+			if env("BENCH_CHAMPIONS", "") != "": rm().CurrentRoom.DebugCallChampions(int(env("BENCH_CHAMPIONS", "0")))
 			hero.DebugSetHealthPool(40); hero.DebugSetHealth(40)
 			var snap: Dictionary = hero.DebugSnapshot()
 			who = snap["hero"]

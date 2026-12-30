@@ -76,6 +76,8 @@ public class SavedRunData
     public string DailyDate { get; set; } = "";
     public List<string> Burdens { get; set; } = new();                // missing in saves before there were any
     public GuestState Guest { get; set; }                             // the choice of this floor's guest room; missing in saves before there were any
+    public bool DarkFloor { get; set; }                               // reached by the dark way
+    public List<string> DarkRelics { get; set; } = new();             // what its last fight pays; empty when paid
     public List<string> Gifts { get; set; } = new();                  // "x,y|slot|id|other id|taken": what a promise or a dark floor paid
     public string Path { get; set; } = "";                            // an id of HeroPaths; missing in saves before there were any
     public int KillCounter { get; set; } = 0;
@@ -214,6 +216,7 @@ public static class SaveManager
         data.DailyDate = gm.DailyDate;
         data.Burdens.AddRange(gm.RunBurdens);
         data.Path = gm.RunPath;
+        data.DarkFloor = gm.DarkFloor;
         data.KillCounter = player.Stats.KillCounter;
         data.AttackCounter = player.Stats.AttackCounter;
         data.PowerAttacks = player.Stats.PowerAttacks;

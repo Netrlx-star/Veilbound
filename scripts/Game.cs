@@ -106,7 +106,7 @@ public partial class Game : Node2D
         var startMode = Systems.DifficultyScaler.CurrentMode;
         if (Systems.GameManager.Instance?.StartedInOldDungeon == true)
         {
-            _hud?.ShowEscalationBanner("The dungeon has changed since this run began.", "Rooms you had not cleared then are new.", new Color(0.80f, 0.78f, 0.92f));
+            _hud?.ShowEscalationBanner("The dungeon has changed since this run began.", Systems.GameManager.Instance.RunContentVersion < 3 ? "Rooms you had not cleared then are new." : "This run goes on without what is new.", new Color(0.80f, 0.78f, 0.92f));
         }
         else if (startFloor == 1)
         {

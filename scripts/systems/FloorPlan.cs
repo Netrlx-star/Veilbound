@@ -8,11 +8,15 @@ namespace Veilbound.Systems;
 /// <summary>What waits in one fight room.</summary>
 public sealed record RoomPlan(RoomLayout Layout, bool FlipX, bool FlipY, Encounter Group, bool Cursed, IReadOnlyList<(FoeKind Kind, Vector2 At)> Foes)
 {
+    /// <summary>How many foes at the end of the list the dark way added, and how many of the room's foes it makes champions. None of them leaves anything.</summary>
+    public int Added { get; init; }
+    public int Champions { get; init; }
     public Vector2 RewardPlace => Layout.RewardPlace(FlipX, FlipY);
     /// <summary>Two places for the gift of a promise and two for a dark floor's, all free at once.</summary>
     public Vector2 GiftPlace(int slot) => Layout.GiftPlaces(FlipX, FlipY)[slot];
     public override string ToString() => $"{Layout.Id}{(FlipX ? "-" : "")}{(FlipY ? "|" : "")} {Group.Id}{(Cursed ? " cursed" : "")} "
-        + string.Join(" ", Foes.Select(f => $"{f.Kind}@{f.At.X:0},{f.At.Y:0}"));
+        + string.Join(" ", Foes.Select(f => $"{f.Kind}@{f.At.X:0},{f.At.Y:0}"))
+        + (Added > 0 ? $" +{Added}" : "") + (Champions > 0 ? $" *{Champions}" : "");
 }
 
 /// <summary>
@@ -22,7 +26,9 @@ public sealed record RoomPlan(RoomLayout Layout, bool FlipX, bool FlipY, Encount
 public static class FloorPlan
 {
     /// <summary>Whose gift it is: its first place (see RoomPlan.GiftPlace).</summary>
-    public const int BellGift = 0;
+    public const int BellGift = 0, DarkGift = 2;
+    /// <summary>Rooms of a dark floor with one more champion.</summary>
+    public const int DarkChampionRooms = 2;
     public const float FoeDistance = 48f, TurretDistance = 300f;
     public static readonly Vector2I Start = new(4, 4);
     private static readonly Vector2I[] Steps = { Vector2I.Up, Vector2I.Down, Vector2I.Left, Vector2I.Right };
@@ -51,6 +57,15 @@ public static class FloorPlan
         return plan;
     }
 
+    /// <summary>The dark way down: the same floor with one more foe in every fight and one more champion in two of them.</summary>
+    public static void Darken(Dictionary<Vector2I, RoomPlan> plan, ulong seed, int floor)
+    {
+        using var rng = new RandomNumberGenerator { Seed = RunRng.Fnv1a(seed, $"dark:f{floor}") };
+        var cells = plan.Keys.OrderBy(c => c.Y).ThenBy(c => c.X).ToList();
+        foreach (var c in cells) plan[c] = WithOneMore(plan[c], floor, rng) with { Added = 1 };
+        foreach (var c in Shuffled(cells, rng).Take(DarkChampionRooms)) plan[c] = plan[c] with { Champions = 1 };
+    }
+
     /// <summary>One room: the group, the foes this floor and mode add to it, and a place for each.</summary>
     public static RoomPlan Room(RoomLayout layout, bool flipX, bool flipY, Encounter group, bool cursed, int floor, DifficultyMode mode, RandomNumberGenerator rng)
     {
@@ -74,10 +89,12 @@ public static class FloorPlan
         return new RoomPlan(layout, flipX, flipY, group, cursed, foes);
     }
 
-    /// <summary>The same room with one more foe of the kinds that are there, the last in its list.</summary>
+    /// <summary>The same room with one more foe of the kinds that are there, the last in its list, no closer to a door than they are.</summary>
     public static RoomPlan WithOneMore(RoomPlan plan, int floor, RandomNumberGenerator rng)
     {
-        var places = plan.Layout.FoePlaces(plan.FlipX, plan.FlipY);
+        static float ToDoor(Vector2 at) => RoomLayoutCatalog.Doors.Min(d => d.DistanceTo(at));
+        float nearest = plan.Foes.Min(f => ToDoor(f.At));
+        var places = plan.Layout.FoePlaces(plan.FlipX, plan.FlipY).FindAll(p => ToDoor(p) >= nearest);
         var kinds = MoreOf(plan.Foes.Select(f => f.Kind).ToList(), floor).Where(k => FreeFor(k, places, plan.Foes).Count > 0).ToList();
         var kind = kinds.Count > 0 ? kinds[rng.RandiRange(0, kinds.Count - 1)] : floor > 1 ? FoeKind.Chaser : FoeKind.Slime;   // all others are at their most
         var free = FreeFor(kind, places, plan.Foes);

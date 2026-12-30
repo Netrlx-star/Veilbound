@@ -85,7 +85,7 @@ func quit_and_continue():
 func run():
 	await ticks(20)
 	for floor in [1, 3]:
-		var want = "trapdoor 1 portal %d pedestal 1 cleared true" % (1 if floor == 3 else 0)
+		var want = "trapdoor %d portal %d pedestal 1 cleared true" % ([1, 1] if floor == 3 else [2, 0])   # above floor 3 a quiet and a dark one
 		var tag = "floor %d: " % floor
 		await start("31337", floor)
 		await fight(Vector2(200, 200))
@@ -102,7 +102,7 @@ func run():
 		ok(tag + "with the same relic", find("ItemPedestal").size() == 1 and find("ItemPedestal")[0].ItemId == item, item)
 		await ticks(90)
 		ok(tag + "and the hero, put in the middle, stays", gm.CurrentFloor == floor and gm.IsRunActive)
-		if find("Trapdoor").size() == 1:
+		if find("Trapdoor").size() > 0:
 			pl().global_position = Vector2(200, 200)
 			await ticks(20)
 			pl().global_position = find("Trapdoor")[0].global_position
@@ -114,10 +114,10 @@ func run():
 	await fight(Vector2(200, 200))
 	await ticks(6)
 	await quit_and_continue()
-	ok("quitting right at the kill loses nothing", state() == "trapdoor 1 portal 0 pedestal 1 cleared true", state())
+	ok("quitting right at the kill loses nothing", state() == "trapdoor 2 portal 0 pedestal 1 cleared true", state())
 
 	# On the spot when it opens: stay, step off, step on
-	for way in [["Trapdoor", 1, CENTRE], ["Trapdoor", 3, CENTRE - Vector2(110, 0)], ["VictoryPortal", 3, CENTRE + Vector2(110, 0)]]:
+	for way in [["Trapdoor", 1, CENTRE - Vector2(110, 0)], ["Trapdoor", 1, CENTRE + Vector2(110, 0)], ["Trapdoor", 3, CENTRE - Vector2(110, 0)], ["VictoryPortal", 3, CENTRE + Vector2(110, 0)]]:
 		await start("77", way[1])
 		await fight(way[2])
 		for i in 360:

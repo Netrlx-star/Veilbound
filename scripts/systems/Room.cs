@@ -733,9 +733,10 @@ public partial class Room : Node2D
         // The certain champion of a cursed room is the first of the group, not a Turret that was only placed first
         var champion = plan.Cursed ? plan.Group.Foes[0] : (FoeKind?)null;
 
-        foreach (var (kind, at) in plan.Foes)
+        for (int i = 0; i < plan.Foes.Count; i++)
         {
-            SpawnFoe(kind, at, rng, champion == kind, false);
+            var (kind, at) = plan.Foes[i];
+            SpawnFoe(kind, at, rng, champion == kind, i >= plan.Foes.Count - plan.Added);
             if (champion == kind) champion = null;
         }
 

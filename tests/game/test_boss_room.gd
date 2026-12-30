@@ -106,8 +106,8 @@ func run():
 		b.DebugKill()
 		await ticks(240)   # the staged kill takes 3 s
 		ok(tag + " its death is announced once and opens the room", defeated == 1 and rm().CurrentRoom.IsCleared, str(defeated))
-		ok(tag + " one trapdoor, one pedestal, a portal only on floor 3",
-			count("rapdoor") == 1 and count("ItemPedestal") == 1 and count("VictoryPortal") == (1 if floor == 3 else 0),
+		ok(tag + " two ways down, one pedestal; on floor 3 one way down and a portal",
+			count("rapdoor") == (1 if floor == 3 else 2) and count("ItemPedestal") == 1 and count("VictoryPortal") == (1 if floor == 3 else 0),
 			"%d %d %d" % [count("rapdoor"), count("ItemPedestal"), count("VictoryPortal")])
 		ok(tag + " time runs at full speed again and no boss tear is left", Engine.time_scale == 1.0 and get_nodes_in_group("enemy_projectiles").is_empty())
 	finish()

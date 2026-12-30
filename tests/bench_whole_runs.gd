@@ -9,6 +9,7 @@ extends "res://tests/game/test_boss_fights.gd"
 # blade (the Mummer), W_DODGE, W_BURDEN ids of burdens with commas, W_BOT nodash|dash, W_DMG times the hero's damage, W_PICK 0 the first of two relics 1 the one with more damage.
 # W_PATH 1: with the hero's Path. W_RHYTHM for Anvil: both (tap, then cut)|tap|hold; for Hanging Stars: both (2 s, then a pause of 0.3 s)|hold.
 # W_DASH 1: dashes whenever it can, so the Sundered changes form all the time.
+# W_DARK "2", "3" or "2,3": those floors by the dark way; the first of its two relics is taken after the last fight.
 # Prints WHOLE (averages of a run), CAUSE (health lost by cause) and ROWS (seed:lost:won by striking back:lowest:deaths).
 
 # What a relic adds to the damage of an ordinary hero, roughly, in percent (W_PICK=1)
@@ -308,7 +309,7 @@ func run():
 		for f in [1, 2, 3]:
 			fl = f
 			if f > 1:
-				gm.NextFloor(); await ticks(6)
+				gm.Descend(str(f) in env("W_DARK", "").split(",")); await ticks(6)
 				var again = get_first_node_in_group("player")
 				if again != hero: hero = again; rallied = hero.DebugSnapshot()["rally_won"]
 				take_stock()
@@ -327,6 +328,9 @@ func run():
 				place = "f%d" % f
 				await room_fight(cells[i])
 				if i == cells.size() / 2 and kit != "none": ids += tre; await give(tre)
+			if gm.DarkFloor:
+				var paid: String = rm().DebugGifts().get_slice("=", 1).get_slice("+", 0)
+				if paid != "": ids.append(paid); add("dark", 1); await give([paid])
 			if kit == "greedy": ids += rest; await give(rest)
 			place = "boss%d" % f
 			await boss_fight()
@@ -348,6 +352,7 @@ func run():
 		stats.get("gross", 0) / r, stats.get("room", 0) / r, stats.get("boss", 0) / r, stats.get("rally", 0) / r, stats.get("hearts", 0) / r,
 		stats.get("t1", 0) / maxf(1, stats.get("n1", 0)), stats.get("t2", 0) / maxf(1, stats.get("n2", 0)), stats.get("t3", 0) / maxf(1, stats.get("n3", 0)),
 		stats.get("b1", 0) / r, stats.get("b2", 0) / r, stats.get("b3", 0) / r, first_at, by])
+	print("DARK|%d relics" % stats.get("dark", 0))
 	print("BURDENS|" + gm.DebugRunBurdens())
 	print("CAUSE|%s|floors=%.1f/%.1f/%.1f" % [cause, flo[0] / r, flo[1] / r, flo[2] / r])
 	print("ROWS|" + ",".join(rows))

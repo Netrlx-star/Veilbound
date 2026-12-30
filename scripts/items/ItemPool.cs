@@ -110,6 +110,14 @@ public class ItemPool
         return pick;
     }
 
+    /// <summary>A relic of one role that is no curse, as rare as the floor has it; null when none is left. The hero's luck doesn't count.</summary>
+    public ItemData DrawRelic(ItemRole role, int floor, RandomNumberGenerator rng)
+    {
+        var pick = Pick(ItemData.ItemCatalog.FindAll(i => i.Role == role), i => i.Id, i => i.Quality, i => i.Pools, ItemPools.Treasure | ItemPools.Shop, RollQuality(rng, floor, 0f), rng);
+        if (pick != null) Remove(pick.Id);
+        return pick;
+    }
+
     public void Draw(ItemPools pool, int floor, float luck, RandomNumberGenerator rng,
                      out ItemData relic, out ActiveItemData active, ItemRole role = ItemRole.None)
     {

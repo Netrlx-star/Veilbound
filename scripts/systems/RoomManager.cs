@@ -148,6 +148,7 @@ public partial class RoomManager : Node2D
             var station = gm?.ActiveStation;
             if (station != null) PlanPedestals(station);
             PreDrawRoomItems();
+            if (gm?.DarkFloor == true) DrawDarkRelics();
             if (station?.AtBoss == true) EnterBeforeBoss();
             else EnterRoom(_currentRoomPos, "center");
         }
@@ -168,6 +169,15 @@ public partial class RoomManager : Node2D
                 if (start) _offers.SetPlace(cell, new Vector2(Room.RoomWidth / 2f + 170f, Room.RoomHeight / 2f - 90f));
             }
     }
+
+    /// <summary>What a dark floor pays when its last fight is won: two relics to choose from that don't raise the hero's attacks. Drawn after everything else.</summary>
+    private void DrawDarkRelics()
+    {
+        using var rng = RunRng.ForRoom("darkgift", DifficultyScaler.CurrentFloor, FloorPlan.Start);
+        for (int i = 0; i < 2; i++)
+            if (GameManager.Instance.ItemPool.DrawRelic(Items.ItemRole.Rest, DifficultyScaler.CurrentFloor, rng) is { } relic) _darkRelics.Add(relic.Id);
+    }
+    private readonly List<string> _darkRelics = new();
 
     /// <summary>A showcase station at a boss: the room before it counts as won, and the hero stands in front of the boss's door.</summary>
     private void EnterBeforeBoss()
@@ -617,7 +627,11 @@ public partial class RoomManager : Node2D
                     pc.AddActiveItemCharge(1);
                 }
                 RollRoomDrop(room, gridPos);
-                if (_grid[gridPos.X, gridPos.Y] == 1) _guests.FightWon(room, gridPos);
+                if (_grid[gridPos.X, gridPos.Y] != 1) return;
+                _guests.FightWon(room, gridPos);
+                if (_darkRelics.Count == 0 || FightLeft) return;
+                Give(room, new Gift(gridPos, FloorPlan.DarkGift, _darkRelics[0], _darkRelics.Count > 1 ? _darkRelics[1] : ""));
+                _darkRelics.Clear();
             };
             int roomType = _grid[gridPos.X, gridPos.Y];
             SpawnRoomContent(room, roomType);
@@ -928,6 +942,15 @@ public partial class RoomManager : Node2D
 
     /// <summary>"guest kind|cell|used|rings|fight left" and every gift (debug/test helper).</summary>
     public string DebugGuest() => $"{GuestRooms.Kind}|{DebugFindRoom(GuestRooms.Type)}|{_guests.State.Used}|{_guests.State.Rings}|{FightLeft}|{_guests.State.Stake}|{_guests.State.Hits}|{string.Join(",", _guests.State.Swaps)}|{_guests.State.Seen}";
+    /// <summary>What the last fight of a dark floor will pay (debug/test helper).</summary>
+    public string DebugDarkRelics() => string.Join("+", _darkRelics);
+    /// <summary>The plan of another seed's floor as it would be on the dark way (debug/test helper).</summary>
+    public string DebugDarkPlanFor(int seed, int floor, int mode)
+    {
+        DebugPlanFor(seed, floor, mode);
+        FloorPlan.Darken(_plan, (ulong)seed, floor);
+        return DebugPlan();
+    }
     public string DebugGuestKind(string seed, int floor) => GuestRooms.KindOn(ulong.Parse(seed), floor);
     public int DebugHitsAllowed(int hero, int floor) => GuestRooms.HitsAllowed(CharacterCatalog.Get((PlayerClass)hero), floor);
     public string[] DebugAnswers(string relic, bool heartsFixed) => System.Linq.Enumerable.ToArray(GuestRooms.DebugAnswers(relic, heartsFixed));
@@ -1109,6 +1132,7 @@ public partial class RoomManager : Node2D
         foreach (var p in _takenDrops) data.TakenDrops.Add(new[] { p.X, p.Y });
         data.SoldWares.AddRange(_soldWares);
         _guests.Write(data);
+        data.DarkRelics.AddRange(_darkRelics);
         foreach (var g in _gifts) data.Gifts.Add($"{g.Cell.X},{g.Cell.Y}|{g.Slot}|{g.Id}|{g.Other}|{g.Taken}");
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         foreach (var kv in _droppedActives)
@@ -1135,6 +1159,8 @@ public partial class RoomManager : Node2D
         _soldWares.UnionWith(data.SoldWares ?? new List<string>());
         _droppedActives.Clear();
         _gifts.Clear();
+        _darkRelics.Clear();
+        _darkRelics.AddRange(data.DarkRelics ?? new List<string>());
         foreach (var s in data.Gifts ?? new List<string>())
             if (s.Split('|') is { Length: 5 } g && TryParseCell(g[0], out var at) && int.TryParse(g[1], out int slot) && slot is >= 0 and < Environments.RoomLayout.Gifts && Plan.ContainsKey(at))
                 _gifts.Add(new Gift(at, slot, g[2], g[3]) { Taken = g[4] == "True" });
@@ -1437,7 +1463,16 @@ public partial class RoomManager : Node2D
     }
 
     /// <summary>Drawn room and group of every fight on this floor, dealt when first asked for.</summary>
-    private Dictionary<Vector2I, RoomPlan> Plan => _plan ??= FloorPlan.Make(RunRng.Seed, DifficultyScaler.CurrentFloor, _grid, DifficultyScaler.CurrentMode);
+    private Dictionary<Vector2I, RoomPlan> Plan
+    {
+        get
+        {
+            if (_plan != null) return _plan;
+            _plan = FloorPlan.Make(RunRng.Seed, DifficultyScaler.CurrentFloor, _grid, DifficultyScaler.CurrentMode);
+            if (GameManager.Instance?.DarkFloor == true) FloorPlan.Darken(_plan, RunRng.Seed, DifficultyScaler.CurrentFloor);
+            return _plan;
+        }
+    }
     private Dictionary<Vector2I, RoomPlan> _plan;
 
     private PackedScene SceneOf(FoeKind kind) => kind switch
@@ -1473,6 +1508,7 @@ public partial class RoomManager : Node2D
                         foreach (var pot in System.Linq.Enumerable.OfType<Environments.RoomObstacle>(room.GetNode("Obstacles").GetChildren())) pot.DropRoll = 1f;
                     room.SpawnEnemies(plan, SceneOf, rng, floor, mode);
                 }
+                using (var dark = RunRng.ForRoom("dark", floor, _currentRoomPos)) room.CallChampions(plan.Champions, dark);
                 _guests.FightBegins(room, _currentRoomPos);
                 break;
 
@@ -1615,11 +1651,13 @@ public partial class RoomManager : Node2D
             room.CallDeferred(Node.MethodName.AddChild, new Rooms.VictoryPortal { Position = centre, ToStations = true });
             return;
         }
-        bool offerVictory = DifficultyScaler.CurrentFloor >= 3;
-        if (_trapdoorScene != null)
+        bool offerVictory = DifficultyScaler.CurrentFloor >= 3, offerDark = !offerVictory && GuestRooms.Open;
+        foreach (bool dark in offerDark ? new[] { false, true } : new[] { false })
         {
-            var trapdoor = _trapdoorScene.Instantiate<Node2D>();
-            trapdoor.Position = centre + new Vector2(offerVictory ? -110.0f : 0.0f, 0.0f);
+            var trapdoor = _trapdoorScene.Instantiate<Trapdoor>();
+            trapdoor.Dark = dark;
+            trapdoor.OneOfTwo = offerDark;
+            trapdoor.Position = centre + new Vector2(dark ? 110.0f : offerDark || offerVictory ? -110.0f : 0.0f, 0.0f);
             room.CallDeferred(Node.MethodName.AddChild, trapdoor);
         }
         if (offerVictory) room.CallDeferred(Node.MethodName.AddChild, new Rooms.VictoryPortal { Position = centre + new Vector2(110.0f, 0.0f) });

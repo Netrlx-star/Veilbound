@@ -793,6 +793,7 @@ public partial class HUD : CanvasLayer
         _floorLabel.Text = mode == Systems.DifficultyMode.Normal
             ? $"Floor {floor} · {chapter.ShortName}"
             : $"Floor {floor} · {chapter.ShortName} [{profile.ShortName}]";
+        if (Systems.GameManager.Instance?.DarkFloor == true) _floorLabel.Text = _floorLabel.Text.Replace(" ·", " ☾ ·");
         _floorLabel.AddThemeColorOverride("font_color", mode == Systems.DifficultyMode.Normal ? chapter.Accent : profile.AccentColor);
     }
 

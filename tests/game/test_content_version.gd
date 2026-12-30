@@ -6,7 +6,7 @@ extends SceneTree
 
 const SAVE := "user://veilbound_run_guest.json"
 ## Version -> fingerprint. After a change of rooms, foes, items or drops: raise ContentVersion.Current and add a line here.
-const KNOWN := {2: "53f182e71bfb3f20", 3: "b784ec6c4aac8f14", 4: "d50524a2dba8f26e"}
+const KNOWN := {2: "53f182e71bfb3f20", 3: "b784ec6c4aac8f14", 4: "965555de327094d3"}
 
 var gm: Node
 var results: Array[String] = []
@@ -116,7 +116,7 @@ func run() -> void:
 		print("FINGERPRINT %s %s" % [start, one.sha256_text().left(16)])
 		all += one
 		for line: String in one.split("\n"):
-			if line.begins_with("guest"): continue
+			if line.begins_with("guest") or line.begins_with("dark"): continue
 			before += (line.left(3) + line.substr(3, 81).replace("6", "0") + line.substr(84) if line.begins_with("f") else line) + "\n"
 		before = before.trim_suffix("\n")
 	var print_now := all.sha256_text().left(16)
@@ -154,6 +154,8 @@ func dungeon(start: String) -> String:
 				if e.is_in_group("enemies"): e.TakeDamage(1000000.0, false)
 			await ticks(3)
 			out += " > %s\n" % rm.DebugRoomDrop(c.x, c.y)
+	for floor_no in [2, 3]:
+		for line: String in rooms().DebugDarkPlanFor(start.hash() % 100000, floor_no, 0).split("\n"): out += "dark %s\n" % line
 	gm.EndRun(false)
 	await ticks(3)
 	return out
