@@ -6,7 +6,7 @@ extends SceneTree
 
 const SAVE := "user://veilbound_run_guest.json"
 ## Version -> fingerprint. After a change of rooms, foes, items or drops: raise ContentVersion.Current and add a line here.
-const KNOWN := {2: "53f182e71bfb3f20", 3: "b784ec6c4aac8f14", 4: "965555de327094d3"}
+const KNOWN := {2: "53f182e71bfb3f20", 3: "b784ec6c4aac8f14", 4: "7419cd15948aee13"}
 
 var gm: Node
 var results: Array[String] = []
@@ -110,20 +110,20 @@ func run() -> void:
 	# The fingerprint, with everything unlocked: what a profile has earned changes the item pool
 	gm.DebugUnlockAll()
 	var all := ""
-	var before := ""   # version 3: the same dungeon without the guest rooms
+	var before := ""   # the same four as runs that began in version 3: whoever continues one finds the old dungeon
 	for start: String in ["11", "4242", "31337", "2026-12-26"]:
 		var one: String = await dungeon(start)
 		print("FINGERPRINT %s %s" % [start, one.sha256_text().left(16)])
 		all += one
-		for line: String in one.split("\n"):
-			if line.begins_with("guest") or line.begins_with("dark"): continue
-			before += (line.left(3) + line.substr(3, 81).replace("6", "0") + line.substr(84) if line.begins_with("f") else line) + "\n"
-		before = before.trim_suffix("\n")
+		gm.DebugNextVersion(3)
+		one = await dungeon(start)
+		for line: String in one.split("\n", false):
+			if not (line.begins_with("guest") or line.begins_with("dark")): before += line + "\n"
 	var print_now := all.sha256_text().left(16)
 	print("FINGERPRINT version %d %s" % [now, print_now])
 	if KNOWN.is_empty(): ok("fingerprint_not_fixed_yet", all.length() > 1000, print_now)
 	else: ok("same_number_same_dungeon", KNOWN.get(now, "") == print_now, "%s, known %s: raise ContentVersion.Current" % [print_now, KNOWN.get(now, "none")])
-	ok("without_guests_it_is_version_3", before.sha256_text().left(16) == KNOWN[3], before.sha256_text().left(16))
+	ok("an_older_run_keeps_the_dungeon_of_version_3", before.sha256_text().left(16) == KNOWN[3], before.sha256_text().left(16))
 	finish()
 
 ## Everything the seed decides on floors 1 to 4, as text.
@@ -143,7 +143,7 @@ func dungeon(start: String) -> String:
 		var rm := rooms()
 		var layout: String = rm.DebugLayout()
 		out += "f%d %s %s\n" % [floor_no, layout, rm.DebugRoomItems()]
-		out += "guest %s\n" % rm.DebugGuest()
+		out += "guest %s, boss %s\n" % [rm.DebugGuest(), rm.DebugBossRelic()]
 		for i in layout.length():
 			if layout[i] != "1" or i == 40: continue
 			var c := Vector2i(i % 9, i / 9)

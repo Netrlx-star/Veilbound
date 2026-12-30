@@ -43,7 +43,7 @@ One on every floor, a dead end beside an ordinary fight room, never locked, with
 After bosses 1 and 2 there are two ways down. The quiet one is today's floor. **On the dark one every fight has one more foe, and two rooms have one more champion. When the floor's last ordinary fight is won, one of two relics appears there.**
 - The two relics are of the kind that doesn't raise your attacks (role Rest: hearts, Wards, speed, coins and the like).
 - Nothing that was added leaves a gift, neither foes nor champions.
-- The dark floor is the quiet floor plus the danger: same map, same rooms, same treasure, shop and secret. The two relics are drawn when the floor is made; the boss's relic can differ, because two are gone from the pool.
+- The dark floor is the quiet floor plus the danger: same map, same rooms, same treasure, shop and secret. The two relics are drawn when the floor is made, after the boss's, so that one stays the same too.
 - Both signs say what waits below. A dark floor keeps a sign beside the floor's name.
 - At most 2 Shooters, 2 Turrets and 1 Grave Guard in a room, as always. The extra foe never stands closer to a door than the others.
 - Only for floors 2 and 3. Not in Trials and stations. The burden Lean Altar doesn't take this relic away.

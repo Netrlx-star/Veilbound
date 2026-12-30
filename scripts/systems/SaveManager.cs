@@ -76,6 +76,7 @@ public class SavedRunData
     public string DailyDate { get; set; } = "";
     public List<string> Burdens { get; set; } = new();                // missing in saves before there were any
     public GuestState Guest { get; set; }                             // the choice of this floor's guest room; missing in saves before there were any
+    public string BossRelic { get; set; } = "";                       // what this floor's boss leaves; empty in runs older than version 4
     public bool DarkFloor { get; set; }                               // reached by the dark way
     public List<string> DarkRelics { get; set; } = new();             // what its last fight pays; empty when paid
     public List<string> Gifts { get; set; } = new();                  // "x,y|slot|id|other id|taken": what a promise or a dark floor paid

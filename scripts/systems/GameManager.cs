@@ -262,7 +262,8 @@ public partial class GameManager : Node
         NextRunSeed = 0;
         ItemPool.Reset();
         RemoveStartingItems();
-        RunContentVersion = ContentVersion.Current;
+        RunContentVersion = _debugVersion ?? ContentVersion.Current;
+        _debugVersion = null;
         FreshRunPending = true;
 
         CurrentFloor = ActiveStation?.Floor ?? 1;
@@ -457,6 +458,11 @@ public partial class GameManager : Node
     /// <summary>"mode|synced|content version" of the newest run on this PC (debug/test helper).</summary>
     public string DebugLastRecordedRun() => DatabaseManager.Instance?.LastRecordedRun() ?? "";
     public int DebugContentVersion() => ContentVersion.Current;
+    /// <summary>The next new run is one of an older dungeon (debug/test helper).</summary>
+    public void DebugNextVersion(int version) => _debugVersion = version;
+    private int? _debugVersion;
+    /// <summary>Takes an item out of this run's pool (debug/test helper).</summary>
+    public void DebugRemoveItem(string id) => ItemPool.Remove(id);
     public int DebugBestScore() => DatabaseManager.Instance?.CurrentUser?.BestScore ?? -1;
 
     /// <summary>Runs of the signed-in player that still wait for the cloud (debug/test helper).</summary>

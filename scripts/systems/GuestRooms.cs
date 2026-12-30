@@ -127,7 +127,8 @@ public sealed class GuestRooms(RoomManager rooms)
 
     private (string, bool) BellOffer()
     {
-        const string once = "one more champion in your next fight, then an Omen", twice = "two more champions, then one of two trinkets";
+        string once = $"one more champion in your next fight, then {(RoomManager.HasOmens ? "an Omen" : "a bomb and a key")}";
+        string twice = "two more champions, then " + RoomManager.TrinketsLeft() switch { 0 => "two bombs and two keys", 1 => "a trinket", _ => "one of two trinkets" };
         if (State.Used && State.Rings == 0) return ("The bell is silent.", false);
         if (State.Rings == 2) return ($"It rang twice:\n{twice}.", false);
         if (!rooms.FightLeft) return ($"The Bell of Trial\n{NoFight}", false);
@@ -296,9 +297,17 @@ public sealed class GuestRooms(RoomManager rooms)
         using var rng = RunRng.ForRoom("bellgift", Floor, Start);
         var first = State.Rings == 2 ? RoomManager.DrawTrinket(rng) : null;
         var second = first != null ? RoomManager.DrawTrinket(rng) : null;
+        int each = State.Rings;
         State.Rings = 0;
         if (first != null) rooms.Give(room, new(cell, FloorPlan.BellGift, first.Id, second?.Id ?? ""));
-        else if (RoomManager.DrawOmen(rng) is { } omen) rooms.Give(room, new(cell, FloorPlan.BellGift, omen.Id, ""));
+        else if (each == 1 && RoomManager.DrawOmen(rng) is { } omen) rooms.Give(room, new(cell, FloorPlan.BellGift, omen.Id, ""));
+        else if (Hero is { } ringer)   // a young profile has no Omens yet, and trinkets run out
+        {
+            ringer.AddBombs(each);
+            ringer.AddKeys(each);
+            Tell(each == 1 ? "The bell pays: a bomb and a key" : "The bell pays: two bombs and two keys");
+            AudioManager.Instance?.PlaySfx(SfxType.Pickup);
+        }
     }
 
     // ── Saved with the run ──

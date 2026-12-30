@@ -33,8 +33,8 @@ func rooms() -> Node:
 		if c.has_method("DebugRoomItems") and not c.is_queued_for_deletion(): return c
 	return null
 
-func start(run_seed: String) -> void:
-	gm.DebugUnlockAll()
+func start(run_seed: String, young := false) -> void:
+	if not young: gm.DebugUnlockAll()
 	gm.SelectedClass = 0
 	gm.SelectedDifficulty = 0
 	gm.DebugSetNextSeed(run_seed)
@@ -108,6 +108,7 @@ func gifts() -> Array[String]:
 func run() -> void:
 	await ticks(20)
 	places_for_rewards()
+	await young_profile()
 	await start("11")
 	var bells: Array[String] = []
 	for s in range(11, 60):
@@ -124,6 +125,25 @@ func run() -> void:
 	await nothing_left()
 	await old_and_trial()
 	finish()
+
+## Nothing is unlocked: no Omen can come, and only one trinket. The bell still pays, and its card says what.
+func young_profile() -> void:
+	await start("11", true)
+	var bells: Array[String] = []
+	for s in range(11, 60):
+		if rooms().DebugGuestKind(str(s), 1) == "bell": bells.append(str(s))
+	for way: Array in [[1, "a bomb and a key", 1, ""], [2, "then a trinket", 0, ""], [2, "two bombs and two keys", 2, "moth_eaten_glove"]]:
+		await start(bells[0], true)
+		if way[3] != "": gm.DebugRemoveItem(way[3])
+		var bell := await to_guest()
+		var tag := "young_profile_%d_%s" % [way[0], way[1].replace(" ", "_")]
+		ok(tag + "_on_the_card", bell.DebugOffer().contains(way[1]) and not bell.DebugOffer().contains("Omen"), bell.DebugOffer())
+		for i: int in way[0]: await choose(bell)
+		var had: Array[int] = [hero.DebugSnapshot()["bombs"], hero.DebugSnapshot()["keys"]]
+		await enter(fights()[0])
+		await kill_all()
+		var more: Array[int] = [hero.DebugSnapshot()["bombs"] - had[0], hero.DebugSnapshot()["keys"] - had[1]]
+		ok(tag + "_paid", more == [way[2], way[2]] and rooms().DebugGifts().ends_with("moth_eaten_glove") == (way[2] == 0), "%s %s" % [more, rooms().DebugGifts()])
 
 ## Every layout, every way round: the room's own drop and four gifts at once.
 func places_for_rewards() -> void:
@@ -264,6 +284,9 @@ func few_foes_left() -> void:
 	rooms().CurrentRoom.DebugCallChampions(1)
 	await ticks(2)
 	ok("a_third_comes_as_one", foes().size() == 3 and champions() == 3, "%d foes, %d champions" % [foes().size(), champions()])
+	rooms().CurrentRoom.DebugCallChampions(12)   # some of these are champions by their own luck
+	await ticks(2)
+	ok("whoever_the_bell_calls_leaves_nothing", foes().size() == 15 and empty_handed() == 15, "%d of %d" % [empty_handed(), foes().size()])
 	await kill_all()
 	ok("the_room_opens", rooms().CurrentRoom.IsCleared)
 

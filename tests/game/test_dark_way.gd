@@ -149,7 +149,7 @@ func dark_floor() -> void:
 	await start("77")
 	gm.NextFloor()
 	await ticks(20)
-	var quiet := [rooms().DebugLayout(), rooms().DebugRoomItems(), rooms().DebugGuestKind("77", 2)]
+	var quiet := [rooms().DebugLayout(), rooms().DebugRoomItems(), rooms().DebugGuestKind("77", 2), rooms().DebugBossRelic()]
 	ok("the_quiet_way_is_quiet", not gm.DarkFloor and rooms().DebugDarkRelics() == "")
 	var usual := {}
 	hero.DebugInvincible = true
@@ -163,7 +163,7 @@ func dark_floor() -> void:
 	gm.Descend(true)
 	await ticks(20)
 	hero.DebugInvincible = true
-	ok("the_same_map_and_items", [rooms().DebugLayout(), rooms().DebugRoomItems(), rooms().DebugGuestKind("77", 2)] == quiet, rooms().DebugRoomItems())
+	ok("the_same_map_items_and_boss_relic", [rooms().DebugLayout(), rooms().DebugRoomItems(), rooms().DebugGuestKind("77", 2), rooms().DebugBossRelic()] == quiet, rooms().DebugRoomItems())
 	var relics: String = rooms().DebugDarkRelics()
 	ok("two_relics_wait", relics.split("+").size() == 2, relics)
 	await reload()

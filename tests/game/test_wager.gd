@@ -126,6 +126,13 @@ func table() -> void:
 func won(with_wager: String) -> void:
 	await start(with_wager)
 	hero.DebugInvincible = true
+	hero.DebugSetCoins(2)
+	await enter(fights()[0])
+	for e in foes(): e.TakeDamage(1000000.0, false)
+	await ticks(2)
+	var usual: int = coins() - 2   # what this room pays without a wager
+	await start(with_wager)
+	hero.DebugInvincible = true
 	hero.DebugSetCoins(5)
 	var keys: int = hero.DebugSnapshot()["keys"]
 	var s := await to_guest(true)
@@ -143,9 +150,9 @@ func won(with_wager: String) -> void:
 	await enter(fights()[0])
 	var before: int = coins()
 	hero.DebugInvincible = true
-	await kill_all()
-	# coins that dropped may be picked up: only what the wager paid is certain
-	ok("won", state() == "" and hero.DebugSnapshot()["keys"] == keys + 1 and coins() >= before + 3, "%d coins, before %d" % [coins(), before])
+	for e in foes(): e.TakeDamage(1000000.0, false)
+	await ticks(2)
+	ok("won", state() == "" and hero.DebugSnapshot()["keys"] == keys + 1 and coins() == before + usual + 3, "%d coins, before %d, the room pays %d" % [coins(), before, usual])
 	s = await to_guest()
 	ok("no_second_bet", not s.DebugCan() and s.DebugOffer().contains("No more bets"), s.DebugOffer())
 

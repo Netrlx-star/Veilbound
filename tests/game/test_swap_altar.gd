@@ -116,6 +116,7 @@ func run() -> void:
 	await swap()
 	await nothing_fits()
 	await fixed_hearts()
+	await any_order()
 	finish()
 
 ## Each guest once in three floors, and the altar on floor 3.
@@ -236,3 +237,36 @@ func fixed_hearts() -> void:
 		ok("hero_%d_lives" % who, used() and hero.DebugSnapshot()["max_hp"] == hp and hero.DebugSnapshot()["hp"] > 0 and gm.IsRunActive, hero.DebugSnapshot()["hp"])
 	await to_altar(["soul_vessel"], 0)
 	ok("others_are_not_asked", swaps().is_empty(), swaps())
+
+func beat_boss() -> String:
+	rooms().EnterRoom(rooms().DebugFindRoom(2), "center")
+	await ticks(5)
+	var boss: Node = rooms().CurrentRoom.find_children("*", "CharacterBody2D", true, false).filter(func(n: Node) -> bool: return n.has_method("DebugEndIntro"))[0]
+	boss.DebugHoldAttacks = true
+	boss.DebugEndIntro()
+	hero.global_position = Vector2(200, 200)
+	await ticks(5)
+	boss.DebugKill()
+	await ticks(330)
+	var at: Vector2i = rooms().CurrentRoomPos
+	return rooms().RoomItemAt(at.x, at.y)
+
+## Altar first or boss first: the same swaps and the same relic from the boss, also after Continue.
+func any_order() -> void:
+	var bad: Array[String] = []
+	for relics: Array in [["frost_needle", "death_scythe"], ["veil_tear", "twin_prism"], ["ghost_needle", "spectral_blade"]]:
+		await to_altar(relics)
+		var dealt := swaps()
+		var waits: String = rooms().DebugBossRelic()
+		await reload()
+		var left: String = await beat_boss()
+		if waits == "" or left != waits or dealt.any(func(s: String) -> bool: return s.ends_with(">" + left)): bad.append("%s: %s waits, %s left" % [dealt, waits, left])
+		await start("11")
+		while gm.CurrentFloor < 3:
+			gm.NextFloor()
+			await ticks(10)
+		for r: String in relics: hero.GrantRelic(r)
+		var first: String = await beat_boss()
+		await to_guest()
+		if first != left or swaps() != dealt: bad.append("boss first: %s %s, altar first: %s %s" % [first, swaps(), left, dealt])
+	ok("the_walking_order_changes_nothing", bad.is_empty(), bad)

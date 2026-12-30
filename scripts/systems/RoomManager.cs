@@ -148,6 +148,8 @@ public partial class RoomManager : Node2D
             var station = gm?.ActiveStation;
             if (station != null) PlanPedestals(station);
             PreDrawRoomItems();
+            // The boss's relic now too, or what the hero sees at the Swap Altar first would change it
+            if (GuestRooms.Open) _bossRelic = DrawItem(BossRoomType);
             if (gm?.DarkFloor == true) DrawDarkRelics();
             if (station?.AtBoss == true) EnterBeforeBoss();
             else EnterRoom(_currentRoomPos, "center");
@@ -178,6 +180,7 @@ public partial class RoomManager : Node2D
             if (GameManager.Instance.ItemPool.DrawRelic(Items.ItemRole.Rest, DifficultyScaler.CurrentFloor, rng) is { } relic) _darkRelics.Add(relic.Id);
     }
     private readonly List<string> _darkRelics = new();
+    private string _bossRelic = "";
 
     /// <summary>A showcase station at a boss: the room before it counts as won, and the hero stands in front of the boss's door.</summary>
     private void EnterBeforeBoss()
@@ -830,18 +833,19 @@ public partial class RoomManager : Node2D
     /// <summary>A trinket that isn't held, unlocked and not yet seen this run (null if none left).</summary>
     public static Items.TrinketData DrawTrinket(RandomNumberGenerator rng)
     {
-        var pool = GameManager.Instance?.ItemPool;
-        var held = Player.PlayerController.Instance?.Stats.HeldTrinket?.Id;
-        bool Free(Items.TrinketData t) => t.Id != held && (pool == null || !pool.IsRemoved(t.Id));
         var list = Items.TrinketData.Catalog.FindAll(t => ItemUnlocks.IsAvailable(t.Id));
-        if (!list.Exists(Free)) return null;
+        if (!list.Exists(IsFree)) return null;
         // Drawn from the whole list until one is free, so a trinket found earlier only changes this draw
         // when it is the very one that would have come up
         Items.TrinketData pick;
-        do pick = list[rng.RandiRange(0, list.Count - 1)]; while (!Free(pick));
-        pool?.Remove(pick.Id);
+        do pick = list[rng.RandiRange(0, list.Count - 1)]; while (!IsFree(pick));
+        GameManager.Instance?.ItemPool?.Remove(pick.Id);
         return pick;
     }
+    private static bool IsFree(Items.TrinketData t) => t.Id != Player.PlayerController.Instance?.Stats.HeldTrinket?.Id && GameManager.Instance?.ItemPool?.IsRemoved(t.Id) != true;
+    /// <summary>How many trinkets this run could still find.</summary>
+    public static int TrinketsLeft() => Items.TrinketData.Catalog.FindAll(t => ItemUnlocks.IsAvailable(t.Id) && IsFree(t)).Count;
+    public static bool HasOmens => Items.OmenData.Catalog.Exists(o => ItemUnlocks.IsAvailable(o.Id));
 
     /// <summary>Any unlocked Omen (they may repeat).</summary>
     public static Items.OmenData DrawOmen(RandomNumberGenerator rng)
@@ -942,6 +946,8 @@ public partial class RoomManager : Node2D
 
     /// <summary>"guest kind|cell|used|rings|fight left" and every gift (debug/test helper).</summary>
     public string DebugGuest() => $"{GuestRooms.Kind}|{DebugFindRoom(GuestRooms.Type)}|{_guests.State.Used}|{_guests.State.Rings}|{FightLeft}|{_guests.State.Stake}|{_guests.State.Hits}|{string.Join(",", _guests.State.Swaps)}|{_guests.State.Seen}";
+    /// <summary>What this floor's boss will leave (debug/test helper).</summary>
+    public string DebugBossRelic() => _bossRelic;
     /// <summary>What the last fight of a dark floor will pay (debug/test helper).</summary>
     public string DebugDarkRelics() => string.Join("+", _darkRelics);
     /// <summary>The plan of another seed's floor as it would be on the dark way (debug/test helper).</summary>
@@ -1013,10 +1019,14 @@ public partial class RoomManager : Node2D
             _planned.Add(gridPos);
             return _offers[gridPos] = planned;
         }
+        return _offers[gridPos] = DrawItem(roomType);
+    }
+
+    private string DrawItem(int roomType)
+    {
         float luck = (GetTree().GetFirstNodeInGroup("player") as Player.PlayerController)?.Stats.Luck ?? 0f;
-        pool.Draw(PoolForRoom(_grid[gridPos.X, gridPos.Y]), DifficultyScaler.CurrentFloor, luck,
-                  RunRng.Stream("items"), out var relic, out var active);
-        return _offers[gridPos] = active?.Id ?? relic?.Id ?? "";
+        (GameManager.Instance?.ItemPool ?? new Items.ItemPool()).Draw(PoolForRoom(roomType), DifficultyScaler.CurrentFloor, luck, RunRng.Stream("items"), out var relic, out var active);
+        return active?.Id ?? relic?.Id ?? "";
     }
 
     /// <summary>Draws every item room's pedestal item right after the floor is generated, in grid
@@ -1133,6 +1143,7 @@ public partial class RoomManager : Node2D
         data.SoldWares.AddRange(_soldWares);
         _guests.Write(data);
         data.DarkRelics.AddRange(_darkRelics);
+        data.BossRelic = _bossRelic;
         foreach (var g in _gifts) data.Gifts.Add($"{g.Cell.X},{g.Cell.Y}|{g.Slot}|{g.Id}|{g.Other}|{g.Taken}");
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         foreach (var kv in _droppedActives)
@@ -1159,6 +1170,7 @@ public partial class RoomManager : Node2D
         _soldWares.UnionWith(data.SoldWares ?? new List<string>());
         _droppedActives.Clear();
         _gifts.Clear();
+        _bossRelic = data.BossRelic ?? "";
         _darkRelics.Clear();
         _darkRelics.AddRange(data.DarkRelics ?? new List<string>());
         foreach (var s in data.Gifts ?? new List<string>())
@@ -1597,7 +1609,7 @@ public partial class RoomManager : Node2D
             GameEvents.RaiseBossDefeated(bossName, DifficultyScaler.CurrentFloor);
             GameManager.Instance?.OnRoomCleared();
             // The victory counts now, the relic too: whoever quits during the show finds everything after Continue
-            ItemForRoom(gridPos);
+            if (_bossRelic != "") _offers[gridPos] = _bossRelic; else ItemForRoom(gridPos);
             if (LeanAltar) _offers.Take(gridPos);
             _offers.SetPlace(gridPos, DefaultPedestalPos(2));
             if (boss.HasFinale) boss.FinaleEnded += Open;
