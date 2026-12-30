@@ -198,6 +198,34 @@ public partial class PlayerController : CharacterBody2D
         return true;
     }
 
+    /// <summary>Gives a relic away: everything it did ends. What was completed with it stays.</summary>
+    public void LoseRelic(Items.ItemData relic)
+    {
+        var left = new System.Collections.Generic.List<Items.ItemData>(Stats.CollectedItems);
+        if (!left.Remove(relic)) return;
+        Stats.SetLoadout(left, Stats.ActiveSynergies, Hero);
+        Stats.CurrentHealth = Mathf.Min(Stats.CurrentHealth, Stats.MaxHealth);
+        Items.ItemEffects.SyncCompanions(this);
+        if (!left.Contains(relic)) UI.HUD.Instance?.RemovePassiveRelic(relic);
+        NotifyStatsChanged();
+    }
+
+    public bool DebugLoseRelic(string id) { var r = Items.ItemData.FindById(id); if (r == null || !Stats.HasRelic(id)) return false; LoseRelic(r); return true; }
+    /// <summary>Everything a relic can change, as text: two heroes with the same relics have the same.</summary>
+    public string DebugWorn()
+    {
+        var mods = new System.Collections.Generic.List<string>();
+        foreach (var m in Stats.Block.Mods) mods.Add($"{m.Source}:{m.Stat}{m.Kind}{m.Value:0.###}");
+        mods.Sort();
+        var behaviours = new System.Collections.Generic.List<string>(Stats.Behaviours);
+        behaviours.Sort();
+        var statuses = Stats.InflictedStatuses.ConvertAll(s => s.ToString());
+        statuses.Sort();
+        return $"{Stats.MaxHealth} {Stats.Damage:0.###} {Stats.FireRate:0.###} {Stats.MoveSpeed:0.#} {Stats.ProjectileRange:0} {Stats.ProjectileSpeed:0} {Stats.Multishot} {Stats.Luck:0.#} {Stats.KnockbackForce:0} "
+            + $"dash {Stats.DashCooldownMultiplier:0.##} wards {Stats.RegenWards} burn {Stats.BurnPotencyMult:0.##} | {string.Join(",", mods)} | {string.Join(",", behaviours)} | {string.Join(",", statuses)} | "
+            + $"{string.Join(",", CompanionNames())} | {Stats.CollectedItems.Count} relics, {string.Join(",", Stats.ActiveSynergies)} {Stats.HasCausticFlame}{Stats.HasReaperRicochet}{Stats.HasGlacialLance}";
+    }
+
     public bool HasSynergy(string synergyId) => Stats.ActiveSynergies.Contains(synergyId);
 
     /// <summary>Equips an active item by name (debug/test helper). Returns false if unknown.</summary>

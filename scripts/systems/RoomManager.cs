@@ -248,16 +248,9 @@ public partial class RoomManager : Node2D
             {
                 // Rebuild stats from the hero's base stats (already applied in the player's _Ready)
                 // plus every relic and synergy, so saves follow balance changes and rename-proof ids.
-                foreach (var relicKey in data.RelicKeys()) // ids (v3+) or names (v2)
-                {
-                    var relic = Items.ItemData.Find(relicKey);
-                    if (relic == null) continue;
-                    relic.ApplyEffects(pc.Stats);
-                    pc.Stats.CollectedItems.Add(relic); // HUD tray is synced by Game once the HUD exists
-                }
-                foreach (var synergyId in data.SynergyIds ?? new List<string>())
-                    Items.SynergyData.RestoreFlags(synergyId, pc.Stats);
-                pc.Stats.Recalculate();
+                var relics = data.RelicKeys().ConvertAll(Items.ItemData.Find);   // ids (v3+) or names (v2)
+                relics.RemoveAll(r => r == null);
+                pc.Stats.SetLoadout(relics, data.SynergyIds ?? new List<string>(), pc.Hero);   // the HUD's tray is synced by Game once the HUD exists
                 pc.Stats.CurrentHealth = Mathf.Clamp(data.CurrentHealth, 1, pc.Stats.MaxHealth);
                 pc.Stats.KillCounter = data.KillCounter;
                 pc.Stats.AttackCounter = data.AttackCounter;
@@ -934,9 +927,12 @@ public partial class RoomManager : Node2D
     }
 
     /// <summary>"guest kind|cell|used|rings|fight left" and every gift (debug/test helper).</summary>
-    public string DebugGuest() => $"{GuestRooms.Kind}|{DebugFindRoom(GuestRooms.Type)}|{_guests.State.Used}|{_guests.State.Rings}|{FightLeft}|{_guests.State.Stake}|{_guests.State.Hits}";
+    public string DebugGuest() => $"{GuestRooms.Kind}|{DebugFindRoom(GuestRooms.Type)}|{_guests.State.Used}|{_guests.State.Rings}|{FightLeft}|{_guests.State.Stake}|{_guests.State.Hits}|{string.Join(",", _guests.State.Swaps)}|{_guests.State.Seen}";
     public string DebugGuestKind(string seed, int floor) => GuestRooms.KindOn(ulong.Parse(seed), floor);
     public int DebugHitsAllowed(int hero, int floor) => GuestRooms.HitsAllowed(CharacterCatalog.Get((PlayerClass)hero), floor);
+    public string[] DebugAnswers(string relic, bool heartsFixed) => System.Linq.Enumerable.ToArray(GuestRooms.DebugAnswers(relic, heartsFixed));
+    /// <summary>"id|rarity|tags" of every relic.</summary>
+    public string[] DebugRelics() => Items.ItemData.ItemCatalog.ConvertAll(r => $"{r.Id}|{(int)r.Quality}|{(int)r.Tags}").ToArray();
     public string DebugGifts() => string.Join(";", _gifts.ConvertAll(g => $"{g.Cell.X},{g.Cell.Y}={g.Id}{(g.Other != "" ? "+" + g.Other : "")}{(g.Taken ? " taken" : "")}"));
     public Vector2[] DebugGiftPlaces(string layout, bool flipX, bool flipY) => Environments.RoomLayoutCatalog.Find(layout).GiftPlaces(flipX, flipY).ToArray();
     public Vector2 DebugRewardPlaceOf(string layout, bool flipX, bool flipY) => Environments.RoomLayoutCatalog.Find(layout).RewardPlace(flipX, flipY);

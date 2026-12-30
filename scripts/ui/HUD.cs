@@ -69,7 +69,7 @@ public partial class HUD : CanvasLayer
 
     // ── Passive Relics Tray (Extra HUD) ──
     private HFlowContainer _relicsTray;
-    private readonly HashSet<string> _collectedRelics = new();
+    private readonly Dictionary<string, PanelContainer> _collectedRelics = new();   // name → its badge
     private PanelContainer _relicTooltipCard;
     private Label _relicTooltipTitle;
     private Label _relicTooltipDesc;
@@ -563,6 +563,14 @@ public partial class HUD : CanvasLayer
         _relicTooltipCard.Visible = false;
     }
 
+    public void RemovePassiveRelic(Items.ItemData item)
+    {
+        if (!_collectedRelics.Remove(item.Name, out var badge)) return;
+        HideRelicTooltip();
+        badge.QueueFree();
+    }
+    public bool DebugShowsRelic(string id) => Items.ItemData.FindById(id) is { } r && _collectedRelics.ContainsKey(r.Name);
+
     public void AddPassiveRelic(Items.ItemData item)
     {
         if (item == null) return;
@@ -571,8 +579,7 @@ public partial class HUD : CanvasLayer
 
     public void AddPassiveRelic(string name, Color color, string description = "", string statsText = "")
     {
-        if (_relicsTray == null || _collectedRelics.Contains(name)) return;
-        _collectedRelics.Add(name);
+        if (_relicsTray == null || _collectedRelics.ContainsKey(name)) return;
 
         var badge = new PanelContainer
         {
@@ -588,6 +595,7 @@ public partial class HUD : CanvasLayer
             Ornate = false
         };
         badge.AddThemeStyleboxOverride("panel", badgeStyle);
+        _collectedRelics[name] = badge;
 
         var iconRect = new TextureRect
         {

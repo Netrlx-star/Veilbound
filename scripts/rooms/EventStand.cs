@@ -18,6 +18,8 @@ public partial class EventStand : Node2D
     public Action Chosen { get; init; }
     /// <summary>A character of UiGlyphs.</summary>
     public string Sign { get; init; } = "";
+    /// <summary>Shows this relic in place of a sign.</summary>
+    public ItemData Relic { get; init; }
     public Color Tint { get; init; } = Colors.White;
 
     public string CardText => _card.Text;
@@ -41,6 +43,12 @@ public partial class EventStand : Node2D
         _sign.AddThemeColorOverride("font_color", Tint);
         _sign.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.9f));
         _sign.AddThemeFontSizeOverride("font_size", 24);
+        if (Relic != null)
+        {
+            var art = ItemIcons.Get(Relic.Name, out float scale);
+            _sign.Text = "";
+            _sign.AddChild(new Sprite2D { Texture = art ?? Systems.PlaceholderSprite.CreateCircleTexture(9, Relic.ItemColor), Scale = Vector2.One * (art == null ? 1f : scale), Position = new Vector2(30, 14), TextureFilter = TextureFilterEnum.Nearest });
+        }
         AddChild(_sign);
         AddChild(_ring);
         AddChild(_card);

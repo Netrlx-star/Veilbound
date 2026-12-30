@@ -101,6 +101,31 @@ public class PlayerStats
     public bool HasGlacialLance { get; set; } = false;    // Frost Needle + Ghost Needle
     public float DashCooldownMultiplier { get; set; } = 1.0f; // Wind Walker lowers it
 
+    /// <summary>
+    /// Takes every relic and synergy off and puts these on: what a loaded run and a swapped relic both do. Everything else stays: the
+    /// hero's base, vestment, Trial, health and coins. Only effects on stats; nothing heals, pays out or is announced.
+    /// </summary>
+    public void SetLoadout(System.Collections.Generic.IEnumerable<Items.ItemData> relics, System.Collections.Generic.IEnumerable<string> synergies, Systems.CharacterDef hero)
+    {
+        var worn = new System.Collections.Generic.List<Items.ItemData>(relics);
+        var formed = new System.Collections.Generic.List<string>(synergies);
+        Block.RemoveWhere(source => source.StartsWith("syn:") || Items.ItemData.FindById(source) != null);
+        Behaviours.Clear();
+        InflictedStatuses.Clear();
+        foreach (var s in hero?.InnateStatuses ?? System.Array.Empty<Enemies.StatusEffectType>()) AddStatus(s);
+        HasCausticFlame = HasReaperRicochet = HasGlacialLance = false;
+        DashCooldownMultiplier = hero?.DashCooldownMult ?? 1f;
+        ActiveSynergies.Clear();
+        CollectedItems.Clear();
+        foreach (var relic in worn)
+        {
+            relic.ApplyEffects(this);
+            CollectedItems.Add(relic);
+        }
+        foreach (var id in formed) Items.SynergyData.RestoreFlags(id, this);
+        Recalculate();
+    }
+
     // ── Active Item Slot & Passive Relics ──
     public Items.ActiveItemData HeldActiveItem { get; set; } = null;
     public int ActiveItemCharges { get; set; } = 0;

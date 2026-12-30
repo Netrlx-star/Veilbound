@@ -62,9 +62,11 @@ public class StatBlock
     public void Add(StatMod mod) { _mods.Add(mod); _dirty = true; }
 
     /// <summary>Removes every modifier from one source. Returns how many were removed.</summary>
-    public int RemoveFrom(string source)
+    public int RemoveFrom(string source) => RemoveWhere(s => s == source);
+
+    public int RemoveWhere(Predicate<string> source)
     {
-        int n = _mods.RemoveAll(m => m.Source == source);
+        int n = _mods.RemoveAll(m => source(m.Source));
         if (n > 0) _dirty = true;
         return n;
     }
