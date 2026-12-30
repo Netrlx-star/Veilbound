@@ -50,21 +50,26 @@ public static class SoundMix
     /// </summary>
     public static void EnsureBuses()
     {
-        Ensure("SFX", "Master");
-        Ensure("Music", "Master");
-        foreach (var name in new[] { Hero, Hits, Enemies, Interface, Cues }) Ensure(name, "SFX");
-        Ensure(Bed, "Music");
-        // The music itself: the dip under a cue owns Bed, the slider owns Music, so dulling and fanfares work here
-        Ensure(Score, Bed);
-        int score = AudioServer.GetBusIndex(Score);
-        if (AudioServer.GetBusEffectCount(score) == 0)
+        AudioServer.Lock();   // the sound thread already mixes, and Godot adds a bus to the list it reads without waiting for it
+        try
         {
-            AudioServer.AddBusEffect(score, new AudioEffectLowPassFilter { CutoffHz = 20000f });
-            AudioServer.SetBusEffectEnabled(score, 0, false);
+            Ensure("SFX", "Master");
+            Ensure("Music", "Master");
+            foreach (var name in new[] { Hero, Hits, Enemies, Interface, Cues }) Ensure(name, "SFX");
+            Ensure(Bed, "Music");
+            // The music itself: the dip under a cue owns Bed, the slider owns Music, so dulling and fanfares work here
+            Ensure(Score, Bed);
+            int score = AudioServer.GetBusIndex(Score);
+            if (AudioServer.GetBusEffectCount(score) == 0)
+            {
+                AudioServer.AddBusEffect(score, new AudioEffectLowPassFilter { CutoffHz = 20000f });
+                AudioServer.SetBusEffectEnabled(score, 0, false);
+            }
+            Limit(Hits, -7f);
+            Limit(Enemies, -9f);
+            Limit("Master", -1f);
         }
-        Limit(Hits, -7f);
-        Limit(Enemies, -9f);
-        Limit("Master", -1f);
+        finally { AudioServer.Unlock(); }
     }
 
     private static void Ensure(string bus, string sendTo)

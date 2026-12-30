@@ -144,6 +144,7 @@ func over_the_music() -> void:
 # copy: the rare crash of December 2026. So a change waits for the end of the mixing, and music that stays as it is never waits.
 # Without a window only the old drone plays, as in every bot program: there it happened
 func drone() -> void:
+	ok("buses_are_added_between_two_mixes", waits(audio.DebugBuses))
 	await start(0)
 	music.DebugHold(true)
 	ok("a_steady_drone_never_waits", not waits(step, 3))

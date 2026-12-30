@@ -429,6 +429,7 @@ public partial class AudioManager : Node
 
     /// <summary>Plays a sound by its name / a hit by its numbers (debug/test helpers).</summary>
     public void DebugPlay(string type) { if (Enum.TryParse<SfxType>(type, out var t)) PlaySfx(t); }
+    public void DebugBuses() => SoundMix.EnsureBuses();
     public void DebugPlayHit(int weight, int material, bool killed) => PlayHit((HitWeight)weight, (HitMaterial)material, killed);
 
     /// <summary>Two sounds that are the same recording, or a type without one; "" when all differ (debug/test helper).</summary>
