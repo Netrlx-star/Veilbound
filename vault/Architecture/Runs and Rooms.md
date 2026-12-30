@@ -25,6 +25,8 @@ tags:
 - Fights are dealt by `FloorPlan.Make` (seed, floor, map, mode): a drawn room from `RoomLayoutCatalog`, a group from `EncounterCatalog`, fair places.
   Nothing comes twice on floors 1 to 3. At least two fights lie before the boss.
 - **A change of rooms, groups, items or drops needs a new `ContentVersion.Current`** and a line in `test_content_version`.
+- **Guest room** (type 6, dungeon version 4, `GuestRooms.cs`): one per floor, bell, wager or altar, each once in three floors. Not counted by the plan. Its promises are due when the next ordinary fight is won; gifts lie at `RoomPlan.GiftPlace`.
+- **Dark way** after bosses 1 and 2: `GameManager.Descend(true)`, `FloorPlan.Darken` over the finished plan; two relics of role Rest after the last fight.
 - `RoomLayoutGenerator`, `RoomObstacle` (destructible), `DoorArch` (solid while its gate is down), `SecretWallCrack`, `Trapdoor`.
 
 ## Seeds (`RunRng`)

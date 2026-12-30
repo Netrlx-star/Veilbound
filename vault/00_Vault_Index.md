@@ -2,8 +2,8 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "Release 7, your hero another way (three Paths), is built, tested and in the Windows build"
-next_up: "the user plays the three Paths (three runs each, then keep or drop) and release 6, and talks to the supervisor (school from 4 January 2027); changes come after that talk. Still open: runs on Normal and with a sword, two friends (docs/playtest-guide.md), the weak laptop (docs/laptop-test.md)"
+active_step: "Release 8, strange rooms (guest rooms and a dark way down), is built, tested and in the Windows build"
+next_up: "the user plays the strange rooms (five runs) and the three Paths (three runs each), then keep or drop, and talks to the supervisor (school from 4 January 2027); changes come after that talk. Still open: runs on Normal and with a sword, two friends (docs/playtest-guide.md), the weak laptop (docs/laptop-test.md)"
 ---
 
 # Veilbound Vault Index
@@ -11,30 +11,30 @@ next_up: "the user plays the three Paths (three runs each, then keep or drop) an
 Top-down twin-stick roguelite (Godot 4.7.2 .NET, C#, Cloudflare Worker + D1, local SQLite), diploma project 2026.
 Read this note first. Paths are relative to the repo root.
 
-## State (2026-12-29)
+## State (2026-12-30)
+- **Release 8, strange rooms, is built** (`9c5da24` to `90b41f5`; design `docs/superpowers/specs/2026-12-30-strange-rooms-design.md`). **All seeds changed, dungeon version 4.** Older runs keep theirs.
+  - One guest room per floor (`GuestRooms.cs`): Bell of Trial, Wager, Swap Altar (first on floor 3). A dark way down to floors 2 and 3 (`FloorPlan.Darken`). Measured: `docs/fight-rooms.md`.
+  - **The user's stop rules:** an event they walk past after five runs goes out, and the dark way if nobody takes it.
 - **Release 7, your hero another way, is built** (`a4d9f1d` to `7bed09c`; design `docs/superpowers/specs/2026-12-29-your-hero-another-way-design.md`). No seed changes. Local database version 6.
   - Paths, chosen in the Reliquary after the first win with that hero, not ranked: **Anvil** (Bladesmith), **Hanging Stars** (Wanderer), **Left Behind** (Sundered). `HeroPaths.cs`.
   - **The user's stop rules:** a Path goes out if it isn't fun after three runs, Anvil if one still just holds the button.
-- **Release 6, the run is remembered, is built** (`986fa9b` to `20b660c`; design `docs/superpowers/specs/2026-12-28-the-run-is-remembered-design.md`). No seed changes.
-  - "YOUR RUN" beside the end screen; the Chronicle in the menu, every run on this PC; three burdens (Heavy Blows, Thin Blood, Lean Altar), open with Hard, not ranked. Local database version 5.
+- **Release 6, the run is remembered, is built** (`986fa9b` to `20b660c`; design `docs/superpowers/specs/2026-12-28-the-run-is-remembered-design.md`). No seed changes. "YOUR RUN" beside the end screen; the Chronicle in the menu, every run on this PC; three burdens (Heavy Blows, Thin Blood, Lean Altar), open with Hard, not ranked. Local database version 5.
 - **Release 5, a new foe and a real choice, is built** (`45f7a41` to `d5cd2ee`; design `docs/superpowers/specs/2026-12-27-a-new-foe-a-real-choice-design.md`). **All seeds changed, dungeon version 3.**
   - Grave Guard, a Charger's second rush, two items in a treasure room, damage relics as a share, half as many hearts, The Second Hand and Folded Veil.
 - **Release 4, a hit costs something, is built** (`6651dad` to `80fa1c4`): steady Chasers, Rally earned, honest Hard, runs stored locally. No seed changes.
-- **Plan for release 8** (event rooms, optional): repo `reports/Veilbound depth and challenge.md`, a proposal.
 - **Release 3, show and check, is built** (`e4696cc` to `b76134d`; design `docs/superpowers/specs/2026-12-26-show-and-check-design.md`). No seed changes.
   - Three stations on the demo profile (Ctrl+Shift+D or `Showcase.bat`), F5 starts again, F3 opens the Glass View; demo runs leave save and settings alone.
 - **Release 2, rooms with a face, is built** (`b7b3f1f` to `c03c85a`; design in `docs/superpowers/specs/2026-12-26-*`). All seeds changed once.
-  - The dungeon has a version number (now 3). **Changing rooms, foes, items or drops needs a new one** (`test_content_version`).
+  - The dungeon has a version number (now 4). **Changing rooms, foes, items or drops needs a new one** (`test_content_version`).
 - **Release 1, a fair start** (`cd5040f` to `0a9b773`): no lost runs, mouse, hints, item cards before the pick-up, 51 achievements.
 - **Before it:** effects plan phases 0 to 7, coins and shops, parry hint. Designs in `docs/superpowers/specs/2026-12-2*`.
 - **Judged by the user (2026-12-23):** the new sounds are liked. If fights feel weaker, light hits get a 20 ms pause back.
-- **Tests:** full run 135 of 135 (`docs/test-results.md`); frame-time suites sometimes need their second try while other programs run. Tests run only on the RX 6800 (user).
-- **Build:** `build/windows/Veilbound.exe` (2026-12-29) has release 7.
-- **Not judged by a person yet:** releases 1 to 7 in play, the guessing test in `build/hero-powers-test.html` (not in git), boss balance, hero powers,
-  hit weight and movement, music in play.
+- **Tests:** full run 139 of 139 (`docs/test-results.md`); frame-time suites sometimes need their second try while other programs run. Tests run only on the RX 6800 (user).
+- **Build:** `build/windows/Veilbound.exe` (2026-12-30) has release 8.
+- **Not judged by a person yet:** releases 1 to 8 in play, the guessing test in `build/hero-powers-test.html` (not in git), boss balance, hero powers, hit weight and movement, music in play.
 
 ## WIP
-Release 8, strange rooms: designed, waits for the user's yes (`docs/superpowers/specs/2026-12-30-strange-rooms-design.md`).
+None.
 
 ## Routing table: open only what the task needs
 

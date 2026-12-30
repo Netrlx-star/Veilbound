@@ -56,6 +56,7 @@ exists yet. Suites are in `tests/game/`.
 - [Thesis-Evidence] A bug of repeatability found by comparing the game with and without its art, 16 fights each: `BaseEnemy.cs` (`Roll`) + to draw + `test_foe_dice`
 - [Thesis-Evidence] A run explained from its own data, five sources of damage: `RunTally.cs`, `RunPanel.cs` + to draw + `test_damage_sources`, `test_end_page`
 - [Thesis-Evidence] An effect separated from its side effect by measuring it at 0, 15, 20 and 30%, 24 runs each: `LeftBehind.cs`, `tests/bench_whole_runs.gd` + to draw + `test_hero_paths`
+- [Thesis-Evidence] A choice of risk measured fight by fight on the same seeds, and tests proved by 20 planted mistakes: `GuestRooms.cs`, `FloorPlan.cs`, `docs/fight-rooms.md` + to draw + `test_guest_room`, `test_dark_way`
 
 **Careful:** the seed fixes floors, rooms, items and boss patterns. Foes roll their own seeded dice since `4429407`, but luck-based relics still differ, so don't
 claim that a whole run repeats exactly.

@@ -108,16 +108,12 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 
 **A power's sign is announced, never decided, by the game** (`11d6b7c`): powers raise `PowerStruck`; `PowerSigns` allows one full sign per 0.5 s.
   Rejected: a full sign for every hit (four Ruptures in one swing hide the fight) and rising tones (they mean "warning").
-**Movement is only in the picture** (`946a4c2`, `1f112b3`): `BodyMotion` leans, hovers and recoils the art; bodies, hit areas,
-  shot times and random draws stay. Rejected: moving the bodies (unfair hits, other runs from the same seed).
-**The music looks at the game instead of being told** (`72492aa`): `MusicDirector` reads room, boss and hero every frame, so no mood can hang.
-  Rejected: `AudioStreamSynchronized` (its volumes jump and click in 4.7.2) and a mixer of our own (ten players start in step).
+**Movement is only in the picture** (`946a4c2`, `1f112b3`): `BodyMotion` leans, hovers and recoils the art; bodies, hit areas, shot times and random draws stay. Rejected: moving the bodies (unfair hits, other runs from the same seed).
+**The music looks at the game instead of being told** (`72492aa`): `MusicDirector` reads room, boss and hero every frame, so no mood can hang. Rejected: `AudioStreamSynchronized` (its volumes jump and click in 4.7.2) and a mixer of our own (ten players start in step).
 **The edge of danger is black and reads no screen** (`5b2d2e2`). Rejected: red (enemies) and grey (lighter than dark rooms).
-**Every floor pays a fixed purse, however many rooms it has** (`5af46dc`): 10, 10 and 16 coins from its rooms, 4 from the boss.
-  Rejected: coins by luck (some floors stay empty), lower prices, and 12/14/16 with 6 (the Weaver fell 13% sooner, limit 10%).
+**Every floor pays a fixed purse, however many rooms it has** (`5af46dc`): 10, 10 and 16 coins from its rooms, 4 from the boss. Rejected: coins by luck (some floors stay empty), lower prices, and 12/14/16 with 6 (the Weaver fell 13% sooner, limit 10%).
 **One ware on the tab, only by standing on it** (`0486200`): every second coin pays it back. Rejected: buying on credit in passing.
-**A boss's kill is a show, the victory counts at the blow** (`c0dbeac`): coins, cleared room and relic are saved before it.
-  The hero can't be hurt meanwhile. Rejected: saving after the show (quitting would lose the reward).
+**A boss's kill is a show, the victory counts at the blow** (`c0dbeac`): coins, cleared room and relic are saved before it. The hero can't be hurt meanwhile. Rejected: saving after the show (quitting would lose the reward).
 **The item banner stays at least 0.6 s and never takes the key** (`790f75f`): or a held W would close it unseen, or stop the hero.
 **Effects are prepared at launch, keys wait for it** (`a0d3e91`). Rejected: quietly in the menu (it stutters, a quick player still freezes).
 **One full flash per foe in 0.35 s** (`654a982`): faster hits only shimmer. Rejected: fewer hits, or a dimmer flash for everyone.
@@ -147,3 +143,7 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **A Path is a rule asked for at a few places, not a ninth hero** (user, 2026-12-29; `a4d9f1d`): the Daily picks by the number of heroes and the server refuses unknown ones. Not ranked.
 **Anvil taps for 0.8x and cuts for 2.25x, not 0.7x and 2x** (`6ae263b`): bots took 14% longer for bosses; now 10%, the Weaver 25%, because the normal blade returns her needles. Rejected: moving the 15% limit.
 **Left Behind stays at 30%** (`0a44d07`): bosses die 15 to 22% sooner, but measured with 0% the copies make up 7 to 11% of it, the slower dash the rest.
+**Guest rooms are a room type of their own, which the plan doesn't count** (user, 2026-12-30; `9c5da24`): fights, coins and distances stay. Rejected: an ordinary room less, or events in the middle of fights.
+**The dark way pays before the boss, with a relic that raises no attack** (`066c0ad`): boss 3 ends most runs. Measured: the last boss falls at most 5% sooner, limit 10%. Rejected: two relics to choose from at the next boss.
+**A taken relic is never undone one by one** (`1ca04f7`): the hero is cleared and built again by the code that loads a run. Rejected: an undo per relic.
+**The boss's relic is dealt with the floor, not at its death** (`1b97b53`): or a look at the Swap Altar would change it. **The Bell pays bombs and keys when a young profile has no Omens.**

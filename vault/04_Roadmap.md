@@ -26,7 +26,8 @@ Research and one plan (2026-12-24): repo `reports/Veilbound whole game advanceme
 - [x] Release 7, your hero another way (2026-12-29, no seed changes): Paths `a4d9f1d`, Anvil `6ae263b`, Hanging Stars `1042735`, Left Behind `0a44d07`, review `dfe9fa1`, bots and flashes `7bed09c`
 - [ ] The user plays each Path three times: keep it or take it out.
 - [ ] Changes after the talk with the supervisor (from 4 January 2027): the user brings notes.
-- [ ] Release 8 is proposed: repo `reports/Veilbound depth and challenge.md`, event rooms (optional). No new content after 2 April 2027.
+- [x] Release 8, strange rooms (2026-12-30, all seeds changed): guest rooms and the Bell `9c5da24`, Wager `e3c698b`, Swap Altar `1ca04f7`, dark way `066c0ad`, review `1b97b53` `90b41f5`
+- [ ] The user plays five runs with the strange rooms: what they walk past goes out. No new content after 2 April 2027.
 
 ## Before it: Boss Change
 **Outcome:** better boss fights to play and watch, for every hero and difficulty, still fair, seeded and tested.
@@ -49,8 +50,8 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [x] The Stormcantor's bot won 14 of 24 on Normal; with 2.8 damage it wins 19 `98ceca0`
 - [ ] **The Wanderer pays most for release 5** (bots, Normal, 72 runs): unbeaten in 52 instead of 60, last boss 71 s instead of 52. The shares do it; milder shares or 10% more
   damage didn't bring the wins back. Pyre Acolyte 64 (67), Vow-Keeper 66 (68), Sundered 58 (60) are within chance. Decide after playing.
-- [ ] Hard was not measured with release 5.
-- [ ] One of about 100 bot programs, each playing 12 whole runs, crashed in the middle of floor 3 (exit 139, on a changed copy of the game). Cause not looked into.
+- [ ] Hard was not measured with releases 5 and 8.
+- [ ] Rare crash in play: twice a bot program ended with exit 139 without a message, of about 150 (release 7: floor 3; release 8: floor 2). The same seeds then ran through three times with equal results. Cause unknown.
 - [ ] The frame in which the Goliath dies is at the limit through ANGLE: 34 to 40 ms in some runs, 33 allowed. Older than release 3 (`c03c85a` too).
 - [x] A frozen Shooter still shot and a frozen Charger still rushed `cd5040f`
 - [x] New Run, Daily, Trial and Restart deleted a saved run without asking `49a37fe`
@@ -73,10 +74,8 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
   The user: too easy, relics stacked up. Bots (10 seeds, Normal): with 2 relics a floor the Bladesmith needs 18.4 > 18.3 s (Goliath), 22.1 > 20.6 (Weaver),
   48.1 > 34.7 (Sovereign). So floors 1 and 2 are easy because of the sword itself, and relics matter on floor 3. No number changed.
   Whole runs by a bot say the same: 24 of 24 won with a sword, with and without relics, on Hard and Nightmare too.
-- [ ] First run with release 4 (2026-12-27): Mummer on **Hard**, lost on floor 3 to a Chaser after 3:29, 9 rooms, 7 hearts lost, 4 won back. The user: "good and normal for
-  game like roguelike", the death was fair. Play Log off, volume 0. Still open: a run on Normal (was "too easy") and one with a sword.
-- [ ] Release 2 in play: two runs, then describe one room from memory (the design's test). Is the Shooter on floor 1 too much? Against a hero who
-  never steps aside floors 1 and 2 hurt more than before and floor 3 less (`docs/fight-rooms.md`); if so, a Fly takes its place.
+- [ ] First run with release 4 (2026-12-27): Mummer on **Hard**, lost on floor 3 to a Chaser after 3:29, 9 rooms, 7 hearts lost, 4 won back. The user: "good and normal for game like roguelike", the death was fair. Play Log off, volume 0. Still open: a run on Normal (was "too easy") and one with a sword.
+- [ ] Release 2 in play: two runs, then describe one room from memory (the design's test). Is the Shooter on floor 1 too much? Against a hero who never steps aside floors 1 and 2 hurt more than before and floor 3 less (`docs/fight-rooms.md`); if so, a Fly takes its place.
 - [ ] When boss 3 appears one frame takes about 31 ms (21 before release 1, limit 33; once 38): a memory cleanup of 10 ms falls into it.
 - [ ] An evening of play with release 1, then the first two friends. Which friends, and when is the diploma handed in?
 - [ ] With the mouse the Wanderer's bot beats the Goliath in 37.3 s (3 degrees off, 15 fights), just under the planned 38 to 72; arrows, or 8

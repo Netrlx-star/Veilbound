@@ -74,8 +74,9 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - A test passes even when the rule is broken → it never proved that the situation happened, or a check reads `a if found else true` → **break the rule once and see it fail.** `53b0d86`
 - A sound counted in a `FixedFps` suite never repeats → sounds have a shortest gap in real time → **test repeats without `FixedFps`.** `test_sound_voices`
 - A save changed by a test is not read, the game takes its good copy → `JSON.stringify` turns 3 into 3.0 → **change the raw text.** `test_one_of_two`
-- A suite fails once and passes alone → it waited a fixed clock time, but in a stutter the game gets only a part of it (0.16 of 0.48 s)
-  → **wait for the event, with a limit.** `09c1a0e`
+- A test sees coins or a gift and passes, but they came from something else (the room paid them) → **play the same fight without the event first and compare exactly.** `test_wager`
+- A promise is empty for new players only → tests unlock everything → **test what gives items on an empty profile too.** `test_guest_room`
+- A suite fails once and passes alone → it waited a fixed clock time, but in a stutter the game gets only a part of it (0.16 of 0.48 s) → **wait for the event, with a limit.** `09c1a0e`
 - Every frame takes 30 ms in a hidden test, even an empty window → vsync on the desktop nobody sees; the game's settings turn it back on →
   **turn vsync off after the first frame, not in `_initialize`; time an empty window first.** `39ca233`
 - Single frames of 35 ms in fights → each text or group list given to the engine every frame is an object .NET must clean up, tens of thousands
@@ -90,11 +91,10 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   `TimeScaleService.Push`; count time with `GameManager.GameTimeUsec`.** `d794fdd`, `4e6fafc`
 - The same seed gives other rooms → effects and damage numbers also use Godot's global generator, so its state depends on play →
   **everything that decides a run takes a `RunRng.ForRoom` or a floor generator as a parameter; `GD.Rand*` only for looks.** `bd44f42`
-- A later draw changes with what was found before → found items were filtered out before drawing → **draw from the whole list
-  and redraw until one is free (`ItemPool.DrawExact`).** `bd44f42`
+- A later draw changes with what was found before → found items were filtered out before drawing → **draw from the whole list and redraw until one is free (`ItemPool.DrawExact`).** `bd44f42`
+- Something drawn late from the run's pool changes with the walking order → another room took an item out before → **deal it when the floor is made.** `1b97b53`
 - Something in a room is new on every visit → it was drawn again on entering → **draw once, remember it per cell, and save it.** `bd44f42`
-- Something meant for real time ends at once when a hit pauses the game → the frame's `delta` was made before the pause changed the
-  time scale, so `delta / Engine.TimeScale` is far too big → **use a `SceneTreeTimer` that ignores the time scale.** `09895e4`
+- Something meant for real time ends at once when a hit pauses the game → the frame's `delta` was made before the pause changed the time scale, so `delta / Engine.TimeScale` is far too big → **use a `SceneTreeTimer` that ignores the time scale.** `09895e4`
 - An effect of two frames shows for one → it aged in the frame it was made, and a redraw before the frame's end is no proof that it
   was seen → **remember `Engine.GetProcessFrames()` and don't age in that frame.** `SparkLayer`, `b2db4f2`
 - The seed's draws change although nothing calls `GD.Rand*` → `CpuParticles2D` takes its seed from the global generator when it is
