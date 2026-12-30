@@ -147,3 +147,4 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **The dark way pays before the boss, with a relic that raises no attack** (`066c0ad`): boss 3 ends most runs. Measured: the last boss falls at most 5% sooner, limit 10%. Rejected: two relics to choose from at the next boss.
 **A taken relic is never undone one by one** (`1ca04f7`): the hero is cleared and built again by the code that loads a run. Rejected: an undo per relic.
 **The boss's relic is dealt with the floor, not at its death** (`1b97b53`): or a look at the Swap Altar would change it. **The Bell pays bombs and keys when a young profile has no Omens.**
+**A run is known by its `PlayedAt`, not by a new id** (`4a8dd8f`): the time was stored on both sides already, so neither database needs a migration. Rejected: a run id with a unique index.

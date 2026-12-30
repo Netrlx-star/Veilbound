@@ -50,21 +50,21 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [x] The Stormcantor's bot won 14 of 24 on Normal; with 2.8 damage it wins 19 `98ceca0`
 - [ ] **The Wanderer pays most for release 5** (bots, Normal, 72 runs): unbeaten in 52 instead of 60, last boss 71 s instead of 52. The shares do it; milder shares or 10% more
   damage didn't bring the wins back. Pyre Acolyte 64 (67), Vow-Keeper 66 (68), Sundered 58 (60) are within chance. Decide after playing.
-- [ ] Hard was not measured with releases 5 and 8.
-- [ ] Rare crash in play: twice a bot program ended with exit 139 without a message, of about 150 (release 7: floor 3; release 8: floor 2). The same seeds then ran through three times with equal results. Cause unknown.
+- [x] Hard measured with releases 5 and 8 (2026-12-30, `docs/fight-rooms.md`): release 8 costs nothing, release 5 did. Weakest without stepping aside: Tithe Warden 3 of 24, Pyre Acolyte and Vow-Keeper 8; with it 20 or 21. Nothing changed. The dark way on Hard isn't measured.
+- [ ] Rare crash in play: two bot programs ended with exit 139 (release 7 floor 3, release 8 floor 2). Windows has a record of the second and of two older ones (2026-12-26), all at the same place in Godot: it copies a `StringName` that was freed before. Cause unknown; temporary names in C# are not it (43 million calls while memory was cleaned). 68 more programs ran without it. The test runner now keeps a report of a crash (`4a8dd8f`): read it first.
 - [ ] The frame in which the Goliath dies is at the limit through ANGLE: 34 to 40 ms in some runs, 33 allowed. Older than release 3 (`c03c85a` too).
 - [x] A frozen Shooter still shot and a frozen Charger still rushed `cd5040f`
 - [x] New Run, Daily, Trial and Restart deleted a saved run without asking `49a37fe`
 - [x] After Continue the Soul Ash of bosses beaten before was lost `49a37fe`
 - [ ] Speed on a weak laptop without a graphics card is not measured, only estimated. Four short fights with the Play Log: `docs/laptop-test.md`.
-- [ ] **A run can be stored twice in the cloud:** if the server saves it but the answer takes longer than 3 s, the game sends
-  it again later. Needs a run id that the Worker checks, so the user has to deploy. Found by reading the code.
+- [x] A run could be stored twice in the cloud if the answer took longer than 3 s `4a8dd8f`
+- [ ] **The user deploys the Worker** (`npx.cmd wrangler deploy` in `backend/`, no migration); until then the live server still counts such a run twice.
 - [x] The Stormcantor's benchmark no longer stands still: 24 of 24 trials ended in 14 to 22 s, 12 of them in real time (since foes walk around stones, `22dd12a`?)
 - [x] The Weaver's fight depended on the art packs: 8 of 16 fights differed, now none `4429407`
-- [ ] Thin Blood takes 14% of what the Wanderer wins back, 15% was the aim; left so on purpose. `flashes_build_reduced` ended after 3 s once in a full run (cause unknown, 6 good runs since). Runs from before release 4 that were finished later may show incomplete health.
+- [ ] Thin Blood takes 14% of what the Wanderer wins back, 15% was the aim; left so on purpose. `flashes_build_reduced` ended early once: Godot crashed in the test's thread pool, no longer used `7eddf55`. Runs from before release 4 that were finished later may show incomplete health.
 - [ ] Hard, Nightmare and floors 4–9 were not measured again after the hero powers (`-BossMatrix`).
 - [ ] Rare .NET crash while Godot closes, cause unknown. See [[03_Pitfalls_And_Invariants]].
-- [ ] Out of date: `docs/architecture.md` section 7 (number of suites) and `README.md` section 3 (enemies and bosses).
+- [x] README and `docs/architecture.md` were out of date `38b8650`
 
 - [x] Continue in an open fight could put the hero into stones; now at a door. Its pots are empty, or they would pay twice `a563ce9`
 

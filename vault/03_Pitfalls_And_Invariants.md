@@ -47,16 +47,15 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 ## Shutdown
 - Godot reports leaked resources on exit → C# wrappers in static fields outlive its cleanup → **prefer resources per node, or
   release caches in `_ExitTree` (`HudArt.ReleaseCache`, `RunRng.Release`); `AudioManager` stops its players first.** `c61b005`
-- A suite passes every check but is marked FAIL → a rare .NET crash (0xc000001d) on exit, cause unknown → **read the log and
-  rerun it; don't write down a cause that isn't proven.**
+- A suite passes every check but is marked FAIL → a rare .NET crash (0xc000001d) on exit, cause unknown → **read the log and rerun it; don't write down a cause that isn't proven.**
 
 ## Cloud and SQLite
 - A wrong password looks like "offline" → a 4xx answer is a real refusal, only timeouts and 5xx mean offline → **check
   `IsClientError` before any local fallback.** The timeout is 3 s. `CloudApiClient.cs`, `c6a27a3`
-- Queued offline runs vanish → the flush dropped a run on every 4xx, also on an expired session (401) → **only a 400 says
-  something about the run; every other answer keeps the queue.** `FlushPendingOfflineRunsAsync`, `81e137d`
+- Queued offline runs vanish → the flush dropped a run on every 4xx, also on an expired session (401) → **only a 400 says something about the run; every other answer keeps the queue.** `FlushPendingOfflineRunsAsync`, `81e137d`
 - A run lands on the wrong account → `CurrentUser` was read again after an `await` → **copy the player and the token before
   the first `await` and use the copies.** `81e137d`
+- A run counts twice on the server → its answer came after the 3 s and it was sent again → **`PlayedAt` names a run: send the same text both times.** `4a8dd8f`
 - Signals or nodes touched off the main thread → `ConfigureAwait(false)` → **go back with `CallDeferred`.** `c6a27a3`
 - A lowered value comes back after a sync → the merge keeps the maximum → **anything that can be spent is two growing counters;
   choices are `pref_*`, which never sync.** `0310e2b`
@@ -68,6 +67,7 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   don't add migrated columns to `InitializeSchema`.** `ProgressionStore.cs`, `07743a0`
 
 ## Tests and builds
+- A test ends early without a message → Godot crashed in GDScript on `WorkerThreadPool` → **no threads in test scripts; a crash leaves a report in `%TEMP%\veilbound-tests\crashes`.** `7eddf55`
 - A GDScript test can't call a C# method → default arguments don't exist there → **pass every argument.**
 - The runner refuses to start → a leftover `override.cfg` from a hard stop → **delete it only when no run is active; never commit it.** `9afb23c`
 - State worked out in `_Draw` stays empty in a headless test → nothing is drawn there → **work it out in `_Process`.** `5b314e8`

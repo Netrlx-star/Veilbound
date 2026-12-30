@@ -81,3 +81,23 @@ Whole runs on Normal without the dash, 24 seeds each (`tests/bench_whole_runs.gd
 | Tithe Warden | 20 | 18 | 16 | 38.0 | 38.5 | 38.3 |
 
 The last boss falls 5% sooner at most (limit 10%), so the relics can stay relics.
+
+## Whole runs on Hard (2026-12-30)
+
+`tests/bench_whole_runs.gd`, 24 seeds, both ways down light, no dash. This bot never steps aside in rooms, so it takes every rush and every marked blow.
+The three versions have different seeds from release 5 on, so a difference of three or four runs can be chance.
+
+| Hero | Unbeaten: before release 5 | before release 8 | now | now, stepping aside |
+| --- | --- | --- | --- | --- |
+| Wanderer | 16 | 15 | 16 | |
+| Bladesmith | | | 22 | |
+| Pyre Acolyte | | | 8 | 20 |
+| Vow-Keeper | 11 | 5 | 8 | 21 |
+| Mummer | | | 14 | |
+| Stormcantor | | | 15 | |
+| Tithe Warden | 5 | 1 | 3 | 21 |
+| Sundered | | | 14 | |
+
+- **Release 8 costs nothing on Hard** as long as nobody takes its risks: 16, 8 and 3 runs instead of 15, 5 and 1.
+- **Release 5 made Hard harder:** the Wanderer loses 40 instead of 32 half hearts a run. Most deaths come from a Charger's rush and a Grave Guard's blow, both announced.
+- **Stepping aside is what Hard asks for.** The three weakest heroes go from 19 to 62 of 72 runs with it, so no number was changed. The dark way was not measured on Hard.
