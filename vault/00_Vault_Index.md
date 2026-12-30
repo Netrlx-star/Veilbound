@@ -34,7 +34,7 @@ Read this note first. Paths are relative to the repo root.
   hit weight and movement, music in play.
 
 ## WIP
-Nothing.
+Release 8, strange rooms: designed, waits for the user's yes (`docs/superpowers/specs/2026-12-30-strange-rooms-design.md`).
 
 ## Routing table: open only what the task needs
 
