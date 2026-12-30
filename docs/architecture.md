@@ -219,6 +219,10 @@ The looks the drawn parts of all three rigs copy from the body's shader (hit fla
   spirals, falling things, silk, teleports and the Verdict Wall each have their own, played without pitch
   variance. `BossAudit` rejects a warning without one. When an aimed warning stops following, it ticks and
   its edge turns white.
+- **A sound that plays changes its volume in one place** (`MusicDirector.SetVolume`), under the lock of the sound
+  thread: Godot 4.7 deletes the old value while that thread may still be copying it, a rare crash until December 2026
+  (`docs/sound-crash.md`).
+- **A timer with something to do** is made by `GetTree().After` (`Later.cs`), which lets go of its caller once it has fired.
 - **States have shapes:** a turning broken ring while a phase change makes the boss untouchable, a ring while
   Exposed, a wide double ring while Broken.
 - **Settings:** Screen Shake (0-100%, read by `CameraShaker`), Screen Flashes (off, reduced, full, through

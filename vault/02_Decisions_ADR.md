@@ -56,8 +56,7 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 
 **One generator per room** (2026-12-22, `bd44f42`)
 - The same seed gave different rooms, because rooms used the global generator that effects also use. So a fresh generator from seed, floor and cell for each room, so the walking order doesn't matter either.
-- Rejected: one saved stream for all rooms, because the order of the visits would change them. A trinket or curse still appears
-  once a run, so one that was already found is replaced.
+- Rejected: one saved stream for all rooms, because the order of the visits would change them. A trinket or curse still appears once a run, so one that was already found is replaced.
 
 **Tab opens the stats, `M` the map** (2026-12-22, `051f392`): the map has its own key that can be changed.
 
@@ -106,8 +105,7 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - The weight decides pause, kick, pieces and sound: one pause per 200 ms, as long as its strongest hit. All short pieces are data in one layer: 208 draw calls, not 330.
 - Rejected: guessing from damage; a node per effect. If fights feel weaker in play, light hits get a 20 ms pause back.
 
-**A power's sign is announced, never decided, by the game** (`11d6b7c`): powers raise `PowerStruck`; `PowerSigns` allows one full sign per 0.5 s.
-  Rejected: a full sign for every hit (four Ruptures in one swing hide the fight) and rising tones (they mean "warning").
+**A power's sign is announced, never decided, by the game** (`11d6b7c`): powers raise `PowerStruck`; `PowerSigns` allows one full sign per 0.5 s. Rejected: a full sign for every hit (four Ruptures in one swing hide the fight) and rising tones (they mean "warning").
 **Movement is only in the picture** (`946a4c2`, `1f112b3`): `BodyMotion` leans, hovers and recoils the art; bodies, hit areas, shot times and random draws stay. Rejected: moving the bodies (unfair hits, other runs from the same seed).
 **The music looks at the game instead of being told** (`72492aa`): `MusicDirector` reads room, boss and hero every frame, so no mood can hang. Rejected: `AudioStreamSynchronized` (its volumes jump and click in 4.7.2) and a mixer of our own (ten players start in step).
 **The edge of danger is black and reads no screen** (`5b2d2e2`). Rejected: red (enemies) and grey (lighter than dark rooms).
@@ -148,3 +146,4 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **A taken relic is never undone one by one** (`1ca04f7`): the hero is cleared and built again by the code that loads a run. Rejected: an undo per relic.
 **The boss's relic is dealt with the floor, not at its death** (`1b97b53`): or a look at the Swap Altar would change it. **The Bell pays bombs and keys when a young profile has no Omens.**
 **A run is known by its `PlayedAt`, not by a new id** (`4a8dd8f`): the time was stored on both sides already, so neither database needs a migration. Rejected: a run id with a unique index.
+**The volume of a playing sound changes under the lock of the sound thread** (`e494adc`): the game waits for the end of a mix, at most 0.5 ms when measured with the tests' silent driver; plugging in headphones can take longer. Rejected: waiting for Godot (its newest code has the bug too), a bus for each of the 15 players (all of them would be mixed all the time).

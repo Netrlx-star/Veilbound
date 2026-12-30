@@ -51,8 +51,9 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [ ] **The Wanderer pays most for release 5** (bots, Normal, 72 runs): unbeaten in 52 instead of 60, last boss 71 s instead of 52. The shares do it; milder shares or 10% more
   damage didn't bring the wins back. Pyre Acolyte 64 (67), Vow-Keeper 66 (68), Sundered 58 (60) are within chance. Decide after playing.
 - [x] Hard measured with releases 5 and 8 (2026-12-30, `docs/fight-rooms.md`): release 8 costs nothing, release 5 did. Weakest without stepping aside: Tithe Warden 3 of 24, Pyre Acolyte and Vow-Keeper 8; with it 20 or 21. Nothing changed. The dark way on Hard isn't measured.
-- [ ] Rare crash in play: two bot programs ended with exit 139 (release 7 floor 3, release 8 floor 2). Windows has a record of the second and of two older ones (2026-12-26), all at the same place in Godot: it copies a `StringName` that was freed before. Cause unknown; temporary names in C# are not it (43 million calls while memory was cleaned). 68 more programs ran without it. The test runner now keeps a report of a crash (`4a8dd8f`): read it first.
-- [ ] The frame in which the Goliath dies is at the limit through ANGLE: 34 to 40 ms in some runs, 33 allowed. Older than release 3 (`c03c85a` too).
+- [x] Rare crash in play `e494adc`: three bot programs ended with exit 139 (26 December 17:30 and 18:47, 30 December 17:31; "release 7, floor 3" was the first of them). Each step of a fade gives a playing sound a new volume; Godot deletes the old one a frame later, even while its sound thread is copying it. Proof without pausing anything: with the sound mixed about 7 times as often the unchanged old game crashed by itself with the same log entry (2 of 24 programs in 6 to 7 minutes each, 0 of 8 new ones), and of the stress programs with 200 sounds 29 of 32 crashed at the same place within 50 s, 0 of 28 with the lock. Godot's newest code still has the bug (not reported). `docs/sound-crash.md`
+- [x] Two dangers of the same kind, never seen in the game: a timer that has fired stayed connected to its node until .NET's clean-up thread cut it (crashed a stress program in seconds; all 18 now use `GetTree().After` `1962e4c`), and the sound buses were added while the sound thread read their list `29bcb79`
+- [ ] The frame in which the Goliath dies is at the limit through ANGLE: 34 to 40 ms in some runs, 33 allowed; on 30 December also once with normal drawing (41 ms) and in the first fight room (35 ms). Alone they take 27 to 31 ms, before and after `e494adc`. Older than release 3 (`c03c85a` too).
 - [x] A frozen Shooter still shot and a frozen Charger still rushed `cd5040f`
 - [x] New Run, Daily, Trial and Restart deleted a saved run without asking `49a37fe`
 - [x] After Continue the Soul Ash of bosses beaten before was lost `49a37fe`
@@ -63,7 +64,7 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [x] The Weaver's fight depended on the art packs: 8 of 16 fights differed, now none `4429407`
 - [ ] Thin Blood takes 14% of what the Wanderer wins back, 15% was the aim; left so on purpose. `flashes_build_reduced` ended early once: Godot crashed in the test's thread pool, no longer used `7eddf55`. Runs from before release 4 that were finished later may show incomplete health.
 - [ ] Hard, Nightmare and floors 4–9 were not measured again after the hero powers (`-BossMatrix`).
-- [ ] Rare .NET crash while Godot closes, cause unknown. See [[03_Pitfalls_And_Invariants]].
+- [ ] Six .NET crashes of short test programs on 22 December, cause unknown, none since: five while they closed (0xc000001d), one on .NET's clean-up thread (20:13). The other December entries in Windows' log are explained: `e494adc`, threads in a test `7eddf55`, objects left at exit `249f36e`, a time limit. See [[03_Pitfalls_And_Invariants]].
 - [x] README and `docs/architecture.md` were out of date `38b8650`
 
 - [x] Continue in an open fight could put the hero into stones; now at a door. Its pots are empty, or they would pay twice `a563ce9`

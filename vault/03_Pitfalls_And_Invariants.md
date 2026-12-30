@@ -13,8 +13,7 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   action in `project.godot`, `ConfigurableActions` and the fallback in `LoadSettings`; if it takes over an old default key,
   add a migration.** `SettingsManager.cs`, `c1cfea8`
 - Two actions share a key without a warning → **don't assume keys are unique; show keys with `GetActionKeyName`, never as fixed text.**
-- `AudioManager._Ready` seems to load the settings twice → its buses don't exist when `SettingsManager` loads first → **keep
-  `LoadSettings` after `EnsureAudioBuses`.** `519ecc0`
+- `AudioManager._Ready` seems to load the settings twice → its buses don't exist when `SettingsManager` loads first → **keep `LoadSettings` after `SoundMix.EnsureBuses`.** `519ecc0`
 
 ## Enemies
 - Champion bonuses, scaling or speed are lost → `BaseEnemy._Ready` has a fixed order: `EnemyReady`, champion,
@@ -44,17 +43,18 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - Arrow keys press something behind an open window → Godot's focus search ignores what covers a control → **`FocusKeeper.KeepIn(window)`.** `67e3556`
 - The same seed gives another fight on another PC → decoration rolls Godot's global dice as often as there is art → **foes use `BaseEnemy.Roll`.** `4429407`
 
-## Shutdown
-- Godot reports leaked resources on exit → C# wrappers in static fields outlive its cleanup → **prefer resources per node, or
-  release caches in `_ExitTree` (`HudArt.ReleaseCache`, `RunRng.Release`); `AudioManager` stops its players first.** `c61b005`
-- A suite passes every check but is marked FAIL → a rare .NET crash (0xc000001d) on exit, cause unknown → **read the log and rerun it; don't write down a cause that isn't proven.**
+## Crashes and shutdown
+- Godot reports leaked resources on exit → C# wrappers in static fields outlive its cleanup → **prefer resources per node, or release caches in `_ExitTree` (`HudArt.ReleaseCache`, `RunRng.Release`); `AudioManager` stops its players first.** `c61b005`
+- A suite passes every check but is marked FAIL → a rare .NET crash (0xc000001d) on exit, cause unknown, none since 22 December → **read the log and rerun it; don't write down a cause that isn't proven.**
+- A program ends with exit 139, and Windows' log has c0000005 at an address ending in `BA6C` → the volume of a playing sound was changed: Godot deletes the old one a frame later, even while its sound thread copies it → **`MusicDirector.SetVolume` (under `AudioServer.Lock`); no tween on a volume, no `AudioStreamPlayer2D` or `3D`, no new bus while a sound plays. Volumes of buses are safe.** `e494adc`
+- A crash of the sound thread comes once in 1,000 minutes → waiting for it proves nothing → **mix far more often: the stress program in `docs/sound-crash.md` crashes in seconds without the fix. Repeat it with a new Godot.**
+- A crash with `Finalize` in it → .NET's clean-up thread destroys something that is still in use: a timer that has fired (or a tween's `Finished`) but is still connected to a node, or objects left over when Godot closes → **`GetTree().After(seconds, …)` in `Later.cs`, never `Timeout +=`; `GameManager` cleans up at exit.** `1962e4c`, `249f36e`
+- Windows' log has 0x80131506 at an address ending in `98CD` → no crash, a time limit stopped the program → **compare it with the time the command was started. An entry without a "Stack:" line comes from a thread .NET doesn't know: look in Godot.**
 
 ## Cloud and SQLite
-- A wrong password looks like "offline" → a 4xx answer is a real refusal, only timeouts and 5xx mean offline → **check
-  `IsClientError` before any local fallback.** The timeout is 3 s. `CloudApiClient.cs`, `c6a27a3`
+- A wrong password looks like "offline" → a 4xx answer is a real refusal, only timeouts and 5xx mean offline → **check `IsClientError` before any local fallback.** The timeout is 3 s. `CloudApiClient.cs`, `c6a27a3`
 - Queued offline runs vanish → the flush dropped a run on every 4xx, also on an expired session (401) → **only a 400 says something about the run; every other answer keeps the queue.** `FlushPendingOfflineRunsAsync`, `81e137d`
-- A run lands on the wrong account → `CurrentUser` was read again after an `await` → **copy the player and the token before
-  the first `await` and use the copies.** `81e137d`
+- A run lands on the wrong account → `CurrentUser` was read again after an `await` → **copy the player and the token before the first `await` and use the copies.** `81e137d`
 - A run counts twice on the server → its answer came after the 3 s and it was sent again → **`PlayedAt` names a run: send the same text both times.** `4a8dd8f`
 - Signals or nodes touched off the main thread → `ConfigureAwait(false)` → **go back with `CallDeferred`.** `c6a27a3`
 - A lowered value comes back after a sync → the merge keeps the maximum → **anything that can be spent is two growing counters;
@@ -94,7 +94,7 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - A later draw changes with what was found before → found items were filtered out before drawing → **draw from the whole list and redraw until one is free (`ItemPool.DrawExact`).** `bd44f42`
 - Something drawn late from the run's pool changes with the walking order → another room took an item out before → **deal it when the floor is made.** `1b97b53`
 - Something in a room is new on every visit → it was drawn again on entering → **draw once, remember it per cell, and save it.** `bd44f42`
-- Something meant for real time ends at once when a hit pauses the game → the frame's `delta` was made before the pause changed the time scale, so `delta / Engine.TimeScale` is far too big → **use a `SceneTreeTimer` that ignores the time scale.** `09895e4`
+- Something meant for real time ends at once when a hit pauses the game → the frame's `delta` was made before the pause changed the time scale, so `delta / Engine.TimeScale` is far too big → **`GetTree().After(…, realTime: true)`.** `09895e4`
 - An effect of two frames shows for one → it aged in the frame it was made, and a redraw before the frame's end is no proof that it
   was seen → **remember `Engine.GetProcessFrames()` and don't age in that frame.** `SparkLayer`, `b2db4f2`
 - The seed's draws change although nothing calls `GD.Rand*` → `CpuParticles2D` takes its seed from the global generator when it is

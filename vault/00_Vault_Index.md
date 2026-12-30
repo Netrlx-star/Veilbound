@@ -2,7 +2,7 @@
 title: Veilbound Vault Index
 tags:
   - index
-active_step: "Release 8, strange rooms (guest rooms and a dark way down), is built, tested and in the Windows build"
+active_step: "Release 8, strange rooms (guest rooms and a dark way down), is built, tested and in the Windows build; the rare crash is found and fixed"
 next_up: "the user deploys the Worker (backend/README.md), plays the strange rooms (five runs) and the three Paths (three runs each), then keeps or drops them, and talks to the supervisor (school from 4 January 2027); changes come after that talk. Still open: runs on Normal and with a sword, two friends (docs/playtest-guide.md), the weak laptop (docs/laptop-test.md)"
 ---
 
@@ -14,7 +14,7 @@ Read this note first. Paths are relative to the repo root.
 ## State (2026-12-30)
 - **Release 8, strange rooms, is built** (`9c5da24` to `90b41f5`; design `docs/superpowers/specs/2026-12-30-strange-rooms-design.md`). **All seeds changed, dungeon version 4.** Older runs keep theirs.
   - One guest room per floor (`GuestRooms.cs`): Bell of Trial, Wager, Swap Altar (first on floor 3). A dark way down to floors 2 and 3 (`FloorPlan.Darken`). Measured: `docs/fight-rooms.md`.
-  - **After it, small bugs** (`4a8dd8f` to `38b8650`): a run with a late answer counts once **(the user has to deploy the Worker)**, Hard measured, crash reports of test programs, README.
+  - **After it** (`4a8dd8f` to `1962e4c`): a run with a late answer counts once **(the user has to deploy the Worker)**, Hard measured, crash reports of test programs, README. **The rare crash is found and fixed** (`e494adc`): Godot deleted a volume while its sound thread was copying it.
   - **The user's stop rules:** an event they walk past after five runs goes out, and the dark way if nobody takes it.
 - **Release 7, your hero another way, is built** (`a4d9f1d` to `7bed09c`; design `docs/superpowers/specs/2026-12-29-your-hero-another-way-design.md`). No seed changes. Local database version 6.
   - Paths, chosen in the Reliquary after the first win with that hero, not ranked: **Anvil** (Bladesmith), **Hanging Stars** (Wanderer), **Left Behind** (Sundered). `HeroPaths.cs`.
@@ -30,7 +30,7 @@ Read this note first. Paths are relative to the repo root.
 - **Release 1, a fair start** (`cd5040f` to `0a9b773`): no lost runs, mouse, hints, item cards before the pick-up, 51 achievements. Before it: effects plan phases 0 to 7, coins and shops, parry hint. Designs in `docs/superpowers/specs/2026-12-2*`.
 - **Judged by the user (2026-12-23):** the new sounds are liked. If fights feel weaker, light hits get a 20 ms pause back.
 - **Tests:** full run 140 of 140 (`docs/test-results.md`); frame-time suites sometimes need their second try while other programs run. Tests run only on the RX 6800 (user).
-- **Build:** `build/windows/Veilbound.exe` (2026-12-30) has release 8.
+- **Build:** `build/windows/Veilbound.exe` (2026-12-30, evening) has release 8 and the fix of the rare crash.
 - **Not judged by a person yet:** releases 1 to 8 in play, the guessing test in `build/hero-powers-test.html` (not in git), boss balance, hero powers, hit weight and movement, music in play.
 
 ## WIP
