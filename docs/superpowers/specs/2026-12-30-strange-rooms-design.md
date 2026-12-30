@@ -1,6 +1,6 @@
 # Release 8: strange rooms
 
-**Status:** proposed on 30 December 2026, waits for the user's yes. Base: `76f47ff`. From `reports/Veilbound depth and challenge.md`, chapter 5.
+**Status:** approved by the user on 30 December 2026. Base: `76f47ff`. From `reports/Veilbound depth and challenge.md`, chapter 5.
 The numbers below come from the code and from calculations; what still has to be measured is named as such.
 
 **Why:** from about the fifth run on, no group of foes is new. These rooms add decisions, not more foes: do I want danger now for something later?

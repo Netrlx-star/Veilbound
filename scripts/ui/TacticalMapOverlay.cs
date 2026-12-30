@@ -34,6 +34,7 @@ public partial class TacticalMapOverlay : Control
     private static readonly Color BossRoomColor = new(0.68f, 0.16f, 0.20f, 0.98f);
     private static readonly Color TreasureRoomColor = new(0.78f, 0.62f, 0.18f, 0.98f);
     private static readonly Color ShopRoomColor = new(0.16f, 0.58f, 0.32f, 0.98f);
+    private static readonly Color GuestRoomColor = new(0.20f, 0.62f, 0.60f, 0.98f);
     private static readonly Color SecretRoomColor = new(0.45f, 0.26f, 0.72f, 0.98f);
     private static readonly Color DoorBridgeColor = new(0.60f, 0.55f, 0.72f, 0.90f);
 
@@ -153,6 +154,7 @@ public partial class TacticalMapOverlay : Control
         AddLegendItem(legendHBox, "👑", "Treasure", TreasureRoomColor);
         AddLegendItem(legendHBox, "⚖️", "Shop", ShopRoomColor);
         AddLegendItem(legendHBox, "◆", "Secret", SecretRoomColor);
+        AddLegendItem(legendHBox, "🔔", "Guest", GuestRoomColor);
         AddLegendItem(legendHBox, "💀", "Boss", BossRoomColor);
         AddLegendItem(legendHBox, "■", "Explored", NormalRoomColor);
         AddLegendItem(legendHBox, "░", "Pathway", AdjacentBorder);
@@ -399,6 +401,7 @@ public partial class TacticalMapOverlay : Control
             {
                 DrawSecretIcon(center, new Color(0.80f, 0.60f, 1.0f, 0.95f));
             }
+            else if (type == Systems.GuestRooms.Type) Systems.GuestRooms.DrawSign(_mapCanvas, center, 1.6f, Systems.GuestRooms.Tint with { A = 0.9f });
             else
             {
                 // Question mark hint for undiscovered standard room
@@ -417,7 +420,8 @@ public partial class TacticalMapOverlay : Control
                 2 => BossRoomColor,       // Boss Room
                 3 => TreasureRoomColor,   // Treasure Room
                 4 => ShopRoomColor,       // Shop Room
-                5 => SecretRoomColor,     // Secret Room
+                5 => SecretRoomColor,
+                Systems.GuestRooms.Type => GuestRoomColor,
                 _ => NormalRoomColor      // Normal Room
             };
 
@@ -443,6 +447,7 @@ public partial class TacticalMapOverlay : Control
             {
                 DrawSecretIcon(center, new Color(0.95f, 0.88f, 1.0f));
             }
+            else if (type == Systems.GuestRooms.Type) Systems.GuestRooms.DrawSign(_mapCanvas, center, 1.6f, new Color(0.03f, 0.16f, 0.16f));
 
             // Current player location highlight
             if (pos == _currentPos)

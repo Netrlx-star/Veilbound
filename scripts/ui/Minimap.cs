@@ -30,6 +30,7 @@ public partial class Minimap : Control
     private static readonly Color BossRoomColor = new(0.85f, 0.20f, 0.25f, 0.95f);
     private static readonly Color TreasureRoomColor = new(0.95f, 0.80f, 0.20f, 0.95f);
     private static readonly Color ShopRoomColor = new(0.20f, 0.80f, 0.40f, 0.95f);
+    private static readonly Color GuestRoomColor = new(0.20f, 0.62f, 0.60f, 0.98f);
     private static readonly Color SecretRoomColor = new(0.55f, 0.32f, 0.85f, 0.95f);
     private static readonly Color DoorBridgeColor = new(0.70f, 0.70f, 0.85f, 0.80f);
 
@@ -137,6 +138,7 @@ public partial class Minimap : Control
             {
                 DrawSecretIcon(cellRect.GetCenter(), new Color(0.80f, 0.60f, 1.0f, 0.90f));
             }
+            else if (type == Systems.GuestRooms.Type) Systems.GuestRooms.DrawSign(this, cellRect.GetCenter(), 0.8f, Systems.GuestRooms.Tint with { A = 0.9f });
         }
 
         // 3. Draw visited rooms
@@ -150,7 +152,8 @@ public partial class Minimap : Control
                 2 => BossRoomColor,       // Boss Room (Red)
                 3 => TreasureRoomColor,   // Treasure Room (Gold)
                 4 => ShopRoomColor,       // Shop Room (Emerald Green)
-                5 => SecretRoomColor,     // Secret Room (Violet)
+                5 => SecretRoomColor,
+                Systems.GuestRooms.Type => GuestRoomColor,
                 _ => NormalRoomColor      // Normal Room
             };
 
@@ -174,6 +177,7 @@ public partial class Minimap : Control
             {
                 DrawSecretIcon(cellRect.GetCenter(), new Color(0.15f, 0.05f, 0.25f));
             }
+            else if (type == Systems.GuestRooms.Type) Systems.GuestRooms.DrawSign(this, cellRect.GetCenter(), 0.8f, new Color(0.03f, 0.16f, 0.16f));
 
             // Highlight current room
             if (pos == _currentPos)

@@ -9,6 +9,8 @@ namespace Veilbound.Systems;
 public sealed record RoomPlan(RoomLayout Layout, bool FlipX, bool FlipY, Encounter Group, bool Cursed, IReadOnlyList<(FoeKind Kind, Vector2 At)> Foes)
 {
     public Vector2 RewardPlace => Layout.RewardPlace(FlipX, FlipY);
+    /// <summary>Two places for the gift of a promise and two for a dark floor's, all free at once.</summary>
+    public Vector2 GiftPlace(int slot) => Layout.GiftPlaces(FlipX, FlipY)[slot];
     public override string ToString() => $"{Layout.Id}{(FlipX ? "-" : "")}{(FlipY ? "|" : "")} {Group.Id}{(Cursed ? " cursed" : "")} "
         + string.Join(" ", Foes.Select(f => $"{f.Kind}@{f.At.X:0},{f.At.Y:0}"));
 }
@@ -19,6 +21,8 @@ public sealed record RoomPlan(RoomLayout Layout, bool FlipX, bool FlipY, Encount
 /// </summary>
 public static class FloorPlan
 {
+    /// <summary>Whose gift it is: its first place (see RoomPlan.GiftPlace).</summary>
+    public const int BellGift = 0;
     public const float FoeDistance = 48f, TurretDistance = 300f;
     public static readonly Vector2I Start = new(4, 4);
     private static readonly Vector2I[] Steps = { Vector2I.Up, Vector2I.Down, Vector2I.Left, Vector2I.Right };
@@ -55,13 +59,7 @@ public static class FloorPlan
         int extra = Mathf.Max(0, Mathf.FloorToInt(more) + (rng.Randf() < more - Mathf.Floor(more) ? 1 : 0));
         for (int i = 0; i < extra; i++)
         {
-            var allowed = kinds.Distinct().Where(k => k switch
-            {
-                FoeKind.Shooter => floor > 1 && kinds.Count(x => x == k) < EncounterCatalog.MostShooters,
-                FoeKind.Turret => floor > 1 && kinds.Count(x => x == k) < EncounterCatalog.MostTurrets,
-                FoeKind.Guard => false,   // one is enough
-                _ => true
-            }).ToList();
+            var allowed = MoreOf(kinds, floor);
             kinds.Add(allowed[rng.RandiRange(0, allowed.Count - 1)]);
         }
 
@@ -70,18 +68,39 @@ public static class FloorPlan
         // Turrets first: only few places are theirs
         foreach (var kind in kinds.OrderBy(k => k == FoeKind.Turret ? 0 : 1))
         {
-            var free = places.Where(p => foes.All(f => f.At.DistanceTo(p) >= FoeDistance)).ToList();
-            if (kind == FoeKind.Turret)
-            {
-                free = free.Where(RoomLayout.IsTurretPlace).ToList();
-                bool isSecond = foes.Any(f => f.Kind == FoeKind.Turret);
-                free = isSecond
-                    ? free.Where(p => foes.All(f => f.At.DistanceTo(p) >= TurretDistance)).ToList()
-                    : free.Where(p => free.Any(q => q.DistanceTo(p) >= TurretDistance)).ToList();
-            }
+            var free = FreeFor(kind, places, foes);
             foes.Add((kind, free[rng.RandiRange(0, free.Count - 1)]));
         }
         return new RoomPlan(layout, flipX, flipY, group, cursed, foes);
+    }
+
+    /// <summary>The same room with one more foe of the kinds that are there, the last in its list.</summary>
+    public static RoomPlan WithOneMore(RoomPlan plan, int floor, RandomNumberGenerator rng)
+    {
+        var places = plan.Layout.FoePlaces(plan.FlipX, plan.FlipY);
+        var kinds = MoreOf(plan.Foes.Select(f => f.Kind).ToList(), floor).Where(k => FreeFor(k, places, plan.Foes).Count > 0).ToList();
+        var kind = kinds.Count > 0 ? kinds[rng.RandiRange(0, kinds.Count - 1)] : floor > 1 ? FoeKind.Chaser : FoeKind.Slime;   // all others are at their most
+        var free = FreeFor(kind, places, plan.Foes);
+        return plan with { Foes = plan.Foes.Append((kind, free[rng.RandiRange(0, free.Count - 1)])).ToList() };
+    }
+
+    /// <summary>The kinds of a group that may come once more.</summary>
+    private static List<FoeKind> MoreOf(List<FoeKind> kinds, int floor) => kinds.Distinct().Where(k => k switch
+    {
+        FoeKind.Shooter => floor > 1 && kinds.Count(x => x == k) < EncounterCatalog.MostShooters,
+        FoeKind.Turret => floor > 1 && kinds.Count(x => x == k) < EncounterCatalog.MostTurrets,
+        FoeKind.Guard => false,   // one is enough
+        _ => true
+    }).ToList();
+
+    private static List<Vector2> FreeFor(FoeKind kind, List<Vector2> places, IReadOnlyList<(FoeKind Kind, Vector2 At)> foes)
+    {
+        var free = places.Where(p => foes.All(f => f.At.DistanceTo(p) >= FoeDistance)).ToList();
+        if (kind != FoeKind.Turret) return free;
+        free = free.Where(RoomLayout.IsTurretPlace).ToList();
+        return foes.Any(f => f.Kind == FoeKind.Turret)
+            ? free.Where(p => foes.All(f => f.At.DistanceTo(p) >= TurretDistance)).ToList()
+            : free.Where(p => free.Any(q => q.DistanceTo(p) >= TurretDistance)).ToList();
     }
 
     /// <summary>Floors 1 to 3 have six layouts each. From floor 4 on all 18 are dealt over three floors, so none comes back before the others were used.</summary>

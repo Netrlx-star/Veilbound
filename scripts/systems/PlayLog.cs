@@ -58,6 +58,7 @@ public partial class PlayLog : Node
         GameEvents.BossDefeated += (name, _) => Line("beaten", HurtCause.OfBoss(name, "").Name, $"after {Seconds(Now - _roomSince)}");
         GameEvents.ItemTaken += (name, price, seen) => { if (price == 0) Line("taken", name, $"seen for {Seconds(seen)}"); };
         GameEvents.ShopPurchase += (what, price) => Line("bought", what, $"{price} coins");
+        GameEvents.GuestChoice += what => Line("chose", what);
         GameEvents.KeyUsed += () => Line("key", "used");
         GameEvents.BombPlaced += () => Line("bomb", "used");
     }

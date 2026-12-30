@@ -67,6 +67,8 @@ public static class GameEvents
     public static event Action<string, int, int, int> HeroHealed;
     /// <summary>(boss, attack id) when a blade parried a boss's strike.</summary>
     public static event Action<string, string> BossParried;
+    /// <summary>(what) the hero chose in a guest room or at the stairs.</summary>
+    public static event Action<string> GuestChoice;
     /// <summary>(boss) as it enters.</summary>
     public static event Action<string> BossBegan;
     /// <summary>(boss, phase from 1, phases) as a new phase begins.</summary>
@@ -122,6 +124,7 @@ public static class GameEvents
     public static void RaiseHeroHit(Player.HurtCause cause, string paidBy, int left, int most) => Each(HeroHit, h => h(cause, paidBy, left, most));
     public static void RaiseHeroHealed(string source, int amount, int left, int most) => Each(HeroHealed, h => h(source, amount, left, most));
     public static void RaiseBossParried(string boss, string attack) => Each(BossParried, h => h(boss, attack));
+    public static void RaiseGuestChoice(string what) => Each(GuestChoice, h => h(what));
     public static void RaiseBossBegan(string boss) => Each(BossBegan, h => h(boss));
     public static void RaiseBossPhase(string boss, int phase, int phases) => Each(BossPhase, h => h(boss, phase, phases));
     public static void RaiseKeyUsed() => Each(KeyUsed, h => h());

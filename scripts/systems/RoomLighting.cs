@@ -26,6 +26,7 @@ public static class RoomLighting
         {
             case 2: return new Color(0.42f, 0.30f, 0.36f);            // boss: blood-red gloom
             case 4: return new Color(0.62f, 0.52f, 0.44f);            // shop: warm lantern light
+            case GuestRooms.Type: return new Color(0.38f, 0.54f, 0.56f);   // guest: cold sea-green
             case RoomManager.SecretRoomType: return new Color(0.48f, 0.38f, 0.64f); // secret: violet
         }
         return theme switch

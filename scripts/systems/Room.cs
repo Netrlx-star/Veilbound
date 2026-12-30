@@ -322,6 +322,7 @@ public partial class Room : Node2D
         if (IsCursed) return new Color(0.95f, 0.20f, 0.52f);
         if (RoomType == 2) return new Color(0.98f, 0.26f, 0.18f);
         if (RoomType == 4) return new Color(1.0f, 0.84f, 0.30f);
+        if (RoomType == GuestRooms.Type) return GuestRooms.Tint;
 
         return Theme switch
         {
@@ -607,6 +608,7 @@ public partial class Room : Node2D
                 2 => new Color(0.95f, 0.25f, 0.30f),   // boss
                 3 => new Color(1.0f, 0.85f, 0.30f),    // treasure
                 4 => new Color(0.90f, 0.75f, 0.35f),   // shop
+                GuestRooms.Type => GuestRooms.Tint,
                 _ => new Color(0, 0, 0, 0)
             },
             ZIndex = 1 // pillars stand over the wall ends
@@ -636,6 +638,7 @@ public partial class Room : Node2D
                 3 => "👑",
                 4 => "⚖️",
                 5 => "?",
+                GuestRooms.Type => GuestRooms.Sign,
                 _ => ""
             };
 
@@ -657,6 +660,7 @@ public partial class Room : Node2D
                     3 => new Color(1.0f, 0.88f, 0.30f),
                     4 => new Color(0.90f, 0.78f, 0.35f),
                     5 => new Color(0.78f, 0.55f, 1.0f),
+                    GuestRooms.Type => GuestRooms.Tint,
                     _ => Colors.White
                 };
                 sigilLabel.AddThemeColorOverride("font_color", sigilCol);
@@ -722,26 +726,71 @@ public partial class Room : Node2D
             return;
         }
 
-        EnemiesRemaining = plan.Foes.Count;
+        _plan = plan;
+        _sceneOf = sceneOf;
+        _foeFloor = floor;
+        _foeMode = difficulty;
         // The certain champion of a cursed room is the first of the group, not a Turret that was only placed first
         var champion = plan.Cursed ? plan.Group.Foes[0] : (FoeKind?)null;
 
         foreach (var (kind, at) in plan.Foes)
         {
-            var enemy = sceneOf(kind).Instantiate<BaseEnemy>();
-            enemy.SpawnSeed = rng.Randi() + 1ul;   // never 0, which means "none"
-            enemy.SpawnFloor = floor;
-            enemy.SpawnDifficulty = difficulty;
-            if (champion == kind) { enemy.ForceChampion = true; champion = null; }
-            enemy.HarmlessFor = HarmlessEntry;
-            enemy.Position = at;
-            enemy.EnemyDied += () => { LastFoeAt = enemy.GlobalPosition; OnEnemyDied(); };
-            _enemiesContainer.AddChild(enemy);
-            _enemies.Add(enemy);
+            SpawnFoe(kind, at, rng, champion == kind, false);
+            if (champion == kind) champion = null;
         }
 
         // Lock doors when enemies are present
         UpdateDoorVisuals(locked: true, audible: true);
+    }
+
+    /// <summary>For tests.</summary>
+    public void DebugCallChampions(int count) { using var rng = new RandomNumberGenerator { Seed = 1 }; CallChampions(count, rng); }
+
+    private RoomPlan _plan;
+    private System.Func<FoeKind, PackedScene> _sceneOf;
+    private int _foeFloor;
+    private DifficultyMode _foeMode;
+
+    private BaseEnemy SpawnFoe(FoeKind kind, Vector2 at, RandomNumberGenerator rng, bool champion, bool leavesNothing)
+    {
+        var enemy = _sceneOf(kind).Instantiate<BaseEnemy>();
+        enemy.SpawnSeed = rng.Randi() + 1ul;   // never 0, which means "none"
+        enemy.SpawnFloor = _foeFloor;
+        enemy.SpawnDifficulty = _foeMode;
+        enemy.ForceChampion = champion;
+        enemy.LeavesNothing = leavesNothing;
+        enemy.HarmlessFor = HarmlessEntry;
+        enemy.Position = at;
+        enemy.EnemyDied += () => { LastFoeAt = enemy.GlobalPosition; OnEnemyDied(); };
+        EnemiesRemaining++;
+        _enemiesContainer.AddChild(enemy);
+        _enemies.Add(enemy);
+        return enemy;
+    }
+
+    /// <summary>
+    /// Makes this many ordinary foes of the fight champions; where too few are left, another foe comes as one. They leave nothing. It draws only
+    /// from its own generator, so all other foes stay what they are.
+    /// </summary>
+    public void CallChampions(int count, RandomNumberGenerator rng)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            var ordinary = _enemies.FindAll(e => IsInstanceValid(e) && e.Champion == ChampionType.None);
+            BaseEnemy chosen;
+            if (ordinary.Count > 0) chosen = ordinary[rng.RandiRange(0, ordinary.Count - 1)];
+            else
+            {
+                _plan = FloorPlan.WithOneMore(_plan, _foeFloor, rng);
+                var (kind, at) = _plan.Foes[^1];
+                chosen = SpawnFoe(kind, at, rng, false, true);
+                if (chosen.Champion != ChampionType.None) continue;
+            }
+            ChampionType[] kinds = chosen is TurretEnemy   // it never walks: speed would be no danger
+                ? [ChampionType.Crimson, ChampionType.Plague, ChampionType.Volatile]
+                : [ChampionType.Crimson, ChampionType.Zephyr, ChampionType.Plague, ChampionType.Volatile];
+            chosen.BecomeChampion(kinds[rng.RandiRange(0, kinds.Length - 1)]);
+        }
     }
 
     /// <summary>What the room was filled with, one line, before anything has moved (debug/test helper).</summary>

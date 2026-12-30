@@ -52,6 +52,27 @@ public sealed class RoomLayout
         return row is >= 1 and <= 3 or >= 11 and <= 13;
     }
 
+    public const int Gifts = 4;
+    public const float GiftDistance = 90f;
+
+    /// <summary>Four more places for rewards near the first: open floor, and each at least 90 px from every other and 120 px from the doors.</summary>
+    public List<Vector2> GiftPlaces(bool flipX, bool flipY)
+    {
+        var reward = RewardPlace(flipX, flipY);
+        var open = new List<Vector2>();
+        for (int r = 0; r < RoomLayoutCatalog.Rows; r++)
+            for (int c = 0; c < RoomLayoutCatalog.Cols; c++)
+                if (IsOpen(r, c, flipX, flipY)) open.Add(RoomLayoutCatalog.CellCentre(r, c));
+        var places = new List<Vector2>();
+        foreach (var at in open.OrderBy(p => p.DistanceSquaredTo(reward)))
+        {
+            if (at.DistanceTo(reward) < GiftDistance || places.Any(p => p.DistanceTo(at) < GiftDistance) || RoomLayoutCatalog.Doors.Any(d => d.DistanceTo(at) < 120f)) continue;
+            places.Add(at);
+            if (places.Count == Gifts) break;
+        }
+        return places;
+    }
+
     /// <summary>Where the room's reward lies: the middle, or the free place nearest to it.</summary>
     public Vector2 RewardPlace(bool flipX, bool flipY)
     {

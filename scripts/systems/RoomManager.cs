@@ -21,7 +21,7 @@ public partial class RoomManager : Node2D
     private const int MinRooms = 6;
     private const int MaxRooms = 10;
 
-    private int[,] _grid;                     // 0 = empty, 1 = normal, 2 = boss, 3 = treasure, 4 = shop, 5 = secret
+    private int[,] _grid;                     // 0 = empty, 1 = normal, 2 = boss, 3 = treasure, 4 = shop, 5 = secret, 6 = guest (GuestRooms)
     public const int SecretRoomType = 5;
     public const int BossRoomType = 2;
     private Vector2I? _secretRoomPos = null;
@@ -59,7 +59,7 @@ public partial class RoomManager : Node2D
     /// <summary>The drawn room's id, or what kind of room this is.</summary>
     public string RoomName => PlanHere?.Layout.Id ?? _grid[_currentRoomPos.X, _currentRoomPos.Y] switch
     {
-        BossRoomType => "boss", 3 => "treasure", 4 => "shop", SecretRoomType => "secret", _ => "start"
+        BossRoomType => "boss", 3 => "treasure", 4 => "shop", SecretRoomType => "secret", GuestRooms.Type => "guest " + GuestRooms.Kind, _ => "start"
     };
 
     public bool IsSecretRevealed => _secretRevealed;
@@ -105,6 +105,9 @@ public partial class RoomManager : Node2D
     private PackedScene _veilSovereignScene;
     private PackedScene _trapdoorScene;
 
+    private readonly GuestRooms _guests;
+    public RoomManager() => _guests = new GuestRooms(this);
+
     // ── Themes ──
     private Dictionary<Vector2I, RoomThemeType> _roomThemes = new();
 
@@ -137,7 +140,7 @@ public partial class RoomManager : Node2D
         {
             // The run's seed decides this floor's layout and its pedestal items
             uint floorSeed = RunRng.Stream("floors").Randi();
-            using (var rng = new RandomNumberGenerator { Seed = floorSeed }) GenerateFloor(rng);
+            using (var rng = new RandomNumberGenerator { Seed = floorSeed }) GenerateFloor(rng, floorSeed);
             GD.Seed(floorSeed);   // only for looks and moment-to-moment behaviour; what is in a room has its own seed
             var station = gm?.ActiveStation;
             if (station != null) PlanPedestals(station);
@@ -213,6 +216,7 @@ public partial class RoomManager : Node2D
 
         _currentRoomPos = new Vector2I(data.CurrentRoomX, data.CurrentRoomY);
         ReadItemState(data);
+        _guests.Read(data);
 
         // Restore the secret room: it counts as found once the player has been inside it
         _secretRoomPos = null;
@@ -290,6 +294,7 @@ public partial class RoomManager : Node2D
             pc.NotifyStatsChanged();
         }
         SpawnShopWares(_currentRoom, _currentRoomPos);
+        if (_currentRoom.RoomType == GuestRooms.Type) _guests.Furnish(_currentRoom);
         SaveManager.SaveCurrentRun();
     }
 
@@ -298,7 +303,7 @@ public partial class RoomManager : Node2D
     // ══════════════════════════════════════════════
 
     /// <summary>A new map. A boss right behind the start is no floor: with fewer than two fights on the way it is drawn again.</summary>
-    private void GenerateFloor(RandomNumberGenerator rng)
+    private void GenerateFloor(RandomNumberGenerator rng, ulong seed)
     {
         for (int i = 0; i <= MostRedraws; i++)
         {
@@ -306,6 +311,11 @@ public partial class RoomManager : Node2D
             if (FloorPlan.FightsBeforeBoss(_grid) >= FightsBeforeBoss) break;
         }
         _plan = null;
+        if (!GuestRooms.Open) return;
+        var guest = GuestRooms.PlaceOn(_grid, seed);
+        if (guest.X < 0) return;
+        _grid[guest.X, guest.Y] = GuestRooms.Type;
+        _roomThemes[guest] = ChapterAccentTheme(DifficultyScaler.CurrentFloor);
     }
     private const int FightsBeforeBoss = 2, MostRedraws = 20;
 
@@ -611,6 +621,7 @@ public partial class RoomManager : Node2D
                     pc.AddActiveItemCharge(1);
                 }
                 RollRoomDrop(room, gridPos);
+                if (_grid[gridPos.X, gridPos.Y] == 1) _guests.FightWon(room, gridPos);
             };
             int roomType = _grid[gridPos.X, gridPos.Y];
             SpawnRoomContent(room, roomType);
@@ -646,7 +657,10 @@ public partial class RoomManager : Node2D
             SpawnRoomDrop(room, gridPos, drop);
         }
 
+        foreach (var gift in _gifts) if (gift.Cell == gridPos && !gift.Taken) SpawnGift(room, gift);
+
         if (!_restoring) SpawnShopWares(room, gridPos);
+        if (!_restoring && room.RoomType == GuestRooms.Type) _guests.Furnish(room);
 
         EmitSignal(SignalName.RoomEntered, gridPos);
         GameEvents.RaiseRoomEntered(gridPos.X, gridPos.Y, _grid[gridPos.X, gridPos.Y]);
@@ -709,7 +723,7 @@ public partial class RoomManager : Node2D
     public string DebugGenerateFloor(int seed)
     {
         using var rng = new RandomNumberGenerator { Seed = (ulong)seed };
-        GenerateFloor(rng);
+        GenerateFloor(rng, (ulong)seed);
         return DebugLayout();
     }
 
@@ -873,6 +887,54 @@ public partial class RoomManager : Node2D
         }
         return n;
     }
+
+    // ── What a promise or a dark floor paid: beside the room's own drop, and it waits like one ──
+    public sealed class Gift(Vector2I cell, int slot, string id, string other)
+    {
+        public readonly Vector2I Cell = cell;
+        public readonly int Slot = slot;
+        public string Id = id, Other = other;   // two to choose from, or "" for one alone
+        public bool Taken;
+    }
+    private readonly List<Gift> _gifts = new();
+
+    /// <summary>An ordinary fight that isn't won is left on this floor.</summary>
+    public bool FightLeft => System.Linq.Enumerable.Any(Plan.Keys, c => !_clearedRooms.Contains(c));
+
+    public void Give(Room room, Gift gift)
+    {
+        _gifts.Add(gift);
+        SpawnGift(room, gift);
+    }
+
+    private void SpawnGift(Room room, Gift gift)
+    {
+        var scene = GD.Load<PackedScene>("res://scenes/items/ItemPedestal.tscn");
+        Items.ItemPedestal Put(string id, int place, System.Action<string> replaced)
+        {
+            var ped = scene.Instantiate<Items.ItemPedestal>();
+            ped.Trinket = Items.TrinketData.FindById(id);
+            ped.Omen = Items.OmenData.FindById(id);
+            if (ped.Trinket == null && ped.Omen == null) AssignItem(ped, id);
+            ped.Position = Plan[gift.Cell].GiftPlace(place);
+            ped.HasOther = gift.Other != "";
+            ped.Collected += () => gift.Taken = true;
+            ped.Replaced += replaced;
+            room.CallDeferred(Node.MethodName.AddChild, ped);
+            return ped;
+        }
+        var first = Put(gift.Id, gift.Slot, id => gift.Id = id);
+        if (gift.Other == "") return;
+        var second = Put(gift.Other, gift.Slot + 1, id => gift.Other = id);
+        first.Collected += second.Crumble;
+        second.Collected += first.Crumble;
+    }
+
+    /// <summary>"guest kind|cell|used|rings|fight left" and every gift (debug/test helper).</summary>
+    public string DebugGuest() => $"{GuestRooms.Kind}|{DebugFindRoom(GuestRooms.Type)}|{_guests.State.Used}|{_guests.State.Rings}|{FightLeft}";
+    public string DebugGifts() => string.Join(";", _gifts.ConvertAll(g => $"{g.Cell.X},{g.Cell.Y}={g.Id}{(g.Other != "" ? "+" + g.Other : "")}{(g.Taken ? " taken" : "")}"));
+    public Vector2[] DebugGiftPlaces(string layout, bool flipX, bool flipY) => Environments.RoomLayoutCatalog.Find(layout).GiftPlaces(flipX, flipY).ToArray();
+    public Vector2 DebugRewardPlaceOf(string layout, bool flipX, bool flipY) => Environments.RoomLayoutCatalog.Find(layout).RewardPlace(flipX, flipY);
 
     /// <summary>Omen of the Lantern: every room of this floor (secret included) appears on the maps.</summary>
     public void RevealWholeMap()
@@ -1045,6 +1107,8 @@ public partial class RoomManager : Node2D
         foreach (var kv in _roomDrops) data.RoomDrops[$"{kv.Key.X},{kv.Key.Y}"] = kv.Value;
         foreach (var p in _takenDrops) data.TakenDrops.Add(new[] { p.X, p.Y });
         data.SoldWares.AddRange(_soldWares);
+        _guests.Write(data);
+        foreach (var g in _gifts) data.Gifts.Add($"{g.Cell.X},{g.Cell.Y}|{g.Slot}|{g.Id}|{g.Other}|{g.Taken}");
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         foreach (var kv in _droppedActives)
             foreach (var d in kv.Value)
@@ -1069,6 +1133,10 @@ public partial class RoomManager : Node2D
         _soldWares.Clear();
         _soldWares.UnionWith(data.SoldWares ?? new List<string>());
         _droppedActives.Clear();
+        _gifts.Clear();
+        foreach (var s in data.Gifts ?? new List<string>())
+            if (s.Split('|') is { Length: 5 } g && TryParseCell(g[0], out var at) && int.TryParse(g[1], out int slot) && slot is >= 0 and < Environments.RoomLayout.Gifts && Plan.ContainsKey(at))
+                _gifts.Add(new Gift(at, slot, g[2], g[3]) { Taken = g[4] == "True" });
         foreach (var kv in data.RoomDrops ?? new Dictionary<string, string>())
             if (TryParseCell(kv.Key, out var cell)) _roomDrops[cell] = kv.Value;
         foreach (var t in data.TakenDrops ?? new List<int[]>())
@@ -1404,6 +1472,7 @@ public partial class RoomManager : Node2D
                         foreach (var pot in System.Linq.Enumerable.OfType<Environments.RoomObstacle>(room.GetNode("Obstacles").GetChildren())) pot.DropRoll = 1f;
                     room.SpawnEnemies(plan, SceneOf, rng, floor, mode);
                 }
+                _guests.FightBegins(room, _currentRoomPos);
                 break;
 
             case 2: // Boss room

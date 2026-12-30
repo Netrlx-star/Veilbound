@@ -19,6 +19,8 @@ public partial class ItemPedestal : Node2D
     public int FullPrice { get; set; }
     private TabRing _ring;
 
+    /// <summary>The Rite Candle put another item here (its id).</summary>
+    public event System.Action<string> Replaced;
     /// <summary>Raised once when the player takes the item (rooms use it to not respawn it).</summary>
     public event System.Action Collected;
     private float _armTimer = 0.25f;   // seconds before touching the pedestal can collect it
@@ -40,6 +42,7 @@ public partial class ItemPedestal : Node2D
 
     public string ItemName => DisplayName;
     public bool Taken => _collected && !_crumbled;
+    public bool Crumbled => _crumbled;
     /// <summary>How long its card has been shown to the hero.</summary>
     public float SeenSeconds { get; private set; }
     private string DisplayName => ActiveItem?.Name ?? Item?.Name ?? Trinket?.Name ?? Omen?.Name ?? "Item";
@@ -54,8 +57,7 @@ public partial class ItemPedestal : Node2D
     private Label _nameLabel;
     private Label _priceLabel;
     private ShopTab.Offer? _shownOffer;   // what its colour says
-    private PanelContainer _appraisalCard;
-    private Label _appraisalLabel;
+    private InfoCard _appraisalCard;
     private float _floatTimer = 0.0f;
     private float _flashCooldown = 0.0f;
     private bool _refused;   // the hero stands here without the money and has heard so
@@ -165,7 +167,7 @@ public partial class ItemPedestal : Node2D
             AddChild(_priceLabel);
             AddChild(_ring = new TabRing { Position = new Vector2(0, -4) });
         }
-        SetupAppraisalCard();
+        AddChild(_appraisalCard = new InfoCard());
 
         _synergyBadge = new Label
         {
@@ -202,52 +204,10 @@ public partial class ItemPedestal : Node2D
         _synergyBadge.Visible = _appraisalCard?.Visible != true;   // the card says it as well
     }
 
-    private void SetupAppraisalCard()
-    {
-        if (_appraisalCard != null) return;
-
-        _appraisalCard = new PanelContainer
-        {
-            Name = "AppraisalCard",
-            CustomMinimumSize = new Vector2(CardWidth, 0),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Visible = false,
-            ZIndex = 30
-        };
-
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.10f, 0.08f, 0.15f, 0.95f),
-            BorderColor = new Color(0.85f, 0.70f, 0.25f, 0.90f),
-            BorderWidthBottom = 1,
-            BorderWidthTop = 1,
-            BorderWidthLeft = 1,
-            BorderWidthRight = 1,
-            CornerRadiusTopLeft = 4,
-            CornerRadiusTopRight = 4,
-            CornerRadiusBottomLeft = 4,
-            CornerRadiusBottomRight = 4,
-            ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 4, ContentMarginBottom = 5
-        };
-        _appraisalCard.AddThemeStyleboxOverride("panel", style);
-
-        _appraisalLabel = new Label
-        {
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            AutowrapMode = TextServer.AutowrapMode.WordSmart
-        };
-        _appraisalLabel.AddThemeColorOverride("font_color", new Color(1.0f, 0.95f, 0.85f));
-        _appraisalLabel.AddThemeFontSizeOverride("font_size", 12);
-        _appraisalCard.AddChild(_appraisalLabel);
-
-        AddChild(_appraisalCard);
-    }
-
-    private const float CardWidth = 230f, FreeCardReach = 170f, ShopCardReach = 52f;
+    private const float FreeCardReach = 170f, ShopCardReach = 52f;
 
     /// <summary>The text of the shown card, or "" (for tests).</summary>
-    public string CardText => _appraisalCard?.Visible == true ? _appraisalLabel.Text : "";
+    public string CardText => _appraisalCard?.Text ?? "";
 
     /// <summary>A free item shows its card when the hero is near, the room is won and no other item is nearer.</summary>
     private bool ShowsFreeCard(Player.PlayerController hero)
@@ -289,7 +249,7 @@ public partial class ItemPedestal : Node2D
 
     private void UpdateAppraisalCard(bool show, ShopTab.Offer offer)
     {
-        if (_appraisalCard == null || _appraisalLabel == null) return;
+        if (_appraisalCard == null) return;
 
         if (!show)
         {
@@ -299,15 +259,7 @@ public partial class ItemPedestal : Node2D
 
         string text = CardFor(Player.PlayerController.Instance);
         if (Price > 0) text += "\n" + ShopTab.Prompt(offer, Price, FullPrice);
-        _appraisalLabel.Text = text;
-        _appraisalCard.Visible = true;
-
-        // Above the floating item; below the pedestal where the screen ends
-        _appraisalCard.ResetSize();
-        Vector2 size = _appraisalCard.Size;
-        float x = Mathf.Clamp(GlobalPosition.X - size.X / 2f, 8f, 1272f - size.X) - GlobalPosition.X;
-        bool above = GlobalPosition.Y - 58f - size.Y >= 8f;
-        _appraisalCard.Position = new Vector2(x, above ? -58f - size.Y : 38f);
+        _appraisalCard.Show(text, GlobalPosition);
     }
 
     public override void _Process(double delta)
@@ -360,6 +312,7 @@ public partial class ItemPedestal : Node2D
     {
         SeenSeconds = 0f;
         Item = relic; ActiveItem = active;
+        Replaced?.Invoke(ItemId);
         var icon = ItemIcons.Get(DisplayName, out float iconScale);
         if (icon != null)
         {

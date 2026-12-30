@@ -262,6 +262,16 @@ public partial class BaseEnemy : CharacterBody2D
         }
     }
 
+    /// <summary>Makes an ordinary foe that is already in the room a champion that leaves nothing. It is as strong as one that came as a champion.</summary>
+    public void BecomeChampion(ChampionType type)
+    {
+        LeavesNothing = true;
+        ContactDamage = _contactBefore;   // a champion's bonus counts before the floor's
+        ApplyChampionVariant(type);
+        ContactDamage = Systems.DifficultyScaler.ScaleIntegerDamage(ContactDamage, EffectiveFloor, EffectiveDifficulty);
+    }
+    private float _contactBefore;
+
     private void ApplyChampionTrait(ChampionType trait, bool isPrimary)
     {
         switch (trait)
@@ -395,6 +405,7 @@ public partial class BaseEnemy : CharacterBody2D
         MaxHealth *= hpMult;
         CurrentHealth = MaxHealth;
         MoveSpeed *= Systems.DifficultyScaler.GetEnemySpeedMultiplier(floor, mode);
+        _contactBefore = ContactDamage;
         ContactDamage = Systems.DifficultyScaler.ScaleIntegerDamage(ContactDamage, floor, mode);
 
         StatusManager?.RefreshBaseSpeed(MoveSpeed);
@@ -952,8 +963,12 @@ public partial class BaseEnemy : CharacterBody2D
         parent.AddChild(remains);   // now: the same blow may win the room, and that must sweep it away
     }
 
+    /// <summary>It was added for a promise or a dark floor: it leaves nothing, or the danger would pay for itself.</summary>
+    public bool LeavesNothing { get; set; }
+
     private void SpawnDrops(Player.PlayerController player)
     {
+        if (LeavesNothing) return;
         var targetParent = GetParent() ?? (Node)GetTree().CurrentScene;
 
         // Guaranteed thematic champion rewards (plus bonus drop for dual-trait Elites)
