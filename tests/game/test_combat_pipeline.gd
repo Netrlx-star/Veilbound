@@ -39,6 +39,12 @@ func spawn_fly(offset: Vector2, hp := 999.0):
 	f.global_position = pl().global_position + offset
 	return f
 
+# One that hovers in place: a wandering fly was sometimes missed by the shot that a check needs
+func spawn_still(offset: Vector2) -> Node2D:
+	var f: Node2D = spawn_fly(offset)
+	f.set_physics_process(false)
+	return f
+
 func clear_enemies():
 	for e in get_nodes_in_group("enemies"): e.queue_free()
 
@@ -175,7 +181,7 @@ func _process(_d):
 			pl().GrantRelic("death_scythe")
 			pl().DebugAttack(Vector2.LEFT)
 			ok("blade_echo_spawned", get_nodes_in_group("blade_echo").size() == 1, str(get_nodes_in_group("blade_echo").size()))
-			flies = [spawn_fly(Vector2(-160, 0)), spawn_fly(Vector2(-200, 0))]
+			flies = [spawn_still(Vector2(-160, 0)), spawn_still(Vector2(-200, 0))]
 			memo["hp"] = [flies[0].Health, flies[1].Health]
 			pl().DebugAttack(Vector2.LEFT)
 			next_stage()
@@ -193,7 +199,7 @@ func _process(_d):
 			clear_enemies()
 			# Split: the tear breaks into two shards on its first hit
 			pl().DebugGrantBehaviour("split")
-			flies = [spawn_fly(Vector2(90, 0))]
+			flies = [spawn_still(Vector2(90, 0))]
 			pl().DebugAttack(Vector2.RIGHT)
 			memo["shards_max"] = 0
 			next_stage()
@@ -206,7 +212,7 @@ func _process(_d):
 		10:
 			if ms < 200: return false
 			# Homing: a fly well above the shot line is hit only by a homing tear
-			flies = [spawn_fly(Vector2(170, -75))]
+			flies = [spawn_still(Vector2(170, -75))]
 			memo["hp_h"] = flies[0].Health
 			pl().DebugGrantBehaviour("homing")
 			pl().DebugAttack(Vector2.RIGHT)
