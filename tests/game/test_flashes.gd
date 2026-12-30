@@ -14,7 +14,7 @@ const RELICS = ["quickening_shard", "twin_prism", "trinity_core", "ghost_needle"
 	"splinterglass", "stormglass_vial", "winters_hymn", "witchfire_wick", "executioners_brand", "gargoyle_pup", "orbiting_skull", "spectral_blade", "ember_covenant",
 	"second_hand", "folded_veil"]
 
-# One row of cells; each task of the thread pool only touches its own row
+# One row of cells. Counted on the main thread: on the thread pool Godot crashed now and then in this script
 class Row:
 	var before := PackedByteArray()
 	var ext := [PackedFloat32Array(), PackedFloat32Array()]   # last extreme: brightness, red
@@ -113,7 +113,7 @@ func area(k: int) -> int:
 
 func count(data: PackedByteArray):
 	picture = data
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(count_row, H))
+	for y in H: count_row(y)
 
 func on_drawn():
 	if not counting: return
