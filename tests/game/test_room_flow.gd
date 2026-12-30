@@ -117,6 +117,16 @@ func rooms() -> void:
 		await process_frame
 	ok("a_new_floor_has_the_veil", most > 0.4, most)
 
+# A timer with something to do is made by Later.After alone. A tween's end has the same danger (the warm-up of ScreenFader is a node)
+func scan(path: String, unsafe: Array) -> void:
+	for f in DirAccess.get_files_at(path):
+		if not f.ends_with(".cs") or f == "Later.cs": continue
+		var lines := FileAccess.get_file_as_string(path + "/" + f).split("\n")
+		for i in lines.size():
+			if lines[i].contains("Timeout +=") or lines[i].contains("\"timeout\"") or lines[i].contains("SignalName.Timeout") \
+					or (lines[i].contains(".Finished +=") and f != "ScreenFader.cs"): unsafe.append("%s:%d" % [f, i + 1])
+	for d in DirAccess.get_directories_at(path): scan(path + "/" + d, unsafe)
+
 func last_kill() -> void:
 	await start(0)
 	pl().DebugInvincible = true
@@ -128,8 +138,15 @@ func last_kill() -> void:
 	for e in foes(): e.TakeDamage(99999.0, false)
 	ok("last_kill_slows_and_swells", Engine.time_scale <= 0.35 and audio.DebugPlayed("RoomSwell") == swells + 1 and audio.DebugPlayed("RoomClear") == chimes, Engine.time_scale)
 	ok("doors_open_at_once", rm().CurrentRoom.IsCleared)
-	await secs(0.32)
+	var limit := Time.get_ticks_msec() + 2000
+	while audio.DebugPlayed("RoomClear") == chimes and Time.get_ticks_msec() < limit: await process_frame
 	ok("chime_follows", audio.DebugPlayed("RoomClear") == chimes + 1 and Engine.time_scale < 1.0)
+	# The timer of the chime is over, so the room must be free of it: .NET's clean-up removes what is left from its own thread
+	var left: Array = rm().CurrentRoom.get_incoming_connections().filter(func(c): return c["signal"].get_name() == "timeout")
+	ok("a_timer_that_fired_lets_go_of_the_room", left.is_empty(), left.size())
+	var unsafe := []
+	scan("res://scripts", unsafe)
+	ok("timers_only_through_After", unsafe.is_empty(), unsafe)
 	await secs(0.2)
 	ok("time_is_back", Engine.time_scale == 1.0, Engine.time_scale)
 	# Leaving at once: the chime comes at the door, the slow motion ends, and nothing sounds twice

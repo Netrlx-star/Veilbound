@@ -685,13 +685,13 @@ public partial class PlayerController : CharacterBody2D
                 Stats.Recalculate();
                 NotifyStatsChanged();
                 _visual?.Flash(0.6f);
-                GetTree().CreateTimer(8.0).Timeout += () =>
+                GetTree().After(8.0, () =>
                 {
                     if (!IsInstanceValid(this)) return;
                     Stats.Block.RemoveFrom("buff:chalice");
                     Stats.Recalculate();
                     NotifyStatsChanged();
-                };
+                });
                 break;
 
             case Items.ActiveItemType.MirrorOfRebuke:
@@ -1736,11 +1736,7 @@ public partial class PlayerController : CharacterBody2D
         }
 
         // Slight dramatic pause before displaying the game over screen
-        var timer = GetTree().CreateTimer(0.8);
-        timer.Timeout += () =>
-        {
-            EmitSignal(SignalName.PlayerDied);
-        };
+        GetTree().After(0.8, () => EmitSignal(SignalName.PlayerDied));
     }
 
     public override void _ExitTree()

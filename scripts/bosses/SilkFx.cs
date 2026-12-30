@@ -34,6 +34,6 @@ public static class SilkFx
         tree.CurrentScene.AddChild(puff);
         puff.GlobalPosition = globalPos;
         puff.Emitting = true;
-        tree.CreateTimer(0.8).Timeout += () => { if (GodotObject.IsInstanceValid(puff)) puff.QueueFree(); };
+        tree.After(0.8, () => { if (GodotObject.IsInstanceValid(puff)) puff.QueueFree(); });
     }
 }

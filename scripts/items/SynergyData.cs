@@ -278,11 +278,11 @@ public class SynergyData
             string subtitle = activated.Count == 1
                 ? (first.IsTransformation ? first.Description : $"{first.ItemAName} + {first.ItemBName}\n{first.Description}")
                 : string.Join(" · ", activated.ConvertAll(s => s.Name));
-            player.GetTree().CreateTimer(1.6).Timeout += () =>
+            player.GetTree().After(1.6, () =>
             {
                 UI.HUD.Instance?.ShowEscalationBanner(title, subtitle, first.Color);
                 Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Victory, 0.0f, -6.0f);
-            };
+            });
         }
 
         return activated;

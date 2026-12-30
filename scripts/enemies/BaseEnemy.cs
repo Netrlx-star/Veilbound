@@ -937,12 +937,12 @@ public partial class BaseEnemy : CharacterBody2D
         };
         scene.AddChild(fx);
         fx.Emitting = true;
-        GetTree().CreateTimer(0.7).Timeout += () => { if (IsInstanceValid(fx)) fx.QueueFree(); };
+        GetTree().After(0.7, () => { if (IsInstanceValid(fx)) fx.QueueFree(); });
         Systems.CameraShaker.Shake(0.15f);
 
         // Damage neighbours a moment later so chain reactions ripple outward instead of resolving in one frame
         var tree = GetTree();
-        tree.CreateTimer(0.08).Timeout += () =>
+        tree.After(0.08, () =>
         {
             foreach (Node node in tree.GetNodesInGroup("enemies"))
             {
@@ -953,7 +953,7 @@ public partial class BaseEnemy : CharacterBody2D
                     other.StatusManager?.ApplyEffect(StatusEffectType.Poison, 2.5f, damage * 0.25f);
                 }
             }
-        };
+        });
     }
 
     private void LeaveBehind(DeathRemains remains)

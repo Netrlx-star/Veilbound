@@ -209,7 +209,7 @@ public partial class BossBase : Enemies.BaseEnemy
         };
         AddChild(dust);
         dust.Emitting = true;
-        GetTree().CreateTimer(1.2).Timeout += () => { if (IsInstanceValid(dust)) dust.QueueFree(); };
+        GetTree().After(1.2, () => { if (IsInstanceValid(dust)) dust.QueueFree(); });
     }
 
     /// <summary>Stone thrown back into the room where the boss ran into a wall.</summary>
@@ -235,7 +235,7 @@ public partial class BossBase : Enemies.BaseEnemy
         GetTree().CurrentScene?.AddChild(chips);
         chips.GlobalPosition = at;
         chips.Emitting = true;
-        GetTree().CreateTimer(1.0).Timeout += () => { if (IsInstanceValid(chips)) chips.QueueFree(); };
+        GetTree().After(1.0, () => { if (IsInstanceValid(chips)) chips.QueueFree(); });
     }
 
     /// <summary>Default ambient effect: slow motes rising in the aura colour.</summary>
@@ -342,7 +342,7 @@ public partial class BossBase : Enemies.BaseEnemy
             };
             scene.AddChild(burst);
             burst.Emitting = true;
-            tree.CreateTimer(1.6, true, false, true).Timeout += () => { if (IsInstanceValid(burst)) burst.QueueFree(); };
+            tree.After(1.6, () => { if (IsInstanceValid(burst)) burst.QueueFree(); }, realTime: true);
         }
         Systems.CameraShaker.Shake(0.75f);
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossDeath, 0.0f);

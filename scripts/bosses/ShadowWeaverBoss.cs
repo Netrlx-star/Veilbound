@@ -465,7 +465,7 @@ public partial class ShadowWeaverBoss : SpineBoss
         scene.AddChild(fx);
         fx.GlobalPosition = at;
         fx.Emitting = true;
-        GetTree().CreateTimer(0.9).Timeout += () => { if (IsInstanceValid(fx)) fx.QueueFree(); };
+        GetTree().After(0.9, () => { if (IsInstanceValid(fx)) fx.QueueFree(); });
     }
 
     // ══════════════════════════════════════════════

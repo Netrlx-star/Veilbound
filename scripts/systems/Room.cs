@@ -831,7 +831,7 @@ public partial class Room : Node2D
             _wonSlow = TimeScaleService.Push(this, 0.35f, 0.4f);
             _wonUntold = true;
             AudioManager.Instance?.PlaySfx(SfxType.RoomSwell, 0.0f);
-            GetTree().CreateTimer(0.25, processAlways: true, processInPhysics: false, ignoreTimeScale: true).Timeout += () => { if (IsInstanceValid(this)) TellWon(); };
+            GetTree().After(0.25, () => { if (IsInstanceValid(this)) TellWon(); }, realTime: true);
         }
 
         foreach (var door in _doors)
@@ -893,7 +893,7 @@ public partial class Room : Node2D
             Color = new Color(0.40f, 0.95f, 0.55f, 0.9f)
         };
         GetTree().CurrentScene?.AddChild(particles);
-        particles.GetTree()?.CreateTimer(0.6).Connect("timeout", Callable.From(particles.QueueFree));
+        particles.GetTree()?.After(0.6, particles.QueueFree);
     }
 
     /// <summary>

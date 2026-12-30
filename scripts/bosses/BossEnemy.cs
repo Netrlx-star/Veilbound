@@ -550,7 +550,7 @@ public partial class BossEnemy : SpineBoss
         GetTree().CurrentScene?.AddChild(puff);
         puff.GlobalPosition = at;
         puff.Emitting = true;
-        GetTree().CreateTimer(1.0).Timeout += () => { if (IsInstanceValid(puff)) puff.QueueFree(); };
+        GetTree().After(1.0, () => { if (IsInstanceValid(puff)) puff.QueueFree(); });
         if (HasPlayer && Target is Player.PlayerController pc && pc.GlobalPosition.DistanceTo(at) <= CinderRadius + GoliathShockwave.HeroHalfSize)
             pc.HurtBy(ProjectileDamage, AttackCause);
     }

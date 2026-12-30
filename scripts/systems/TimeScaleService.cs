@@ -32,8 +32,7 @@ public static class TimeScaleService
         _entries[id] = Mathf.Clamp(scale, 0.01f, 1f);
         Apply();
         // Real-time timer: unaffected by the slow-down it is timing
-        tree.CreateTimer(realSeconds, processAlways: true, processInPhysics: false, ignoreTimeScale: true)
-            .Timeout += () => Pop(id);
+        tree.After(realSeconds, () => Pop(id), realTime: true);
         return id;
     }
 

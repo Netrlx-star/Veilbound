@@ -93,7 +93,7 @@ public partial class VeilBrokerNPC : Area2D
         BodyEntered += OnBodyEntered;
 
         // Greet player after a short pause
-        GetTree().CreateTimer(0.3).Timeout += () =>
+        GetTree().After(0.3, () =>
         {
             if (!_hasGreeted)
             {
@@ -101,7 +101,7 @@ public partial class VeilBrokerNPC : Area2D
                 string greet = WelcomeBarks[(int)(GD.Randi() % WelcomeBarks.Length)];
                 ShowBark(greet, 4.0f);
             }
-        };
+        });
     }
 
     private void SetupBrazier(Vector2 pos)

@@ -454,6 +454,6 @@ public partial class ConsumablePickup : Area2D
             Color = new Color(1.0f, 0.88f, 0.35f)
         };
         GetTree().CurrentScene?.AddChild(particles);
-        particles.GetTree()?.CreateTimer(0.6).Connect("timeout", Callable.From(particles.QueueFree));
+        particles.GetTree()?.After(0.6, particles.QueueFree);
     }
 }
