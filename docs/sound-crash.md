@@ -40,7 +40,8 @@ The same mistake would come back with a tween on a volume, a 2D or 3D sound play
 Every crash was at the instruction named above, in the sound thread, and Windows wrote the same entry as in December. In the second row 8 old and 8 new programs filled deleted memory with
 garbage, so that reading it is noticed. What is missing: the three crashes of December left no picture of the memory, so only place, thread and log entry can be compared.
 
-A quiet run proves nothing: 24 old programs ran through for 4 to 7 minutes each without a crash.
+It depends on how often the sound is mixed: at the normal rate (44.1 kHz) only 1 of 12 stress programs crashed within 60 s, at 192 kHz none of 20. So a quiet run proves nothing: 24 old games
+also ran through for 4 to 7 minutes each.
 
 ## Check a new version of Godot
 
