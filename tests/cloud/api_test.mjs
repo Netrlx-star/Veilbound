@@ -60,6 +60,12 @@ const run = (extra) => call("POST", "/api/runs", { floorReached: 2, roomsCleared
   heroClass: "Wanderer", victory: false, durationSeconds: 400, ...extra }, token);
 const std = await run({});
 ok("standard_run_accepted", std.status === 201, `${std.status} ${JSON.stringify(std.json)}`);
+const again = { playedAt: "2026-12-30T10:00:00.1234567Z", enemiesKilled: 31 };
+const sent = await run(again), sentAgain = await run(again);
+ok("a_run_sent_twice_counts_once", sent.status === 201 && sentAgain.status === 201 && sent.json.user.totalRuns === 2 && sentAgain.json.user.totalRuns === 2
+   && sentAgain.json.user.totalKills === 61, `${sentAgain.status} ${JSON.stringify(sentAgain.json?.user)}`);
+const later = await run({ ...again, playedAt: "2026-12-30T10:00:00.1234568Z" });
+ok("an_equal_run_at_another_time_counts", later.json?.user.totalRuns === 3, `${later.json?.user.totalRuns}`);
 const tooFast = await run({ floorReached: 5, durationSeconds: 20 });
 ok("implausible_fast_floors_rejected", tooFast.status === 400, `${tooFast.status}`);
 const tooManyKills = await run({ enemiesKilled: 5000, durationSeconds: 100 });
@@ -84,7 +90,7 @@ ok("daily_must_be_normal", hardDaily.status === 400, `${hardDaily.status}`);
 const lbStd = await call("GET", "/api/leaderboard?limit=50");
 const lbDaily = await call("GET", `/api/leaderboard?mode=daily&dailyDate=${date}&limit=50`);
 const mine = (lb) => (lb.json?.entries || []).filter((e) => e.username === user);
-ok("standard_board_has_no_daily_runs", mine(lbStd).length === 1, `mine=${mine(lbStd).length}`);
+ok("standard_board_has_no_daily_runs", mine(lbStd).length === 3, `mine=${mine(lbStd).length}`);
 ok("daily_board_best_per_player", mine(lbDaily).length === 1 && mine(lbDaily)[0].enemiesKilled === 40, JSON.stringify(mine(lbDaily).map((e) => e.enemiesKilled)));
 
 for (const r of results) console.log("TEST " + r);

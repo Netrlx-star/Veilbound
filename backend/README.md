@@ -55,6 +55,18 @@ What the update adds:
 - Light plausibility checks on submitted runs (floors need time; kills are capped by run time).
 - The hero list now lives in `src/heroes.js` (the game checks it matches its own roster and order).
 
+## Updating again (a run sent twice counts once, 30 December 2026)
+
+Only the Worker changed, the database didn't, so there is no migration to run:
+
+```powershell
+npx.cmd wrangler deploy
+```
+
+If the answer to `POST /api/runs` takes longer than the game waits (3 s), the game sends the run again later with
+the same `playedAt`. The Worker now counts a player's run with a known `playedAt` once. Until it is deployed
+nothing breaks: a run with a late answer can still be stored twice, as before.
+
 ## Testing locally (never touches the live database)
 
 ```powershell

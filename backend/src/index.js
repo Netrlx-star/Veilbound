@@ -286,20 +286,23 @@ async function handleRecordRun(request, env) {
     ? body.playedAt
     : new Date().toISOString();
 
+  // A game that got no answer in time sends the run again. The same player can't end two runs at the same
+  // moment, so a run with a known PlayedAt is counted once. Users goes first: both look for the stored run.
   await env.DB.batch([
-    env.DB.prepare(
-      `INSERT INTO RunScores
-        (UserId, Score, FloorReached, RoomsCleared, EnemiesKilled, ItemsCollected, HeroClass, Difficulty, Victory, DurationSeconds, PlayedAt, Mode, Seed, DailyDate)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)`
-    ).bind(authUser.Id, score, floor, rooms, kills, items, heroClass, difficulty, victory ? 1 : 0, duration, playedAt, mode, seed, dailyDate),
     env.DB.prepare(
       `UPDATE Users
        SET TotalRuns = TotalRuns + 1,
            TotalKills = TotalKills + ?1,
            BestScore = CASE WHEN ?2 > BestScore THEN ?2 ELSE BestScore END,
            BestFloor = CASE WHEN ?3 > BestFloor THEN ?3 ELSE BestFloor END
-       WHERE Id = ?4`
-    ).bind(kills, mode === "standard" ? score : 0, floor, authUser.Id),
+       WHERE Id = ?4 AND NOT EXISTS (SELECT 1 FROM RunScores WHERE UserId = ?4 AND PlayedAt = ?5)`
+    ).bind(kills, mode === "standard" ? score : 0, floor, authUser.Id, playedAt),
+    env.DB.prepare(
+      `INSERT INTO RunScores
+        (UserId, Score, FloorReached, RoomsCleared, EnemiesKilled, ItemsCollected, HeroClass, Difficulty, Victory, DurationSeconds, PlayedAt, Mode, Seed, DailyDate)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14
+       WHERE NOT EXISTS (SELECT 1 FROM RunScores WHERE UserId = ?1 AND PlayedAt = ?11)`
+    ).bind(authUser.Id, score, floor, rooms, kills, items, heroClass, difficulty, victory ? 1 : 0, duration, playedAt, mode, seed, dailyDate),
   ]);
 
   // Rank within the run's own board (standard runs, or that day's Daily Rite)

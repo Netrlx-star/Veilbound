@@ -826,6 +826,8 @@ public partial class DatabaseManager : Node
         // The player can sign out or switch accounts while the run is being sent: it stays with who played it
         var player = CurrentUser;
         string token = CloudSessionToken, rejected = null;
+        // The time names the run: if the answer comes too late, it is sent again with the same time, and the server knows it
+        string playedAt = DateTime.UtcNow.ToString("o");
         bool signInExpired = false;
         if (IsCloudConfigured && !string.IsNullOrEmpty(token))
         {
@@ -843,7 +845,7 @@ public partial class DatabaseManager : Node
                 heroClass.ToString(),
                 victory,
                 durationSeconds,
-                null,
+                playedAt,
                 mode == "daily" ? "daily" : null,
                 seed,
                 dailyDate
@@ -858,7 +860,7 @@ public partial class DatabaseManager : Node
 
                 // Mirror synced run cleanly to local SQLite cache (Synced = 1)
                 SaveRunLocalInternal(player.Id, finalScore, floorReached, roomsCleared, enemiesKilled,
-                    itemsCollected, difficulty, heroClass, victory, durationSeconds, synced: true, DateTime.UtcNow.ToString("o"));
+                    itemsCollected, difficulty, heroClass, victory, durationSeconds, synced: true, playedAt);
 
                 if (cloudRes.Payload.User != null)
                 {
@@ -890,7 +892,7 @@ public partial class DatabaseManager : Node
         if (CurrentUser?.Id == player.Id) player = CurrentUser;   // sending the queue replaces the object: the menus read the new one
         bool queueForCloud = IsCloudConfigured && player.CloudId.HasValue && rejected == null;
         var saved = RecordRunLocal(floorReached, roomsCleared, enemiesKilled, itemsCollected,
-            difficulty, heroClass, victory, durationSeconds, synced: !queueForCloud, player);
+            difficulty, heroClass, victory, durationSeconds, synced: !queueForCloud, player, playedAt);
         if (rejected != null && saved.SavedToDatabase) return saved with { StatusMessage = $"💾 Saved on this PC only · {rejected}" };
         return signInExpired && saved.SavedToDatabase
             ? saved with { StatusMessage = "💾 Saved on this PC · Your sign-in expired: sign in again from the Main Menu to upload it" }
@@ -1035,7 +1037,8 @@ public partial class DatabaseManager : Node
         bool victory,
         double durationSeconds,
         bool synced,
-        UserAccount player = null)
+        UserAccount player = null,
+        string playedAt = null)
     {
         player ??= CurrentUser;
         int score = CalculateRunScore(floorReached, roomsCleared, enemiesKilled, itemsCollected, difficulty, victory);
@@ -1049,7 +1052,7 @@ public partial class DatabaseManager : Node
             // Like the server: a Daily Rite, old or new, is never a personal best
             bool isNewBest = _pendingRunMode.Mode is null or "standard" && score > player.BestScore;
             int rank = SaveRunLocalInternal(player.Id, score, floorReached, roomsCleared, enemiesKilled,
-                itemsCollected, difficulty, heroClass, victory, durationSeconds, synced, DateTime.UtcNow.ToString("o"));
+                itemsCollected, difficulty, heroClass, victory, durationSeconds, synced, playedAt ?? DateTime.UtcNow.ToString("o"));
 
             player.TotalRuns += 1;
             player.TotalKills += enemiesKilled;
