@@ -1,5 +1,6 @@
 using Godot;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Veilbound.Systems;
 
@@ -23,6 +24,9 @@ public partial class ProgressionManager : Node
 
     private static readonly HashSet<string> LockedByDefault = AchievementCatalog.LockedByDefault();
     private readonly Dictionary<string, List<AchievementDef>> _byCounter = new();
+    /// <summary>The Path that the last run opened with its hero's first win, or null.</summary>
+    public HeroPath PathOpened { get; private set; }
+
     private HashSet<string> _runUnlocks;   // snapshot taken at run start
     private HashSet<string> _runSeals;
     private int _bossesThisRun;
@@ -598,7 +602,7 @@ public partial class ProgressionManager : Node
         _hitThisFloor = continued; // a continued floor might already have been hit
         _secretsThisFloor.Clear();
         _recentKills.Clear();
-        if (!continued) { RunEarned.Clear(); _heartThisRun = false; }
+        if (!continued) { RunEarned.Clear(); PathOpened = null; _heartThisRun = false; }
         else _heartThisRun = true; // unknown for a continued run: don't award Abstinent
     }
 
@@ -658,6 +662,7 @@ public partial class ProgressionManager : Node
     private void OnRunEnded(bool victory, int floor)
     {
         _toasts.Clear();
+        PathOpened = null;
         var gm = GameManager.Instance;
         if (gm == null) return;
         Count(new RunFacts(CharacterCatalog.Get(gm.SelectedClass), gm.SelectedDifficulty, floor, _bossesThisRun, victory, gm.Ending == RunEnding.Fell, gm.ActiveTrial,
@@ -670,10 +675,14 @@ public partial class ProgressionManager : Node
         System.Enum.TryParse<PlayerClass>(d.PlayerClass, out var hero);
         System.Enum.TryParse<DifficultyMode>(d.Difficulty, out var mode);
         int told = RunEarned.Count;
+        PathOpened = null;
         Count(new RunFacts(CharacterCatalog.Get(hero), mode, d.CurrentFloor, d.BossCount(), true, false, MetaCatalog.FindTrial(d.TrialId),
             BurdenCatalog.Known(d.Burdens).Count, d.MaxHealth, d.Mode == "daily" ? d.DailyDate : null));
+        if (PathOpened is { } path) _toasts.Enqueue(("A PATH IS OPEN", PathNews(path), HeroPaths.Color));
         foreach (var a in RunEarned.GetRange(told, RunEarned.Count - told)) Tell(a);
     }
+
+    public static string PathNews(HeroPath path) => $"{HeroPaths.Label(path.Id)}: another way to play the {RunRecord.NameOf(CharacterCatalog.All.First(h => h.Id == path.HeroId))}.\nChoose it in the Reliquary.";
 
     /// <summary>What counts about a run that is over.</summary>
     private sealed record RunFacts(CharacterDef Hero, DifficultyMode Mode, int Floor, int Bosses, bool Won, bool Fell, TrialDef Trial, int Burdens, int MaxHealth, string DailyDate);
@@ -694,12 +703,14 @@ public partial class ProgressionManager : Node
         if (run.Won)
         {
             var (hero, mode) = (run.Hero, run.Mode);
+            bool pathWasOpen = IsPathOpen(hero.Id);
             Add("wins");
             Add("wins_" + hero.Id);
             if (mode >= DifficultyMode.Hard) Add("wins_hard");
             if (mode >= DifficultyMode.Nightmare) Add("wins_nightmare");
             // Completion marks: a higher mark also awards the lower ones
             for (var m = DifficultyMode.Normal; m <= mode; m++) Mark($"{hero.Id}:{m}");
+            if (!pathWasOpen && IsPathOpen(hero.Id)) PathOpened = HeroPaths.Of(hero.Id);
             if (run.Burdens > 0) SetMax(BurdenCounter(hero.Id, mode), run.Burdens);
             CountDerived();   // marks and Trials
             if (Profile.Counter("wins_wanderer") > 0 && Profile.Counter("wins_bladesmith") > 0) SetMax("both_starters", 1);

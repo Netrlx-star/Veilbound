@@ -284,11 +284,16 @@ public partial class GameOverScreen : Control
         foreach (var side in new[] { "margin_top", "margin_bottom" })
             _panel?.GetNodeOrNull<MarginContainer>("MarginContainer")?.AddThemeConstantOverride(side, large ? 14 : 24);
         int maxCards = large ? 1 : 2;   // more don't fit the window beside the cause of death and the next goal
+        if (pm.PathOpened is { } path)
+        {
+            panel.AddChild(PathCard(path));
+            maxCards--;
+        }
         for (int i = 0; i < pm.RunEarned.Count && i < maxCards; i++)
             panel.AddChild(AchievementsModal.BuildRow(pm.RunEarned[i], pm, compact: true));
         if (pm.RunEarned.Count > maxCards)
         {
-            var more = new Label { Text = $"+ {pm.RunEarned.Count - maxCards} more achievements earned", HorizontalAlignment = HorizontalAlignment.Center };
+            var more = new Label { Text = maxCards == 0 ? $"+ {pm.RunEarned.Count} achievements earned" : $"+ {pm.RunEarned.Count - maxCards} more achievements earned", HorizontalAlignment = HorizontalAlignment.Center };
             more.AddThemeFontSizeOverride("font_size", 12);
             more.AddThemeColorOverride("font_color", new Color(1.0f, 0.85f, 0.38f));
             panel.AddChild(more);
@@ -304,6 +309,23 @@ public partial class GameOverScreen : Control
             foreach (var g in goals) panel.AddChild(AchievementsModal.BuildRow(g, pm, compact: true));
         }
         if (panel.GetChildCount() == 0) panel.QueueFree();
+    }
+
+    /// <summary>The first win with a hero opened another way to play them.</summary>
+    private static Control PathCard(Systems.HeroPath path)
+    {
+        var card = new PanelContainer { Name = "PathCard" };
+        card.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color(0.07f, 0.12f, 0.15f, 0.9f), BorderColor = Systems.HeroPaths.Color,
+            BorderWidthLeft = 2, BorderWidthTop = 1, BorderWidthRight = 1, BorderWidthBottom = 1,
+            ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginTop = 5, ContentMarginBottom = 5
+        });
+        var text = new Label { Name = "PathNews", Text = "A Path is open · " + Systems.ProgressionManager.PathNews(path), AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        text.AddThemeFontSizeOverride("font_size", 13);
+        text.AddThemeColorOverride("font_color", Systems.HeroPaths.Color);
+        card.AddChild(text);
+        return card;
     }
 
     public void UpdateRecordOutcome(Systems.RunRecordOutcome outcome)

@@ -521,6 +521,8 @@ public partial class GameManager : Node
     /// <summary>Waits for the save being written, for tests that open the file themselves.</summary>
     public void DebugFinishSaving() => SaveManager.FinishWriting();
     public bool DebugRunWon() => RunWon;
+    /// <summary>The Path the last run opened, "" for none (test helper).</summary>
+    public string DebugPathOpened() => ProgressionManager.Instance?.PathOpened?.Id ?? "";
     public int DebugBosses() => ProgressionManager.Instance?.BossesThisRun ?? -1;
     public void DebugBossDefeated(int floor) => GameEvents.RaiseBossDefeated("test", floor);
     public void DebugNamedBossDefeated(string name, int floor) => GameEvents.RaiseBossDefeated(name, floor);

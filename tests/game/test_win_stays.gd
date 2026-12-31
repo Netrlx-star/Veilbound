@@ -2,7 +2,7 @@ extends SceneTree
 
 # The boss of floor 3 fell and the hero lives: the run is won, however it ends. Portal, death on floor 4, restart, Continue, a new run from the
 # menu, the program killed right after the blow: each time one win, one mark, one line in the Chronicle, once the run is over. A hero who falls
-# with the boss hasn't won, a station counts nothing, an old save counts by its bosses.
+# with the boss hasn't won, a station counts nothing, an old save counts by its bosses. The first win with a hero who has a Path says so.
 
 const SAVE := "user://veilbound_run_guest.json"
 const PORTAL := Vector2(750, 325)
@@ -125,6 +125,7 @@ func home() -> void:
 	await step_on(PORTAL)
 	ok("home_counts_once", not gm.IsRunActive and one_more(before, "wanderer") and stored()[-1].KilledBy == "", tally("wanderer"))
 	ok("home_looks_like_a_win", words("TitleLabel").contains("CONQUERED"), words("TitleLabel"))
+	ok("the_path_is_told", gm.DebugPathOpened() == "hanging_stars" and words("PathNews").contains("Hanging Stars") and words("PathNews").contains("Reliquary"), words("PathNews"))
 	await ticks(60)
 	var frame: Control = over().get_node("%PanelContainer")
 	ok("and_fits", frame.size.y <= 716.0, frame.size)
@@ -148,11 +149,17 @@ func fell() -> void:
 	ok("and_a_death", gm.DebugCounter("deaths") == deaths + 1 and r.KilledBy != "", r.KilledBy)
 	ok("it_looks_like_a_death", words("TitleLabel").contains("SUCCUMBED") and words("SubtitleLabel").contains("Won, fell on floor 4") and not words("SubtitleLabel").contains("victorious"), words("SubtitleLabel"))
 	ok("offers_hard", over().find_child("HarderButton", true, false).visible)
+	ok("anvil", gm.DebugPathOpened() == "anvil", gm.DebugPathOpened())
 	var score := int(words("ScoreBannerLabel").replace(",", "").to_int())
 	ok("the_score_has_the_win", score >= 4 * 500 + 2000, words("ScoreBannerLabel"))
 	await ticks(60)
 	var frame: Control = over().get_node("%PanelContainer")
 	ok("fits_after_a_death_too", frame.size.y <= 716.0, frame.size)
+	# The same hero again: the Path is no news
+	await win_floor_3(1)
+	gm.EndRun(true)
+	await ticks(5)
+	ok("no_news_the_second_time", gm.DebugPathOpened() == "" and over().find_child("PathCard", true, false) == null)
 
 func restarted() -> void:
 	var before := tally("sundered")
