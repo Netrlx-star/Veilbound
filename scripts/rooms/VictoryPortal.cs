@@ -53,7 +53,7 @@ public partial class VictoryPortal : Area2D
 
         var label = new Label
         {
-            Text = ToStations ? "✦ WELL PLAYED ✦\nback to the stations" : "✦ FINISH THE RUN ✦\nvictory",
+            Text = ToStations ? "✦ WELL PLAYED ✦\nback to the stations" : "✦ GO HOME ✦\nthe run is won",
             HorizontalAlignment = HorizontalAlignment.Center,
             Position = new Vector2(-80, -58),
             Size = new Vector2(160, 20)

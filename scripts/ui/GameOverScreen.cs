@@ -175,7 +175,10 @@ public partial class GameOverScreen : Control
         double durationSeconds,
         Systems.RunRecordOutcome outcome)
     {
-        StyleModal(victory);
+        // A won run in which the hero fell later looks and sounds like a death, and says that it was won
+        bool fell = !victory || Systems.GameManager.Instance?.Ending == Systems.RunEnding.Fell;
+        bool left = Systems.GameManager.Instance?.Ending == Systems.RunEnding.Left;
+        StyleModal(!fell);
         Visible = true;
 
         var mode = Systems.DifficultyScaler.CurrentMode;
@@ -183,17 +186,17 @@ public partial class GameOverScreen : Control
 
         if (_titleLabel != null)
         {
-            _titleLabel.Text = victory ? "✦ THE VEIL CONQUERED ✦" : "SUCCUMBED TO THE VEIL";
-            _titleLabel.AddThemeColorOverride("font_color", victory
+            _titleLabel.Text = !fell ? "✦ THE VEIL CONQUERED ✦" : "SUCCUMBED TO THE VEIL";
+            _titleLabel.AddThemeColorOverride("font_color", !fell
                 ? new Color(1.0f, 0.88f, 0.35f)
                 : new Color(0.95f, 0.25f, 0.30f));
         }
 
         if (_subtitleLabel != null)
         {
-            _subtitleLabel.Text = victory
-                ? "— You ascended victorious from the abyss —"
-                : Player.PlayerController.Instance?.LastHurtBy is { } cause ? $"Felled by {cause.Name}\n{cause.Tip}" : "— Your journey ends in darkness —";
+            _subtitleLabel.Text = (victory && fell ? $"★ Won, fell on floor {floor} ★\n" : "") + (!fell
+                ? left ? $"— Won, left on floor {floor} —" : "— You ascended victorious from the abyss —"
+                : Player.PlayerController.Instance?.LastHurtBy is { } cause ? $"Felled by {cause.Name}\n{cause.Tip}" : "— Your journey ends in darkness —");
             _subtitleLabel.HorizontalAlignment = HorizontalAlignment.Center;
             _subtitleLabel.AddThemeColorOverride("font_color", new Color(0.88f, 0.84f, 0.94f));
         }
@@ -231,7 +234,7 @@ public partial class GameOverScreen : Control
                 _chronicleButton.Pressed += _chronicle.Open;
                 mine.AddChild(_chronicleButton);
             }
-            _panel?.AddSibling(RunPanel.Framed(mine, BorderOf(victory)));
+            _panel?.AddSibling(RunPanel.Framed(mine, BorderOf(!fell)));
         }
         ShowProgress();
         // A banner still fading from the run (synergy, achievement…) shouldn't sit over the title;

@@ -1613,6 +1613,7 @@ public partial class RoomManager : Node2D
             if (_bossRelic != "") _offers[gridPos] = _bossRelic; else ItemForRoom(gridPos);
             if (LeanAltar) _offers.Take(gridPos);
             _offers.SetPlace(gridPos, DefaultPedestalPos(2));
+            GameManager.Instance?.BossBeaten();
             if (boss.HasFinale) boss.FinaleEnded += Open;
             else Open();
         };

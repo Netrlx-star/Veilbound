@@ -7,6 +7,9 @@ using Veilbound.Player;
 
 namespace Veilbound.Systems;
 
+/// <summary>Home through the portal, by the hero's death, or left for a new run.</summary>
+public enum RunEnding { Home, Fell, Left }
+
 /// <summary>One run as the end page, the Chronicle and the database know it. Health in half hearts.</summary>
 public sealed class RunRecord
 {
@@ -47,7 +50,8 @@ public sealed class RunRecord
             Hero = CharacterCatalog.Get(gm.SelectedClass).Id, Difficulty = gm.SelectedDifficulty.ToString(),
             Kind = KindOf(gm.ActiveTrial?.Id, gm.IsDailyRun, gm.IsSeededRun),
             Seed = RunRng.Seed.ToString(), ContentVersion = gm.RunContentVersion, Victory = victory, Floor = floor, Rooms = gm.RoomsCleared,
-            Kills = s.EnemiesKilled, Seconds = gm.RunElapsedSeconds, KilledBy = victory ? "" : hero.LastHurtBy?.Name ?? HurtCause.Unknown.Name,
+            Kills = s.EnemiesKilled, Seconds = gm.RunElapsedSeconds, GivenUp = gm.Ending == RunEnding.Left,
+            KilledBy = gm.Ending != RunEnding.Fell ? "" : hero.LastHurtBy?.Name ?? HurtCause.Unknown.Name,
             MaxHealth = s.MaxHealth, Health = s.CurrentHealth,
             Relics = s.CollectedItems.ConvertAll(i => i.Id), Synergies = s.ActiveSynergies.ToList(), Attack = OneAttack(hero.Hero, s.Block),
             Burdens = new(gm.RunBurdens), Path = gm.RunPath
@@ -56,12 +60,12 @@ public sealed class RunRecord
         return r;
     }
 
-    /// <summary>A saved run that gives way to a new one.</summary>
+    /// <summary>A saved run that gives way to a new one. It can be won.</summary>
     public static RunRecord GivenUpRun(SavedRunData d)
     {
         var r = new RunRecord
         {
-            GivenUp = true,
+            GivenUp = true, Victory = d.IsWon,
             Hero = Enum.TryParse<PlayerClass>(d.PlayerClass, out var c) ? CharacterCatalog.Get(c).Id : CharacterCatalog.All[0].Id,
             Difficulty = d.Difficulty, Kind = KindOf(d.TrialId, d.Mode == "daily", d.Mode == "seeded"),
             Seed = d.Seed.ToString(), ContentVersion = d.ContentVersion, Floor = d.CurrentFloor, Rooms = d.RoomsCleared,
@@ -107,7 +111,9 @@ public sealed class RunRecord
         return done;
     }
 
-    public string Result() => Victory ? "Won" : GivenUp ? $"Given up on floor {Floor}" : $"Floor {Floor}, {KilledBy}";
+    public string Result() => Victory ? WonHow() : GivenUp ? $"Given up on floor {Floor}" : $"Floor {Floor}, {KilledBy}";
+
+    private string WonHow() => GivenUp ? $"Won, left on floor {Floor}" : KilledBy != "" ? $"Won, fell on floor {Floor}" : "Won";
 
     public static string Time(double seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:D2}";
 

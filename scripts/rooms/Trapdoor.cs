@@ -18,7 +18,7 @@ public partial class Trapdoor : Area2D
 
     public override void _Ready()
     {
-        string text = DifficultyScaler.CurrentFloor >= 3 ? "▼ GO DEEPER\nthe next portal is behind the next boss"
+        string text = DifficultyScaler.CurrentFloor >= 3 ? "▼ GO DEEPER\nyour win stays"
             : $"▼ FLOOR {DifficultyScaler.CurrentFloor + 1}" + (Dark ? ", THE DARK WAY ☾\none more foe in every fight,\none more champion in two.\nWin them all: one of two relics" : OneOfTwo ? "\nthe quiet way" : "");
         if (Dark) GetNode<ColorRect>("OuterFrame").Color = new Color(0.42f, 0.10f, 0.16f);
         var label = new Label

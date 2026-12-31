@@ -686,8 +686,10 @@ public partial class PauseMenu : Control
     private void OnRestartPressed()
     {
         if (Systems.Showcase.Active != null) { Systems.Showcase.Instance.StartAgain(); return; }
-        AskFirst.Show(this, $"This ends your run on floor {Systems.GameManager.Instance?.CurrentFloor ?? 1}.", "RESTART", () =>
+        bool won = Systems.GameManager.Instance?.RunWon == true;
+        AskFirst.Show(this, $"This ends your run on floor {Systems.GameManager.Instance?.CurrentFloor ?? 1}.{(won ? " Your win stays." : "")}", "RESTART", () =>
         {
+            if (won) Close();   // the end page comes first
             _isOpen = false;
             GetTree().Paused = false;
             Systems.GameManager.Instance?.RestartRun();

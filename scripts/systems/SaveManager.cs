@@ -87,6 +87,12 @@ public class SavedRunData
     public int PowerHits { get; set; } = 0;
     public int BossesBeaten { get; set; } = -1;                       // -1 = not saved (older save)
 
+    public bool RunWon { get; set; }
+
+    /// <summary>The boss of floor 3 is beaten. Older saves don't say it, but count the bosses.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsWon => RunWon || BossCount() >= 3;
+
     /// <summary>A file cut off by a crash or a full disk can still be valid JSON, but not a run.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsUsable => CurrentFloor >= 1 && GridFlat is { Length: 81 } && VisitedRooms is { Count: > 0 };
@@ -218,6 +224,7 @@ public static class SaveManager
         data.Burdens.AddRange(gm.RunBurdens);
         data.Path = gm.RunPath;
         data.DarkFloor = gm.DarkFloor;
+        data.RunWon = gm.RunWon;
         data.KillCounter = player.Stats.KillCounter;
         data.AttackCounter = player.Stats.AttackCounter;
         data.PowerAttacks = player.Stats.PowerAttacks;

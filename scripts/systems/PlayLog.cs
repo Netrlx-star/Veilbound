@@ -46,7 +46,7 @@ public partial class PlayLog : Node
         Instance = this;
         ProcessMode = ProcessModeEnum.Always;
         GameEvents.RunStarted += (hero, mode, continued) => Begin(hero, mode, continued);
-        GameEvents.RunEnded += (victory, _) => End(victory ? "won" : "died", victory ? "" : Hero?.LastHurtBy?.Name ?? HurtCause.Unknown.Name);
+        GameEvents.RunEnded += (victory, _) => End(GameManager.Instance?.Ending switch { RunEnding.Fell => victory ? "won, then died" : "died", RunEnding.Left => "won, then left", _ => "won" }, GameManager.Instance?.Ending == RunEnding.Fell ? Hero?.LastHurtBy?.Name ?? HurtCause.Unknown.Name : "");
         GameEvents.RoomEntered += (_, _, type) => EnterRoom(type);
         GameEvents.PlayerAttacked += _ => { First("attack"); if (Hero?.AimedWithMouse == true) _byMouse++; else _byKeys++; };
         GameEvents.PlayerDashed += (_, _) => First("dash");

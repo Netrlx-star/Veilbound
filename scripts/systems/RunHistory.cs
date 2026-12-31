@@ -35,10 +35,15 @@ public static class RunHistory
         if (!gm.DemoMode && !Showcase.Requested && gm.ActiveStation == null) Store(Last);
     }
 
-    /// <summary>A new run begins while a saved one waits: that one is given up. It counts from its first won room on, or a row of wins could be kept by leaving in time.</summary>
-    public static void StoreGivenUp()
+    /// <summary>
+    /// A new run begins while a saved one waits: that one is given up. It counts from its first won room on, or a row of wins could be kept by leaving in time.
+    /// If it was won, everything a win brings is counted now.
+    /// </summary>
+    public static void StoreGivenUp(SavedRunData left)
     {
-        if (!Showcase.Requested && GameManager.Instance?.DemoMode != true && SaveManager.LoadRun() is { RoomsCleared: > 0 } left) Store(RunRecord.GivenUpRun(left));
+        if (Showcase.Requested || GameManager.Instance?.DemoMode == true || left is not { RoomsCleared: > 0 }) return;
+        Store(RunRecord.GivenUpRun(left));
+        if (left.IsWon) ProgressionManager.Instance?.CountLeft(left);
     }
 
     private static string ProfileKey => ProgressionManager.Instance?.Profile.ProfileKey ?? "guest";

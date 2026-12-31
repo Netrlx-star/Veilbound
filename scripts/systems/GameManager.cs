@@ -194,6 +194,7 @@ public partial class GameManager : Node
     /// <summary>Starts the same kind of run again: this Daily Rite, this Trial, or a new run with this hero.</summary>
     public void RestartRun()
     {
+        if (IsRunActive && RunWon) { Finish(RunEnding.Left); return; }   // the end page first; "again" there starts the new run
         SaveManager.SaveCurrentRun();   // a run left from the pause menu is given up as it stands, not as it was at the last door
         // The server takes a Daily Rite until the end of the next day; the run needs up to two hours of that
         if (ActiveStation != null) Showcase.Instance.StartAgain();
@@ -236,14 +237,28 @@ public partial class GameManager : Node
     /// <summary>The run was started before the dungeon last changed.</summary>
     public bool StartedInOldDungeon => RunContentVersion != ContentVersion.Current;
 
+    /// <summary>The boss of floor 3 fell and the hero lived: however this run ends, it is won. Saved with the run, counted once when it ends.</summary>
+    public bool RunWon { get; private set; }
+    /// <summary>How the last run ended.</summary>
+    public RunEnding Ending { get; private set; }
+
+    /// <summary>The boss of this floor is beaten. The run is saved at once if that won it.</summary>
+    public void BossBeaten()
+    {
+        if (RunWon || ActiveStation != null || CurrentFloor < 3 || Player.PlayerController.Instance is not { Stats.CurrentHealth: > 0 }) return;
+        RunWon = true;
+        SaveManager.SaveCurrentRun();
+    }
+
     /// <summary>True from StartNewRun until the player hands out the hero's starting items.</summary>
     public bool FreshRunPending { get; set; } = false;
 
     public void StartNewRun()
     {
         PlayLog.Instance?.GiveUp();   // while the old run still has its time and rooms
-        RunHistory.StoreGivenUp();
-        SaveManager.ClearSavedRun();
+        var left = SaveManager.LoadRun();
+        SaveManager.ClearSavedRun();   // first: a win must not count twice
+        RunHistory.StoreGivenUp(left);
         if (DemoMode) SettingsManager.Instance?.ShowHintsAgain();   // the next visitor sees what the first one saw
         ShouldLoadSavedRun = false;
         CachedSavedRun = null;
@@ -268,6 +283,7 @@ public partial class GameManager : Node
 
         CurrentFloor = ActiveStation?.Floor ?? 1;
         DarkFloor = false;
+        RunWon = false;
         RoomsCleared = 0;
         RunElapsedSeconds = 0.0;
         IsRunActive = true;
@@ -330,6 +346,7 @@ public partial class GameManager : Node
 
         CurrentFloor = data.CurrentFloor;
         DarkFloor = data.DarkFloor;
+        RunWon = data.IsWon;
         RoomsCleared = data.RoomsCleared;
         RunElapsedSeconds = data.DurationSeconds;
         IsRunActive = true;
@@ -344,10 +361,14 @@ public partial class GameManager : Node
     public int RunNumber { get; private set; }
 
     /// <summary>
-    /// End the current run (death or victory).
+    /// End the current run: home through the portal, or by the hero's death. A run already won stays won.
     /// </summary>
-    public void EndRun(bool victory = false)
+    public void EndRun(bool victory = false) => Finish(victory ? RunEnding.Home : RunEnding.Fell);
+
+    private void Finish(RunEnding how)
     {
+        bool victory = RunWon || how == RunEnding.Home;
+        Ending = how;
         IsRunActive = false;
         SaveManager.ClearSavedRun();
         GameEvents.RaiseRunEnded(victory, CurrentFloor);   // first: the end screen shows what this run earned and unlocked
@@ -499,6 +520,7 @@ public partial class GameManager : Node
     public int DebugSavedFloor() => SaveManager.HasSavedRun() ? SaveManager.LoadRun()?.CurrentFloor ?? -1 : 0;
     /// <summary>Waits for the save being written, for tests that open the file themselves.</summary>
     public void DebugFinishSaving() => SaveManager.FinishWriting();
+    public bool DebugRunWon() => RunWon;
     public int DebugBosses() => ProgressionManager.Instance?.BossesThisRun ?? -1;
     public void DebugBossDefeated(int floor) => GameEvents.RaiseBossDefeated("test", floor);
     public void DebugNamedBossDefeated(string name, int floor) => GameEvents.RaiseBossDefeated(name, floor);

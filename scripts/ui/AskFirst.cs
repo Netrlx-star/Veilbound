@@ -15,7 +15,8 @@ public partial class AskFirst : Control
     {
         if (!Systems.SaveManager.HasSavedRun()) { go(); return; }
         Show(over, Systems.SaveManager.LoadRun() is { } run
-            ? $"This ends your saved run on floor {run.CurrentFloor}."
+            ? run.IsWon ? $"This ends your saved run on floor {run.CurrentFloor}. Your win stays, but its score is only sent if you continue and finish."
+            : $"This ends your saved run on floor {run.CurrentFloor}."
             : "Your saved run is damaged and can't be opened. A new run deletes it.", "NEW RUN", go);
     }
 

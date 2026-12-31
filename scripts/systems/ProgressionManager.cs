@@ -658,36 +658,55 @@ public partial class ProgressionManager : Node
     private void OnRunEnded(bool victory, int floor)
     {
         _toasts.Clear();
+        var gm = GameManager.Instance;
+        if (gm == null) return;
+        Count(new RunFacts(CharacterCatalog.Get(gm.SelectedClass), gm.SelectedDifficulty, floor, _bossesThisRun, victory, gm.Ending == RunEnding.Fell, gm.ActiveTrial,
+            gm.RunBurdens.Count, Player.PlayerController.Instance?.Stats.MaxHealth ?? 99, gm.IsDailyRun ? gm.DailyDate : null));
+    }
+
+    /// <summary>A won run that waited as a save gives way to a new one. What it unlocks is told in the new run.</summary>
+    public void CountLeft(SavedRunData d)
+    {
+        System.Enum.TryParse<PlayerClass>(d.PlayerClass, out var hero);
+        System.Enum.TryParse<DifficultyMode>(d.Difficulty, out var mode);
+        int told = RunEarned.Count;
+        Count(new RunFacts(CharacterCatalog.Get(hero), mode, d.CurrentFloor, d.BossCount(), true, false, MetaCatalog.FindTrial(d.TrialId),
+            BurdenCatalog.Known(d.Burdens).Count, d.MaxHealth, d.Mode == "daily" ? d.DailyDate : null));
+        foreach (var a in RunEarned.GetRange(told, RunEarned.Count - told)) Tell(a);
+    }
+
+    /// <summary>What counts about a run that is over.</summary>
+    private sealed record RunFacts(CharacterDef Hero, DifficultyMode Mode, int Floor, int Bosses, bool Won, bool Fell, TrialDef Trial, int Burdens, int MaxHealth, string DailyDate);
+
+    private void Count(RunFacts run)
+    {
         // Soul Ash for the run (performance, not only wins), plus a Trial's reward
-        var gmAsh = GameManager.Instance;
-        int ash = MetaCatalog.RunAsh(floor, _bossesThisRun, victory, gmAsh?.SelectedDifficulty ?? DifficultyMode.Normal);
-        if (victory && gmAsh?.ActiveTrial is { } trial)
+        int ash = MetaCatalog.RunAsh(run.Floor, run.Bosses, run.Won, run.Mode);
+        if (run.Won && run.Trial is { } trial)
         {
             if (Profile.Counter("trial_" + trial.Id) == 0) ash += trial.AshReward; // first completion
             SetMax("trial_" + trial.Id, 1);
         }
         RunAshEarned += ash;
         AwardAsh(ash);
-        SetMax("max_floor", floor);
+        SetMax("max_floor", run.Floor);
         Add("runs");
-        if (victory)
+        if (run.Won)
         {
-            var gm = GameManager.Instance;
-            var hero = CharacterCatalog.Get(gm?.SelectedClass ?? PlayerClass.Wanderer);
-            var mode = gm?.SelectedDifficulty ?? DifficultyMode.Normal;
+            var (hero, mode) = (run.Hero, run.Mode);
             Add("wins");
             Add("wins_" + hero.Id);
             if (mode >= DifficultyMode.Hard) Add("wins_hard");
             if (mode >= DifficultyMode.Nightmare) Add("wins_nightmare");
             // Completion marks: a higher mark also awards the lower ones
             for (var m = DifficultyMode.Normal; m <= mode; m++) Mark($"{hero.Id}:{m}");
-            if (GameManager.Instance?.RunBurdens.Count is > 0 and int burdens) SetMax(BurdenCounter(hero.Id, mode), burdens);
+            if (run.Burdens > 0) SetMax(BurdenCounter(hero.Id, mode), run.Burdens);
             CountDerived();   // marks and Trials
             if (Profile.Counter("wins_wanderer") > 0 && Profile.Counter("wins_bladesmith") > 0) SetMax("both_starters", 1);
-            if ((Player.PlayerController.Instance?.Stats.MaxHealth ?? 99) <= 4) Add("glass_wins");
+            if (run.MaxHealth <= 4) Add("glass_wins");
         }
-        else Add("deaths");
-        if (GameManager.Instance?.IsDailyRun == true) { CountDailyDate(GameManager.Instance.DailyDate); Add("daily_runs"); }
+        if (run.Fell) Add("deaths");
+        if (run.DailyDate != null) { CountDailyDate(run.DailyDate); Add("daily_runs"); }
         Flush();
         SyncWithCloud();
     }
@@ -751,13 +770,18 @@ public partial class ProgressionManager : Node
         RunEarned.Add(a);
         GameEvents.RaiseAchievementEarned(a);
 
+        // Pop-ups only during play; run-end achievements appear on the run-end cards instead
+        if (GameManager.Instance?.IsRunActive == true) Tell(a);
+        Flush();
+    }
+
+    private void Tell(AchievementDef a)
+    {
         var rewards = new List<string>();
         foreach (var r in a.Rewards) rewards.Add(AchievementCatalog.RewardName(r));
-        // Pop-ups only during play; run-end achievements appear on the run-end cards instead
-        if (GameManager.Instance?.IsRunActive == true) _toasts.Enqueue(($"ACHIEVEMENT · {a.Name.ToUpper()}",
+        _toasts.Enqueue(($"ACHIEVEMENT · {a.Name.ToUpper()}",
                          $"{a.Description}\nUnlocked: {string.Join(", ", rewards)}",
                          new Color(1.0f, 0.82f, 0.35f)));
-        Flush();
     }
 
     private void Unlock(string unlockId)

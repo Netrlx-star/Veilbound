@@ -989,7 +989,7 @@ public partial class HUD : CanvasLayer
         Systems.RunRecordOutcome outcome)
     {
         GetTree().Paused = true;
-        if (victory)
+        if (victory && Systems.GameManager.Instance?.Ending != Systems.RunEnding.Fell)
         {
             Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Victory, 0.0f);
         }
