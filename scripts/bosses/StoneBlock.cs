@@ -10,7 +10,7 @@ namespace Veilbound.Bosses;
 public partial class StoneBlock : Area2D, IBreakable
 {
     public const string Group = "boss_stones";
-    public const float Radius = 22f, RiseTime = 0.5f, Lifetime = 10f;
+    public const float Radius = 22f, RiseTime = 0.5f, Lifetime = 10f, LastSigns = 1.5f;
     public const int Shots = 3;
     private static readonly Vector2 HeroHalf = new(12f, 14f);
     private static readonly Color Edge = new(0.07f, 0.08f, 0.12f), Side = new(0.27f, 0.31f, 0.39f), Face = new(0.37f, 0.42f, 0.51f), Top = new(0.55f, 0.61f, 0.70f),
@@ -30,6 +30,8 @@ public partial class StoneBlock : Area2D, IBreakable
     public float Glow { get; set; }
 
     private StaticBody2D _body;
+    /// <summary>Seconds since its mark appeared.</summary>
+    public float Age { get => _age; set => _age = value; }
     private float _age, _shake;
     private int _hits;
 
@@ -59,8 +61,16 @@ public partial class StoneBlock : Area2D, IBreakable
         _age += dt;
         _shake = Mathf.Max(0f, _shake - dt);
         if (Standing && !Solid && !HeroInside()) _body.CollisionLayer = 1u;
-        if (_age >= RiseTime + Lifetime) Fade(0.4f);
+        // Cover doesn't go away while a slab is aimed or flies
+        if (_age >= RiseTime + Lifetime && !SlabAbout()) Fade(0.4f);
         QueueRedraw();
+    }
+
+    private bool SlabAbout()
+    {
+        foreach (var n in GetTree().GetNodesInGroup(StoneSlab.Group))
+            if (n is StoneSlab { IsGone: false }) return true;
+        return false;
     }
 
     private bool HeroInside()
@@ -127,6 +137,8 @@ public partial class StoneBlock : Area2D, IBreakable
         DrawRect(new Rect2(-20, 10, 40, 8), new Color(0f, 0f, 0f, 0.3f));
         int shown = Mathf.RoundToInt(LeftOf.Length * up * up);
         float x = _shake > 0f ? (Mathf.PosMod(_shake * 40f, 2f) < 1f ? -2f : 2f) : 0f;
+        bool going = _age > RiseTime + Lifetime - LastSigns;   // it trembles and cracks before it goes
+        if (going) x = Mathf.PosMod(_age * 14f, 2f) < 1f ? -1f : 1f;
         float y0 = 16f - shown * 2f;   // the top comes out of the ground first
         Color Lit(Color c) => c.Lerp(Warned, Glow * 0.55f);
         for (int i = 0; i < shown; i++)
@@ -144,7 +156,7 @@ public partial class StoneBlock : Area2D, IBreakable
         }
         if (up < 1f) return;
         // Cracks: one for each shot it took, all of them when it is about to burst
-        int cracks = Mathf.Max(_hits, Glow > 0f ? 1 + (int)(Glow * 2f) : 0);
+        int cracks = Mathf.Max(going ? 2 : _hits, Glow > 0f ? 1 + (int)(Glow * 2f) : 0);
         var crack = Glow > 0f ? new Color(1f, 0.92f, 1f) : Edge;
         for (int c = 0; c < cracks; c++)
         {

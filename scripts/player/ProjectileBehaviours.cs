@@ -20,10 +20,10 @@ public interface IProjectileBehaviour
     void OnExpire(Projectile p) { }
 }
 
-/// <summary>Passes through rocks, pots and other obstacles (not walls).</summary>
+/// <summary>Passes through rocks, pots, a boss's stones (which it cracks) and other obstacles (not walls).</summary>
 public sealed class SpectralBehaviour : IProjectileBehaviour
 {
-    public bool OnHitWall(Projectile p, Node2D body) => body is Environments.RoomObstacle;
+    public bool OnHitWall(Projectile p, Node2D body) => body is Environments.RoomObstacle || body.GetParent() is Bosses.StoneBlock;
 }
 
 /// <summary>Grows up to +50% size and damage over its range.</summary>
@@ -198,6 +198,8 @@ public sealed class HomingBehaviour : IProjectileBehaviour
 {
     public const float SeekRadius = 190f;
     public const float TurnRate = 5.0f; // radians per second
+    private const float Aimed = 0.96f;   // 16 degrees
+    private static readonly StringName[] Broken = { Systems.Names.Sacs, Bosses.WeaverHusk.Group };
 
     public void OnTick(Projectile p, float delta)
     {
@@ -210,14 +212,17 @@ public sealed class HomingBehaviour : IProjectileBehaviour
             float d2 = to.LengthSquared();
             if (d2 < best && to.Normalized().Dot(p.Direction) > -0.2f) { best = d2; target = e; }
         }
-        // Egg sacs too: a tear aimed at one must not bend away to the boss behind it
-        foreach (Node n in p.GetTree().GetNodesInGroup(Systems.Names.Sacs))
-        {
-            if (n is not Node2D sac) continue;
-            Vector2 to = sac.GlobalPosition - p.GlobalPosition;
-            float d2 = to.LengthSquared();
-            if (d2 < best && to.Normalized().Dot(p.Direction) > -0.2f) { best = d2; target = sac; }
-        }
+        // Egg sacs and a warning skin too: a tear aimed at one must not bend away to the boss behind it
+        foreach (var group in Broken)
+            foreach (Node n in p.GetTree().GetNodesInGroup(group))
+            {
+                if (n is not Node2D silk || n is Bosses.WeaverHusk { Awake: false } or Bosses.WeaverHusk { IsGone: true }) continue;
+                Vector2 to = silk.GlobalPosition - p.GlobalPosition;
+                float d2 = to.LengthSquared();
+                float ahead = to.Normalized().Dot(p.Direction);
+                if (ahead > Aimed && d2 < SeekRadius * SeekRadius) d2 = 0f;   // it flies right at it: nearer foes don't matter
+                if (d2 < best && ahead > -0.2f) { best = d2; target = silk; }
+            }
         if (target == null) return;
         float wanted = (target.GlobalPosition - p.GlobalPosition).Angle();
         float angle = Mathf.RotateToward(p.Direction.Angle(), wanted, TurnRate * delta);

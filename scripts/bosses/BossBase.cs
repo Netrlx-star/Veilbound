@@ -75,6 +75,12 @@ public partial class BossBase : Enemies.BaseEnemy
 
     /// <summary>A draw from this fight's deck stream (debug/test helper for determinism checks).</summary>
     public float DebugDeckDraw() => Rng.Deck.Randf();
+    /// <summary>Whether this fight has drawn nothing from its params stream yet (debug/test helper).</summary>
+    public bool DebugParamsUntouched()
+    {
+        using var fresh = new BossRng(Form == "" ? GetType().Name : $"{GetType().Name}:{Form}", Systems.DifficultyScaler.CurrentFloor);
+        return fresh.Params.State == Rng.Params.State;
+    }
 
     public override void _PhysicsProcess(double delta)
     {

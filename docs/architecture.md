@@ -229,6 +229,14 @@ The looks the drawn parts of all three rigs copy from the body's shader (hit fla
   `SettingsManager.FlashStrength`) and Boss Damage Numbers. The gold flash before a parryable strike is
   information, so no setting dims it and hit flashes don't draw over it.
 
+### Another face
+
+`BossForms` deals one of the first two bosses of every three floors a second form (the Quenched Goliath, the Moulted Weaver); floors 4 to 6
+turn the choice around. It is on from dungeon version 5, also in the Daily Rite, and off in Trials, at the stations and in older runs. A form is an entry of its own in
+`BossCatalog` with its own `BossDef`, so `BossAudit` checks it like a boss, and its own random streams, so the known fights stay as they
+were. Records, marks and achievements keep the known boss's name; only what the player reads changes (`ScreenName`).
+Measured: `docs/boss-forms.md`.
+
 ## 5. Runs are seeded
 
 ```mermaid
@@ -254,6 +262,7 @@ planned floor-1 items.
 | Data | Where | Notes |
 |---|---|---|
 | Settings, key bindings | `user://settings.cfg` (SettingsManager) | per device |
+| The win | `GameManager.RunWon`, saved with the run | true when the boss of floor 3 falls and the hero lives; counted once, when the run ends in any way |
 | Run in progress | `user://veilbound_run_*.json` | version 3: item ids, seed, pool state; v1/v2 still load |
 | Accounts, run scores | SQLite `veilbound.db` (Users, RunScores) | legacy schema = v0; a run that couldn't be sent waits with `Synced = 0`, and its `PlayedAt` names it, so the server counts it once |
 | Progression | SQLite (Profiles, Unlocks, Achievements, StatCounters, CodexSeen, CompletionMarks) | per profile: `guest`, `user:<id>`, `demo`; schema v6 via `PRAGMA user_version` migrations, file backed up first |

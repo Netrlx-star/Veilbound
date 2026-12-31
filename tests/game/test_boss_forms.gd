@@ -157,6 +157,19 @@ func to_her() -> void:
 	for e in live("enemies"):
 		if e.has_method("DebugEndIntro"): boss = e
 
+## The known Goliath draws nothing for stones: his blasts fall where they fell before there were forms.
+func his_old_numbers() -> void:
+	await new_run(his_seed(), 4)
+	pl().DebugInvincible = true
+	rm().EnterRoom(rm().DebugFindRoom(2), "center")
+	await ticks(5)
+	for e in live("enemies"):
+		if e.has_method("DebugEndIntro"): boss = e
+	boss.DebugHoldAttacks = true
+	await ticks(120)
+	boss.DebugEndIntro()
+	ok("the_known_one_draws_nothing", boss.Form == "" and boss.DebugParamsUntouched() and stones().is_empty(), boss.Form)
+
 func names() -> void:
 	ok("she_is_the_form", boss.Form == "moulted")
 	ok("the_splash_says_her_name", shown("THE MOULTED WEAVER") and shown("What she sheds still hunts."))
@@ -205,6 +218,14 @@ func skin() -> void:
 	pl().global_position = from + tears()[1].Direction * 90.0
 	await until(func() -> bool: return pl().DebugHurtBy != "", 2.0)
 	ok("the_end_page_would_name_it", pl().DebugHurtBy == "the Moulted Weaver's empty skin", pl().DebugHurtBy)
+	# Her own body is not the skin
+	h = await shed()
+	await until(func() -> bool: return step() >= 4, 4.0)
+	pl().DebugSetHealthPool(40)
+	pl().DebugInvincible = false
+	pl().global_position = boss.global_position + Vector2(30, 0)
+	await until(func() -> bool: return pl().DebugSnapshot()["hp"] < 40, 0.4)
+	ok("her_touch_is_hers", pl().DebugHurtBy == "the Moulted Weaver", pl().DebugHurtBy)
 	pl().DebugInvincible = true
 	pl().DebugSetHealthPool(40)
 
@@ -216,7 +237,7 @@ func skin() -> void:
 	ok("five_with_her_second_step", tears().size() == 5, tears().size())
 
 	# Broken in its warning: each thing that breaks silk does it
-	for by: String in ["slash", "tear", "bomb"]:
+	for by: String in ["slash", "tear", "bomb", "homing"]:
 		h = await shed()
 		await until(func() -> bool: return h.Awake, 4.0)
 		for t in tears(): t.Despawn()
@@ -229,6 +250,14 @@ func skin() -> void:
 				rm().CurrentRoom.add_child(bomb)
 				bomb.global_position = h.global_position + Vector2(100, 0)
 				await until(func() -> bool: return h.IsGone, 0.4)
+			"homing":
+				# She stands to the side, nearer than the skin: the tear has to stay with the skin it was aimed at
+				pl().GrantRelic("hollow_comet")
+				boss.global_position = h.global_position + Vector2(90, 100)
+				pl().global_position = h.global_position + Vector2(0, 130)
+				Input.action_press("shoot_up")
+				await until(func() -> bool: return h.IsGone, 0.55)
+				Input.action_release("shoot_up")
 			"tear":
 				pl().global_position = h.global_position + Vector2(0, 70)
 				Input.action_press("shoot_up")
@@ -333,6 +362,18 @@ func stones_rise() -> void:
 	ok("it_stands_ten_seconds", is_instance_valid(s) and s.Standing)
 	await ticks(40)
 	ok("and_goes", not is_instance_valid(s) or s.IsGone)
+	# But never while a slab is on its way: cover that was there when he aimed stays
+	await set_up(mid() + Vector2(-200, 0), mid() + Vector2(100, 0))
+	s = await put_stone(boss.global_position + Vector2(100, 0))
+	s.Age = 10.5 - 0.4
+	pl().DebugInvincible = false
+	pl().DebugSetHealthPool(40)
+	boss.DebugForceAttack("slab_heave")
+	await ticks(40)
+	ok("cover_stays_while_he_aims", is_instance_valid(s) and s.Standing and s.Age > 10.5 and lanes_shown()[0].Length < 100.0, s.Age if is_instance_valid(s) else "gone")
+	await until(func() -> bool: return slabs().is_empty(), 4.0)
+	ok("and_holds", pl().DebugSnapshot()["hp"] == 40, pl().DebugSnapshot()["hp"])
+	pl().DebugInvincible = true
 	await set_up(mid() + Vector2(-90, 0), mid() + Vector2(250, 0))
 	s = await put_stone(mid())
 	await until(func() -> bool: return not is_instance_valid(s) or s.IsGone, 4.0)
@@ -510,6 +551,17 @@ func shards() -> void:
 	await ticks(3)
 	ok("broken_in_time_no_shards", tears().is_empty(), tears().size())
 
+## Tears that pass through rocks pass through his stones too, and still count.
+func through_stones() -> void:
+	await set_up(mid() + Vector2(-300, -200), mid() + Vector2(0, 150))
+	pl().GrantRelic("wraithglass_lens")
+	var s := await put_stone(mid() + Vector2(0, 80))
+	Input.action_press("shoot_up")
+	var past := await until(func() -> bool: return live("player_projectiles").any(func(t: Node) -> bool: return t.visible and t.global_position.y < mid().y + 30.0), 1.0)
+	var broken := await until(func() -> bool: return not is_instance_valid(s) or s.IsGone, 3.0)
+	Input.action_release("shoot_up")
+	ok("spectral_tears_pass_a_stone", past and broken, [past, broken])
+
 func gone_with_him() -> void:
 	await set_up(mid() + Vector2(-200, 0), mid() + Vector2(200, 0))
 	await put_stone(mid() + Vector2(0, 150))
@@ -573,6 +625,7 @@ func run() -> void:
 	dealing()
 	decks()
 	await where_it_is_on()
+	await his_old_numbers()
 	await to_him()
 	await his_names()
 	await stones_rise()
@@ -580,6 +633,7 @@ func run() -> void:
 	await slab()
 	await slowest_hero()
 	await shards()
+	await through_stones()
 	await gone_with_him()
 	await to_her()
 	await names()

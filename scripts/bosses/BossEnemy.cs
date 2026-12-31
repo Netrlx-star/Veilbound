@@ -38,6 +38,7 @@ public partial class BossEnemy : SpineBoss
     private bool Quenched => Form == Systems.BossForms.Quenched;
     private static readonly Color Ash = new(0.86f, 0.90f, 1.0f);
     protected override Color AuraColor => Quenched ? new(0.62f, 0.70f, 0.86f) : new(1.0f, 0.38f, 0.22f);
+    protected override Color DeathColor => Quenched ? new(0.72f, 0.78f, 0.90f) : base.DeathColor;
     protected override Color AuraTint => Quenched ? Ash : new(1.0f, 0.55f, 0.22f);
 
     /// <summary>Embers rising off the Goliath.</summary>
@@ -268,7 +269,7 @@ public partial class BossEnemy : SpineBoss
             Systems.CameraShaker.Shake(0.45f);
             SpawnLandingDust();
             _puppet.Squash = new Vector2(1.3f, 0.7f);
-            RaiseStones(Rng.Params.Randf());
+            if (Quenched) RaiseStones(Rng.Params.Randf());   // the known one must not draw: his blasts follow the same stream
         }));
         drop.TweenInterval(0.12);
         drop.TweenCallback(Callable.From(() => _puppet.Squash = Vector2.One));
@@ -857,7 +858,7 @@ public partial class BossEnemy : SpineBoss
     protected override void OnPhaseStart(int phase)
     {
         ClearStones();
-        RaiseStones(Rng.Params.Randf());
+        if (Quenched) RaiseStones(Rng.Params.Randf());
         if (_puppet == null) return;
         // The furnace wakes: a roar with fists raised, and the cracks burn hotter from now on
         _puppet.SetPose(Puppets.GoliathPuppet.Pose.Raise, 1.1f);

@@ -21,6 +21,8 @@ public partial class WeaverHusk : Area2D, IBreakable
     public int Damage { get; set; }
 
     public float BreakRadius => HitRadius;
+    public const string Group = "boss_husks";
+
     /// <summary>Its warning runs: it can be broken.</summary>
     public bool Awake { get; private set; }
     /// <summary>Broken, or its attack is over.</summary>
@@ -32,7 +34,7 @@ public partial class WeaverHusk : Area2D, IBreakable
     {
         ZIndex = 0;
         Material = Systems.RoomLighting.Unlit;   // its attack is announced by its light
-        AddToGroup("boss_husks");
+        AddToGroup(Group);
         AddToGroup(Breakables.Group);
         CollisionLayer = 16u;   // enemy bullets: what a blade's sweep looks for
         CollisionMask = 8u;     // player tears

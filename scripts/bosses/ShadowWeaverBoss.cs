@@ -452,6 +452,7 @@ public partial class ShadowWeaverBoss : SpineBoss
     /// <summary>The second half of a Moulted Weaver's Veil Step: the warning and the fan of the skin.</summary>
     private bool HuskTurn => Moulted && Runner is { Stage: AttackRunner.RunStage.Steps, StepIndex: >= 4 } run && Move(run) == "veil_step";
     protected override Vector2 AttackFrom => HuskTurn && Husk is { } skin ? skin.GlobalPosition : GlobalPosition;
+    protected override Player.HurtCause TouchCause => HuskTurn ? Player.HurtCause.OfBoss(ScreenName, "") : base.TouchCause;   // she herself, not the skin
     public override Player.HurtCause AttackCause => HuskTurn ? Player.HurtCause.OfBoss(ScreenName, "husk") : base.AttackCause;
 
     private void ShedSkin()
