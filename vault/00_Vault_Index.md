@@ -34,7 +34,7 @@ Read this note first. Paths are relative to the repo root.
 - **Not judged by a person yet:** releases 1 to 8 in play, the guessing test in `build/hero-powers-test.html` (not in git), boss balance, hero powers, hit weight and movement, music in play.
 
 ## WIP
-None.
+Release 9, another face (a win that stays, a second form for the Weaver and the Goliath): designed, waits for the user's yes (`docs/superpowers/specs/2026-12-31-another-face-design.md`).
 
 ## Routing table: open only what the task needs
 
