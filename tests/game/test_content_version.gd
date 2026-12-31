@@ -6,7 +6,7 @@ extends SceneTree
 
 const SAVE := "user://veilbound_run_guest.json"
 ## Version -> fingerprint. After a change of rooms, foes, items or drops: raise ContentVersion.Current and add a line here.
-const KNOWN := {2: "53f182e71bfb3f20", 3: "b784ec6c4aac8f14", 4: "7419cd15948aee13"}
+const KNOWN := {2: "53f182e71bfb3f20", 3: "b784ec6c4aac8f14", 4: "7419cd15948aee13", 5: "d9b4c36648cb9962"}
 
 var gm: Node
 var results: Array[String] = []
@@ -110,19 +110,24 @@ func run() -> void:
 	# The fingerprint, with everything unlocked: what a profile has earned changes the item pool
 	gm.DebugUnlockAll()
 	var all := ""
+	var known := ""    # and without the line that says which boss has another face: the dungeon of version 4
 	var before := ""   # the same four as runs that began in version 3: whoever continues one finds the old dungeon
 	for start: String in ["11", "4242", "31337", "2026-12-26"]:
 		var one: String = await dungeon(start)
 		print("FINGERPRINT %s %s" % [start, one.sha256_text().left(16)])
 		all += one
+		for line: String in one.split("\n", false):
+			if not line.begins_with("form"): known += line + "\n"
 		gm.DebugNextVersion(3)
 		one = await dungeon(start)
+		ok(start + "_an_older_run_has_the_known_bosses", one.count("form -\n") == 4)
 		for line: String in one.split("\n", false):
-			if not (line.begins_with("guest") or line.begins_with("dark")): before += line + "\n"
+			if not (line.begins_with("form") or line.begins_with("guest") or line.begins_with("dark")): before += line + "\n"
 	var print_now := all.sha256_text().left(16)
 	print("FINGERPRINT version %d %s" % [now, print_now])
 	if KNOWN.is_empty(): ok("fingerprint_not_fixed_yet", all.length() > 1000, print_now)
 	else: ok("same_number_same_dungeon", KNOWN.get(now, "") == print_now, "%s, known %s: raise ContentVersion.Current" % [print_now, KNOWN.get(now, "none")])
+	ok("only_the_forms_are_new_since_version_4", known.sha256_text().left(16) == KNOWN[4], known.sha256_text().left(16))
 	ok("an_older_run_keeps_the_dungeon_of_version_3", before.sha256_text().left(16) == KNOWN[3], before.sha256_text().left(16))
 	finish()
 
@@ -143,6 +148,7 @@ func dungeon(start: String) -> String:
 		var rm := rooms()
 		var layout: String = rm.DebugLayout()
 		out += "f%d %s %s\n" % [floor_no, layout, rm.DebugRoomItems()]
+		out += "form %s\n" % (gm.DebugBossForm(floor_no) if gm.DebugBossForm(floor_no) != "" else "-")
 		out += "guest %s, boss %s\n" % [rm.DebugGuest(), rm.DebugBossRelic()]
 		for i in layout.length():
 			if layout[i] != "1" or i == 40: continue

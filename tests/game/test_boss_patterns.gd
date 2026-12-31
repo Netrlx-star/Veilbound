@@ -72,7 +72,7 @@ func _initialize():
 	var harmless = []
 	for t in times:
 		if float(t.split(":")[1]) < 0.0: harmless.append(t.split(":")[0])
-	ok("weaver_only_silk_and_eggs_never_hurt", ",".join(harmless) == "silk_snare,egg_clutch,silk_snare2", ",".join(harmless))
+	ok("weaver_only_silk_and_eggs_never_hurt", ",".join(harmless) == "silk_snare,egg_clutch,silk_snare2,silk_snare,egg_clutch,silk_snare2", ",".join(harmless))
 	var w1 = lab.DeckSequence("ShadowWeaverBoss", "12345", 2, 0, 12, "close").split("|")[0]
 	print("WEAVER_GOLDEN_CANDIDATE ", w1)
 	ok("weaver_golden_sequence", w1 == WEAVER_GOLDEN, w1)

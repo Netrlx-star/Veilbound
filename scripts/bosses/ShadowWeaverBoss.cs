@@ -22,6 +22,8 @@ namespace Veilbound.Bosses;
 ///       <b>Widow's Crown</b>: a slow spiral with three aimed volleys of parryable needles through it,
 ///       each announced by gold lines. Exposed 1.4 s.</item>
 /// </list>
+/// <b>The Moulted Weaver</b> (<see cref="Systems.BossForms.Moulted"/>): Veil Step leaves her empty skin behind (<see cref="WeaverHusk"/>), which repeats
+/// the fan from there after a warning of its own. The step opens every phase and comes more often.
 /// </summary>
 public partial class ShadowWeaverBoss : SpineBoss
 {
@@ -30,19 +32,22 @@ public partial class ShadowWeaverBoss : SpineBoss
     public const string BossName = "THE SHADOW WEAVER";
 
     public override string DisplayName => BossName;
-    protected override Color DeathColor => new(0.70f, 0.40f, 1.0f);
-    protected override Color AuraTint => new(0.78f, 0.48f, 1.0f);
+    public override string ScreenName => NameOf(Form);
+    public static string NameOf(string form) => form == Systems.BossForms.Moulted ? "THE MOULTED WEAVER" : BossName;
+    private bool Moulted => Form == Systems.BossForms.Moulted;
+    protected override Color DeathColor => Moulted ? new(0.88f, 0.87f, 0.90f) : new(0.70f, 0.40f, 1.0f);
+    protected override Color AuraTint => Moulted ? new(0.93f, 0.91f, 0.90f) : new(0.78f, 0.48f, 1.0f);
 
     /// <summary>Astral motes drifting around the Weaver.</summary>
     protected override CpuParticles2D CreateAmbientFx()
     {
-        var fx = MakeMotes(new Color(0.78f, 0.55f, 1.0f), new Vector2(0, -10), 38f, 16);
+        var fx = MakeMotes(Moulted ? new Color(0.95f, 0.90f, 0.78f) : new Color(0.78f, 0.55f, 1.0f), new Vector2(0, -10), 38f, 16);
         fx.TangentialAccelMin = 18f;
         fx.TangentialAccelMax = 30f;
         return fx;
     }
 
-    public override string GetIntroSubtitle(int attackTier) => attackTier >= 2
+    public override string GetIntroSubtitle(int attackTier) => Moulted ? "What she sheds still hunts." : attackTier >= 2
         ? "Matriarch of the Starless Loom"
         : attackTier == 1
             ? "Frenzied Sorceress of the Astral Sanctum"
@@ -57,6 +62,8 @@ public partial class ShadowWeaverBoss : SpineBoss
     public const float FanWindup = 0.45f;
     public const float FanStepDeg = 14f;
     public const float FanSpeed = 210f;
+    public const float HuskWindup = 0.6f;
+    public const float HuskLock = 0.25f;
     public const float SnareWindup = 0.45f;
     public const int MaxWebs = 4;
     public const float WebSlow = 0.45f;
@@ -138,21 +145,30 @@ public partial class ShadowWeaverBoss : SpineBoss
     //  THE MOVES, AS DATA
     // ══════════════════════════════════════════════
 
-    protected override BossDef BuildDef(int tier) => Build(tier);
+    protected override BossDef BuildDef(int tier) => Build(tier, Form);
 
     /// <summary>The Weaver's moves and phases at an attack tier (also used by the startup audit).</summary>
-    public static BossDef Build(int tier)
+    public static BossDef Build(int tier, string form = "")
     {
+        bool moulted = form == Systems.BossForms.Moulted;
         float cadence = tier >= 2 ? 0.78f : tier == 1 ? 0.88f : 1.0f;
         float spin = tier >= 1 ? 17f : 15f, interval = tier >= 2 ? 0.075f : 0.09f;
 
-        AttackDef Step(string id, int tears) => new(id, new AttackStep[]
-        {
+        AttackDef Step(string id, int tears) => new(id,
+        [
             new TelegraphStep(new TelegraphDef(TelegraphShape.Custom, VeilFade, Cue: Systems.SfxType.WarnVanish)),   // she fades, a ring marks where to
             new CustomStep("veil", VeiledTime + 0.1f, NominalSeconds: VeiledTime),
             new TelegraphStep(new TelegraphDef(TelegraphShape.Cone, FanWindup, LockBefore: 0.25f, Length: 220f, Aimed: true, Cue: Systems.SfxType.WarnVolley)),
             new EmitStep(new EmitterDef(tears, (tears - 1) * FanStepDeg, AimMode.Player, FanSpeed)),
-        }, Recovery: 0.8f, ParamDraws: 12);
+            .. moulted ? HuskFan(tears - 2) : [],
+        ], Recovery: 0.8f, ParamDraws: 12);
+
+        // The same fan, two tears narrower, from where she was: only its starting point is another (AttackFrom)
+        static AttackStep[] HuskFan(int tears) =>
+        [
+            new TelegraphStep(new TelegraphDef(TelegraphShape.Cone, HuskWindup, LockBefore: HuskLock, Length: 220f, Aimed: true, Cue: Systems.SfxType.WarnHusk)),
+            new EmitStep(new EmitterDef(tears, (tears - 1) * FanStepDeg, AimMode.Player, FanSpeed)),
+        ];
 
         AttackDef Snare(string id) => new(id, new AttackStep[]
         {
@@ -175,7 +191,7 @@ public partial class ShadowWeaverBoss : SpineBoss
             new CustomStep("pluck", PluckTime + 0.1f, Damaging: true, NominalSeconds: PluckTime),
         }, Recovery: 1.3f, ExposedTime: 1.3f, Signature: true, ParamDraws: 4);
 
-        return new BossDef("shadow_weaver", BossName,
+        return new BossDef(moulted ? "moulted_weaver" : "shadow_weaver", NameOf(form),
             new[]
             {
                 Step("veil_step", 5), Snare("silk_snare"), Spiral("spindle_spiral", 2, 1.6f),
@@ -196,12 +212,13 @@ public partial class ShadowWeaverBoss : SpineBoss
             },
             new[]
             {
-                new PhaseDef(1.0f, new[] { "veil_step", "veil_step", "silk_snare", "silk_snare", "spindle_spiral", "spindle_spiral" },
-                    Rest: 0.6f * cadence),
-                new PhaseDef(0.66f, new[] { "veil_step2", "veil_step2", "silk_snare", "spindle_spiral", "egg_clutch", "egg_clutch", "loom_lattice", "loom_lattice" },
-                    Rest: 0.55f * cadence, TransitionTime: 1.2f, Banner: "SHE ASCENDS THE THREAD", BannerSub: "Pop the egg sacs · Stand between the threads"),
-                new PhaseDef(0.33f, new[] { "veil_step2", "silk_snare2", "spindle_spiral2", "egg_clutch", "loom_lattice2", "widows_crown", "widows_crown" },
-                    Rest: 0.5f * cadence, TransitionTime: 1.2f, Banner: "THE LOOM TIGHTENS", BannerSub: "Gold needles can be parried"),
+                new PhaseDef(1.0f, moulted ? ["veil_step", "veil_step", "veil_step", "silk_snare", "spindle_spiral", "spindle_spiral"]
+                    : new[] { "veil_step", "veil_step", "silk_snare", "silk_snare", "spindle_spiral", "spindle_spiral" },
+                    Rest: 0.6f * cadence, First: moulted ? "veil_step" : null),
+                new PhaseDef(0.66f, moulted ? ["veil_step2", "veil_step2", "veil_step2", "silk_snare", "spindle_spiral", "egg_clutch", "loom_lattice", "loom_lattice"] : new[] { "veil_step2", "veil_step2", "silk_snare", "spindle_spiral", "egg_clutch", "egg_clutch", "loom_lattice", "loom_lattice" },
+                    Rest: 0.55f * cadence, TransitionTime: 1.2f, Banner: "SHE ASCENDS THE THREAD", BannerSub: "Pop the egg sacs · Stand between the threads", First: moulted ? "veil_step2" : null),
+                new PhaseDef(0.33f, moulted ? ["veil_step2", "veil_step2", "silk_snare2", "spindle_spiral2", "egg_clutch", "loom_lattice2", "widows_crown", "widows_crown"] : new[] { "veil_step2", "silk_snare2", "spindle_spiral2", "egg_clutch", "loom_lattice2", "widows_crown", "widows_crown" },
+                    Rest: 0.5f * cadence, TransitionTime: 1.2f, Banner: "THE LOOM TIGHTENS", BannerSub: "Gold needles can be parried", First: moulted ? "veil_step2" : null),
             }, BaseHealth, GuardSeconds);
     }
 
@@ -300,8 +317,8 @@ public partial class ShadowWeaverBoss : SpineBoss
     private void AttachPuppet()
     {
         if (Sprite == null) return;
-        Sprite.Texture = Systems.AssetGenerator.ShadowWeaverTorsoTexture;
-        _puppet = new Puppets.WeaverPuppet { Name = "WeaverPuppet", ShowBehindParent = true, Rim = OutlineColor };
+        Sprite.Texture = Systems.AssetGenerator.WeaverTorsoTexture(Moulted);
+        _puppet = new Puppets.WeaverPuppet { Name = "WeaverPuppet", ShowBehindParent = true, Rim = OutlineColor, Moulted = Moulted };
         Sprite.AddChild(_puppet);
     }
 
@@ -420,11 +437,50 @@ public partial class ShadowWeaverBoss : SpineBoss
 
     private void Vanish(Vector2 to)
     {
+        if (Moulted) ShedSkin();
         _veiled = true;
         CollisionLayer = 0u;
         StopTouching();
         GlobalPosition = to;
         SetVeil(1f);
+    }
+
+    // ── The Moulted Weaver's skin ──
+
+    private WeaverHusk _husk;
+    private WeaverHusk Husk => _husk != null && IsInstanceValid(_husk) && !_husk.IsGone ? _husk : null;
+    /// <summary>The second half of a Moulted Weaver's Veil Step: the warning and the fan of the skin.</summary>
+    private bool HuskTurn => Moulted && Runner is { Stage: AttackRunner.RunStage.Steps, StepIndex: >= 4 } run && Move(run) == "veil_step";
+    protected override Vector2 AttackFrom => HuskTurn && Husk is { } skin ? skin.GlobalPosition : GlobalPosition;
+    public override Player.HurtCause AttackCause => HuskTurn ? Player.HurtCause.OfBoss(ScreenName, "husk") : base.AttackCause;
+
+    private void ShedSkin()
+    {
+        if (GetParent() is not Node2D parent) return;
+        _husk = new WeaverHusk { Mother = this, Legs = _puppet?.LegsNow() ?? [], Flipped = Sprite?.FlipH == true, Damage = _puppet?.Damage ?? 0 };
+        parent.AddChild(_husk);
+        _husk.GlobalPosition = GlobalPosition;
+    }
+
+    /// <summary>Broken in time: its fan doesn't come, and it counts like a parry.</summary>
+    public void OnHuskBroken()
+    {
+        if (HuskTurn) FinishDecal();
+        AddBreak(ParryBreak);
+    }
+
+    private void EndHusk()
+    {
+        Husk?.Fade();
+        _husk = null;
+    }
+
+    public override void Emit(AttackRunner run, EmitterDef e, int burst)
+    {
+        if (!HuskTurn) { base.Emit(run, e, burst); return; }
+        if (Husk == null) return;
+        base.Emit(run, e, burst);
+        EndHusk();
     }
 
     /// <summary>Back in the world: hittable at once, but she touches the hero only once they have stepped off.</summary>
@@ -480,6 +536,13 @@ public partial class ShadowWeaverBoss : SpineBoss
         Vector2 hero = HasPlayer ? Target.GlobalPosition : GlobalPosition + Vector2.Down * 80f;
         switch (Move(run))
         {
+            case "veil_step" when HuskTurn:   // she stands and holds the thread
+                if (Husk == null) { FinishDecal(); break; }
+                Husk.Wake();
+                if (CurrentDecal != null) CurrentDecal.ConeHalfAngleDeg = (((EmitStep)run.Attack.Steps[run.StepIndex + 1]).Def.Count - 1) / 2f * FanStepDeg + 6f;
+                Pose(Puppets.WeaverPuppet.Pose.Crouch);
+                if (_puppet != null) { _puppet.Squash = new Vector2(1.04f, 0.97f); _puppet.SpinneretGlow = 1f; }
+                break;
             case "veil_step" when t.Shape == TelegraphShape.Custom:
             {
                 Vector2 to = VeilSpot(Arena(140f), GlobalPosition, hero, run.Params);
@@ -555,6 +618,7 @@ public partial class ShadowWeaverBoss : SpineBoss
 
     public override void TelegraphTick(AttackRunner run, TelegraphDef t, float remaining, bool locked)
     {
+        if (HuskTurn && Husk == null) return;   // broken: nothing aims any more
         base.TelegraphTick(run, t, remaining, locked);
         float elapsed = t.Duration - remaining;
         switch (Move(run))
@@ -839,6 +903,7 @@ public partial class ShadowWeaverBoss : SpineBoss
         EndRune();
         EndThreads();
         EndAimLines();
+        EndHusk();
         Appear();
         _veilOut = 0f;
         SetVeil(0f);
@@ -857,7 +922,7 @@ public partial class ShadowWeaverBoss : SpineBoss
         ClearSilk();
         StopTouching();   // she hangs over the floor: nobody bumps into an empty spot
         if (_puppet == null) return;
-        _puppet.Tint = phase >= 2 ? new Color(1.0f, 0.72f, 0.88f) : new Color(1.0f, 0.88f, 1.0f);
+        _puppet.Tint = Moulted ? new Color(1f, 1f - 0.04f * phase, 1f - 0.07f * phase) : phase >= 2 ? new Color(1.0f, 0.72f, 0.88f) : new Color(1.0f, 0.88f, 1.0f);
         _puppet.Damage = phase;
         _puppet.OnThread = true;
         _puppet.Eyes = 1f;
@@ -917,6 +982,8 @@ public partial class ShadowWeaverBoss : SpineBoss
         _threads.Clear();
         if (_rune != null && IsInstanceValid(_rune)) _rune.QueueFree();
         _rune = null;
+        if (_husk != null && IsInstanceValid(_husk)) _husk.QueueFree();
+        _husk = null;
         base._ExitTree();
     }
 
@@ -926,6 +993,7 @@ public partial class ShadowWeaverBoss : SpineBoss
     public string DebugRig() => _puppet == null ? "" :
         System.FormattableString.Invariant($"{_puppet.CurrentPose}:{_puppet.EyesNow:0.00}:{_puppet.Lift:0}:{_puppet.Veil:0.00}");
     public bool DebugVeiled() => _veiled;
+    public bool DebugHuskTurn() => HuskTurn;
     /// <summary>The abdomen's size and swing right now ("scale,px").</summary>
     public string DebugAbdomen() => _puppet == null ? "" : System.FormattableString.Invariant($"{_puppet.AbdomenScale:0.00},{_puppet.AbdomenLag:0.0}");
     public int DebugBrood() => BroodCount();

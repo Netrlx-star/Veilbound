@@ -57,7 +57,7 @@ public partial class WeaverPuppet : Node2D
     public int Damage
     {
         get => _damage;
-        set { _damage = value; if (_abdomen != null) _abdomen.Texture = Systems.AssetGenerator.WeaverAbdomenTexture(value); }
+        set { _damage = value; if (_abdomen != null) _abdomen.Texture = Systems.AssetGenerator.WeaverAbdomenTexture(value, Moulted); }
     }
     private int _damage;
     private readonly VerletChain[] _torn = new VerletChain[3];
@@ -75,8 +75,10 @@ public partial class WeaverPuppet : Node2D
     private static readonly int[] FootY = { 24, 34, 46, 56 };
     private const float HipX = 27f;
 
-    private static readonly Color LegDark = new(0.16f, 0.09f, 0.26f);
-    private static readonly Color LegLight = new(0.40f, 0.26f, 0.60f);
+    /// <summary>In the colours of old bone. Set before it enters the scene.</summary>
+    public bool Moulted { get; init; }
+    private Color LegDark => Moulted ? new(0.46f, 0.43f, 0.45f) : new(0.16f, 0.09f, 0.26f);
+    private Color LegLight => Moulted ? new(0.90f, 0.87f, 0.80f) : new(0.40f, 0.26f, 0.60f);
     private static readonly Color Claw = new(0.80f, 0.60f, 1.0f);
 
     /// <summary>Rim drawn around each leg segment (the boss's outline colour).</summary>
@@ -140,7 +142,7 @@ public partial class WeaverPuppet : Node2D
         {
             _abdomen = new Sprite2D
             {
-                Name = "Abdomen", Texture = Systems.AssetGenerator.ShadowWeaverAbdomenTexture,
+                Name = "Abdomen", Texture = Systems.AssetGenerator.WeaverAbdomenTexture(0, Moulted),
                 TextureFilter = TextureFilterEnum.Nearest, UseParentMaterial = true, ShowBehindParent = true
             };
             body.CallDeferred(Node.MethodName.AddChild, _abdomen);   // after this node, so it covers the legs' roots
@@ -305,6 +307,9 @@ public partial class WeaverPuppet : Node2D
         DrawRect(new Rect2(knee.Round(), new Vector2(2, 2)), _look.Lit(LegLight));
         DrawRect(new Rect2(foot.Round(), new Vector2(1, 1)), Claw);
     }
+
+    /// <summary>All her legs as they stand now, for the skin she leaves.</summary>
+    public (Vector2 Hip, Vector2 Knee, Vector2 Foot)[] LegsNow() => _gait == null ? [] : System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(System.Linq.Enumerable.Range(0, 8), LegNow));
 
     /// <summary>Where a leg's joints are drawn in the current pose.</summary>
     private (Vector2 Hip, Vector2 Knee, Vector2 Foot) LegNow(int k)

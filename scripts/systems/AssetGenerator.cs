@@ -39,6 +39,23 @@ public static class AssetGenerator
     public static Texture2D WeaverAbdomenTexture(int damage) => damage <= 0 ? ShadowWeaverAbdomenTexture :
         _weaverCracked[Mathf.Min(damage, 2) - 1] ??= ImageTexture.CreateFromImage(CrackAbdomen(BuildShadowWeaverSprite(64, 64, withLegs: false, withTorso: false), damage));
     private static readonly Texture2D[] _weaverCracked = new Texture2D[2];
+    /// <summary>The Moulted Weaver: her own body in the colours of old bone.</summary>
+    public static Texture2D WeaverTorsoTexture(bool moulted) => !moulted ? ShadowWeaverTorsoTexture :
+        _boneTorso ??= ImageTexture.CreateFromImage(Recolour(BuildShadowWeaverSprite(64, 64, withLegs: false, withAbdomen: false), BoneOf));
+    public static Texture2D WeaverAbdomenTexture(int damage, bool moulted) => !moulted ? WeaverAbdomenTexture(damage) :
+        _boneAbdomen[Mathf.Clamp(damage, 0, 2)] ??= ImageTexture.CreateFromImage(Recolour(WeaverAbdomenTexture(damage).GetImage(), BoneOf));
+    private static Texture2D _boneTorso;
+    private static readonly Texture2D[] _boneAbdomen = new Texture2D[3];
+    private static Color BoneOf(Color c) => new Color(0.16f, 0.14f, 0.18f).Lerp(new Color(0.98f, 0.96f, 0.90f), Mathf.Clamp(Mathf.Pow(c.Luminance, 0.5f) * 1.55f, 0f, 1f));
+
+    private static Image Recolour(Image img, System.Func<Color, Color> to)
+    {
+        for (int y = 0; y < img.GetHeight(); y++)
+            for (int x = 0; x < img.GetWidth(); x++)
+                if (img.GetPixel(x, y) is { A: > 0f } c) img.SetPixel(x, y, new Color(to(c), c.A));
+        return img;
+    }
+
     /// <summary>The Sovereign's wing after its last fight: the long feathers are broken off halfway.</summary>
     public static Texture2D SovereignBrokenWingTexture => _sovereignBrokenWing ??= ImageTexture.CreateFromImage(BreakWing(BuildSovereignWing(eclipse: true)));
     private static Texture2D _sovereignBrokenWing;
@@ -222,6 +239,8 @@ public static class AssetGenerator
     {
         yield return () => _ = ShadowWeaverTorsoTexture;
         for (int i = 0; i <= 2; i++) { int damage = i; yield return () => WeaverAbdomenTexture(damage); }
+        yield return () => WeaverTorsoTexture(moulted: true);
+        for (int i = 0; i <= 2; i++) { int damage = i; yield return () => WeaverAbdomenTexture(damage, moulted: true); }
         yield return () => _ = GoliathBodyTexture;
         yield return () => _ = GoliathWornBodyTexture;
         yield return () => _ = GoliathWornWholeTexture;

@@ -35,6 +35,7 @@ public sealed record HurtCause(string Name, string Tip)
             "silk_snare" => new($"{who}'s silk snare", "Webs slow you. Shoot or cut them first."),
             "spindle_spiral" => new($"{who}'s spiral", "Walk with the turn of the spiral, not against it."),
             "veil_step" => new($"{who}'s veil step", "The ring shows where the Weaver comes out and fires a fan. Be beside it, not in front."),
+            "husk" => new($"{who}'s empty skin", "It lights up before it attacks. One blow or tear breaks it then."),
             "loom_lattice" => new($"{who}'s threads", "Stand between the thin lines before they snap tight."),
             "egg_clutch" => new($"{who}'s brood", "Break the egg sacs before they hatch."),
             "widows_crown" => new($"{who}'s crown", "Walk with the slow spiral and sidestep the needles."),

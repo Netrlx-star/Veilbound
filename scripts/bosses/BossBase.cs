@@ -10,8 +10,13 @@ public partial class BossBase : Enemies.BaseEnemy
 {
     [Signal] public delegate void BossHealthUpdatedEventHandler(float current, float max);
 
-    /// <summary>Name shown on the boss intro splash and the boss health bar.</summary>
+    /// <summary>The boss's name, the same whatever its form: achievements and records know it by this.</summary>
     public virtual string DisplayName => "VEIL BOSS";
+
+    /// <summary>Which face it wears (<see cref="Systems.BossForms"/>), "" for the known one. Set before it enters the room.</summary>
+    public string Form { get; set; } = "";
+    /// <summary>Its name on the screen. A form has one of its own; everything that counts and remembers bosses uses <see cref="DisplayName"/>.</summary>
+    public virtual string ScreenName => DisplayName;
 
     /// <summary>Subtitle shown under the name on the boss intro splash, by attack tier (0-2).</summary>
     public virtual string GetIntroSubtitle(int attackTier) => "Guardian of the Veil";
@@ -47,7 +52,7 @@ public partial class BossBase : Enemies.BaseEnemy
 
     private BossRng _rng;
     /// <summary>This fight's seeded random streams (never use GD.Randf in boss code).</summary>
-    protected BossRng Rng => _rng ??= new BossRng(GetType().Name, Systems.DifficultyScaler.CurrentFloor);
+    protected BossRng Rng => _rng ??= new BossRng(Form == "" ? GetType().Name : $"{GetType().Name}:{Form}", Systems.DifficultyScaler.CurrentFloor);
 
     private readonly System.Collections.Generic.List<string> _attackLog = new();
     private double _lastImmuneText = -1;

@@ -48,6 +48,7 @@ public partial class AudioManager
         Sound(SfxType.OrbPop, 1, 0.09f, -23f, Tone(560f, 290f, 1f, 36f), Hiss(1500f, 900f, 0.5f, 50f));
         Sound(SfxType.WebBreak, 1, 0.12f, -24f, Hiss(2500f, 1500f, 1f, 24f) with { Crackle = 260f });
         Sound(SfxType.EggBreak, 1, 0.15f, -21f, Hiss(1200f, 700f, 1f, 50f, 1.5f), Hiss(420f, 230f, 0.9f, 20f, 2f, delay: 0.022f));
+        Sound(SfxType.ShellBreak, 1, 0.24f, -19f, [Hiss(1900f, 800f, 1f, 18f) with { Crackle = 150f }, Tone(150f, 70f, 0.6f, 18f), .. Ring(470f, 0.5f, 18f, 0f, 1f, 1.62f)]);
         Sound(SfxType.EggLay, 1, 0.18f, -22f, Hiss(380f, 260f, 1f, 14f, 3f, 22f), Tone(170f, 105f, 0.6f, 14f));
 
         // ── The hero ──
@@ -67,6 +68,8 @@ public partial class AudioManager
         Sound(SfxType.SlimeLand, 1, 0.13f, -24f, Hiss(400f, 200f, 1f, 24f, 2f), Tone(150f, 68f, 0.8f, 22f));
         Sound(SfxType.ChargerWarn, 1, 0.34f, -17.5f, Hiss(420f, 900f, 1f, 2.5f, 1.6f, 15f), Tone(105f, 200f, 0.6f, 2f, WaveType.Square));
         Sound(SfxType.ShooterWarn, 1, 0.24f, -23f, Hiss(700f, 1500f, 1f, 5f, 2.5f, attack: 0.08f), Tone(210f, 330f, 0.5f, 5f, WaveType.Triangle));
+        // The Weaver's empty skin: a dry rattle that rises, with a hollow tone under it
+        Sound(SfxType.WarnHusk, 1, 0.40f, -16f, Hiss(900f, 2100f, 1f, 3f, 2f, 26f, attack: 0.05f), Tone(330f, 495f, 0.9f, 3f, WaveType.Triangle), Tone(495f, 742f, 0.5f, 3f, WaveType.Triangle, 0.12f));
         // The Grave Guard: iron dragged up from the ground, then the flat of a spade
         Sound(SfxType.GuardWarn, 1, 0.42f, -17.5f, [Hiss(620f, 1250f, 1f, 3f, 2.2f, 34f, attack: 0.10f), .. Ring(196f, 0.6f, 5f, 0.03f, 1f, 1.52f, 2.41f)]);
         Sound(SfxType.GuardBlow, 1, 0.34f, -16.5f, [Tone(112f, 44f, 1f, 13f) with { Drop = 18f, Drive = 1.4f }, Hiss(760f, 300f, 0.7f, 20f), .. Ring(311f, 0.35f, 13f, 0f, 1f, 1.83f, 2.76f)]);

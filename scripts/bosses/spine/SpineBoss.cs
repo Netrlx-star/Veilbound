@@ -79,7 +79,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     /// <summary>The running attack, only to look at (Glass View).</summary>
     public AttackRunner Running => _runner;
     /// <summary>What the end screen says when the running attack kills the hero (its body, between attacks).</summary>
-    public Player.HurtCause AttackCause => Player.HurtCause.OfBoss(DisplayName, _runner?.Attack.Id);
+    public virtual Player.HurtCause AttackCause => Player.HurtCause.OfBoss(ScreenName, _runner?.Attack.Id);
     protected override Player.HurtCause TouchCause => AttackCause;
     protected BossBulletPool Pool { get; private set; }
 
@@ -139,7 +139,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
             if (_selector == null)
             {
                 _selector = new AttackSelector(Rng.Deck);
-                _selector.SetDeck(Phase.Deck);
+                _selector.SetDeck(Phase.Deck, Phase.First);
             }
             return _selector;
         }
@@ -333,7 +333,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     private void EndTransition()
     {
         _transitionLeft = 0f;
-        Selector.SetDeck(Phase.Deck);
+        Selector.SetDeck(Phase.Deck, Phase.First);
         _restLeft = 0.5f;
         OnTransitionEnd(PhaseIndex);
     }
@@ -490,8 +490,11 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
             new Vector2(Systems.Room.RoomWidth - 2f * inset, Systems.Room.RoomHeight - 2f * inset));
     }
 
+    /// <summary>Where the running step starts: warnings lie and bullets fly from there.</summary>
+    protected virtual Vector2 AttackFrom => GlobalPosition;
+
     protected float AngleToPlayer() =>
-        HasPlayer && Target.GlobalPosition != GlobalPosition ? (Target.GlobalPosition - GlobalPosition).Angle() : 0f;
+        HasPlayer && Target.GlobalPosition != AttackFrom ? (Target.GlobalPosition - AttackFrom).Angle() : 0f;
 
     public virtual void TelegraphBegin(AttackRunner run, TelegraphDef t)
     {
@@ -508,7 +511,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
             _ => null
         };
         if (shape == null) return;
-        var at = t.Shape == TelegraphShape.Circle && HasPlayer ? Target.GlobalPosition : GlobalPosition;
+        var at = t.Shape == TelegraphShape.Circle && HasPlayer ? Target.GlobalPosition : AttackFrom;
         _decal = TelegraphDecal.Spawn(this, shape.Value, at, t.Duration, t.Parryable ? new Color(1f, 0.82f, 0.35f) : null);
         _decal.Radius = t.Radius;
         if (t.Length > 0f) _decal.Length = t.Length;
@@ -599,7 +602,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     protected EnemyProjectile SpawnBullet(Vector2 dir, float speed, BulletKind kind = BulletKind.Normal, int damage = -1)
     {
         var b = Pool.Get();
-        b.Launch(GlobalPosition, dir.Normalized(), speed * SpeedMult, damage < 0 ? ProjectileDamage : damage, kind, BulletTexture, this);
+        b.Launch(AttackFrom, dir.Normalized(), speed * SpeedMult, damage < 0 ? ProjectileDamage : damage, kind, BulletTexture, this);
         return b;
     }
 

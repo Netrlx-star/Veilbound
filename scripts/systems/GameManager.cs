@@ -482,6 +482,8 @@ public partial class GameManager : Node
     /// <summary>The next new run is one of an older dungeon (debug/test helper).</summary>
     public void DebugNextVersion(int version) => _debugVersion = version;
     private int? _debugVersion;
+    /// <summary>The other face this run's boss has on a floor, "" for the known one (debug/test helper).</summary>
+    public string DebugBossForm(int floor) => BossForms.Here(floor);
     /// <summary>Takes an item out of this run's pool (debug/test helper).</summary>
     public void DebugRemoveItem(string id) => ItemPool.Remove(id);
     public int DebugBestScore() => DatabaseManager.Instance?.CurrentUser?.BestScore ?? -1;

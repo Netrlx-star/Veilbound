@@ -18,7 +18,7 @@ public static class SoundMix
     public static SoundInfo Of(SfxType type) => type switch
     {
         >= SfxType.WarnBlade and <= SfxType.BossDeath => new(Cue, Cues),
-        SfxType.Parry or SfxType.PlayerHurt or SfxType.ChargerWarn or SfxType.GuardWarn or SfxType.BossIntro => new(Cue, Cues),
+        SfxType.Parry or SfxType.PlayerHurt or SfxType.ChargerWarn or SfxType.GuardWarn or SfxType.WarnHusk or SfxType.BossIntro => new(Cue, Cues),
 
         SfxType.KillWet or SfxType.KillHeavy or SfxType.KillBrittle or SfxType.HitHeavy
             or SfxType.BombExplosion or SfxType.Fireball or SfxType.Censer => new(2, Hits),
@@ -29,7 +29,7 @@ public static class SoundMix
 
         SfxType.HitLight or SfxType.HitMedium or (>= SfxType.MatFlesh and <= SfxType.MatMetal)
             or SfxType.WardBreak or SfxType.CoinHit or SfxType.WallHit or SfxType.PotBreak or SfxType.RockBreak
-            or SfxType.OrbPop or SfxType.WebBreak or SfxType.EggBreak => new(3, Hits),
+            or SfxType.OrbPop or SfxType.WebBreak or SfxType.EggBreak or SfxType.ShellBreak => new(3, Hits),
         >= SfxType.SteelPower and <= SfxType.ShadowPower => new(3, Hero),
 
         SfxType.RoomClear or SfxType.RoomSwell or SfxType.NextFloor or SfxType.ItemFanfare or SfxType.FanfareCommon or SfxType.FanfareRare => new(4, Interface),

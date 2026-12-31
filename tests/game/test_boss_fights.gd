@@ -20,9 +20,11 @@ extends SceneTree
 # only the first loop at Normal has design targets: anywhere else the fights are measured, not judged.
 # Narrow with FIGHT_BOSSES=0,1,2 FIGHT_HEROES=0,1,2 (up to 7) FIGHT_BOTS=dodge FIGHT_KITS=kit FIGHT_SEEDS=5.
 # FIGHT_DIFFICULTIES=0,1,2 is Normal, Hard, Nightmare; FIGHT_LOOPS=0,1,2 is floors 1-3, 4-6, 7-9.
+# FIGHT_FORM=1: the bosses with their other face (the first two have one).
 # FIGHT_JUDGE=0 only measures, whatever the floor. FIGHT_TRACE=1 prints a HIT line for every hit: what was closest.
 
 const BOSSES := [["goliath", "res://scenes/bosses/BossEnemy.tscn"], ["weaver", "res://scenes/bosses/ShadowWeaverBoss.tscn"], ["sovereign", "res://scenes/bosses/VeilSovereignBoss.tscn"]]
+const FORMS := ["quenched", "moulted"]
 const HERO_NAMES := ["wanderer", "bladesmith", "pyre", "vowkeeper", "mummer", "stormcantor", "tithe", "sundered"]
 const MODES := ["normal", "hard", "nightmare"]
 const POOL := 40              # half-hearts: no single hit comes near it
@@ -347,6 +349,8 @@ func release_all():
 
 # ── One fight ──
 
+func boss_name(b: int) -> String: return FORMS[b] if OS.get_environment("FIGHT_FORM") == "1" else BOSSES[b][0]
+
 func fight(b: int, h: int, kit: String, run_seed: int, mode: int, floor_no: int):
 	gm.DebugUnlockAll()
 	gm.SelectedClass = h
@@ -380,6 +384,7 @@ func fight(b: int, h: int, kit: String, run_seed: int, mode: int, floor_no: int)
 	miss = 0.0
 	boss = load(BOSSES[b][1]).instantiate()
 	boss.SpawnFloor = floor_no
+	if OS.get_environment("FIGHT_FORM") == "1": boss.Form = FORMS[b]
 	rm().CurrentRoom.add_child(boss)
 	boss.global_position = origin + Vector2(640, 260)
 	hero.global_position = origin + Vector2(640, 500)
@@ -436,7 +441,7 @@ func fight(b: int, h: int, kit: String, run_seed: int, mode: int, floor_no: int)
 	rec.won = killed
 	rec.left = 0.0 if killed or not is_instance_valid(boss) else boss.CurrentHealth / boss.MaxHealth
 	if not killed and not is_instance_valid(boss): ok("the boss stayed in its room", false, str(run_seed))
-	var key = "%s %s %s %s %s f%d" % [BOSSES[b][0], HERO_NAMES[h], bot, kit, MODES[mode], floor_no]
+	var key = "%s %s %s %s %s f%d" % [boss_name(b), HERO_NAMES[h], bot, kit, MODES[mode], floor_no]
 	print("FIGHT %s seed=%d style=%d boss_hp=%d time=%.1f damage=%.1f hearts=%.1f survived=%s breaks=%d parries=%d open=%.0f%% peak_tears=%d won=%s left=%.0f%% from=%s" % [key, run_seed, s["attack"], boss_hp, rec.time,
 		rec.damage / 2.0, health / 2.0, rec.died_at < 0.0, rec.breaks, rec.parries, 100.0 * rec.open / maxf(1.0, rec.time), rec.peak, rec.won, rec.left * 100.0, str(why)])
 	if not fights.has(key): fights[key] = []
@@ -473,7 +478,7 @@ func judge(key: String, f: Array):
 	ok(key + ": no kit or build ends it in a few seconds", time >= 12.0, "%.1f s" % time)
 	if part[3] == "station": ok(key + ": the showcase build leaves time to see the boss", time >= 45.0, "%.1f s" % time)
 	if part[1] == "wanderer" and part[3] == "kit":
-		var band = WANDERER_TIME[part[0]]
+		var band = WANDERER_TIME[BOSSES[int(part[5].substr(1)) - 1][0]]
 		ok(key + ": the fight lasts about as long as designed", time >= band[0] and time <= band[1], "%.1f s" % time)
 	var least = 0.6 if part[0] == "sovereign" or part[2] == "nodash" else 0.8
 	ok(key + ": dodging keeps you alive", lived >= least, "%.0f%% of fights without healing" % (lived * 100.0))
@@ -497,7 +502,7 @@ func run():
 			median(f.map(func(r): return r.damage)) / 2.0, f.filter(func(r): return r.died_at < 0.0).size(), f.size(), f.filter(func(r): return r.won).size(), f.size(), median(f.map(func(r): return r.breaks)), f.map(func(r): return r.peak).max()])
 		judge(key, f)
 	for i in BOSSES.size():
-		var name = BOSSES[i][0]
+		var name = BOSSES[i][0] if i > 1 else boss_name(i)
 		var w = fights.get("%s wanderer dodge kit normal f%d" % [name, i + 1])
 		var b = fights.get("%s bladesmith dodge kit normal f%d" % [name, i + 1])
 		if w and b:

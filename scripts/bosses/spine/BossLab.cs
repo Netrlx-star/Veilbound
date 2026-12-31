@@ -12,6 +12,16 @@ public partial class BossLab : RefCounted
     /// <summary>All audit problems for every spine boss and tier, one per line ("" when clean).</summary>
     public string AuditAll() => string.Join("\n", BossCatalog.AuditAll());
 
+    /// <summary>The form a seed deals to a floor's boss, "" for the known one.</summary>
+    public string FormOn(string seed, int floor) => Systems.BossForms.On(ulong.Parse(seed), floor);
+
+    /// <summary>The moves of one phase as the boss's data lists them, and the one it begins with.</summary>
+    public string Deck(string bossClass, int phase)
+    {
+        var part = BossCatalog.ForClass(bossClass)(0).Phases[phase];
+        return string.Join(",", part.Deck) + "|" + part.First;
+    }
+
     /// <summary>Number of spine bosses in the catalog.</summary>
     public int BossCount() => BossCatalog.All.Count;
 
@@ -64,7 +74,7 @@ public partial class BossLab : RefCounted
     public string PatternReport()
     {
         var lines = new List<string>();
-        foreach (var (id, build) in BossCatalog.All)
+        foreach (var (id, _, build) in BossCatalog.All)
             foreach (int tier in new[] { 0, 2 })
                 foreach (var a in build(tier).Attacks)
                     foreach (var s in a.Steps)
@@ -96,7 +106,8 @@ public partial class BossLab : RefCounted
         if (build == null) return "unknown boss " + bossClass;
         var def = build(Systems.DifficultyScaler.GetBossAttackTier(floor, Systems.DifficultyMode.Normal));
         var selector = new AttackSelector(rng.Deck);
-        selector.SetDeck(def.Phases[Mathf.Clamp(phase, 0, def.Phases.Count - 1)].Deck);
+        var part = def.Phases[Mathf.Clamp(phase, 0, def.Phases.Count - 1)];
+        selector.SetDeck(part.Deck, part.First);
         var picks = new List<string>();
         for (int i = 0; i < count; i++)
         {
@@ -281,7 +292,7 @@ public partial class BossLab : RefCounted
     public string CueReport()
     {
         var lines = new List<string>();
-        foreach (var (_, build) in BossCatalog.All)
+        foreach (var (_, _, build) in BossCatalog.All)
             foreach (var a in build(0).Attacks)
             {
                 var cues = new List<string>();
@@ -329,7 +340,7 @@ public partial class BossLab : RefCounted
     public string FirstDamageTimes()
     {
         var lines = new List<string>();
-        foreach (var (id, build) in BossCatalog.All)
+        foreach (var (id, _, build) in BossCatalog.All)
             foreach (var a in build(0).Attacks)
                 lines.Add(System.FormattableString.Invariant($"{a.Id}:{FirstDamage(a):0.00}"));
         return string.Join(",", lines);

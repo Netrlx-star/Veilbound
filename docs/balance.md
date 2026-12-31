@@ -193,6 +193,7 @@ Health on each boss's first floor. **Guard**: outside its openings a boss weaken
 | VEIL GOLIATH | 1 | 330 | 330 | 446 | 578 | 11.0 |
 | THE SHADOW WEAVER | 2 | 260 | 317 | 428 | 555 | 11.3 |
 | THE VEIL SOVEREIGN | 3 | 480 | 760 | 1026 | 1331 | 12.7 |
+| THE MOULTED WEAVER | 2 | 260 | 317 | 428 | 555 | 11.3 |
 
 ### VEIL GOLIATH
 
@@ -245,6 +246,25 @@ Health on each boss's first floor. **Guard**: outside its openings a boss weaken
 | judgement_lances | 0.40 |  | 0.8 |  |  |
 | verdict_wall | 1.00 |  | 1.4 | 1.4 | signature |
 | last_rite | 0.60 |  | 0.5 |  |  |
+
+### THE MOULTED WEAVER
+
+- Phase 1, from 100% health: veil_step, veil_step, veil_step, silk_snare, spindle_spiral, spindle_spiral
+- Phase 2, from 66% health: veil_step2, veil_step2, veil_step2, silk_snare, spindle_spiral, egg_clutch, loom_lattice, loom_lattice
+- Phase 3, from 33% health: veil_step2, veil_step2, silk_snare2, spindle_spiral2, egg_clutch, loom_lattice2, widows_crown, widows_crown
+
+| Move | First warning (s) | Parryable | Recovery (s) | Exposed (s) | Notes |
+|---|---|---|---|---|---|
+| veil_step | 0.50 |  | 0.8 |  |  |
+| silk_snare | 0.45 |  | 1.0 |  |  |
+| spindle_spiral | 0.60 |  | 1.2 | 1.0 |  |
+| veil_step2 | 0.50 |  | 0.8 |  |  |
+| egg_clutch | 0.70 |  | 0.6 |  |  |
+| loom_lattice | 1.90 |  | 1.3 | 1.3 | signature |
+| silk_snare2 | 0.45 |  | 1.0 |  |  |
+| spindle_spiral2 | 0.60 |  | 1.2 | 1.0 |  |
+| loom_lattice2 | 2.30 |  | 1.3 | 1.3 | signature |
+| widows_crown | 0.70 |  | 1.4 | 1.4 | signature |
 
 ## Achievements
 

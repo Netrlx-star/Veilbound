@@ -17,7 +17,7 @@ public sealed class AttackSelector
     private readonly RandomNumberGenerator _rng;
     private readonly List<string> _bag = new();
     private IReadOnlyList<string> _deck = Array.Empty<string>();
-    private string _last;
+    private string _last, _first;
     private int _fallbackIndex;
 
     /// <summary>Every shuffled bag so far, comma-separated, in order (tests compare these).</summary>
@@ -25,9 +25,14 @@ public sealed class AttackSelector
 
     public AttackSelector(RandomNumberGenerator rng) => _rng = rng;
 
-    /// <summary>Switches to a new phase deck (the current bag is dropped).</summary>
-    public void SetDeck(IReadOnlyList<string> deck)
+    /// <summary>
+    /// Switches to a new phase deck (the current bag is dropped). With <paramref name="first"/> that card is played before all others: it moves to
+    /// the front of the first shuffle, which draws as many numbers as always, and what was played before the change is forgotten, or it would be skipped.
+    /// </summary>
+    public void SetDeck(IReadOnlyList<string> deck, string first = null)
     {
+        _first = first;
+        if (first != null) _last = null;
         _deck = deck ?? Array.Empty<string>();
         _bag.Clear();
     }
@@ -94,6 +99,8 @@ public sealed class AttackSelector
             int j = (int)(_rng.Randi() % (uint)(i + 1));
             (_bag[i], _bag[j]) = (_bag[j], _bag[i]);
         }
+        if (_first != null && _bag.Remove(_first)) _bag.Insert(0, _first);
+        _first = null;
         ShuffleLog.Add(string.Join(",", _bag));
     }
 }

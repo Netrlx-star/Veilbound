@@ -179,12 +179,12 @@ public static class BalanceSheet
         for (int i = 0; i < BossCatalog.All.Count; i++)
         {
             var def = BossCatalog.All[i].Build(0);
-            int floor = i + 1;
+            int floor = BossCatalog.All[i].Floor;
             float Hp(DifficultyMode mode) => def.BaseHealth * DifficultyScaler.GetBossHpMultiplier(floor, mode);
             sb.AppendLine($"| {def.Name} | {floor} | {def.BaseHealth:0} | {Hp(DifficultyMode.Normal):0} | {Hp(DifficultyMode.Hard):0} | {Hp(DifficultyMode.Nightmare):0} | {Hp(DifficultyMode.Normal) / def.GuardSeconds:0.0} |");
         }
         sb.AppendLine();
-        foreach (var (_, build) in BossCatalog.All)
+        foreach (var (_, _, build) in BossCatalog.All)
         {
             var def = build(0);
             sb.AppendLine($"### {def.Name}");

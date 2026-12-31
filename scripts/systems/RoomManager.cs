@@ -1555,10 +1555,10 @@ public partial class RoomManager : Node2D
     /// </summary>
     private static int GetBossSlotForFloor(int floor) => (Mathf.Max(1, floor) - 1) % 3;
 
-    /// <summary>Name of the boss guarding the given floor (same rotation as the spawned boss).</summary>
+    /// <summary>Name on the screen of the boss guarding the given floor (same rotation as the spawned boss).</summary>
     public static string GetBossNameForFloor(int floor) => GetBossSlotForFloor(floor) switch
     {
-        1 => Bosses.ShadowWeaverBoss.BossName,
+        1 => Bosses.ShadowWeaverBoss.NameOf(BossForms.Here(floor)),
         2 => Bosses.VeilSovereignBoss.BossName,
         _ => Bosses.BossEnemy.BossName
     };
@@ -1589,17 +1589,18 @@ public partial class RoomManager : Node2D
         using (var bossRng = RunRng.ForRoom("boss", floor, gridPos)) boss.SpawnSeed = bossRng.Randi() + 1ul;   // decides its drop
         boss.SpawnFloor = floor;
         boss.SpawnDifficulty = mode;
+        boss.Form = BossForms.Here(floor);
         room.LockRoom();
 
-        string bossName = boss.DisplayName;
+        string bossName = boss.DisplayName, shown = boss.ScreenName;
 
         // Dramatic Boss Encounter Title Splash Intro
         string subtitle = boss.GetIntroSubtitle(tier);
-        Callable.From(() => UI.HUD.Instance?.ShowBossIntro(bossName, subtitle)).CallDeferred();   // a continued run has no HUD yet
+        Callable.From(() => UI.HUD.Instance?.ShowBossIntro(shown, subtitle)).CallDeferred();   // a continued run has no HUD yet
 
         boss.BossHealthUpdated += (cur, max) =>
         {
-            EmitSignal(SignalName.BossHealthChanged, bossName, cur, max);
+            EmitSignal(SignalName.BossHealthChanged, shown, cur, max);
         };
 
         boss.EnemyDied += () =>
@@ -1629,7 +1630,7 @@ public partial class RoomManager : Node2D
         }
 
         room.AddChild(boss);
-        GameEvents.RaiseBossBegan(bossName);
+        GameEvents.RaiseBossBegan(shown);
     }
 
     /// <summary>This room's part of the floor's purse: an equal share, and what is left over goes to the rooms won first.</summary>

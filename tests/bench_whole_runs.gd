@@ -249,6 +249,8 @@ func boss_fight():
 	bot = env("W_BOT", "nodash")
 	boss = load(BOSSES[fl - 1][1]).instantiate()
 	boss.SpawnFloor = fl
+	# W_FORM: "" as the seed deals them, 0 the known bosses, 1 each first or second boss with its other face
+	boss.Form = gm.DebugBossForm(fl) if env("W_FORM", "") == "" else FORMS[fl - 1] if env("W_FORM", "") == "1" and fl < 3 else ""
 	rm().CurrentRoom.add_child(boss)
 	boss.global_position = origin + Vector2(640, 260)
 	hero.global_position = origin + Vector2(640, 500)

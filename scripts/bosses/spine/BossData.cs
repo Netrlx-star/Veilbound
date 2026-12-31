@@ -95,7 +95,7 @@ public sealed record AttackDef(
 /// A phase from <see cref="HpFrom"/> (share of max HP) down to the next phase. Its deck lists attack
 /// ids (repeat an id to make it more common). Entering it plays a transition of
 /// <see cref="TransitionTime"/> seconds (invulnerable, bullets cleared).
-/// <see cref="AlwaysOpen"/>: no guard for the whole phase, and full Broken damage.
+/// <see cref="AlwaysOpen"/>: no guard for the whole phase, and full Broken damage. <see cref="First"/>: the move it always begins with.
 /// </summary>
 public sealed record PhaseDef(
     float HpFrom,
@@ -104,7 +104,8 @@ public sealed record PhaseDef(
     float TransitionTime = 1.2f,
     string Banner = "",
     string BannerSub = "",
-    bool AlwaysOpen = false);
+    bool AlwaysOpen = false,
+    string First = null);
 
 /// <summary>
 /// A boss as data. <paramref name="BaseHealth"/> is before floor and difficulty scaling.
