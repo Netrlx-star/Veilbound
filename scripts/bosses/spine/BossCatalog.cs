@@ -11,6 +11,7 @@ public static class BossCatalog
         ("veil_goliath", 1, tier => BossEnemy.Build(tier)),
         ("shadow_weaver", 2, tier => ShadowWeaverBoss.Build(tier)),
         ("veil_sovereign", 3, tier => VeilSovereignBoss.Build(tier)),
+        ("quenched_goliath", 1, tier => BossEnemy.Build(tier, Systems.BossForms.Quenched)),
         ("moulted_weaver", 2, tier => ShadowWeaverBoss.Build(tier, Systems.BossForms.Moulted)),
     };
 
@@ -19,6 +20,7 @@ public static class BossCatalog
     {
         nameof(BossEnemy) => tier => BossEnemy.Build(tier),
         nameof(ShadowWeaverBoss) => tier => ShadowWeaverBoss.Build(tier),
+        nameof(BossEnemy) + ":" + Systems.BossForms.Quenched => tier => BossEnemy.Build(tier, Systems.BossForms.Quenched),
         nameof(ShadowWeaverBoss) + ":" + Systems.BossForms.Moulted => tier => ShadowWeaverBoss.Build(tier, Systems.BossForms.Moulted),
         nameof(VeilSovereignBoss) => tier => VeilSovereignBoss.Build(tier),
         _ => null

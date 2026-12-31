@@ -33,7 +33,9 @@ public partial class GoliathShockwave : Node2D
     private float RollProgress => Mathf.Clamp((_t - Gather) / Duration, 0f, 1f);
     private float _t;
 
-    private static readonly Color Hot = new(1.0f, 0.62f, 0.25f), Dim = new(0.75f, 0.25f, 0.12f);
+    public Color Hot { get; set; } = new(1.0f, 0.62f, 0.25f);
+    public Color Dim { get; set; } = new(0.75f, 0.25f, 0.12f);
+    public Player.HurtCause Cause { get; set; } = Player.HurtCause.Unknown;
 
     public static GoliathShockwave Spawn(Node owner, Vector2 at, int damage)
     {
@@ -66,7 +68,7 @@ public partial class GoliathShockwave : Node2D
             if (Mathf.Abs(d - Radius) <= Thickness / 2f + HeroHalfSize)
             {
                 HitHero = true;
-                pc.HurtBy(Damage, Player.HurtCause.OfBoss(BossEnemy.BossName, "crater_leap"));
+                pc.HurtBy(Damage, Cause);
             }
         }
         if (_t >= Gather + Duration) QueueFree();

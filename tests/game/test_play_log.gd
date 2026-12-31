@@ -172,10 +172,11 @@ func run() -> void:
 	ok("cleared_with_frames", has(said, ["cleared", " s", "slowest 1%"]))
 	ok("left", has(said, ["left", "", "seen for 1 s"]))
 	ok("bought", has(said, ["bought", "", "coins"]))
-	ok("boss", has(said, ["boss", "the Veil Goliath"]) and has(said, ["parry", "first", "the Veil Goliath's sweep"]) and has(said, ["phase", "2 of "]) and has(said, ["beaten", "the Veil Goliath", "after "]))
+	var who: String = "the Quenched Goliath" if gm.DebugBossForm(1) != "" else "the Veil Goliath"
+	ok("boss", has(said, ["boss", who]) and has(said, ["parry", "first", who + "'s sweep"]) and has(said, ["phase", "2 of "]) and has(said, ["beaten", who, "after "]))
 	ok("boss_room_measured", said.count("\tcleared\t") == 2, said.count("\tcleared\t"))
 	ok("changed", has(said, ["changed", "Low Graphics on"]))
-	ok("boss_after_its_room", said.find("\tboss\tthe Veil") > said.find("\troom\tboss") and said.contains("\troom\tboss"))
+	ok("boss_after_its_room", said.find("\tboss\t" + who) > said.find("\troom\tboss") and said.contains("\troom\tboss"))
 	ok("end", has(said, ["end", "died", "the dark"]))
 	var names := true
 	for v: String in ["USERNAME", "COMPUTERNAME"]:

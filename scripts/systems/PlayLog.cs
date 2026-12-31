@@ -53,9 +53,10 @@ public partial class PlayLog : Node
         GameEvents.HeroHit += (cause, paid, left, most) => Line("hit", cause?.Name ?? HurtCause.Unknown.Name, $"paid by {paid}, {left} of {most} left");
         GameEvents.HeroHealed += (source, amount, left, most) => Line("healed", source, $"{amount}, {left} of {most} left");
         GameEvents.BossParried += (boss, attack) => Line("parry", _firsts.Add("parry") ? "first" : "", HurtCause.OfBoss(boss, attack).Name);
-        GameEvents.BossBegan += name => Callable.From(() => Line("boss", HurtCause.OfBoss(name, "").Name)).CallDeferred();   // after the room's own line
+        string met = "";   // the name on the screen: the event of its end carries the one the achievements know
+        GameEvents.BossBegan += name => { met = name; Callable.From(() => Line("boss", HurtCause.OfBoss(name, "").Name)).CallDeferred(); };   // after the room's own line
         GameEvents.BossPhase += (_, phase, count) => { Line("phase", $"{phase} of {count}"); Write(); };
-        GameEvents.BossDefeated += (name, _) => Line("beaten", HurtCause.OfBoss(name, "").Name, $"after {Seconds(Now - _roomSince)}");
+        GameEvents.BossDefeated += (name, _) => Line("beaten", HurtCause.OfBoss(met != "" ? met : name, "").Name, $"after {Seconds(Now - _roomSince)}");
         GameEvents.ItemTaken += (name, price, seen) => { if (price == 0) Line("taken", name, $"seen for {Seconds(seen)}"); };
         GameEvents.ShopPurchase += (what, price) => Line("bought", what, $"{price} coins");
         GameEvents.GuestChoice += what => Line("chose", what);

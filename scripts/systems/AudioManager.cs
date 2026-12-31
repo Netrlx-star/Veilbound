@@ -86,7 +86,7 @@ public enum SfxType
     AnvilCut,   // the held cut of a Path (HeroSounds.cs)
     StarsHome,  // the hanging stars of a Path fly back
     BoneStrike, // the form left behind strikes
-    WarnHusk, ShellBreak,   // the Weaver's empty skin lights up; something hollow or of stone breaks
+    WarnHusk, ShellBreak, WarnHeave,   // the Weaver's empty skin lights up, and breaks; the Goliath tears up a slab
     // New ones at the end: the noise of a recording depends on its place in this list
 }
 

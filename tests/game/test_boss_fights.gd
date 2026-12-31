@@ -6,7 +6,8 @@ extends SceneTree
 #   dodge   every 0.1 s it tries each walking direction (and the dash, if a hit looks certain) against
 #           the tears, warnings and bodies it can see 0.6 s ahead, takes the safest, and attacks. Anything
 #           new, and any change in how a body moves, goes unnoticed for 0.25 s, about a person's reaction time.
-#           A fly closing in is shot first, and heroes who shoot also pop egg sacs before they hatch
+#           A fly closing in is shot first, and heroes who shoot also pop egg sacs before they hatch. A stone stops its feet;
+#           what it shoots at a stone in its way breaks the stone, like anyone's
 #   nodash  the same bot without the dash: nothing may need it on Normal
 #   mouse3  the dodge bot with the mouse: aims at any angle at where its target was 0.25 s ago, 3 degrees off (one
 #   mouse8  spread, drawn anew every 0.2 s), or 8 degrees off, and doesn't need to line up
@@ -146,7 +147,7 @@ func watch():
 			lanes[d.get_instance_id()] = [d.global_position, d.Direction, d.Width / 2.0 + 20.0, d.Length, clock]
 	for id in lanes.keys():
 		if clock - lanes[id][4] > 0.85: lanes.erase(id)
-	for group in ["boss_telegraphs", "boss_shockwaves", "boss_threads", "boss_lanes", "boss_webs", "boss_sacs"]:
+	for group in ["boss_telegraphs", "boss_shockwaves", "boss_threads", "boss_lanes", "boss_webs", "boss_sacs", "boss_slabs"]:
 		for n in live(group): there[n.get_instance_id()] = seen.get(n.get_instance_id(), clock)
 	var sweep = sweep_cone()
 	if sweep != null: there[sweep.get_instance_id()] = seen.get(sweep.get_instance_id(), clock)
@@ -159,7 +160,11 @@ func sweep_cone():
 	return null
 
 func look() -> Dictionary:
-	var now = {"tears": [], "bodies": [], "waves": [], "zones": []}
+	var now = {"tears": [], "bodies": [], "waves": [], "zones": [], "stones": []}
+	for s in live("boss_stones"):
+		if s.Solid: now.stones.append(s.global_position)
+	for s in noticed("boss_slabs"):
+		if s.Flying and not s.IsGone: now.bodies.append([s.global_position, Vector2.from_angle(s.rotation) * 420.0, 34.0])
 	var me = hero.global_position
 	for p in noticed("enemy_projectiles"):
 		if p.visible and not p.IsDeflected and p.global_position.distance_to(me) < 330.0: now.tears.append([p.global_position, p.Direction * p.Speed])
@@ -280,12 +285,17 @@ func score(dir: Vector2, now: Dictionary, dash: bool) -> float:
 	var v = dir.normalized() * speed * (0.45 if hero.IsSlowed else 1.0)
 	var cost = 0.0
 	var last = me
+	var before = me
 	var reach = wish(me)   # the best firing spot on the way
 	for t in HORIZON:
 		if dash:
 			last = inside(me + dir.normalized() * (760.0 * minf(t, 0.18) + speed * maxf(0.0, t - 0.18)))
 			if t <= 0.24: continue   # untouchable
 		else: last = inside(me + v * t)
+		# A stone stops the hero, unless he walks away from it
+		if now.stones.any(func(s: Vector2) -> bool: return s.distance_to(last) < 36.0 and s.distance_to(last) < s.distance_to(me)):
+			last = before
+		before = last
 		cost += danger(last, t, now) * (1.3 - t)
 		# Standing on marked ground when it strikes, or crossing a lane while the strike comes down it
 		for z in now.zones:

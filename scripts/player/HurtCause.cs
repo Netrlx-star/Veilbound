@@ -29,6 +29,8 @@ public sealed record HurtCause(string Name, string Tip)
         return attack switch
         {
             "crater_leap" or "twin_leap" => new($"{who}'s leap", "Leave the circle, then stay close or run far: the wave rolls outward."),
+            "slab_heave" => new($"{who}'s slab", "Step out of the marked lane, or stand behind a stone."),
+            "shard" => new($"{who}'s shards", "A stone that glows is about to burst. Leave it, or break it first."),
             "ember_retch" => new($"{who}'s embers", "Slip through the gap in the ring."),
             "knuckle_sweep" => new($"{who}'s sweep", "Step out of the marked arc, or go around it."),
             "cinder_rain" => new($"{who}'s cinder rain", "Each mark on the floor is a hit. Keep walking."),

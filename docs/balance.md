@@ -193,6 +193,7 @@ Health on each boss's first floor. **Guard**: outside its openings a boss weaken
 | VEIL GOLIATH | 1 | 330 | 330 | 446 | 578 | 11.0 |
 | THE SHADOW WEAVER | 2 | 260 | 317 | 428 | 555 | 11.3 |
 | THE VEIL SOVEREIGN | 3 | 480 | 760 | 1026 | 1331 | 12.7 |
+| QUENCHED GOLIATH | 1 | 330 | 330 | 446 | 578 | 11.0 |
 | THE MOULTED WEAVER | 2 | 260 | 317 | 428 | 555 | 11.3 |
 
 ### VEIL GOLIATH
@@ -246,6 +247,20 @@ Health on each boss's first floor. **Guard**: outside its openings a boss weaken
 | judgement_lances | 0.40 |  | 0.8 |  |  |
 | verdict_wall | 1.00 |  | 1.4 | 1.4 | signature |
 | last_rite | 0.60 |  | 0.5 |  |  |
+
+### QUENCHED GOLIATH
+
+- Phase 1, from 100% health: crater_leap, crater_leap, slab_heave, slab_heave, knuckle_sweep, knuckle_sweep
+- Phase 2, from 55% health: twin_leap, twin_leap, cinder_rain, slab_heave2, slab_heave2, knuckle_sweep, knuckle_sweep
+
+| Move | First warning (s) | Parryable | Recovery (s) | Exposed (s) | Notes |
+|---|---|---|---|---|---|
+| crater_leap | 1.45 |  | 1.1 | 1.1 | signature |
+| slab_heave | 0.70 |  | 0.6 |  |  |
+| knuckle_sweep | 0.60 | yes | 0.7 |  | only up close |
+| cinder_rain | 0.50 |  | 0.5 |  |  |
+| twin_leap | 1.45 |  | 1.3 | 1.3 | signature |
+| slab_heave2 | 0.70 |  | 0.6 |  |  |
 
 ### THE MOULTED WEAVER
 

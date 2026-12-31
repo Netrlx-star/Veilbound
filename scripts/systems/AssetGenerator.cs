@@ -48,6 +48,12 @@ public static class AssetGenerator
     private static readonly Texture2D[] _boneAbdomen = new Texture2D[3];
     private static Color BoneOf(Color c) => new Color(0.16f, 0.14f, 0.18f).Lerp(new Color(0.98f, 0.96f, 0.90f), Mathf.Clamp(Mathf.Pow(c.Luminance, 0.5f) * 1.55f, 0f, 1f));
 
+    /// <summary>A picture of the Goliath with his fire out: the lava is ash white, the stone blue-grey.</summary>
+    public static Texture2D QuenchedStone(Texture2D known) =>
+        _quenched.TryGetValue(known, out var made) ? made : _quenched[known] = ImageTexture.CreateFromImage(Recolour(known.GetImage(), QuenchedOf));
+    private static readonly System.Collections.Generic.Dictionary<Texture2D, Texture2D> _quenched = new();
+    private static Color QuenchedOf(Color c) => c.R > 0.9f ? new Color(0.72f, 0.77f, 0.86f).Lerp(Colors.White, c.G) : new Color(c.Luminance * 1.25f, c.Luminance * 1.42f, c.Luminance * 1.75f);
+
     private static Image Recolour(Image img, System.Func<Color, Color> to)
     {
         for (int y = 0; y < img.GetHeight(); y++)
@@ -246,6 +252,8 @@ public static class AssetGenerator
         yield return () => _ = GoliathWornWholeTexture;
         yield return () => _ = GoliathFistLeftTexture;
         yield return () => _ = GoliathFistRightTexture;
+        foreach (var known in new System.Func<Texture2D>[] { () => GoliathBodyTexture, () => GoliathWornBodyTexture, () => GoliathFistLeftTexture, () => GoliathFistRightTexture, () => GoliathBossTexture, () => GoliathWornWholeTexture })
+            yield return () => { InitializeAssets(); QuenchedStone(known()); };
         foreach (bool eclipse in new[] { false, true })
         {
             yield return () => SovereignBodyTexture(eclipse);
@@ -1218,9 +1226,10 @@ public static class AssetGenerator
     };
 
     /// <summary>Colours the code-drawn Goliath arms use (outline, shadow, stone, highlight).</summary>
-    public static (Color Outline, Color Shadow, Color Stone, Color Highlight) GoliathArmColors
+    public static (Color Outline, Color Shadow, Color Stone, Color Highlight) GoliathArmColors(bool quenched)
     {
-        get { var p = GoliathPalette(); return (p['o'], p['d'], p['s'], p['h']); }
+        var p = GoliathPalette();
+        return quenched ? (QuenchedOf(p['o']), QuenchedOf(p['d']), QuenchedOf(p['s']), QuenchedOf(p['h'])) : (p['o'], p['d'], p['s'], p['h']);
     }
 
     private static Image RenderGoliath(char[,] grid, int w, int h)

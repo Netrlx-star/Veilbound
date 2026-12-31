@@ -57,6 +57,10 @@ public partial class GoliathPuppet : Node2D
     /// <summary>Rim drawn around the arms (the boss's outline colour, as the body's shader draws it).</summary>
     public Color Rim { get; set; } = new(0.85f, 0.32f, 0.19f);
 
+    /// <summary>His fire is out: blue-grey stone and ash-white cracks. Set before it enters the scene.</summary>
+    public bool Quenched { get; init; }
+    public Texture2D Look(Texture2D known) => Quenched ? Systems.AssetGenerator.QuenchedStone(known) : known;
+
     public Pose CurrentPose => _pose;
 
     /// <summary>A shoulder plate is gone (from the second phase on).</summary>
@@ -66,7 +70,7 @@ public partial class GoliathPuppet : Node2D
         set
         {
             _worn = value;
-            if (GetParent() is Sprite2D body) body.Texture = value ? Systems.AssetGenerator.GoliathWornBodyTexture : Systems.AssetGenerator.GoliathBodyTexture;
+            if (GetParent() is Sprite2D body) body.Texture = Look(value ? Systems.AssetGenerator.GoliathWornBodyTexture : Systems.AssetGenerator.GoliathBodyTexture);
         }
     }
     private bool _worn;
@@ -111,8 +115,8 @@ public partial class GoliathPuppet : Node2D
         }
         if (GetParent() is Sprite2D body)
         {
-            _fistSpriteL = MakeFist(body, Systems.AssetGenerator.GoliathFistLeftTexture, "FistLeft");
-            _fistSpriteR = MakeFist(body, Systems.AssetGenerator.GoliathFistRightTexture, "FistRight");
+            _fistSpriteL = MakeFist(body, Look(Systems.AssetGenerator.GoliathFistLeftTexture), "FistLeft");
+            _fistSpriteR = MakeFist(body, Look(Systems.AssetGenerator.GoliathFistRightTexture), "FistRight");
             _face = new FaceFx { Name = "GoliathFace", Puppet = this };
             body.AddChild(_face);
             _glow = new GlowFx { Name = "GoliathGlow", Puppet = this, Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
@@ -256,7 +260,7 @@ public partial class GoliathPuppet : Node2D
 
     private void DrawArm(Vector2 shoulder, Vector2 fist, float bend)
     {
-        var (outline, shadow, stone, highlight) = Systems.AssetGenerator.GoliathArmColors;
+        var (outline, shadow, stone, highlight) = Systems.AssetGenerator.GoliathArmColors(Quenched);
         var (wrist, upper, lower) = Arm(shoulder, fist);
         Vector2 elbow = TwoBoneIk.Solve(shoulder, wrist, upper, lower, bend);
         Segment(shoulder, elbow, Lit(Rim), 10);   // 1 px of rim around the outline, like the body's shader
@@ -322,12 +326,12 @@ public partial class GoliathPuppet : Node2D
             if (Puppet == null) return;
             int step = Puppet.JawStep;
             if (step == 0) return;
-            var (outline, _, _, _) = Systems.AssetGenerator.GoliathArmColors;
+            var (outline, _, _, _) = Systems.AssetGenerator.GoliathArmColors(Puppet.Quenched);
             // Below the lava teeth (art row 12, columns 12-19)
             Vector2 top = L(12, 13);
             float h = step * 2f;
             DrawRect(new Rect2(top + new Vector2(-2, 0), new Vector2(20, h + 2)), Puppet.Lit(outline));
-            DrawRect(new Rect2(top + new Vector2(2, 0), new Vector2(12, h)), Puppet.Lit(Lava.Lerp(Core, Puppet.FurnaceNow)));
+            DrawRect(new Rect2(top + new Vector2(2, 0), new Vector2(12, h)), Puppet.Lit(Puppet.Quenched ? new Color(0.30f, 0.34f, 0.42f) : Lava.Lerp(Core, Puppet.FurnaceNow)));
         }
     }
 
@@ -343,10 +347,11 @@ public partial class GoliathPuppet : Node2D
             float f = Puppet.FurnaceNow;
             if (f <= 0.02f) return;
             Vector2 c = L(16, 17);
+            var ember = Puppet.Quenched ? new Color(0.75f, 0.82f, 1.0f) : Ember;
             // Stepped squares, not a smooth gradient, to stay pixel-like
-            DrawRect(new Rect2(c - new Vector2(10, 10), new Vector2(20, 20)), new Color(Ember, 0.10f * f));
-            DrawRect(new Rect2(c - new Vector2(6, 8), new Vector2(12, 16)), new Color(Ember, 0.18f * f));
-            DrawRect(new Rect2(c - new Vector2(2, 4), new Vector2(4, 8)), new Color(1f, 0.85f, 0.5f, 0.35f * f));
+            DrawRect(new Rect2(c - new Vector2(10, 10), new Vector2(20, 20)), new Color(ember, 0.10f * f));
+            DrawRect(new Rect2(c - new Vector2(6, 8), new Vector2(12, 16)), new Color(ember, 0.18f * f));
+            DrawRect(new Rect2(c - new Vector2(2, 4), new Vector2(4, 8)), Puppet.Quenched ? new Color(1f, 1f, 1f, 0.35f * f) : new Color(1f, 0.85f, 0.5f, 0.35f * f));
         }
     }
 }

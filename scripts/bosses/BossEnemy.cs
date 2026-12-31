@@ -22,6 +22,8 @@ namespace Veilbound.Bosses;
 ///       1.3 s after the second only) and <b>Ember Retch+</b> (7 tears, the two outer ones fragile
 ///       embers that tears and blades can pop for Break).</item>
 /// </list>
+/// <b>The Quenched Goliath</b> (<see cref="Systems.BossForms.Quenched"/>) has no fire. His landings raise stones (<see cref="StoneBlock"/>) instead of
+/// embers, and shatter those that stand near. <b>Slab Heave</b> takes the place of Ember Retch: he throws a stone (<see cref="StoneSlab"/>) down a lane.
 /// The class keeps its old name so the floor-1 boss scene and room code don't change.
 /// </summary>
 public partial class BossEnemy : SpineBoss
@@ -31,14 +33,18 @@ public partial class BossEnemy : SpineBoss
     public const string BossName = "VEIL GOLIATH";
 
     public override string DisplayName => BossName;
-    protected override Color AuraColor => new(1.0f, 0.38f, 0.22f);
-    protected override Color AuraTint => new(1.0f, 0.55f, 0.22f);
+    public override string ScreenName => NameOf(Form);
+    public static string NameOf(string form) => form == Systems.BossForms.Quenched ? "QUENCHED GOLIATH" : BossName;
+    private bool Quenched => Form == Systems.BossForms.Quenched;
+    private static readonly Color Ash = new(0.86f, 0.90f, 1.0f);
+    protected override Color AuraColor => Quenched ? new(0.62f, 0.70f, 0.86f) : new(1.0f, 0.38f, 0.22f);
+    protected override Color AuraTint => Quenched ? Ash : new(1.0f, 0.55f, 0.22f);
 
     /// <summary>Embers rising off the Goliath.</summary>
-    protected override CpuParticles2D CreateAmbientFx() =>
+    protected override CpuParticles2D CreateAmbientFx() => Quenched ? null :
         MakeMotes(new Color(1.0f, 0.55f, 0.2f), new Vector2(0, -28), 30f, 20);
 
-    public override string GetIntroSubtitle(int attackTier) => attackTier >= 2
+    public override string GetIntroSubtitle(int attackTier) => Quenched ? "Its furnace is out. The stone still obeys." : attackTier >= 2
         ? "Awakened Titan · The Veil Consumes"
         : attackTier == 1
             ? "Frenzied Titan of the Shattered Core"
@@ -69,6 +75,18 @@ public partial class BossEnemy : SpineBoss
     public const float CinderSpacing = 40f;
     public const float EmberSpeed = 160f;
     public const float PhaseTwoAt = 0.55f;
+    public const float HeaveWindup = 0.7f;
+    public const float SecondHeave = 0.55f;
+    public const float HeaveLock = 0.4f;
+    public const float SlabSpeed = 420f;
+    public const float SlabReach = 120f;      // from this far he takes a standing stone
+    public const float StoneDistance = 90f;   // from him, and between two stones
+    public const float StoneFromHero = 60f;
+    public const float ShatterReach = 110f;
+    public const int MaxStones = 4;
+    public const int ShatterMax = 2;
+    public const int ShardCount = 6;
+    public const float ShardBreak = 2f;
     /// <summary>After landing on the hero it neither pushes nor touches them until they step off, at most this long.</summary>
     public const float StepOffTime = 2.0f;
 
@@ -116,11 +134,12 @@ public partial class BossEnemy : SpineBoss
     //  THE MOVES, AS DATA
     // ══════════════════════════════════════════════
 
-    protected override BossDef BuildDef(int tier) => Build(tier);
+    protected override BossDef BuildDef(int tier) => Build(tier, Form);
 
     /// <summary>The Goliath's moves and phases at an attack tier (also used by the startup audit).</summary>
-    public static BossDef Build(int tier)
+    public static BossDef Build(int tier, string form = "")
     {
+        bool quenched = form == Systems.BossForms.Quenched;
         int embers = 8 + tier * 2;
         float cadence = tier >= 2 ? 0.8f : tier == 1 ? 0.9f : 1.0f;
 
@@ -137,12 +156,19 @@ public partial class BossEnemy : SpineBoss
             new EmitStep(new EmitterDef(tears, (tears - 1) * RetchStepDeg, AimMode.Player, RetchSpeed, FragileEdges: fragileEdges)),
         }, Recovery: 0.6f, ParamDraws: 1);
 
-        return new BossDef("veil_goliath", BossName,
+        // The lane is as wide as the slab. It starts at him and ends at the first wall or stone
+        static AttackStep[] Heave(float windup) =>
+        [
+            new TelegraphStep(new TelegraphDef(TelegraphShape.Line, windup, LockBefore: HeaveLock, Length: 300f, Width: 2f * StoneSlab.HalfWidth, Aimed: true, Cue: Systems.SfxType.WarnHeave)),
+            new CustomStep("throw", 0.05f, Damaging: true),
+        ];
+
+        return new BossDef(quenched ? "quenched_goliath" : "veil_goliath", NameOf(form),
             new[]
             {
-                new AttackDef("crater_leap", new[] { LeapWarning(LeapCrouch), Land(), Embers() },
+                new AttackDef("crater_leap", quenched ? [LeapWarning(LeapCrouch), Land()] : new[] { LeapWarning(LeapCrouch), Land(), Embers() },
                     Recovery: 1.1f, ExposedTime: 1.1f, Signature: true, ParamDraws: 1),
-                Retch("ember_retch", 5, 0),
+                quenched ? new AttackDef("slab_heave", Heave(HeaveWindup), Recovery: 0.6f) : Retch("ember_retch", 5, 0),
                 new AttackDef("knuckle_sweep", new AttackStep[]
                 {
                     // Aimed when it starts, parryable for the whole windup
@@ -157,11 +183,17 @@ public partial class BossEnemy : SpineBoss
                     new CustomStep("cinder", CinderStagger * (CinderCount - 1) + CinderLead + 0.2f, Damaging: true,
                         NominalSeconds: CinderStagger * (CinderCount - 1) + CinderLead, MarkerLead: CinderLead),
                 }, Recovery: 0.5f, ParamDraws: 6),
-                new AttackDef("twin_leap", new[] { LeapWarning(LeapCrouch), Land(), Embers(), LeapWarning(TwinCrouch), Land(), Embers() },
-                    Recovery: 1.3f, ExposedTime: 1.3f, Signature: true, ParamDraws: 1),
-                Retch("ember_retch2", 7, 1),
+                new AttackDef("twin_leap", quenched ? [LeapWarning(LeapCrouch), Land(), LeapWarning(TwinCrouch), Land()] : new[] { LeapWarning(LeapCrouch), Land(), Embers(), LeapWarning(TwinCrouch), Land(), Embers() },
+                    Recovery: 1.3f, ExposedTime: 1.3f, Signature: true, ParamDraws: quenched ? 2 : 1),
+                quenched ? new AttackDef("slab_heave2", [.. Heave(HeaveWindup), .. Heave(SecondHeave)], Recovery: 0.6f) : Retch("ember_retch2", 7, 1),
             },
-            new[]
+            quenched ?
+            [
+                new PhaseDef(1.0f, ["crater_leap", "crater_leap", "slab_heave", "slab_heave", "knuckle_sweep", "knuckle_sweep"], Rest: 0.6f * cadence, First: "slab_heave"),
+                new PhaseDef(PhaseTwoAt, ["twin_leap", "twin_leap", "cinder_rain", "slab_heave2", "slab_heave2", "knuckle_sweep", "knuckle_sweep"],
+                    Rest: 0.5f * cadence, TransitionTime: 1.2f, Banner: "THE STONE WAKES", BannerSub: "Stones stop his slabs, not his leap"),
+            ]
+            : new[]
             {
                 new PhaseDef(1.0f, new[] { "crater_leap", "crater_leap", "ember_retch", "ember_retch", "knuckle_sweep", "knuckle_sweep" },
                     Rest: 0.6f * cadence),
@@ -211,10 +243,10 @@ public partial class BossEnemy : SpineBoss
     private void AttachPuppet()
     {
         if (Sprite == null) return;
-        Sprite.Texture = Systems.AssetGenerator.GoliathBodyTexture;
-        _puppet = new Puppets.GoliathPuppet { Rim = OutlineColor };
+        _puppet = new Puppets.GoliathPuppet { Rim = OutlineColor, Quenched = Quenched };
+        Sprite.Texture = _puppet.Look(Systems.AssetGenerator.GoliathBodyTexture);
         Sprite.AddChild(_puppet);
-        _afterimages = new Rig.AfterimagePool { Size = 6, FadeTime = 0.22f, Tint = new Color(1.0f, 0.55f, 0.25f, 0.5f) };
+        _afterimages = new Rig.AfterimagePool { Size = 6, FadeTime = 0.22f, Tint = Quenched ? new Color(Ash, 0.4f) : new Color(1.0f, 0.55f, 0.25f, 0.5f) };
         AddChild(_afterimages);
     }
 
@@ -236,6 +268,7 @@ public partial class BossEnemy : SpineBoss
             Systems.CameraShaker.Shake(0.45f);
             SpawnLandingDust();
             _puppet.Squash = new Vector2(1.3f, 0.7f);
+            RaiseStones(Rng.Params.Randf());
         }));
         drop.TweenInterval(0.12);
         drop.TweenCallback(Callable.From(() => _puppet.Squash = Vector2.One));
@@ -296,6 +329,15 @@ public partial class BossEnemy : SpineBoss
                     _puppet.Furnace = 0.6f;
                 }
                 break;
+            case TelegraphShape.Line:   // slab heave
+                TakeSlab(run);
+                if (_puppet != null)
+                {
+                    _puppet.SetPose(Puppets.GoliathPuppet.Pose.Raise, hold);
+                    _puppet.Squash = new Vector2(0.92f, 1.1f);
+                    _puppet.Furnace = 0.5f;
+                }
+                break;
             case TelegraphShape.Cone when t.Parryable:   // knuckle sweep
                 if (decal != null) decal.ConeHalfAngleDeg = SweepHalfAngleDeg;
                 if (_puppet != null)
@@ -335,6 +377,7 @@ public partial class BossEnemy : SpineBoss
     public override void TelegraphTick(AttackRunner run, TelegraphDef t, float remaining, bool locked)
     {
         base.TelegraphTick(run, t, remaining, locked);
+        if (t.Shape == TelegraphShape.Line) HoldSlab(run.Aim, t.Duration - remaining, remaining);
         if (t.Shape != TelegraphShape.Circle || run.State is not LeapState leap) return;
         var decal = CurrentDecal;
         if (!locked)
@@ -348,11 +391,12 @@ public partial class BossEnemy : SpineBoss
         float progress = Mathf.Clamp(1f - remaining / Mathf.Max(0.01f, t.LockBefore), 0f, 1f);
         GlobalPosition = leap.From.Lerp(leap.To, progress);
         if (_puppet != null) _puppet.Height = Mathf.Sin(progress * Mathf.Pi) * LeapHeight;
+        foreach (var stone in _doomed) if (IsInstanceValid(stone)) stone.Glow = progress;
         _afterimageTimer -= (float)GetPhysicsProcessDeltaTime();
         if (_afterimageTimer <= 0f && Sprite != null)
         {
             _afterimageTimer = 0.06f;
-            _afterimages?.SpawnAs(Sprite, _puppet?.Worn == true ? Systems.AssetGenerator.GoliathWornWholeTexture : Systems.AssetGenerator.GoliathBossTexture);   // the whole figure: the rig's body has no arms
+            _afterimages?.SpawnAs(Sprite, _puppet?.Look(_puppet.Worn ? Systems.AssetGenerator.GoliathWornWholeTexture : Systems.AssetGenerator.GoliathBossTexture));   // the whole figure: the rig's body has no arms
         }
     }
 
@@ -375,6 +419,7 @@ public partial class BossEnemy : SpineBoss
         leap.From = GlobalPosition;
         leap.To = decal?.GlobalPosition ?? LandingSpot(HasPlayer ? Target.GlobalPosition : GlobalPosition);
         LeaveGround();
+        if (Quenched) MarkStones(leap.To);
         Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.BossRush);
         if (_puppet != null)
         {
@@ -410,6 +455,7 @@ public partial class BossEnemy : SpineBoss
             _squashLeft -= dt;
             if (_squashLeft <= 0f && _puppet != null) _puppet.Squash = Vector2.One;
         }
+        CrushStones();
         // A move that ended normally leaves no pose, open jaw or glow behind (a cancelled one resets in Cancelled)
         bool attacking = Runner != null;
         if (_wasAttacking && !attacking && !IsStaggered && !InTransition) ResetLooks();
@@ -425,6 +471,7 @@ public partial class BossEnemy : SpineBoss
         switch (step.Name)
         {
             case "land": Land(run); return true;
+            case "throw": ThrowSlab(run.Aim); return true;
             case "knuckle": Knuckle(run.Aim); return true;
             case "cinder": return TickCinder(run, elapsed);
         }
@@ -452,7 +499,199 @@ public partial class BossEnemy : SpineBoss
         var wave = GoliathShockwave.Spawn(this, GlobalPosition, ProjectileDamage);
         wave.StartRadius = LandingRadius;
         wave.EndRadius = ShockwaveEnd;
+        wave.Cause = AttackCause;
         TouchDown();
+        if (!Quenched) return;
+        wave.Hot = Ash;
+        wave.Dim = new Color(0.40f, 0.46f, 0.58f);
+        ShatterMarked();
+        RaiseStones(run.Params[run.StepIndex > 2 ? 1 : 0]);
+    }
+
+    // ── The Quenched Goliath's stones ──
+
+    private StoneSlab _slab;
+    private readonly List<StoneBlock> _doomed = new();
+    private Vector2? _shardFrom;
+    protected override Vector2 AttackFrom => _shardFrom ?? GlobalPosition;
+    public override Player.HurtCause AttackCause => _shardFrom != null ? Player.HurtCause.OfBoss(ScreenName, "shard") : base.AttackCause;
+    protected override float FragileGain => Quenched ? ShardBreak : base.FragileGain;
+
+    public void OnStoneBroken() => AddBreak(FragileBreak);
+
+    /// <summary>The floor between the walls, without a band of <paramref name="inset"/> px.</summary>
+    private Rect2 Floor(float inset)
+    {
+        if (GetParent() is not Systems.Room room) return new Rect2(GlobalPosition - new Vector2(600, 600), new Vector2(1200, 1200));
+        float edge = Systems.Room.WallThickness + inset;
+        return new Rect2(room.GlobalPosition + new Vector2(edge, edge), new Vector2(Systems.Room.RoomWidth - 2f * edge, Systems.Room.RoomHeight - 2f * edge));
+    }
+
+    /// <summary>
+    /// Where stones may rise around him: up to two, on opposite sides if there is room, away from the hero and from other stones. Nobody can be walled in:
+    /// a hero fits between two of them, and between one and a wall (the inset of <paramref name="floor"/>). Pure, for the tests.
+    /// </summary>
+    public static List<Vector2> StoneSpots(Rect2 floor, Vector2 him, Vector2 hero, List<Vector2> standing, float roll)
+    {
+        var found = new List<Vector2>();
+        for (int n = 0; n < 2 && standing.Count + found.Count < MaxStones; n++)
+            for (int k = 0; k < 12; k++)
+            {
+                Vector2 at = him + Vector2.FromAngle(roll * Mathf.Tau + n * Mathf.Pi + k * Mathf.Tau / 12f) * StoneDistance;
+                if (!floor.HasPoint(at) || at.DistanceTo(hero) < StoneFromHero) continue;
+                if (standing.Exists(s => s.DistanceTo(at) < StoneDistance) || found.Exists(s => s.DistanceTo(at) < StoneDistance)) continue;
+                found.Add(at);
+                break;
+            }
+        return found;
+    }
+
+    /// <summary>Room for a hero (24x28) between a stone and the wall.</summary>
+    public const float StoneFromWall = StoneBlock.Radius + 38f;
+
+    private void RaiseStones(float roll)
+    {
+        if (!Quenched || IsDead || GetParent() is not Node2D parent) return;
+        var standing = StoneBlock.All(GetTree()).ConvertAll(s => s.GlobalPosition);
+        Vector2 hero = HasPlayer ? Target.GlobalPosition : GlobalPosition + Vector2.Down * 200f;
+        foreach (var at in StoneSpots(Floor(StoneFromWall), GlobalPosition, hero, standing, roll))
+        {
+            var stone = new StoneBlock { Mother = this };
+            parent.AddChild(stone);
+            stone.GlobalPosition = at;
+        }
+    }
+
+    /// <summary>The stones his landing at <paramref name="landing"/> will shatter: they glow while he flies.</summary>
+    private void MarkStones(Vector2 landing)
+    {
+        _doomed.Clear();
+        var near = StoneBlock.All(GetTree(), standing: true).FindAll(s => s.GlobalPosition.DistanceTo(landing) <= ShatterReach);
+        near.Sort((a, b) => a.GlobalPosition.DistanceTo(landing).CompareTo(b.GlobalPosition.DistanceTo(landing)));
+        _doomed.AddRange(near.GetRange(0, Mathf.Min(ShatterMax, near.Count)));
+    }
+
+    private void ShatterMarked()
+    {
+        foreach (var stone in _doomed)
+        {
+            if (!IsInstanceValid(stone) || !stone.Standing) continue;   // broken in time
+            _shardFrom = stone.GlobalPosition;
+            for (int i = 0; i < ShardCount; i++) SpawnBullet(Vector2.FromAngle((i + 0.5f) * Mathf.Tau / ShardCount), EmberSpeed, BulletKind.Fragile);
+            _shardFrom = null;
+            stone.Crumble();
+        }
+        _doomed.Clear();
+    }
+
+    private void ForgetMarked()
+    {
+        foreach (var stone in _doomed) if (IsInstanceValid(stone)) stone.Glow = 0f;
+        _doomed.Clear();
+    }
+
+    /// <summary>He is too heavy for his own stones: walking into one crushes it. So nothing ever holds him.</summary>
+    private void CrushStones()
+    {
+        if (!Quenched || _airborne || IsDead) return;
+        float reach = ((CollisionShape?.Shape as CircleShape2D)?.Radius ?? 26f) + StoneBlock.Radius - 6f;
+        foreach (var stone in StoneBlock.All(GetTree(), standing: true))
+            if (stone.GlobalPosition.DistanceTo(GlobalPosition) < reach) stone.Crumble();
+    }
+
+    /// <summary>Whether something round lies in the lane from him towards the hero, before the hero.</summary>
+    public static bool StandsBetween(Vector2 him, Vector2 hero, Vector2 stone)
+    {
+        Vector2 way = hero - him, to = stone - him;
+        if (way.LengthSquared() < 1f) return false;
+        float along = to.Dot(way.Normalized());
+        return along > 0f && along < way.Length() && Mathf.Abs(to.Dot(way.Normalized().Orthogonal())) <= StoneSlab.HalfWidth + StoneBlock.Radius;
+    }
+
+    /// <summary>He tears up the nearest stone, never the hero's cover, or a piece of the floor.</summary>
+    private void TakeSlab(AttackRunner run)
+    {
+        _slab?.Fade(0.1f);
+        _slab = null;
+        if (GetParent() is not Node2D parent) return;
+        Vector2 hero = HasPlayer ? Target.GlobalPosition : GlobalPosition + Vector2.Down * 80f;
+        StoneBlock taken = null;
+        foreach (var stone in StoneBlock.All(GetTree(), standing: true))
+        {
+            float far = stone.GlobalPosition.DistanceTo(GlobalPosition);
+            if (far <= SlabReach && !StandsBetween(GlobalPosition, hero, stone.GlobalPosition) && (taken == null || far < taken.GlobalPosition.DistanceTo(GlobalPosition))) taken = stone;
+        }
+        Vector2 from = taken?.GlobalPosition ?? GlobalPosition + new Vector2(hero.X >= GlobalPosition.X ? -34f : 34f, 22f);
+        if (taken != null) taken.Fade(0.1f);
+        else SilkFx.Puff(this, from, 8, 12f, new Color(0.55f, 0.61f, 0.70f));
+        _slab = new StoneSlab { From = from, Damage = ProjectileDamage, Cause = AttackCause };
+        parent.AddChild(_slab);
+        HoldSlab(run.Aim, 0f, HeaveWindup);
+    }
+
+    private void HoldSlab(float aim, float elapsed, float remaining)
+    {
+        Vector2 dir = Vector2.FromAngle(aim);
+        if (CurrentDecal != null) CurrentDecal.Length = LaneLength(dir);
+        if (_slab == null || !IsInstanceValid(_slab)) return;
+        // Up over his head at once, and down in front of him right before the throw
+        Vector2 at = _slab.From.Lerp(GlobalPosition + new Vector2(0, -48), Mathf.SmoothStep(0f, 1f, elapsed / 0.25f));
+        at = at.Lerp(GlobalPosition + dir * 16f, Mathf.SmoothStep(0f, 1f, 1f - remaining / 0.12f));
+        _slab.Hold(at, dir);
+    }
+
+    /// <summary>How far a slab gets: to the first stone in the lane or to the wall.</summary>
+    private float LaneLength(Vector2 dir)
+    {
+        Rect2 floor = Floor(StoneSlab.HalfDepth);
+        float far = 1200f;
+        if (dir.X != 0f) far = Mathf.Min(far, ((dir.X > 0f ? floor.End.X : floor.Position.X) - GlobalPosition.X) / dir.X);
+        if (dir.Y != 0f) far = Mathf.Min(far, ((dir.Y > 0f ? floor.End.Y : floor.Position.Y) - GlobalPosition.Y) / dir.Y);
+        // A closed doorway is no hiding place: the slab goes on to a hero who stands in one
+        if (HasPlayer && !Floor(0f).HasPoint(Target.GlobalPosition)) far = Mathf.Max(far, (Target.GlobalPosition - GlobalPosition).Dot(dir));
+        foreach (var stone in StoneBlock.All(GetTree()))
+        {
+            if (!stone.Solid) continue;
+            Vector2 to = stone.GlobalPosition - GlobalPosition;
+            float along = to.Dot(dir);
+            if (along > 0f && Mathf.Abs(to.Dot(dir.Orthogonal())) <= StoneSlab.HalfWidth + StoneBlock.Radius) far = Mathf.Min(far, along - StoneBlock.Radius);
+        }
+        return Mathf.Max(20f, far);
+    }
+
+    private void ThrowSlab(float aim)
+    {
+        Vector2 dir = Vector2.FromAngle(aim);
+        Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.StoneSwing, 0.03f);
+        if (_puppet != null)
+        {
+            _puppet.AimDir = dir;
+            _puppet.SetPose(Puppets.GoliathPuppet.Pose.SweepStrike, 0.35f);
+            ImpactSquash(new Vector2(1.12f, 0.9f), 0.15f);
+        }
+        if (_slab == null || !IsInstanceValid(_slab)) return;
+        _slab.Throw(GlobalPosition, dir, SlabSpeed * SpeedMult, LaneLength(dir) + StoneBlock.Radius + StoneSlab.HalfDepth);
+        _slab = null;
+    }
+
+    /// <summary>Stones and slabs go without a sound or pieces (Break, phase change, death, leaving).</summary>
+    private void ClearStones()
+    {
+        if (!Quenched || !IsInsideTree()) return;
+        _doomed.Clear();
+        _slab = null;
+        foreach (var stone in StoneBlock.All(GetTree())) stone.Fade(0.25f);
+        foreach (var n in GetTree().GetNodesInGroup(StoneSlab.Group)) (n as StoneSlab)?.Fade(0.15f);
+    }
+
+    public override void _ExitTree()
+    {
+        if (Quenched)
+        {
+            foreach (var stone in StoneBlock.All(GetTree())) stone.QueueFree();
+            foreach (var n in GetTree().GetNodesInGroup(StoneSlab.Group)) n.QueueFree();
+        }
+        base._ExitTree();
     }
 
     private void Knuckle(float aim)
@@ -543,7 +782,7 @@ public partial class BossEnemy : SpineBoss
             InitialVelocityMax = 110f,
             ScaleAmountMin = 2f,
             ScaleAmountMax = 4f,
-            Color = new Color(1.0f, 0.6f, 0.25f),
+            Color = Quenched ? new Color(0.70f, 0.74f, 0.82f) : new Color(1.0f, 0.6f, 0.25f),
             ZIndex = 5,
             Name = "CinderPuff"
         };
@@ -567,6 +806,9 @@ public partial class BossEnemy : SpineBoss
         if (run.State is CinderState s)
             foreach (var d in s.Decals) if (IsInstanceValid(d)) d.Finish();
         run.State = null;
+        ForgetMarked();
+        if (_slab != null && IsInstanceValid(_slab)) _slab.Fade(0.15f);   // still in his hands
+        _slab = null;
         // The landing's band belongs to the leap: a Break, a phase change or the boss's death ends it too
         GoliathShockwave.ClearAll(GetTree());
         Velocity = Vector2.Zero;
@@ -598,6 +840,7 @@ public partial class BossEnemy : SpineBoss
     protected override void OnBreakStart()
     {
         base.OnBreakStart();
+        ClearStones();
         if (_puppet == null) return;
         _puppet.SetPose(Puppets.GoliathPuppet.Pose.Kneel, BreakDuration);
         _puppet.Squash = new Vector2(1.15f, 0.82f);
@@ -613,6 +856,8 @@ public partial class BossEnemy : SpineBoss
 
     protected override void OnPhaseStart(int phase)
     {
+        ClearStones();
+        RaiseStones(Rng.Params.Randf());
         if (_puppet == null) return;
         // The furnace wakes: a roar with fists raised, and the cracks burn hotter from now on
         _puppet.SetPose(Puppets.GoliathPuppet.Pose.Raise, 1.1f);
@@ -627,6 +872,7 @@ public partial class BossEnemy : SpineBoss
 
     protected override void Die()
     {
+        ClearStones();
         base.Die();
         if (_puppet == null || KeepsPose) return;
         ResetLooks();

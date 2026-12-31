@@ -1560,7 +1560,7 @@ public partial class RoomManager : Node2D
     {
         1 => Bosses.ShadowWeaverBoss.NameOf(BossForms.Here(floor)),
         2 => Bosses.VeilSovereignBoss.BossName,
-        _ => Bosses.BossEnemy.BossName
+        _ => Bosses.BossEnemy.NameOf(BossForms.Here(floor))
     };
 
     private PackedScene GetBossSceneForFloor(int floor)

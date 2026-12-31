@@ -399,7 +399,7 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     public override void OnMeleeHit(Vector2 slashDirection)
     {
         if (IsDead || InTransition || IsBroken || _runner?.CurrentTelegraph?.Parryable != true) return;
-        Systems.GameEvents.RaiseBossParried(DisplayName, _runner.Attack.Id);
+        Systems.GameEvents.RaiseBossParried(ScreenName, _runner.Attack.Id);
         CancelAttack();
         WasParried = true;
         _reelLeft = ReelTime;
@@ -418,7 +418,8 @@ public abstract partial class SpineBoss : BossBase, IAttackHost
     protected virtual void OnReelEnd() { }
 
     /// <summary>A fragile bullet of this boss was popped.</summary>
-    public void OnFragilePopped(EnemyProjectile bullet) => AddBreak(FragileBreak);
+    public void OnFragilePopped(EnemyProjectile bullet) => AddBreak(FragileGain);
+    protected virtual float FragileGain => FragileBreak;
 
     /// <summary>A parryable bullet of this boss was deflected by a blade.</summary>
     public void OnParryableDeflected(EnemyProjectile bullet) => AddBreak(NeedleBreak);

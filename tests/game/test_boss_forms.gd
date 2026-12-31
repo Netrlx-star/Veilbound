@@ -4,6 +4,7 @@ extends SceneTree
 # - Dealing: one of the first two bosses of every three floors, about half and half, turned around on floors 4 to 6, never the third.
 # - Off in Trials, stations, the demo and runs from an older dungeon; on in the Daily Rite.
 # - The known bosses' shuffles are what they were; a form begins each phase with its own move.
+# - The Quenched Goliath: his names, his stones (cover for both, never in the way for good), his slab, the shards, and that nothing of it outlives him.
 # - The Moulted Weaver: her names, and her skin. It is a shadow until its warning; then one blow breaks it and feeds her meter, or it fires.
 
 const WEAVER_CLASS := "ShadowWeaverBoss"
@@ -129,6 +130,13 @@ func decks() -> void:
 	ok("her_decks", parts == ["veil_step,veil_step,veil_step,silk_snare,spindle_spiral,spindle_spiral|veil_step",
 		"veil_step2,veil_step2,veil_step2,silk_snare,spindle_spiral,egg_clutch,loom_lattice,loom_lattice|veil_step2",
 		"veil_step2,veil_step2,silk_snare2,spindle_spiral2,egg_clutch,loom_lattice2,widows_crown,widows_crown|veil_step2"], parts)
+	for i in range(1, 201):
+		for phase in 2:
+			var picks: PackedStringArray = lab.DeckSequence("BossEnemy:quenched", str(i * 31), 1, phase, 9, "far").get_slice("|", 0).split(",")
+			if phase == 0 and picks[0] != "slab_heave": wrong += 1
+	ok("his_slab_opens_the_fight", wrong == 0, wrong)
+	ok("his_decks", lab.Deck("BossEnemy:quenched", 0) == "crater_leap,crater_leap,slab_heave,slab_heave,knuckle_sweep,knuckle_sweep|slab_heave"
+		and lab.Deck("BossEnemy:quenched", 1).begins_with("twin_leap,twin_leap,cinder_rain,slab_heave2,slab_heave2,knuckle_sweep,knuckle_sweep|"), [lab.Deck("BossEnemy:quenched", 0), lab.Deck("BossEnemy:quenched", 1)])
 	ok("the_audit_finds_nothing", lab.AuditAll() == "", lab.AuditAll())
 
 # ── The Moulted Weaver ──
@@ -237,6 +245,299 @@ func skin() -> void:
 		ok(by + "_no_tear_comes", most == 0, most)
 		await ticks(330)   # her meter runs down again
 
+# ── The Quenched Goliath ──
+
+const SLOWEST := 160.0   # px/s, the Mummer's worst roll
+
+func his_seed() -> String:
+	for i in range(1, 50):
+		if lab.FormOn(str(i), 1) == "quenched": return str(i)
+	return ""
+
+func to_him() -> void:
+	await new_run(his_seed())
+	pl().DebugInvincible = true
+	rm().EnterRoom(rm().DebugFindRoom(2), "center")
+	await ticks(5)
+	for e in live("enemies"):
+		if e.has_method("DebugEndIntro"): boss = e
+
+func stones() -> Array: return live("boss_stones").filter(func(s: Node) -> bool: return not s.IsGone)
+func slabs() -> Array: return live("boss_slabs").filter(func(s: Node) -> bool: return not s.IsGone)
+func mid() -> Vector2: return rm().CurrentRoom.global_position + Vector2(640, 360)
+func lanes_shown() -> Array: return live("boss_telegraphs").filter(func(d: Node) -> bool: return d.Kind == 1 and d.modulate.a > 0.99)
+
+func put_stone(at: Vector2, rise: bool = true) -> Node:
+	var s: Node = load("res://scripts/bosses/StoneBlock.cs").new()
+	s.Mother = boss
+	rm().CurrentRoom.add_child(s)
+	s.global_position = at
+	if rise: await ticks(34)
+	return s
+
+## Nothing going on, no stones, him at `him` and the hero at `at`.
+func set_up(him: Vector2, at: Vector2) -> void:
+	await until(func() -> bool: return boss.DebugRunner() == "" and slabs().is_empty(), 8.0)
+	for s in stones(): s.Fade(0.0)
+	for t in tears(): t.Despawn()
+	boss.global_position = him
+	boss.velocity = Vector2.ZERO
+	pl().global_position = at
+	await ticks(3)
+
+func his_names() -> void:
+	ok("he_is_the_form", boss.Form == "quenched")
+	ok("the_splash_says_his_name", shown("QUENCHED GOLIATH") and shown("The stone still obeys."))
+	ok("his_records_keep_the_known_name", boss.DisplayName == "VEIL GOLIATH", boss.DisplayName)
+	boss.DebugHoldAttacks = true
+	boss.DebugEndIntro()
+	boss.TakeDamage(1.0, false)
+	await ticks(60)
+	ok("the_health_bar_says_his_name", shown("💀  QUENCHED GOLIATH"))
+	ok("his_entrance_raises_two", stones().size() == 2, stones().size())
+
+func stones_rise() -> void:
+	var r: PackedFloat32Array = lab.StoneReport()
+	ok("never_more_than_four", r[0] == 4.0, r[0])
+	ok("never_close_to_the_hero", r[1] >= 60.0, r[1])
+	ok("a_hero_fits_between_two", r[2] >= 90.0 - 0.01, r[2])
+	ok("and_past_the_wall", r[3] >= 60.0 - 0.01, r[3])
+	ok("hardly_a_landing_without_one", r[4] < 150.0, r[4])
+
+	# A landing: two marks first, no embers, and they don't hurt
+	await set_up(mid(), mid() + Vector2(200, 60))
+	boss.DebugForceAttack("crater_leap")
+	await until(func() -> bool: return boss.DebugAirborne(), 3.0)
+	pl().global_position = mid() + Vector2(0, 250)   # out of the circle, or the hero would swallow every ember
+	await until(func() -> bool: return not boss.DebugAirborne(), 3.0)
+	await ticks(2)
+	ok("a_landing_raises_two", stones().size() == 2 and stones().all(func(s: Node) -> bool: return not s.Standing and absf(s.global_position.distance_to(boss.global_position) - 90.0) < 1.0), stones().size())
+	await ticks(32)
+	ok("no_embers", tears().is_empty(), tears().size())
+	ok("half_a_second_later_they_stand", stones().size() == 2 and stones().all(func(s: Node) -> bool: return s.Standing and s.Solid))
+
+	# Solid only once nobody stands in it, then it stops the hero
+	await set_up(mid() + Vector2(-300, 0), mid())
+	var s := await put_stone(mid())
+	ok("not_solid_on_the_hero", s.Standing and not s.Solid)
+	pl().global_position = mid() + Vector2(-60, 0)
+	await ticks(3)
+	Input.action_press("move_right")
+	await ticks(60)
+	Input.action_release("move_right")
+	ok("then_it_stops_the_hero", s.Solid and pl().global_position.x < mid().x - 30.0, pl().global_position.x - mid().x)
+
+	# It goes after ten seconds; he crushes it by walking, and nobody gets anything for it
+	s = await put_stone(mid() + Vector2(0, 200), false)
+	await ticks(620)
+	ok("it_stands_ten_seconds", is_instance_valid(s) and s.Standing)
+	await ticks(40)
+	ok("and_goes", not is_instance_valid(s) or s.IsGone)
+	await set_up(mid() + Vector2(-90, 0), mid() + Vector2(250, 0))
+	s = await put_stone(mid())
+	await until(func() -> bool: return not is_instance_valid(s) or s.IsGone, 4.0)
+	ok("he_walks_through_it", (not is_instance_valid(s) or s.IsGone) and boss.BreakMeter == 0.0 and tears().is_empty(), boss.BreakMeter)
+
+func stones_break() -> void:
+	for by: String in ["slash", "tears", "bomb"]:
+		await set_up(mid() + Vector2(-400, -150), mid() + Vector2(0, 90))
+		var s := await put_stone(mid())
+		var before: float = boss.BreakMeter
+		var shots := 0
+		match by:
+			"slash":
+				var arc: Node = load("res://scripts/player/SwordSlashArc.cs").new()
+				arc.SlashDirection = Vector2.UP
+				rm().CurrentRoom.add_child(arc)
+				arc.global_position = mid() + Vector2(0, 40)
+			"tears":
+				# Two leave it standing
+				s.HitByShot(); s.HitByShot()
+				shots = 1 if s.Standing else 0
+				Input.action_press("shoot_up")
+			"bomb":
+				var bomb: Node = load("res://scenes/items/BombEntity.tscn").instantiate()
+				bomb.FuseTime = 0.05
+				rm().CurrentRoom.add_child(bomb)
+				bomb.global_position = mid() + Vector2(60, 0)
+		await until(func() -> bool: return not is_instance_valid(s) or s.IsGone, 1.5)
+		Input.action_release("shoot_up")
+		ok(by + "_break_a_stone", (not is_instance_valid(s) or s.IsGone) and (by != "tears" or shots == 1))
+		ok(by + "_feed_his_meter", absf(boss.BreakMeter - before - 10.0) < 1.5, boss.BreakMeter - before)
+		await ticks(330)
+
+func slab() -> void:
+	# Torn out of the floor: the lane first, then as wide as the lane and at its speed
+	await set_up(mid() + Vector2(-200, 0), mid() + Vector2(100, 0))
+	boss.DebugForceAttack("slab_heave")
+	await ticks(3)
+	ok("the_lane_is_warned", lanes_shown().size() == 1 and lanes_shown()[0].Width == 48.0 and slabs().size() == 1 and not slabs()[0].Flying and root.get_node("AudioManager").DebugPlayed("WarnHeave") >= 1)
+	await until(func() -> bool: return slabs()[0].Flying, 2.0)
+	var s: Node = slabs()[0]
+	var was: Vector2 = s.global_position
+	await ticks(10)
+	ok("its_speed", absf(s.global_position.distance_to(was) - 70.0 * boss.SpeedMult) < 8.0, s.global_position.distance_to(was))
+	await until(func() -> bool: return slabs().is_empty(), 4.0)
+	ok("it_ends_at_the_wall", rm().CurrentRoom.global_position.x + 1280.0 - 64.0 - was.x > 300.0 and slabs().is_empty())
+
+	# It hurts once, half a heart, and names itself
+	await set_up(mid() + Vector2(-200, 0), mid() + Vector2(100, 0))
+	pl().DebugInvincible = false
+	pl().DebugSetHealthPool(40)
+	boss.DebugForceAttack("slab_heave")
+	await until(func() -> bool: return pl().DebugHurtBy != "", 3.0)
+	await until(func() -> bool: return slabs().is_empty(), 4.0)
+	ok("half_a_heart", pl().DebugSnapshot()["hp"] == 39, pl().DebugSnapshot()["hp"])
+	ok("the_end_page_names_the_slab", pl().DebugHurtBy == "the Quenched Goliath's slab", pl().DebugHurtBy)
+	pl().DebugInvincible = true
+
+	# A closed doorway is no hiding place
+	await set_up(mid() + Vector2(0, -60), rm().CurrentRoom.global_position + Vector2(640, 20))
+	pl().DebugSetHealthPool(40)
+	pl().DebugInvincible = false
+	boss.DebugForceAttack("slab_heave")
+	await until(func() -> bool: return slabs().size() == 1 and slabs()[0].Flying, 3.0)
+	await until(func() -> bool: return slabs().is_empty(), 4.0)
+	ok("it_reaches_into_a_doorway", pl().DebugSnapshot()["hp"] == 39, [pl().DebugSnapshot()["hp"], pl().global_position - rm().CurrentRoom.global_position])
+	pl().DebugInvincible = true
+
+	# The nearest stone, never the hero's cover
+	await set_up(mid() + Vector2(-200, 0), mid() + Vector2(100, 0))
+	var cover := await put_stone(boss.global_position + Vector2(100, 0))
+	var side := await put_stone(boss.global_position + Vector2(-20, 105))
+	boss.DebugForceAttack("slab_heave")
+	await ticks(2)
+	ok("he_takes_the_stone_beside_him", is_instance_valid(cover) and not cover.IsGone and (not is_instance_valid(side) or side.IsGone) and slabs()[0].From.distance_to(boss.global_position) > 90.0)
+	ok("the_lane_ends_at_the_cover", lanes_shown()[0].Length < 100.0, lanes_shown()[0].Length)
+	pl().DebugInvincible = false
+	pl().DebugSetHealthPool(40)
+	await until(func() -> bool: return slabs().is_empty(), 4.0)
+	ok("cover_holds_and_breaks", pl().DebugSnapshot()["hp"] == 40 and (not is_instance_valid(cover) or cover.IsGone) and boss.BreakMeter < 0.1, [pl().DebugSnapshot()["hp"], boss.BreakMeter])
+	pl().DebugInvincible = true
+	var wrong := 0
+	for i in 500:
+		var hero_at := Vector2.from_angle(i * 0.7) * (60.0 + i % 300)
+		var far := hero_at.length()
+		if not lab.StandsBetween(Vector2.ZERO, hero_at, hero_at.normalized() * far * 0.5): wrong += 1
+		var beside := hero_at.normalized().orthogonal()
+		if not lab.StandsBetween(Vector2.ZERO, hero_at, hero_at * 0.5 + beside * 44.0) or lab.StandsBetween(Vector2.ZERO, hero_at, hero_at * 0.5 + beside * 48.0): wrong += 1
+		if lab.StandsBetween(Vector2.ZERO, hero_at, -hero_at.normalized() * 60.0) or lab.StandsBetween(Vector2.ZERO, hero_at, hero_at.normalized().orthogonal() * 60.0): wrong += 1
+	ok("what_counts_as_cover", wrong == 0, wrong)
+
+	# A blade neither cuts it nor sends it back
+	await set_up(mid() + Vector2(-200, 0), mid() + Vector2(150, 0))
+	boss.DebugForceAttack("slab_heave")
+	await until(func() -> bool: return slabs()[0].Flying, 2.0)
+	s = slabs()[0]
+	var heading: float = s.rotation
+	await until(func() -> bool: return s.global_position.x > mid().x, 2.0)
+	var arc: Node = load("res://scripts/player/SwordSlashArc.cs").new()
+	arc.SlashDirection = Vector2.LEFT
+	rm().CurrentRoom.add_child(arc)
+	arc.global_position = s.global_position + Vector2(30, 0)
+	await ticks(6)
+	ok("no_blade_turns_it", is_instance_valid(s) and s.Flying and not s.IsGone and s.rotation == heading)
+
+	# Two in the second phase
+	await set_up(mid() + Vector2(-200, 0), mid() + Vector2(150, 0))
+	var thrown := {}
+	boss.DebugForceAttack("slab_heave2")
+	while boss.DebugRunner() != "":
+		for n in slabs():
+			if n.Flying: thrown[n.get_instance_id()] = true
+		await physics_frame
+	ok("two_with_his_second_heave", thrown.size() == 2, thrown.size())
+
+## The slowest hero walks once the aim locks. Returns how much it cost.
+func walk_from_slab(him: Vector2, at: Vector2, ways: Array) -> int:
+	var worst := 0
+	for way: Vector2 in ways:
+		await set_up(him, at)
+		pl().DebugInvincible = false
+		pl().DebugSetHealthPool(40)
+		boss.DebugForceAttack("slab_heave")
+		await until(func() -> bool: return not lanes_shown().is_empty() and lanes_shown()[0].Locked, 2.0)
+		for i in 90:
+			pl().global_position += way * SLOWEST / 60.0
+			await physics_frame
+		worst = maxi(worst, 40 - int(pl().DebugSnapshot()["hp"]))
+		pl().DebugInvincible = true
+	return worst
+
+func slowest_hero() -> void:
+	var origin: Vector2 = rm().CurrentRoom.global_position
+	var open: int = await walk_from_slab(mid() + Vector2(-90, 0), mid(), [Vector2.UP, Vector2.DOWN])
+	ok("the_slowest_hero_walks_out_of_it", open == 0, open)
+	var corner: int = await walk_from_slab(origin + Vector2(180, 180), origin + Vector2(80, 82), [Vector2.RIGHT, Vector2.DOWN])
+	ok("out_of_a_corner_too", corner == 0, corner)
+
+func shards() -> void:
+	await set_up(mid() + Vector2(-250, 0), mid())
+	var near: Array[Node] = []
+	for at: Vector2 in [Vector2(0, -90), Vector2(95, 40), Vector2(-95, 45), Vector2(200, 0)]: near.append(await put_stone(mid() + at, false))
+	await ticks(34)
+	boss.DebugForceAttack("crater_leap")
+	await until(func() -> bool: return boss.DebugAirborne(), 3.0)
+	await ticks(36)
+	var glowing := near.filter(func(s: Node) -> bool: return is_instance_valid(s) and s.Glow > 0.3)
+	ok("two_stones_glow_while_he_flies", glowing.size() == 2 and not glowing.has(near[3]), glowing.size())
+	await until(func() -> bool: return not boss.DebugAirborne(), 3.0)
+	await ticks(3)
+	ok("twelve_shards", tears().size() == 12 and tears().all(func(t: Node) -> bool: return t.Kind == 1 and absf(t.Speed - 160.0 * boss.SpeedMult) < 0.1), tears().size())
+	ok("only_the_glowing_ones_burst", glowing.all(func(s: Node) -> bool: return not is_instance_valid(s) or s.IsGone) and near.filter(func(s: Node) -> bool: return is_instance_valid(s) and not s.IsGone).size() == 2)
+	var before: float = boss.BreakMeter
+	tears()[0].Pop()
+	ok("a_shard_feeds_two", absf(boss.BreakMeter - before - 2.0) < 0.2, boss.BreakMeter - before)
+	pl().DebugInvincible = false
+	pl().DebugSetHealthPool(40)
+	pl().DebugInvincible = true
+	pl().global_position = mid() + Vector2(-250, 150)   # out of him first: a jump out of his body counts as a touch
+	await until(func() -> bool: return live("boss_shockwaves").is_empty(), 2.0)
+	pl().DebugInvincible = false
+	var far := tears().filter(func(t: Node) -> bool: return (t.global_position + t.Direction * 30.0).distance_to(boss.global_position) > 120.0)
+	pl().global_position = far[0].global_position + far[0].Direction * 30.0
+	await until(func() -> bool: return pl().DebugSnapshot()["hp"] < 40, 1.0)
+	ok("the_end_page_names_the_shards", pl().DebugHurtBy == "the Quenched Goliath's shards", pl().DebugHurtBy)
+	pl().DebugInvincible = true
+	# Broken in time, a stone has no shards
+	await set_up(mid() + Vector2(-250, 0), mid())
+	var s := await put_stone(mid() + Vector2(0, -90))
+	boss.DebugForceAttack("crater_leap")
+	await until(func() -> bool: return boss.DebugAirborne(), 3.0)
+	await until(func() -> bool: return s.Glow > 0.94, 2.0)
+	s.Break()
+	await until(func() -> bool: return not boss.DebugAirborne(), 3.0)
+	await ticks(3)
+	ok("broken_in_time_no_shards", tears().is_empty(), tears().size())
+
+func gone_with_him() -> void:
+	await set_up(mid() + Vector2(-200, 0), mid() + Vector2(200, 0))
+	await put_stone(mid() + Vector2(0, 150))
+	boss.DebugForceAttack("slab_heave")
+	await ticks(10)
+	boss.DebugAddBreak(100.0)
+	await ticks(2)
+	ok("a_break_takes_stones_and_slab", boss.IsBroken and stones().is_empty() and slabs().is_empty() and tears().is_empty())
+	await until(func() -> bool: return not boss.IsBroken, 5.0)
+	var s := await put_stone(mid() + Vector2(0, 150))
+	boss.TakeDamage(boss.MaxHealth * 0.6, false)
+	await until(func() -> bool: return boss.InTransition, 1.0)
+	ok("the_second_phase_takes_them_and_raises_two", s.IsGone and stones().size() == 2 and shown("THE STONE WAKES"), stones().size())
+	await until(func() -> bool: return not boss.InTransition, 4.0)
+	boss.get_parent().remove_child(boss)
+	await ticks(2)
+	ok("they_go_when_he_is_taken_away", live("boss_stones").is_empty() and live("boss_slabs").is_empty())
+	boss.queue_free()
+	await to_him()
+	boss.DebugHoldAttacks = true
+	boss.DebugEndIntro()
+	await ticks(70)
+	boss.DebugForceAttack("slab_heave")
+	await until(func() -> bool: return not slabs().is_empty() and slabs()[0].Flying, 2.0)
+	boss.DebugKill()
+	await ticks(3)
+	ok("his_death_takes_them", stones().is_empty() and slabs().is_empty())
+
 func gone_with_her() -> void:
 	var h := await shed()
 	await until(func() -> bool: return step() == 4, 4.0)
@@ -272,6 +573,14 @@ func run() -> void:
 	dealing()
 	decks()
 	await where_it_is_on()
+	await to_him()
+	await his_names()
+	await stones_rise()
+	await stones_break()
+	await slab()
+	await slowest_hero()
+	await shards()
+	await gone_with_him()
 	await to_her()
 	await names()
 	await skin()

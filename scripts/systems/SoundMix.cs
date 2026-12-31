@@ -18,7 +18,7 @@ public static class SoundMix
     public static SoundInfo Of(SfxType type) => type switch
     {
         >= SfxType.WarnBlade and <= SfxType.BossDeath => new(Cue, Cues),
-        SfxType.Parry or SfxType.PlayerHurt or SfxType.ChargerWarn or SfxType.GuardWarn or SfxType.WarnHusk or SfxType.BossIntro => new(Cue, Cues),
+        SfxType.Parry or SfxType.PlayerHurt or SfxType.ChargerWarn or SfxType.GuardWarn or SfxType.WarnHusk or SfxType.WarnHeave or SfxType.BossIntro => new(Cue, Cues),
 
         SfxType.KillWet or SfxType.KillHeavy or SfxType.KillBrittle or SfxType.HitHeavy
             or SfxType.BombExplosion or SfxType.Fireball or SfxType.Censer => new(2, Hits),

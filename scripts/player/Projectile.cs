@@ -231,6 +231,7 @@ public partial class Projectile : Area2D
         if (body is StaticBody2D)
         {
             if (body is Environments.RoomObstacle obstacle) obstacle.TakeDamage(Damage);   // a pot breaks, a stone doesn't
+            else if (body.GetParent() is Bosses.StoneBlock stone) stone.HitByShot();
             foreach (var b in Behaviours)
                 if (b.OnHitWall(this, body)) return;
             EndedOnWall = true;

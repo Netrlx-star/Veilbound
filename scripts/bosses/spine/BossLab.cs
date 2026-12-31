@@ -22,6 +22,44 @@ public partial class BossLab : RefCounted
         return string.Join(",", part.Deck) + "|" + part.First;
     }
 
+    /// <summary>
+    /// The Quenched Goliath's stones over 3000 landings, a third of them in corners: "most at once, least px to the hero, between two, to the wall, landings without any".
+    /// </summary>
+    public float[] StoneReport()
+    {
+        var rnd = new System.Random(77);
+        var room = new Rect2(64, 64, 1152, 592);
+        float to = BossEnemy.StoneFromWall;
+        var floor = room.Grow(-to);
+        int most = 0, none = 0;
+        float hero = 9999f, between = 9999f, wall = 9999f;
+        for (int n = 0; n < 300; n++)
+        {
+            var standing = new List<Vector2>();
+            for (int landing = 0; landing < 10; landing++)
+            {
+                // The oldest stones may have gone in the meantime
+                if (standing.Count > 0 && rnd.Next(3) == 0) standing.RemoveAt(0);
+                var him = new Vector2(92 + (float)rnd.NextDouble() * 1096, 92 + (float)rnd.NextDouble() * 536);
+                if (landing % 3 == 0) him = new Vector2(rnd.Next(2) == 0 ? 92 : 1188, rnd.Next(2) == 0 ? 92 : 628);
+                var at = him + Vector2.FromAngle((float)rnd.NextDouble() * Mathf.Tau) * (float)rnd.NextDouble() * 160f;
+                var spots = BossEnemy.StoneSpots(floor, him, at, standing, (float)rnd.NextDouble());
+                if (spots.Count == 0 && standing.Count < BossEnemy.MaxStones) none++;
+                foreach (var s in spots)
+                {
+                    hero = Mathf.Min(hero, s.DistanceTo(at));
+                    wall = Mathf.Min(wall, Mathf.Min(Mathf.Min(s.X - room.Position.X, room.End.X - s.X), Mathf.Min(s.Y - room.Position.Y, room.End.Y - s.Y)));
+                    foreach (var o in standing) between = Mathf.Min(between, s.DistanceTo(o));
+                    standing.Add(s);
+                }
+                most = System.Math.Max(most, standing.Count);
+            }
+        }
+        return [most, hero, between, wall, none];
+    }
+
+    public bool StandsBetween(Vector2 him, Vector2 hero, Vector2 stone) => BossEnemy.StandsBetween(him, hero, stone);
+
     /// <summary>Number of spine bosses in the catalog.</summary>
     public int BossCount() => BossCatalog.All.Count;
 
