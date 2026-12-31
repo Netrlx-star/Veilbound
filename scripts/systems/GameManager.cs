@@ -365,8 +365,12 @@ public partial class GameManager : Node
     /// </summary>
     public void EndRun(bool victory = false) => Finish(victory ? RunEnding.Home : RunEnding.Fell);
 
+    private int _finished = -1;   // the RunNumber that has ended: a portal still at work can't end the same run again
+
     private void Finish(RunEnding how)
     {
+        if (_finished == RunNumber) return;
+        _finished = RunNumber;
         bool victory = RunWon || how == RunEnding.Home;
         Ending = how;
         IsRunActive = false;
@@ -526,6 +530,8 @@ public partial class GameManager : Node
     /// <summary>The Path the last run opened, "" for none (test helper).</summary>
     public string DebugPathOpened() => ProgressionManager.Instance?.PathOpened?.Id ?? "";
     public int DebugBosses() => ProgressionManager.Instance?.BossesThisRun ?? -1;
+    /// <summary>The score of a run in this version of the game; the server has the same formula (debug/test helper).</summary>
+    public int DebugRunScore(int floor, int rooms, int kills, int items, int mode, bool won) => DatabaseManager.CalculateRunScore(floor, rooms, kills, items, (DifficultyMode)mode, won);
     public void DebugBossDefeated(int floor) => GameEvents.RaiseBossDefeated("test", floor);
     public void DebugNamedBossDefeated(string name, int floor) => GameEvents.RaiseBossDefeated(name, floor);
     public void DebugOldCounter(string key, long value) => ProgressionManager.Instance?.DebugOldCounter(key, value);
@@ -561,6 +567,9 @@ public partial class GameManager : Node
     public int DebugSchemaVersion() => ProgressionStore.CurrentVersion();
 
     /// <summary>Every run stored on this PC, oldest first (debug/test helper).</summary>
+    public string DebugLastResult() => RunHistory.Last?.FullResult();
+    public void DebugSaveNow() { SaveManager.SaveCurrentRun(); SaveManager.FinishWriting(); }
+    public bool DebugSavedRunIsWon() => SaveManager.LoadRun() is { IsWon: true };
     public Godot.Collections.Array<Godot.Collections.Dictionary> DebugRunHistory() => RunHistory.DebugAll();
 
     /// <summary>Makes the database one of an older version again and upgrades it anew (debug/test helper).</summary>

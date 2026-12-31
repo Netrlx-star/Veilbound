@@ -113,6 +113,9 @@ public sealed class RunRecord
 
     public string Result() => Victory ? WonHow() : GivenUp ? $"Given up on floor {Floor}" : $"Floor {Floor}, {KilledBy}";
 
+    /// <summary>The same with who ended a run that was won before; the Chronicle's line has no room for it.</summary>
+    public string FullResult() => Victory && KilledBy != "" ? $"{Result()}, {KilledBy}" : Result();
+
     private string WonHow() => GivenUp ? $"Won, left on floor {Floor}" : KilledBy != "" ? $"Won, fell on floor {Floor}" : "Won";
 
     public static string Time(double seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:D2}";

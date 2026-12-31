@@ -147,10 +147,13 @@ func fell() -> void:
 	var r: Dictionary = stored()[-1]
 	ok("a_later_death_is_a_win", not gm.IsRunActive and one_more(before, "bladesmith") and r.Floor == "4" and r.GivenUp == "0", tally("bladesmith"))
 	ok("and_a_death", gm.DebugCounter("deaths") == deaths + 1 and r.KilledBy != "", r.KilledBy)
+	ok("the_chronicle_says_who", gm.DebugLastResult() == "Won, fell on floor 4, " + r.KilledBy, gm.DebugLastResult())
 	ok("it_looks_like_a_death", words("TitleLabel").contains("SUCCUMBED") and words("SubtitleLabel").contains("Won, fell on floor 4") and not words("SubtitleLabel").contains("victorious"), words("SubtitleLabel"))
 	ok("offers_hard", over().find_child("HarderButton", true, false).visible)
 	ok("anvil", gm.DebugPathOpened() == "anvil", gm.DebugPathOpened())
 	var score := int(words("ScoreBannerLabel").replace(",", "").to_int())
+	# The same numbers as in tests/cloud/api_test.mjs: the server has to give the same score
+	ok("the_score_the_server_gives", gm.DebugRunScore(5, 30, 150, 12, 1, true) == 20453 and gm.DebugRunScore(5, 30, 150, 12, 1, false) == 17753, gm.DebugRunScore(5, 30, 150, 12, 1, true))
 	ok("the_score_has_the_win", score >= 4 * 500 + 2000, words("ScoreBannerLabel"))
 	await ticks(60)
 	var frame: Control = over().get_node("%PanelContainer")
@@ -172,6 +175,9 @@ func restarted() -> void:
 	ok("restart_counts_once", one_more(before, "sundered") and r.GivenUp == "1" and r.KilledBy == "", tally("sundered"))
 	before = tally("sundered")
 	paused = false
+	gm.EndRun(true)   # the portal's last step, a moment too late
+	await ticks(5)
+	ok("never_counted_twice", tally("sundered") == before, tally("sundered"))
 	gm.RestartRun()
 	await ready_run()
 	ok("and_again_starts_anew", gm.IsRunActive and gm.CurrentFloor == 1 and not gm.DebugRunWon() and tally("sundered") == before)
@@ -243,6 +249,13 @@ func together() -> void:
 		await ticks(1)
 	ok("fallen", hero().DebugSnapshot()["hp"] == 0, hero().DebugSnapshot()["hp"])
 	boss().DebugKill()
+	await ticks(2)
+	gm.DebugSaveNow()
+	var saved := FileAccess.get_file_as_string(SAVE).replace("\"BossesBeaten\": 1", "\"BossesBeaten\": 3")   # this run skipped two bosses
+	var f := FileAccess.open(SAVE, FileAccess.WRITE)
+	f.store_string(saved)
+	f.close()
+	ok("nor_in_the_save", saved.contains("\"RunWon\": false") and saved.contains("\"BossesBeaten\": 3") and not gm.DebugSavedRunIsWon(), saved.length())
 	for i in 400:
 		if not gm.IsRunActive: break
 		await ticks(1)

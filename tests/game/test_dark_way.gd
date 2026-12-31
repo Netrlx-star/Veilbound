@@ -210,7 +210,7 @@ func older_runs() -> void:
 	await ticks(70)
 	gm.DebugFinishSaving()
 	for path: String in ["user://veilbound_run_guest.json", "user://veilbound_run_guest.json.bak"]:
-		var text := FileAccess.get_file_as_string(path).replace("\"ContentVersion\":4", "\"ContentVersion\":3").replace("\"ContentVersion\": 4", "\"ContentVersion\": 3")
+		var text := FileAccess.get_file_as_string(path).replace("\"ContentVersion\": %d" % gm.RunContentVersion, "\"ContentVersion\": 3")
 		var f := FileAccess.open(path, FileAccess.WRITE)
 		f.store_string(text)
 		f.close()

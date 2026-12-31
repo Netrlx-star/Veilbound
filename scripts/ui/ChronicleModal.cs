@@ -168,7 +168,7 @@ public partial class ChronicleModal : Control
         if (_open != null) return;
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 8);
-        box.AddChild(RunPanel.Of(r, $"{Date(r)} · {r.Difficulty} · {RunRecord.Time(r.Seconds)}\n{r.Result()}"));
+        box.AddChild(RunPanel.Of(r, $"{Date(r)} · {r.Difficulty} · {RunRecord.Time(r.Seconds)}\n{r.FullResult()}"));
         box.AddChild(Text($"Seed {r.Seed} · dungeon version {r.ContentVersion}", 13, UiTheme.TextDim, HorizontalAlignment.Center));
         var row = Row(box);
         var back = Push(row, "Back", "▸ BACK", Shut);

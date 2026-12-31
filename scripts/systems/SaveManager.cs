@@ -87,11 +87,11 @@ public class SavedRunData
     public int PowerHits { get; set; } = 0;
     public int BossesBeaten { get; set; } = -1;                       // -1 = not saved (older save)
 
-    public bool RunWon { get; set; }
+    public bool? RunWon { get; set; }
 
     /// <summary>The boss of floor 3 is beaten. Older saves don't say it, but count the bosses.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsWon => RunWon || BossCount() >= 3;
+    public bool IsWon => RunWon ?? BossCount() >= 3;
 
     /// <summary>A file cut off by a crash or a full disk can still be valid JSON, but not a run.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

@@ -604,8 +604,8 @@ public partial class RoomManager : Node2D
         if (_player != null)
         {
             string oppositeDir = GetOppositeDirection(fromDirection);
-            // Continue in an open fight: at a door, because stones can stand in the middle of the room
-            if (_restoring && _grid[gridPos.X, gridPos.Y] == 1 && !_clearedRooms.Contains(gridPos) && gridPos != new Vector2I(GridCenter, GridCenter))
+            // Continue in an open fight: at a door, because stones or the boss can stand in the middle of the room
+            if (_restoring && _grid[gridPos.X, gridPos.Y] is 1 or 2 && !_clearedRooms.Contains(gridPos) && gridPos != new Vector2I(GridCenter, GridCenter))
                 oppositeDir = room.HasBottomDoor ? "bottom" : room.HasTopDoor ? "top" : room.HasLeftDoor ? "left" : "right";
             _player.GlobalPosition = room.GetPlayerSpawnPosition(oppositeDir);
         }
@@ -1587,6 +1587,7 @@ public partial class RoomManager : Node2D
         var boss = bossScene.Instantiate<Bosses.BossBase>();
         boss.Position = new Vector2(Room.RoomWidth / 2.0f, Room.RoomHeight / 2.0f);
         using (var bossRng = RunRng.ForRoom("boss", floor, gridPos)) boss.SpawnSeed = bossRng.Randi() + 1ul;   // decides its drop
+        if (_restoring) boss.HarmlessFor = 0.5f;   // the hero was put into the middle first, and for a moment the physics still has them there
         boss.SpawnFloor = floor;
         boss.SpawnDifficulty = mode;
         boss.Form = BossForms.Here(floor);

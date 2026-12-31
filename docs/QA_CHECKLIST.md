@@ -46,6 +46,7 @@ Send me the ❌ rows (with what you saw) and I'll fix them.
 | C2 | Open Hall of Souls | Your run is listed with the right floor, hero and difficulty | | |
 | C3 | Search your name / filter by difficulty / hero / sort | List updates correctly | | |
 | C4 | Reach Floor 3, beat the Veil Sovereign, enter the Victory Portal | Victory screen; run saved as Victory | | |
+| C4b | Beat the Veil Sovereign, take the trapdoor and die on Floor 4 | "SUCCUMBED TO THE VEIL" with "Won, fell on floor 4"; the run counts as a win, once | | |
 | C5 | Play as **Guest** and die | "Guest run — sign in from the Main Menu to save High Scores." Nothing uploaded | | |
 
 ## D. Offline fallback & sync
