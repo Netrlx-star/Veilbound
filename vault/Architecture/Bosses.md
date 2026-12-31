@@ -20,6 +20,9 @@ Time scale is owned by `TimeScaleService` (hit-stop and slow motion can't cancel
 | Shadow Weaver (floor 2) | `ShadowWeaverBoss.cs` (spine) + `WebZone`, `EggSac`, `LoomThread`, `SpinRune` | rig (`WeaverPuppet`): planted feet, IK knees, abdomen on a spring, eye and spinneret glow, silk threads |
 | Veil Sovereign (floor 3) | `VeilSovereignBoss.cs` (spine) + `SovereignSweep`, `VerdictLanes`, `LightPillar` | rig (`SovereignPuppet`): IK arms, blades in 32 drawn directions, ribbons, crown shards, wing beat, eclipse palette, afterimages |
 
+**Another face** (`BossForms.cs`, dungeon version 5): `BossEnemy` with form "quenched" (`StoneBlock`, `StoneSlab`), `ShadowWeaverBoss` with form "moulted" (`WeaverHusk`). Each is
+an entry of its own in `BossCatalog`; `ScreenName` is what the player reads, `DisplayName` what records keep.
+
 Attack warnings use `TelegraphDecal` (circle, line, ring, cone floor decals).
 
 ## Boss spine (`scripts/bosses/spine/`)

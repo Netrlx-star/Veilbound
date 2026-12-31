@@ -78,20 +78,20 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
 - A test sees coins or a gift and passes, but they came from something else (the room paid them) → **play the same fight without the event first and compare exactly.** `test_wager`
 - A promise is empty for new players only → tests unlock everything → **test what gives items on an empty profile too.** `test_guest_room`
 - A suite fails once and passes alone → it waited a fixed clock time, but in a stutter the game gets only a part of it (0.16 of 0.48 s) → **wait for the event, with a limit.** `09c1a0e`
-- Every frame takes 30 ms in a hidden test, even an empty window → vsync on the desktop nobody sees; the game's settings turn it back on →
-  **turn vsync off after the first frame, not in `_initialize`; time an empty window first.** `39ca233`
-- Single frames of 35 ms in fights → each text or group list given to the engine every frame is an object .NET must clean up, tens of thousands
-  at once → **per-frame names come from `Names.cs`, touch checks use `OverlapsBody`.** `20c4f6f`
+- Every frame takes 30 ms in a hidden test, even an empty window → vsync on the desktop nobody sees; the game's settings turn it back on → **turn vsync off after the first frame, not in `_initialize`; time an empty window first.** `39ca233`
+- Single frames of 35 ms in fights → each text or group list given to the engine every frame is an object .NET must clean up, tens of thousands at once → **per-frame names come from `Names.cs`, touch checks use `OverlapsBody`.** `20c4f6f`
 - A test window pops up or takes the keyboard, even off screen or with `no_focus` → Windows pulls it back → **`tests/run_hidden.ps1`.** `b9fc7b4`
+- A bot needs far longer with one hero → it dashes only to dodge, and the Sundered's dash is also their change of form → **look at what the bot does before changing a boss.** `docs/boss-forms.md`
 - A fast build looks calmer or wilder in a test than in play → `DebugAttack` knows no pause → **strike at the hero's `fire_rate`.** `654a982`
+- A save loads without its boss, relics and coins → a continued run builds its first room before the new HUD exists, and `HUD.Instance` was a freed one → **clear statics in `_ExitTree`; HUD calls from building a room are deferred.** `ae38dc6`
+- The hero is hurt at a place they have just left → the physics server still has the old place for a tick → **`HarmlessFor` on the foe (`RoomManager.SpawnBoss`).** `dc6b053`
+- Known boss fights change although only a new form was added → a random number was drawn before asking whether it is the form → **ask first, then draw; `DebugParamsUntouched`.** `5b9cf84`
 - A test hits the wrong target → a shot from the step before is still in the air → **clear shots or wait before placing foes.**
 - The cloud suite fails on some days only → its hero follows the date, and coins or wards take the first blows → **a test of today must pass for all eight heroes.** `d5860a6`
 
 ## Time and randomness
-- Slow motion ends early, or timers run in the pause → several writers of the time scale, or the PC's clock → **use
-  `TimeScaleService.Push`; count time with `GameManager.GameTimeUsec`.** `d794fdd`, `4e6fafc`
-- The same seed gives other rooms → effects and damage numbers also use Godot's global generator, so its state depends on play →
-  **everything that decides a run takes a `RunRng.ForRoom` or a floor generator as a parameter; `GD.Rand*` only for looks.** `bd44f42`
+- Slow motion ends early, or timers run in the pause → several writers of the time scale, or the PC's clock → **use `TimeScaleService.Push`; count time with `GameManager.GameTimeUsec`.** `d794fdd`, `4e6fafc`
+- The same seed gives other rooms → effects and damage numbers also use Godot's global generator, so its state depends on play → **everything that decides a run takes a `RunRng.ForRoom` or a floor generator as a parameter; `GD.Rand*` only for looks.** `bd44f42`
 - A later draw changes with what was found before → found items were filtered out before drawing → **draw from the whole list and redraw until one is free (`ItemPool.DrawExact`).** `bd44f42`
 - Something drawn late from the run's pool changes with the walking order → another room took an item out before → **deal it when the floor is made.** `1b97b53`
 - Something in a room is new on every visit → it was drawn again on entering → **draw once, remember it per cell, and save it.** `bd44f42`

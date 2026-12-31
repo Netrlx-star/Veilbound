@@ -28,6 +28,8 @@ Research and one plan (2026-12-24): repo `reports/Veilbound whole game advanceme
 - [ ] Changes after the talk with the supervisor (from 4 January 2027): the user brings notes.
 - [x] Release 8, strange rooms (2026-12-30, all seeds changed): guest rooms and the Bell `9c5da24`, Wager `e3c698b`, Swap Altar `1ca04f7`, dark way `066c0ad`, review `1b97b53` `90b41f5`
 - [ ] The user plays five runs with the strange rooms: what they walk past goes out. No new content after 2 April 2027.
+- [x] Release 9, another face (2026-12-31, dungeon version 5): continue in a boss fight `ae38dc6`, a win stays `c3d4504`, Path on the end page `6d30ee0`, Moulted Weaver `0b52ce0`, Quenched Goliath `14e7056`, review `dc6b053` `5b9cf84`
+- [ ] The user meets each new face three times: a face they can't tell apart or don't like goes out.
 
 ## Before it: Boss Change
 **Outcome:** better boss fights to play and watch, for every hero and difficulty, still fair, seeded and tested.
@@ -53,7 +55,7 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [x] Hard measured with releases 5 and 8 (2026-12-30, `docs/fight-rooms.md`): release 8 costs nothing, release 5 did. Weakest without stepping aside: Tithe Warden 3 of 24, Pyre Acolyte and Vow-Keeper 8; with it 20 or 21. Nothing changed. The dark way on Hard isn't measured.
 - [x] Rare crash in play `e494adc`: three bot programs ended with exit 139 (26 December 17:30 and 18:47, 30 December 17:31; "release 7, floor 3" was the first of them). Each step of a fade gives a playing sound a new volume; Godot deletes the old one a frame later, even while its sound thread is copying it. Proof without pausing anything: with the sound mixed about 7 times as often the unchanged old game crashed by itself with the same log entry (2 of 24 programs in 6 to 7 minutes each, 0 of 8 new ones), and of the stress programs with 200 sounds 29 of 32 crashed at the same place within 50 s, 0 of 28 with the lock. Known at Godot since October (issue 124217: the same address in another project), still in 4.8. `docs/sound-crash.md`
 - [x] Two dangers of the same kind, never seen in the game: a timer that has fired stayed connected to its node until .NET's clean-up thread cut it (crashed a stress program in seconds; all 18 now use `GetTree().After` `1962e4c`), and the sound buses were added while the sound thread read their list `29bcb79`
-- [ ] The frame in which the Goliath dies is at the limit through ANGLE: 34 to 40 ms in some runs, 33 allowed; on 30 December also once with normal drawing (41 ms) and in the first fight room (35 ms). Alone they take 27 to 31 ms, before and after `e494adc`. Older than release 3 (`c03c85a` too).
+- [ ] The frame in which the Goliath dies is at the limit through ANGLE: 34 to 40 ms in some runs, 33 allowed; on 30 December also once with normal drawing (41 ms) and in the first fight room (35 ms). The first boss kill after a start takes 26 to 36 ms, any boss (one call, not drawing). Alone they take 27 to 31 ms, before and after `e494adc`. Older than release 3 (`c03c85a` too).
 - [x] A frozen Shooter still shot and a frozen Charger still rushed `cd5040f`
 - [x] New Run, Daily, Trial and Restart deleted a saved run without asking `49a37fe`
 - [x] After Continue the Soul Ash of bosses beaten before was lost `49a37fe`
@@ -65,8 +67,6 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [ ] Thin Blood takes 14% of what the Wanderer wins back, 15% was the aim; left so on purpose. `flashes_build_reduced` ended early once: Godot crashed in the test's thread pool, no longer used `7eddf55`. Runs from before release 4 that were finished later may show incomplete health.
 - [ ] Hard, Nightmare and floors 4–9 were not measured again after the hero powers (`-BossMatrix`).
 - [ ] Six .NET crashes of short test programs on 22 December, cause unknown, none since: five while they closed (0xc000001d), one on .NET's clean-up thread (20:13). The other December entries in Windows' log are explained: `e494adc`, threads in a test `7eddf55`, objects left at exit `249f36e`, a time limit. See [[03_Pitfalls_And_Invariants]].
-- [x] README and `docs/architecture.md` were out of date `38b8650`
-
 - [x] Continue in an open fight could put the hero into stones; now at a door. Its pots are empty, or they would pay twice `a563ce9`
 
 ## Open: waits on the user

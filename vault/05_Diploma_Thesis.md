@@ -58,6 +58,7 @@ exists yet. Suites are in `tests/game/`.
 - [Thesis-Evidence] An effect separated from its side effect by measuring it at 0, 15, 20 and 30%, 24 runs each: `LeftBehind.cs`, `tests/bench_whole_runs.gd` + to draw + `test_hero_paths`
 - [Thesis-Evidence] A choice of risk measured fight by fight on the same seeds, and tests proved by 20 planted mistakes: `GuestRooms.cs`, `FloorPlan.cs`, `docs/fight-rooms.md` + to draw + `test_guest_room`, `test_dark_way`
 - [Thesis-Evidence] A rare crash traced to one line of the engine from Windows' log, machine code and memory dumps, then brought about without pausing a thread (stress program: 29 of 32 crash without the fix, 0 of 28 with it; the old game crashes at the same line); found independently of Godot issue 124217, which names the same address: `MusicDirector.cs` (`SetVolume`), `Later.cs` + to draw + `test_music`, `test_room_flow`
+- [Thesis-Evidence] A second form of a boss as data, measured on the same seeds with limits set before (whole runs 91 to 90 of 96, frames, fights), and a bot's habit told apart from a boss's fault: `BossForms.cs`, `BossEnemy.cs`, `docs/boss-forms.md` + "Another face" + `test_boss_forms`
 
 **Careful:** the seed fixes floors, rooms, items and boss patterns. Foes roll their own seeded dice since `4429407`, but luck-based relics still differ, so don't
 claim that a whole run repeats exactly.

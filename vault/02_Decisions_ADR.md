@@ -15,8 +15,7 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 - Scores are shared, but the game must work without the server: the Worker with D1 is the main store; SQLite mirrors runs, allows offline sign-in and queues unsent runs.
 
 **Stay on the Compatibility renderer** (2026-12-18, `171740e`)
-- It has the 2D lighting the game needs and runs on old school PCs. Price: no HDR 2D, no particle trails.
-- Rejected: Forward+ and Mobile. They need Vulkan or Direct3D 12, and a weak PC can silently fall back and look different.
+- It has the 2D lighting the game needs and runs on old school PCs. Price: no HDR 2D, no particle trails. Rejected: Forward+ and Mobile. They need Vulkan or Direct3D 12, and a weak PC can silently fall back and look different.
 
 **1280×720 base, only the world art is scaled** (2026-12-18, `171740e`)
 - Decision: one art pixel is two world units; UI and gameplay numbers stay. Other screen shapes get black bars.
@@ -147,3 +146,4 @@ chosen **or rejected**. "None recorded" means that nobody wrote an alternative d
 **The boss's relic is dealt with the floor, not at its death** (`1b97b53`): or a look at the Swap Altar would change it. **The Bell pays bombs and keys when a young profile has no Omens.**
 **A run is known by its `PlayedAt`, not by a new id** (`4a8dd8f`): the time was stored on both sides already, so neither database needs a migration. Rejected: a run id with a unique index.
 **The volume of a playing sound changes under the lock of the sound thread** (`e494adc`): the game waits for the end of a mix, at most 0.5 ms when measured with the tests' silent driver; plugging in headphones can take longer. Rejected: waiting for Godot (issue 124217, still open in 4.8), the lock once in every frame as other projects do (a wait also when nothing changes), a bus for each of the 15 players (all of them would be mixed all the time).
+**A run is won at the blow, but counted when it ends** (user, 2026-12-31; `c3d4504`): no win is lost by going deeper, and one run stays one row. **A face is a `BossDef` of its own under the known boss's records** (`0b52ce0`): the audit checks it, known fights and marks stay. **The Goliath's stones may be broken by the hero and never hurt** (`14e7056`): cover is a choice, not a trap. Rejected: other health or damage for a face.
