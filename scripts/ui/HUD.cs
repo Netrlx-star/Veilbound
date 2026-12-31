@@ -1061,6 +1061,12 @@ public partial class HUD : CanvasLayer
         AddChild(_bossIntroModal);
     }
 
+    /// <summary>A continued run builds its first room before the new HUD: until then there is none, not the old one.</summary>
+    public override void _ExitTree()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     public void ShowBossIntro(string name, string title)
     {
         if (_bossIntroModal == null || _bossIntroTitle == null || _bossIntroSubtitle == null) return;

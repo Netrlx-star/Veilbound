@@ -1510,7 +1510,7 @@ public partial class RoomManager : Node2D
                 if (plan.Cursed)
                 {
                     room.SetCursed(true);
-                    UI.HUD.Instance?.ShowEscalationBanner("☠ CURSED CHAMBER ☠", "Elite ambush awaits · Vanquish all to escape", new Color(0.95f, 0.25f, 0.40f));
+                    Callable.From(() => UI.HUD.Instance?.ShowEscalationBanner("☠ CURSED CHAMBER ☠", "Elite ambush awaits · Vanquish all to escape", new Color(0.95f, 0.25f, 0.40f))).CallDeferred();
                 }
                 using (var rng = RunRng.ForRoom("content", floor, _currentRoomPos))
                 {
@@ -1594,7 +1594,8 @@ public partial class RoomManager : Node2D
         string bossName = boss.DisplayName;
 
         // Dramatic Boss Encounter Title Splash Intro
-        UI.HUD.Instance?.ShowBossIntro(bossName, boss.GetIntroSubtitle(tier));
+        string subtitle = boss.GetIntroSubtitle(tier);
+        Callable.From(() => UI.HUD.Instance?.ShowBossIntro(bossName, subtitle)).CallDeferred();   // a continued run has no HUD yet
 
         boss.BossHealthUpdated += (cur, max) =>
         {

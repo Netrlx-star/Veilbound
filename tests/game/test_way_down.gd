@@ -116,6 +116,16 @@ func run():
 	await quit_and_continue()
 	ok("quitting right at the kill loses nothing", state() == "trapdoor 2 portal 0 pedestal 1 cleared true", state())
 
+	# Quit in the middle of the fight
+	await start("31337", 1)
+	pl().GrantRelic("viper_fang")
+	rm().EnterRoom(rm().DebugFindRoom(2), "center")
+	await ticks(200)
+	await quit_and_continue()
+	ok("quitting in the fight brings the boss back", boss() != null, state())
+	ok("and the hero's relics", pl().DebugSnapshot()["relics"].has("viper_fang") if pl().DebugSnapshot().has("relics") else false, pl().DebugSnapshot())
+	ok("and says who it is", current_scene.find_child("BossIntroModal", true, false).visible)
+
 	# On the spot when it opens: stay, step off, step on
 	for way in [["Trapdoor", 1, CENTRE - Vector2(110, 0)], ["Trapdoor", 1, CENTRE + Vector2(110, 0)], ["Trapdoor", 3, CENTRE - Vector2(110, 0)], ["VictoryPortal", 3, CENTRE + Vector2(110, 0)]]:
 		await start("77", way[1])
