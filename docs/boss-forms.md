@@ -17,6 +17,21 @@ One hero stands out: the Sundered with dashes needs 1.43 times as long for the Q
 only when it dashes out of danger. The Quenched Goliath fires fewer tears to dodge, so it holds the slower weapon more often. When it swaps by itself, as a player does, it
 needs 22.9 s instead of 21.8 s.
 
+## Single fights on Hard
+Measured on 2 January 2027 for the BOSSES window, which offers every fight on Hard: all five bosses, base kit, 5 fights each for 8 heroes, with dashes and
+without: 400 fights. Measured only, nothing was changed after it. "Won" is of 40.
+
+| Boss | Won: with dashes, without | Median length | Hearts lost |
+|---|---|---|---|
+| Veil Goliath | 38, 40 | 31 s, 34 s | 0.80, 1.11 |
+| Quenched Goliath | 37, 38 | 31 s, 32 s | 1.05, 1.51 |
+| Shadow Weaver | 40, 40 | 38 s, 37 s | 0.30, 0.26 |
+| Moulted Weaver | 40, 40 | 42 s, 43 s | 0.35, 0.39 |
+| Veil Sovereign | 40, 39 | 73 s, 71 s | 0.20, 0.71 |
+
+The Goliath's two faces cost most, as on Normal. Five of the eight lost fights are the Vow-Keeper's, all against the Goliath. The length depends on the hero more than on the
+boss: the Wanderer and the Stormcantor need about 100 s for the Weaver and 140 s for the Sovereign, a Bladesmith 31 and 57 s. So best times are kept for each hero.
+
 ## Whole runs
 24 seeds for each hero, floors 1 to 3. "Won" is a run without a death. "Attacks only" is the bot that never steps aside in rooms and takes every relic; "careful" steps aside.
 

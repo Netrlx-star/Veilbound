@@ -82,6 +82,7 @@ with `-Jobs 4`. Each suite's output is kept in `%TEMP%\veilbound-tests\<suite>.l
 | The first minutes | `test_first_minutes` | arrows aim and win over the attack key, old settings move once, the keys on the first floor name what is bound and fade once used, one hint at a time, every item text fits its card, no text under 12 px, the end screen names what felled the hero |
 | Meta-progression | `test_meta_progression` | Soul Ash earned and spent, vestments, skins, seals, consecration, all 6 Trials' rules, titles, persistence after reload |
 | Showcase demo profile | `test_showcase_demo`, `test_demo_no_trace` | unlock-all profile, fixed seed, demo runs never recorded, save and settings untouched |
+| Single boss fights | `test_boss_duel` (`duel_*`), `test_duel_cloud` | no trace in any table, the saved run or the cloud; the window by keyboard alone; best time and fewest hits |
 | Showcase stations | `test_stations` (`stations_*`) | each starts as planned, starts again, can't be lost, leads back to the menu |
 | Glass View | `test_glass_view`, `test_only_looking` | shows the running attack and its limits; fights are identical tick by tick with and without it |
 | Play Log | `test_play_log` | one file per run, right order and times, off by default |

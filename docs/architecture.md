@@ -237,6 +237,15 @@ turn the choice around. It is on from dungeon version 5, also in the Daily Rite,
 were. Records, marks and achievements keep the known boss's name; only what the player reads changes (`ScreenName`).
 Measured: `docs/boss-forms.md`.
 
+### One boss alone
+
+BOSSES in the menu starts a single fight (`BossDuels`): one room, one boss in either form, the hero with the plain kit. It is a run that leaves
+nothing behind: `GameManager.ActiveDuel` is set from the start until the menu is built again, and as long as it is, `SaveManager.Off` stops every save and
+`ProgressionManager.Counting` every counter, goal, achievement and upload. The boss enters when the fade has gone, the time runs without its entrance, and a
+win counts from the blow if the hero lives. The end has a signal of its own (`GameEvents.DuelEnded`), so the end of a run is never touched. The only
+thing written is the best time and the fewest hits, as preferences that stay on this PC (`pref_duel_...`), one pair for each boss, hero, Path and difficulty.
+`test_boss_duel` compares every table and the saved run before and after.
+
 ## 5. Runs are seeded
 
 ```mermaid

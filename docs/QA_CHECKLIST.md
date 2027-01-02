@@ -86,6 +86,7 @@ Send me the ❌ rows (with what you saw) and I'll fix them.
 | F7 | Secret rooms | Cracked wall noticeable but subtle; bomb opens it; "?" on map; reward inside | | |
 | F8 | Synergies | Badge above a matching relic; banner on pickup; effects noticeable | | |
 | F9 | ESC codex | Guardian name, secret status, synergy tiles, "pairs with" hints | | |
+| F10 | Menu → BOSSES | Bosses of floors you reached can be fought alone; the end page shows time and hits; ash, achievements and your saved run stay as they were | | |
 
 ## G. Windows `.exe` export
 
