@@ -34,8 +34,8 @@ Each entry: symptom → cause → **rule**, then where to look. Check the code b
   `CanvasLayer`.** `GameManager._Ready`, `cc88647`
 - A `.cs` file shows a huge diff but `git diff -w` is empty → it is open in a tab of Godot's script editor, and `--import` or an export saves
   it with tabs → **`git restore` it and close the tab; the test runner switches the conversion off.**
-- An overlay opens but its key doesn't close it → `Game` is paused then and gets no input → **an open overlay closes itself
-  (`ProcessMode` Always).** `TacticalMapOverlay`, `PauseMenu`, `051f392`
+- Esc after the hero's death opened the pause menu over the end page, and its buttons were dead → timers from `After` also run in a pause, and Godot gives the mouse to the last child, not to the highest `ZIndex` → **nothing opens once the hero fell (`HUD.HeroFell`).** `eb034a0`
+- An overlay opens but its key doesn't close it → `Game` is paused then and gets no input → **an open overlay closes itself (`ProcessMode` Always).** `051f392`
 - The game stays paused behind a hidden menu after fast presses → the old fade-out hid it after it was opened again → **keep the fade tween in a field and kill it in `Open` and `Close`.** `dc51a6a`
 - A label keeps its old text on screen, but `.Text` is new → it was changed inside its `Draw` signal → **use `SetDeferred`.** `051f392`
 - A sign shows as an empty box → the interface font only has the signs drawn in `UiGlyphs.cs` → **draw it there first.** `6ae263b`
