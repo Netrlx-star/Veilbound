@@ -3,7 +3,7 @@ title: Veilbound Vault Index
 tags:
   - index
 active_step: "Release 9, another face (a win that stays, the Quenched Goliath and the Moulted Weaver), is built, reviewed, tested and in the Windows build"
-next_up: "the user meets both new faces, plays the strange rooms (five runs) and the three Paths (three runs each), then keeps or drops them, and talks to the supervisor (school from 4 January 2027); changes come after that talk. Still open: runs on Normal and with a sword, two friends (docs/playtest-guide.md), the weak laptop (docs/laptop-test.md)"
+next_up: "the user's yes to release 10 (see WIP); then the user meets both new faces, plays the strange rooms (five runs) and the three Paths (three runs each), then keeps or drops them, and talks to the supervisor (school from 4 January 2027); changes come after that talk. Still open: runs on Normal and with a sword, two friends (docs/playtest-guide.md), the weak laptop (docs/laptop-test.md)"
 ---
 
 # Veilbound Vault Index
@@ -34,7 +34,7 @@ Read this note first. Paths are relative to the repo root.
 - **Not judged by a person yet:** releases 1 to 9 in play, the guessing test in `build/hero-powers-test.html` (not in git), boss balance, hero powers, hit weight and movement, music in play.
 
 ## WIP
-Nothing half done.
+Release 10, face them again, is designed and waits for the user's yes: `docs/superpowers/specs/2027-01-02-face-them-again-design.md`. Nothing is built.
 
 ## Routing table: open only what the task needs
 
