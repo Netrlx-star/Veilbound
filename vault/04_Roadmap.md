@@ -66,7 +66,7 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [x] The Stormcantor's benchmark no longer stands still: 24 of 24 trials ended in 14 to 22 s, 12 of them in real time (since foes walk around stones, `22dd12a`?)
 - [x] The Weaver's fight depended on the art packs: 8 of 16 fights differed, now none `4429407`
 - [ ] Thin Blood takes 14% of what the Wanderer wins back, 15% was the aim; left so on purpose. `flashes_build_reduced` ended early once: Godot crashed in the test's thread pool, no longer used `7eddf55`. Runs from before release 4 that were finished later may show incomplete health.
-- [ ] Hard, Nightmare and floors 4–9 were not measured again after the hero powers (`-BossMatrix`).
+- [ ] Nightmare and floors 7–9 were not measured again after the hero powers (`-BossMatrix`). Floors 1–6 were, in whole bot runs on 2 January 2027: without a death on Normal 85 of 96, on Hard 46 of 96 (table in the design of release 11).
 - [ ] Six .NET crashes of short test programs on 22 December, cause unknown, none since: five while they closed (0xc000001d), one on .NET's clean-up thread (20:13). The other December entries in Windows' log are explained: `e494adc`, threads in a test `7eddf55`, objects left at exit `249f36e`, a time limit. See [[03_Pitfalls_And_Invariants]].
 - [x] Continue in an open fight could put the hero into stones; now at a door. Its pots are empty, or they would pay twice `a563ce9`
 
@@ -93,7 +93,7 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [ ] Register the tester account `Netrlx` in the game, and decide whether its runs may be ranked.
 - [x] The live Worker is up to date (2027-01-02). Only the user deploys.
 - [ ] Fill in `docs/QA_CHECKLIST.md`, and try the build on a PC without Godot and .NET.
-- [ ] Endless bosses don't take longer than the first three. Is that wanted?
+- [ ] Endless bosses don't take longer than the first three (the Sovereign 63 s on floor 3, 61 s on floor 6). Is that wanted? Idea against stacked relics: the Toll, a burden that takes one relic away.
 
 ## Ideas
 - [ ] The Crimson Prior, an optional mini-boss (phase 8 in `reports/Veilbound boss update plan.md`). First settle whether the

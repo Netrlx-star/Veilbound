@@ -3,7 +3,7 @@ title: Veilbound Vault Index
 tags:
   - index
 active_step: "Release 10, face them again (single boss fights from the menu, best time and hits, Paths to try), is built, reviewed, tested and in the Windows build"
-next_up: "the user fights both new faces in BOSSES (three times each: keep, change or drop) and tries the Paths there, plays the strange rooms (five runs), then keeps or drops them, and talks to the supervisor (school from 4 January 2027); changes come after that talk. Still open: runs on Normal and with a sword, two friends (docs/playtest-guide.md), the weak laptop (docs/laptop-test.md)"
+next_up: "the user says yes or no to the design of release 11; then the user fights both new faces in BOSSES (three times each: keep, change or drop) and tries the Paths there, plays the strange rooms (five runs), then keeps or drops them, and talks to the supervisor (school from 4 January 2027); changes come after that talk. Still open: runs on Normal and with a sword, two friends (docs/playtest-guide.md), the weak laptop (docs/laptop-test.md)"
 ---
 
 # Veilbound Vault Index
@@ -34,7 +34,7 @@ Read this note first. Paths are relative to the repo root.
 - **Not judged by a person yet:** releases 1 to 10 in play, the guessing test in `build/hero-powers-test.html` (not in git), boss balance, hero powers, hit weight and movement, music in play.
 
 ## WIP
-Nothing is half done. Idea for release 11, not designed: going deeper (burdens per floor, another Sovereign on floor 6).
+Nothing is half done. **Release 11 is designed and waits for the user's yes:** `docs/superpowers/specs/2027-01-02-the-uncrowned-design.md` (the Uncrowned Sovereign, whose crown attacks from its own place, in BOSSES only; FACE IT ALONE on the end page after a fall to a boss). Nothing of it is built.
 
 ## Routing table: open only what the task needs
 
