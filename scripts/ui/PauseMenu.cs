@@ -686,6 +686,7 @@ public partial class PauseMenu : Control
     private void OnRestartPressed()
     {
         if (Systems.Showcase.Active != null) { Systems.Showcase.Instance.StartAgain(); return; }
+        if (Systems.BossDuels.Active != null) { Systems.BossDuels.Instance.Again(); return; }   // nothing is lost: no question
         bool won = Systems.GameManager.Instance?.RunWon == true;
         AskFirst.Show(this, $"This ends your run on floor {Systems.GameManager.Instance?.CurrentFloor ?? 1}.{(won ? " Your win stays." : "")}", "RESTART", () =>
         {
@@ -699,6 +700,7 @@ public partial class PauseMenu : Control
     private void OnMenuPressed()
     {
         if (Systems.Showcase.Active != null) { Systems.Showcase.Instance.Leave(); return; }
+        if (Systems.BossDuels.Active != null) { Systems.BossDuels.Instance.Leave(); return; }
         _isOpen = false;
         GetTree().Paused = false;
         Systems.GameManager.Instance?.ReturnToMenu();

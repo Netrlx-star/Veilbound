@@ -61,6 +61,7 @@ public partial class MusicDirector : Node
         GameEvents.RoomEntered += OnRoomEntered;
         GameEvents.PlayerDamaged += OnPlayerDamaged;
         GameEvents.RunEnded += OnRunEnded;
+        GameEvents.DuelEnded += OnDuelEnded;
         _ticks = Time.GetTicksUsec();
         if (!Headless) StartMaking();   // 58 test suites would each calculate the music while they measure time
     }
@@ -71,6 +72,7 @@ public partial class MusicDirector : Node
         GameEvents.RoomEntered -= OnRoomEntered;
         GameEvents.PlayerDamaged -= OnPlayerDamaged;
         GameEvents.RunEnded -= OnRunEnded;
+        GameEvents.DuelEnded -= OnDuelEnded;
         _stop = true;
         _maker?.Join(1000);
         foreach (var p in _players.Concat(_places))
@@ -168,6 +170,8 @@ public partial class MusicDirector : Node
         if (_won) Duck(2.0f);
         else if (!_dead) _fallAt = _now;
     }
+
+    private void OnDuelEnded(bool won) => OnRunEnded(won, 0);
 
     private void Living()
     {

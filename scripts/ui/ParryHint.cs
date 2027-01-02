@@ -37,7 +37,8 @@ public partial class ParryHint : Label
     {
         var settings = SettingsManager.Instance;
         var boss = SpineBoss.Active;
-        if (settings == null || boss == null || !IsInstanceValid(boss) || boss.Health <= 0) { Visible = false; _left = 0f; return; }
+        // None in a boss fought again from the menu: it would use one up
+        if (settings == null || boss == null || !IsInstanceValid(boss) || boss.Health <= 0 || BossDuels.Active != null) { Visible = false; _left = 0f; return; }
 
         bool blade = Player.PlayerController.Instance?.Hero?.Attack == AttackStyle.Blade;   // the Sundered changes it with each dash
         if (boss.WasParried)

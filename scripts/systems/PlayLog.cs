@@ -34,7 +34,8 @@ public partial class PlayLog : Node
     private double _roomSince;
     private int _byMouse, _byKeys;  // attacks of this run
     private int _floor;
-    private int _runs;             // logged since the game started
+    private int _runs, _fights;    // logged since the game started
+    private bool _fight;           // one boss from the menu: it is no run
     private ulong _endedAt;
 
     // One write after the other on another thread, like the saves
@@ -47,6 +48,8 @@ public partial class PlayLog : Node
         ProcessMode = ProcessModeEnum.Always;
         GameEvents.RunStarted += (hero, mode, continued) => Begin(hero, mode, continued);
         GameEvents.RunEnded += (victory, _) => End(GameManager.Instance?.Ending switch { RunEnding.Fell => victory ? "won, then died" : "died", RunEnding.Left => "won, then left", _ => "won" }, GameManager.Instance?.Ending == RunEnding.Fell ? Hero?.LastHurtBy?.Name ?? HurtCause.Unknown.Name : "");
+        GameEvents.DuelEnded += won => End(won ? FormattableString.Invariant($"won in {BossDuels.Instance.Seconds:0.0} s, hit {BossDuels.Instance.Hits} times")
+            : $"died, {Mathf.CeilToInt(BossDuels.Instance.BossLeft * 100)}% of the boss left", won ? "" : Hero?.LastHurtBy?.Name ?? HurtCause.Unknown.Name);
         GameEvents.RoomEntered += (_, _, type) => EnterRoom(type);
         GameEvents.PlayerAttacked += _ => { First("attack"); if (Hero?.AimedWithMouse == true) _byMouse++; else _byKeys++; };
         GameEvents.PlayerDashed += (_, _) => First("dash");
@@ -84,8 +87,9 @@ public partial class PlayLog : Node
         var gm = GameManager.Instance;
         string dir = ProjectSettings.GlobalizePath(Folder);
         string name = $"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}_{Letter}_{hero.Class}";
-        _runs++;
-        _file = Path.Combine(dir, $"{name}_run{_runs}.txt");   // the number keeps two runs of one second apart
+        _fight = gm.ActiveDuel != null;
+        if (_fight) _fights++; else _runs++;
+        _file = Path.Combine(dir, $"{name}_{(_fight ? $"fight{_fights}" : $"run{_runs}")}.txt");   // the number keeps two runs of one second apart
         _oldRooms = RoomsNow;
         _left.Clear();
         _firsts.Clear();
@@ -95,7 +99,7 @@ public partial class PlayLog : Node
         _floor = gm.CurrentFloor;
         _roomSince = Now;
         _display = Display();
-        string kind = gm.ActiveStation != null ? $"station {gm.ActiveStation.Number}" : gm.ActiveTrial != null ? $"trial {gm.ActiveTrial.Id}" : gm.IsDailyRun ? "daily" : gm.DemoMode ? "demo" : gm.IsSeededRun ? "chosen seed" : "run";
+        string kind = _fight ? $"boss fight {gm.ActiveDuel.Id}" : gm.ActiveStation != null ? $"station {gm.ActiveStation.Number}" : gm.ActiveTrial != null ? $"trial {gm.ActiveTrial.Id}" : gm.IsDailyRun ? "daily" : gm.DemoMode ? "demo" : gm.IsSeededRun ? "chosen seed" : "run";
         if (gm.RunPath != "") kind += " on the path " + gm.RunPath;
         if (gm.RunBurdens.Count > 0) kind += " with " + string.Join("+", gm.RunBurdens);
         Add(continued ? "continued" : "start", Letter, $"{hero.Class}", $"{mode}", kind, $"seed {RunRng.Seed}", $"version {gm.RunContentVersion}", _display);
@@ -105,7 +109,7 @@ public partial class PlayLog : Node
             Add("rolled", roll.Attack == AttackStyle.Blade ? "blade" : "tears", FormattableString.Invariant(
                 $"health {roll.MaxHealth}, damage {roll.Damage:0.0}, attack every {roll.FireRate:0.00} s, speed {roll.MoveSpeed:0}, range {roll.ProjectileRange:0}"));
         }
-        if (_runs > 1 && _endedAt > 0) Add("again", $"run {_runs}", $"{(Time.GetTicksMsec() - _endedAt) / 1000} s after the last one");
+        if (!_fight && _runs > 1 && _endedAt > 0) Add("again", $"run {_runs}", $"{(Time.GetTicksMsec() - _endedAt) / 1000} s after the last one");
         Write();
     }
 
@@ -149,7 +153,7 @@ public partial class PlayLog : Node
         Write();
         _file = null;
         _fightRoom = null;
-        _endedAt = Time.GetTicksMsec();
+        if (!_fight) _endedAt = Time.GetTicksMsec();
     }
 
     public override void _Process(double delta)

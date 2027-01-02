@@ -93,6 +93,8 @@ $suites = @(
     @{ File = "tests/game/test_progression.gd";        Area = "Database migration, locked content, achievements, unlocks, difficulty ladder" },
     @{ File = "tests/game/test_showcase_demo.gd";      Area = "Showcase demo profile (unlock-all, fixed seed, nothing recorded)" },
     @{ File = "tests/game/test_demo_no_trace.gd";      Area = "A showcase leaves no trace: saved run, its copy and the settings file stay the same, own settings and hints come back"; FixedFps = $true },
+    @{ File = "tests/game/test_boss_duel.gd"; Name = "duel_trace"; Area = "A boss fought again from the menu leaves no trace: won, lost, restarted while it falls apart, closed, left; save, settings, database and profile stay the same, and the next run counts"; FixedFps = $true; Timeout = 90; Env = @{ DUEL_PART = "trace" } },
+    @{ File = "tests/game/test_boss_duel.gd"; Name = "duel_fight"; Area = "A boss fought again is the one of a run on each difficulty; a plain hero at a door, no hit in the entrance, nothing in the room after it, both fall at once, wishes during a fade, the Mummer's kit stays"; FixedFps = $true; Timeout = 90; Env = @{ DUEL_PART = "fight" }; UserArgs = @("--seed=777") },
     @{ File = "tests/game/test_stations.gd"; Name = "stations_start"; Area = "Showcase stations: each starts as planned, ten restarts, F5 in every part of a fade, in pause, map and settings"; FixedFps = $true; Env = @{ STATION_PART = "start" } },
     @{ File = "tests/game/test_stations.gd"; Name = "stations_fall"; Area = "Showcase stations: twenty falls, a killing blow in a leap, a hit-stop and at the boss's death, one exit to the menu, back to the menu when nobody plays"; FixedFps = $true; Env = @{ STATION_PART = "fall" } },
     @{ File = "tests/game/test_stations.gd"; Name = "stations_menu"; Area = "The game started with --showcase: only stations, Settings and Exit, no question to the server"; FixedFps = $true; Env = @{ STATION_PART = "menu" }; UserArgs = @("--showcase") },
@@ -423,7 +425,8 @@ try {
         # The same through a server that saves the run but answers after the game has given up
         $slowServer = Start-Process -FilePath "node" -ArgumentList "tests/cloud/slow_server.mjs" -PassThru -WindowStyle Hidden
         $env:VEILBOUND_API_URL = "http://127.0.0.1:8788"
-        foreach ($r in @(Invoke-Suites @(@{ File = "tests/cloud/test_slow_answer.gd"; Area = "A run whose answer came too late is sent again and counted once" }) 1)) { $results.Add($r) }
+        foreach ($r in @(Invoke-Suites @(@{ File = "tests/cloud/test_slow_answer.gd"; Area = "A run whose answer came too late is sent again and counted once" },
+            @{ File = "tests/cloud/test_duel_cloud.gd"; Area = "A boss fought again while signed in: the server's answer in the middle of it is kept with its ash, and the fight sends nothing" }) 2)) { $results.Add($r) }
         Stop-Process -Id $slowServer.Id -Force -ErrorAction SilentlyContinue; $slowServer = $null
         $user = (($sync.Lines | Where-Object { $_ -match '^USER ' } | Select-Object -First 1) -replace '^USER ', '').Trim()
         if ($user) {

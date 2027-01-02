@@ -75,6 +75,7 @@ public partial class GameManager : Node
         if (OS.IsDebugBuild()) ContentValidator.ValidateAndReport(); // catches broken item/hero tables early
         AddChild(new UI.ScreenFader { Name = "ScreenFader" }); // fades between menu and run
         AddChild(new Showcase { Name = "Showcase" });
+        AddChild(new BossDuels { Name = "BossDuels" });
         AddChild(new PlayLog { Name = "PlayLog" });
         GetTree().NodeAdded += node =>
         {
@@ -165,6 +166,28 @@ public partial class GameManager : Node
 
     public void EndStation() => ActiveStation = null;
 
+    /// <summary>The boss being fought again from the menu, or null. While it is set nothing is saved or counted.</summary>
+    public BossDuel ActiveDuel { get; private set; }
+    private BossDuel _startingDuel;
+
+    /// <summary>Starts a fight against one boss with the menu's hero and difficulty. Call it through <see cref="BossDuels"/>.</summary>
+    public void StartDuel(BossDuel duel)
+    {
+        _startingDuel = duel;
+        StartNewRun();
+    }
+
+    public void EndDuel() => ActiveDuel = null;
+
+    /// <summary>The fight is over, won or lost: its own end, not that of a run. Saving and counting stay off until the menu is back.</summary>
+    public void FinishDuel()
+    {
+        if (_finished == RunNumber) return;
+        _finished = RunNumber;
+        IsRunActive = false;
+        GameEvents.RaiseDuelEnded(BossDuels.Instance.Won);
+    }
+
     /// <summary>Starts a Trial with the menu's hero (or the Trial's forced hero), on Normal.</summary>
     public void StartTrial(string trialId)
     {
@@ -194,6 +217,7 @@ public partial class GameManager : Node
     /// <summary>Starts the same kind of run again: this Daily Rite, this Trial, or a new run with this hero.</summary>
     public void RestartRun()
     {
+        if (ActiveDuel != null) { BossDuels.Instance.Again(); return; }
         if (IsRunActive && RunWon) { Finish(RunEnding.Left); return; }   // the end page first; "again" there starts the new run
         SaveManager.SaveCurrentRun();   // a run left from the pause menu is given up as it stands, not as it was at the last door
         // The server takes a Daily Rite until the end of the next day; the run needs up to two hours of that
@@ -256,6 +280,8 @@ public partial class GameManager : Node
     public void StartNewRun()
     {
         PlayLog.Instance?.GiveUp();   // while the old run still has its time and rooms
+        ActiveDuel = _startingDuel;   // before the saved run is touched: a fight leaves it alone
+        _startingDuel = null;
         var left = SaveManager.LoadRun();
         SaveManager.ClearSavedRun();   // first: a win must not count twice
         RunHistory.StoreGivenUp(left);
@@ -269,11 +295,11 @@ public partial class GameManager : Node
         IsDailyRun = _startingDaily;
         if (!IsDailyRun) DailyDate = "";
         _startingDaily = false;
-        IsSeededRun = ChosenSeed != 0 && NextRunSeed == 0 && ActiveTrial == null && !DemoMode;
-        RunBurdens = IsDailyRun || ActiveTrial != null || ActiveStation != null || !BurdensOpen ? System.Array.Empty<string>()
+        IsSeededRun = ChosenSeed != 0 && NextRunSeed == 0 && ActiveTrial == null && ActiveDuel == null && !DemoMode;
+        RunBurdens = IsDailyRun || ActiveTrial != null || ActiveStation != null || ActiveDuel != null || !BurdensOpen ? System.Array.Empty<string>()
             : BurdenCatalog.Known(ChosenBurdens).FindAll(id => BurdenCatalog.Fits(id, SelectedDifficulty));
-        RunPath = IsDailyRun || ActiveTrial != null || ActiveStation != null ? "" : ProgressionManager.Instance?.SelectedPath(CharacterCatalog.Get(SelectedClass).Id)?.Id ?? "";
-        RunRng.Begin(NextRunSeed != 0 ? NextRunSeed : DemoMode ? ShowcaseSeed : IsSeededRun ? ChosenSeed : 0);
+        RunPath = IsDailyRun || ActiveTrial != null || ActiveStation != null || ActiveDuel != null ? "" : ProgressionManager.Instance?.SelectedPath(CharacterCatalog.Get(SelectedClass).Id)?.Id ?? "";
+        RunRng.Begin(NextRunSeed != 0 ? NextRunSeed : ActiveDuel != null ? 0 : DemoMode ? ShowcaseSeed : IsSeededRun ? ChosenSeed : 0);
         NextRunSeed = 0;
         ItemPool.Reset();
         RemoveStartingItems();
@@ -281,7 +307,7 @@ public partial class GameManager : Node
         _debugVersion = null;
         FreshRunPending = true;
 
-        CurrentFloor = ActiveStation?.Floor ?? 1;
+        CurrentFloor = ActiveDuel?.Floor ?? ActiveStation?.Floor ?? 1;
         DarkFloor = false;
         RunWon = false;
         RoomsCleared = 0;
@@ -294,9 +320,9 @@ public partial class GameManager : Node
         UI.ScreenFader.ChangeScene(GetTree(), "res://scenes/Game.tscn");
     }
 
-    /// <summary>The vestment this run starts with: none in the Daily Rite, Trials and stations.</summary>
+    /// <summary>The vestment this run starts with: none in the Daily Rite, Trials, stations and boss fights.</summary>
     public VestmentDef StartingVestment(string heroId)
-        => IsDailyRun || ActiveTrial != null || ActiveStation != null ? null : ProgressionManager.Instance?.SelectedVestment(heroId);
+        => IsDailyRun || ActiveTrial != null || ActiveStation != null || ActiveDuel != null ? null : ProgressionManager.Instance?.SelectedVestment(heroId);
 
     /// <summary>What the hero is about to be given leaves the pool before the first floor's items are drawn. Omens are in no pool.</summary>
     private void RemoveStartingItems()
@@ -363,7 +389,11 @@ public partial class GameManager : Node
     /// <summary>
     /// End the current run: home through the portal, or by the hero's death. A run already won stays won.
     /// </summary>
-    public void EndRun(bool victory = false) => Finish(victory ? RunEnding.Home : RunEnding.Fell);
+    public void EndRun(bool victory = false)
+    {
+        if (ActiveDuel != null) FinishDuel();
+        else Finish(victory ? RunEnding.Home : RunEnding.Fell);
+    }
 
     private int _finished = -1;   // the RunNumber that has ended: a portal still at work can't end the same run again
 
@@ -602,6 +632,41 @@ public partial class GameManager : Node
             cmd.ExecuteNonQuery();
         }
         ProgressionStore.Migrate();
+    }
+
+    /// <summary>All of the database and the profile in memory as text, and what the last run brought: two of them show whether anything was written (debug/test helper).</summary>
+    public string DebugEverything()
+    {
+        var pm = ProgressionManager.Instance;
+        pm.Flush();
+        var all = new System.Text.StringBuilder();
+        using var conn = DatabaseManager.Instance.OpenSharedConnection();
+        var tables = new System.Collections.Generic.List<string>();
+        using (var names = conn.CreateCommand())
+        {
+            names.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name;";
+            using var row = names.ExecuteReader();
+            while (row.Read()) tables.Add(row.GetString(0));
+        }
+        foreach (string table in tables)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = $"SELECT * FROM \"{table}\";";
+            using var row = cmd.ExecuteReader();
+            var lines = new System.Collections.Generic.List<string>();
+            while (row.Read())
+            {
+                var values = new object[row.FieldCount];
+                row.GetValues(values);
+                lines.Add(table + " " + string.Join("|", values));
+            }
+            lines.Sort(System.StringComparer.Ordinal);
+            foreach (string line in lines) all.AppendLine(line);
+        }
+        var p = pm.Profile;
+        foreach (var kv in p.Counters) all.AppendLine($"memory {kv.Key}={kv.Value}");
+        all.AppendLine($"memory {p.Codex.Count} {p.Marks.Count} {p.Achievements.Count} {p.Unlocks.Count}");
+        return all.AppendLine($"run {DebugRunEarned()} {pm.RunAshEarned} {DebugPathOpened()}").ToString();
     }
 
     /// <summary>Achievements earned this run, comma-separated (debug/test helper).</summary>

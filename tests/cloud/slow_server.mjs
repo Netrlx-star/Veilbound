@@ -1,5 +1,6 @@
 // Stands between the game and the LOCAL test Worker: a run with 77 kills is saved at once, but its first answer
-// takes 5 seconds, so the game (3 s) has given up. Everything else goes straight through.
+// takes 5 seconds, so the game (3 s) has given up. The answer to the progress of a player with 4242 broken stones takes
+// 2.5 seconds: late, but in time. Everything else goes straight through.
 import http from "node:http";
 let slow = true;
 http.createServer((req, res) => {
@@ -11,6 +12,7 @@ http.createServer((req, res) => {
     const text = await answer.text();
     const late = slow && req.url === "/api/runs" && body.includes('"enemiesKilled":77');
     if (late) { slow = false; await new Promise((r) => setTimeout(r, 5000)); }
+    if (req.url === "/api/progress/sync" && body.includes('"obstacles":4242')) await new Promise((r) => setTimeout(r, 2500));
     res.writeHead(answer.status, { "Content-Type": "application/json" }).end(text);
   });
 }).listen(8788, "127.0.0.1");

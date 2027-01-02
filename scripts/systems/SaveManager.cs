@@ -127,8 +127,8 @@ public static class SaveManager
             : "user://veilbound_run_guest.json";
     }
 
-    /// <summary>A showcase never touches the player's saved run: on the demo profile nothing is written, read or deleted.</summary>
-    private static bool Off => ProgressionManager.Instance?.DemoMode == true;
+    /// <summary>A showcase and a boss fought again never touch the player's saved run: nothing is written, read or deleted.</summary>
+    private static bool Off => ProgressionManager.Instance?.DemoMode == true || BossDuels.Active != null;
 
     public static bool HasSavedRun()
     {

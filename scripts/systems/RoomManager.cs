@@ -151,7 +151,8 @@ public partial class RoomManager : Node2D
             // The boss's relic now too, or what the hero sees at the Swap Altar first would change it
             if (GuestRooms.Open) _bossRelic = DrawItem(BossRoomType);
             if (gm?.DarkFloor == true) DrawDarkRelics();
-            if (station?.AtBoss == true) EnterBeforeBoss();
+            if (BossDuels.Active != null) EnterDuel();
+            else if (station?.AtBoss == true) EnterBeforeBoss();
             else EnterRoom(_currentRoomPos, "center");
         }
     }
@@ -195,6 +196,26 @@ public partial class RoomManager : Node2D
             return;
         }
         EnterRoom(_currentRoomPos, "center");
+    }
+
+    /// <summary>A boss fought again from the menu: the hero stands at a door of its room, and it comes when the screen is there.</summary>
+    private void EnterDuel()
+    {
+        foreach (var (way, door) in new[] { (Vector2I.Down, "bottom"), (Vector2I.Up, "top"), (Vector2I.Left, "left"), (Vector2I.Right, "right") })
+        {
+            if (!HasRoomAt(BossRoomCell + way) || IsHiddenSecret(BossRoomCell + way)) continue;
+            EnterRoom(BossRoomCell, GetOppositeDirection(door));
+            return;
+        }
+    }
+
+    private bool _bossWaits;
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (!_bossWaits || UI.ScreenFader.Busy) return;
+        _bossWaits = false;
+        SpawnBoss(_currentRoom, _currentRoomPos);
     }
 
     private void LoadSavedFloor(SavedRunData data)
@@ -1525,7 +1546,8 @@ public partial class RoomManager : Node2D
                 break;
 
             case 2: // Boss room
-                SpawnBoss(room, _currentRoomPos);
+                if (BossDuels.Active != null) { room.LockRoom(); _bossWaits = true; }
+                else SpawnBoss(room, _currentRoomPos);
                 break;
 
             case 3: // Treasure room
@@ -1604,8 +1626,19 @@ public partial class RoomManager : Node2D
             EmitSignal(SignalName.BossHealthChanged, shown, cur, max);
         };
 
+        if (BossDuels.Active != null)
+        {
+            boss.LeavesNothing = true;
+            BossDuels.Instance.Watch(boss);
+        }
         boss.EnemyDied += () =>
         {
+            if (BossDuels.Active != null)   // no pay, no relic, no way down, and the doors stay shut
+            {
+                EmitSignal(SignalName.BossDefeated);
+                GameEvents.RaiseBossDefeated(bossName, floor);
+                return;
+            }
             _clearedRooms.Add(gridPos);
             PayHero(room, boss.GlobalPosition, BossPay);
             EmitSignal(SignalName.BossDefeated);

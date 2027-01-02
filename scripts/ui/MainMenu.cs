@@ -69,7 +69,11 @@ public partial class MainMenu : Control
     private static readonly Color HoverButtonTextColor = new(1.0f, 0.92f, 0.55f);
 
     /// <summary>Before the settings window below reads the settings.</summary>
-    public override void _EnterTree() => Systems.Showcase.Instance?.BackInMenu();
+    public override void _EnterTree()
+    {
+        Systems.Showcase.Instance?.BackInMenu();
+        Systems.BossDuels.Instance?.BackInMenu();
+    }
 
     public override void _Ready()
     {

@@ -18,6 +18,8 @@ public static class GameEvents
     public static event Action<CharacterDef, DifficultyMode, bool> RunStarted;
     /// <summary>(victory, floorReached)</summary>
     public static event Action<bool, int> RunEnded;
+    /// <summary>(won) when a boss fought again from the menu, or the hero, has fallen. No run ends with it.</summary>
+    public static event Action<bool> DuelEnded;
     /// <summary>(floor) after descending to a new floor.</summary>
     public static event Action<int> FloorReached;
 
@@ -110,6 +112,7 @@ public static class GameEvents
     // ── Raise helpers (null-safe, exception-safe) ──
     public static void RaiseRunStarted(CharacterDef hero, DifficultyMode mode, bool continued) => Each(RunStarted, h => h(hero, mode, continued));
     public static void RaiseRunEnded(bool victory, int floor) => Each(RunEnded, h => h(victory, floor));
+    public static void RaiseDuelEnded(bool won) => Each(DuelEnded, h => h(won));
     public static void RaiseFloorReached(int floor) => Each(FloorReached, h => h(floor));
     public static void RaiseRoomCleared(int total) => Each(RoomCleared, h => h(total));
     public static void RaiseRoomEntered(int x, int y, int type) => Each(RoomEntered, h => h(x, y, type));

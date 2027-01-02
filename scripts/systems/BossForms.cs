@@ -30,6 +30,6 @@ public static class BossForms
         return (rng.Randi() & 1) == 1;
     }
 
-    /// <summary>The form of this floor's boss in the run being played.</summary>
-    public static string Here(int floor) => Open ? On(RunRng.Seed, floor) : "";
+    /// <summary>The form of this floor's boss in the run being played, or the one chosen in the menu for a single fight.</summary>
+    public static string Here(int floor) => BossDuels.Active is { } duel ? duel.Form : Open ? On(RunRng.Seed, floor) : "";
 }

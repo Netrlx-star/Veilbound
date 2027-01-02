@@ -97,7 +97,7 @@ public partial class GuideHints : Label
     private bool Tell(string id, string text)
     {
         var settings = SettingsManager.Instance;
-        if (settings == null || _left > 0f || settings.HintsLeft(id) <= 0 || _toldHere.Contains(id)) return false;
+        if (settings == null || BossDuels.Active != null || _left > 0f || settings.HintsLeft(id) <= 0 || _toldHere.Contains(id)) return false;
         if (GetParent()?.GetNodeOrNull<CanvasItem>("ParryHint")?.Visible == true) return false;
         _toldHere.Add(id);
         settings.SetHintsLeft(id, settings.HintsLeft(id) - 1);
@@ -110,6 +110,6 @@ public partial class GuideHints : Label
     private void Done(string id)
     {
         if (_shown == id) _left = Mathf.Min(_left, 0.3f);
-        if (SettingsManager.Instance is { } s && s.HintsLeft(id) > 0) s.SetHintsLeft(id, 0);
+        if (BossDuels.Active == null && SettingsManager.Instance is { } s && s.HintsLeft(id) > 0) s.SetHintsLeft(id, 0);
     }
 }

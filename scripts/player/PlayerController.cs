@@ -1198,7 +1198,8 @@ public partial class PlayerController : CharacterBody2D
         foreach (var id in gm?.ActiveStation?.Relics ?? System.Array.Empty<string>()) GrantStartItem(id);
         if (!Hero.RandomKit) return;
 
-        var pool = Systems.GameManager.Instance?.ItemPool ?? new Items.ItemPool();
+        // The run's pool lacks what this floor's rooms hold. A boss fought again gets a whole one: the same kit on every floor.
+        var pool = (Systems.BossDuels.Active == null ? gm?.ItemPool : null) ?? new Items.ItemPool();
         var rng = Systems.RunRng.Stream("mummer_kit");
         int relics = 0; bool active = false;
         for (int attempt = 0; attempt < 20 && (relics < 2 || !active); attempt++)

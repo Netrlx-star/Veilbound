@@ -80,17 +80,20 @@ public partial class ProgressionManager : Node
         GameEvents.PlayerDamaged += (lost, _) => { _hitThisFloor = true; if (lost > 0) _healthLostInRoom = true; };
         GameEvents.WardBroken += () => _hitThisFloor = true;
         GameEvents.RelicAcquired += OnRelicAcquired;
-        GameEvents.ActiveItemAcquired += a => SeeCodex("active:" + a.Id);
+        GameEvents.ActiveItemAcquired += a => { if (Counting) SeeCodex("active:" + a.Id); };
         GameEvents.SynergyActivated += OnSynergyActivated;
         GameEvents.ShopPurchase += (_, _) => Add("purchases");
-        GameEvents.ProjectileDeflected += () => Add("deflects");
-        GameEvents.ObstacleDestroyed += _ => Add("obstacles");
-        GameEvents.ActiveItemUsed += a => { if (a.Type == Items.ActiveItemType.BloodRitual) Add("dagger_uses"); };
+        GameEvents.ProjectileDeflected += () => { if (Counting) Add("deflects"); };
+        GameEvents.ObstacleDestroyed += _ => { if (Counting) Add("obstacles"); };
+        GameEvents.ActiveItemUsed += a => { if (Counting && a.Type == Items.ActiveItemType.BloodRitual) Add("dagger_uses"); };
         GameEvents.TrinketAcquired += t => SeeCodex("trinket:" + t.Id);
         GameEvents.OmenUsed += o => SeeCodex("omen:" + o.Id);
         GameEvents.PickupCollected += (type, _) => { if (type == Items.ConsumableType.Heart) _heartThisRun = true; };
         GameEvents.RoomCleared += _ => { if (Player.PlayerController.Instance?.Stats.CurrentHealth == 1) Add("last_breath"); };
     }
+
+    /// <summary>A boss fought again from the menu brings nothing. Asked where play is counted, not in Add: the cloud's answers and purchases use that too.</summary>
+    private static bool Counting => BossDuels.Active == null;
 
     public override void _ExitTree() => Flush();
 
@@ -106,7 +109,7 @@ public partial class ProgressionManager : Node
         if (_coinPoll <= 0)
         {
             _coinPoll = 0.25;
-            if (GameManager.Instance?.IsRunActive == true && Player.PlayerController.Instance?.Stats is { } ps) SetMax("max_coins", ps.Coins);
+            if (Counting && GameManager.Instance?.IsRunActive == true && Player.PlayerController.Instance?.Stats is { } ps) SetMax("max_coins", ps.Coins);
         }
         if (_toastCooldown > 0) _toastCooldown -= delta;
         if (_toastCooldown > 0 || _toasts.Count == 0) return;
@@ -597,6 +600,7 @@ public partial class ProgressionManager : Node
         // The Daily Rite is the same run for everyone: every item is in its pool, no curation
         if (GameManager.Instance?.IsDailyRun == true) { _runUnlocks.UnionWith(LockedByDefault); _runSeals.Clear(); }
         if (GameManager.Instance?.ActiveStation != null) _runSeals.Clear();   // a station is the same on every PC
+        if (!Counting) return;   // what the waiting run has earned so far stays on its end page
         _bossesThisRun = continued ? GameManager.Instance?.CachedSavedRun?.BossCount() ?? 0 : 0;
         if (!continued) RunAshEarned = 0;
         _hitThisFloor = continued; // a continued floor might already have been hit
@@ -618,12 +622,14 @@ public partial class ProgressionManager : Node
     private void OnRoomEntered(int x, int y, int type)
     {
         _healthLostInRoom = false;
+        if (!Counting) return;
         SetMax("max_floor", GameManager.Instance?.CurrentFloor ?? 1);
         if (type == RoomManager.SecretRoomType && _secretsThisFloor.Add(new Vector2I(x, y))) Add("secrets_found");
     }
 
     private void OnEnemyKilled(Enemies.BaseEnemy enemy)
     {
+        if (!Counting) return;
         Add("kills");
         if (enemy?.StatusManager != null && enemy.StatusManager.HasEffect(Enemies.StatusEffectType.Burn)) Add("burning_kills");
         if (enemy != null && enemy.Champion != Enemies.ChampionType.None) Add("champion_kills");
@@ -636,6 +642,7 @@ public partial class ProgressionManager : Node
 
     private void OnBossDefeated(string bossName, int floor)
     {
+        if (!Counting) return;
         _bossesThisRun++;
         if (floor == 1)
         {
@@ -649,12 +656,14 @@ public partial class ProgressionManager : Node
 
     private void OnRelicAcquired(Items.ItemData item)
     {
+        if (!Counting) return;
         SeeCodex("relic:" + item.Id);
         if ((item.Tags & Items.ItemTags.Curse) != 0) Add("bargains");
     }
 
     private void OnSynergyActivated(Items.SynergyData syn)
     {
+        if (!Counting) return;
         SeeCodex("syn:" + syn.Id);
         if (syn.IsTransformation) Add("transformations");
     }
