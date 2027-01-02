@@ -26,8 +26,13 @@ public partial class DuelResult : Control
         AddChild(ChronicleModal.Window(root, new Vector2(620, 0)));
         var title = Line(root, "Title", $"{duel.Name.ToUpperInvariant()} {(won ? "FELL" : "STANDS")}", 24, won ? UiTheme.GoldBright : new Color(0.95f, 0.25f, 0.30f));
         UiFonts.ApplyTitle(title, 1.5f);
-        Line(root, "Who", $"{CharacterCatalog.Selected.Title} · {gm.SelectedDifficulty.ToString().ToUpperInvariant()}", 14, DifficultyScaler.GetProfile(gm.SelectedDifficulty).AccentColor);
-        if (won) Line(root, "Result", BossDuels.Text((int)duels.Seconds, duels.Hits), 22, UiTheme.Text);
+        Line(root, "Who", $"{CharacterCatalog.Selected.Title} · {gm.SelectedDifficulty.ToString().ToUpperInvariant()}{(HeroPaths.Find(gm.RunPath) is { } path ? " · " + path.Name.ToUpperInvariant() : "")}", 14, DifficultyScaler.GetProfile(gm.SelectedDifficulty).AccentColor);
+        if (won)
+        {
+            Line(root, "Result", BossDuels.Text((int)duels.Seconds, duels.Hits), 22, UiTheme.Text);
+            if (duels.NewTime || duels.NewHits)
+                Line(root, "Best", $"★ New best: {(duels.NewTime && duels.NewHits ? "time and hits" : duels.NewTime ? "time" : "fewest hits")} ★", 16, UiTheme.GoldBright);
+        }
         else
         {
             var cause = hero?.LastHurtBy ?? Player.HurtCause.Unknown;

@@ -1,11 +1,13 @@
 extends SceneTree
 
-# A boss fought again from the menu (BossDuels). DUEL_PART: "trace", "fight" or "window".
+# A boss fought again from the menu (BossDuels). DUEL_PART: "trace", "fight", "window" or "best".
 # trace: with a saved run on disk, a fight won, lost, restarted and left changes neither the save, its copy and the settings file nor anything in the
 #        database or the profile; a run right after it counts again, and Continue gives the old run.
 # fight: each boss on each difficulty is the one of a run; the plain hero at a door, the boss after the fade, nothing in the room afterwards.
 
 # window: what is open on a new, a young and the demo profile; chosen, fought, left and fought again by keyboard alone; the end page.
+
+# best: a Path without the win, only here; best time and fewest hits, set by wins alone, a row for each Path and difficulty.
 
 const SAVE := "user://veilbound_run_guest.json"
 const SETTINGS := "user://settings.cfg"
@@ -85,8 +87,12 @@ func first_difference(a: String, b: String) -> String:
 
 var before_files := ""
 var before_all := ""
-func untouched(label: String) -> void:
-	var all: String = gm.DebugEverything()
+func without_bests(all: String) -> String:
+	var kept := PackedStringArray()
+	for row in all.split("\n"): if not "pref_duel_" in row and not row.begins_with("sqlite_sequence"): kept.append(row)
+	return "\n".join(kept)
+func untouched(label: String) -> void:   # the best times are all a fight writes (and the number SQLite counts up with them)
+	var all := without_bests(gm.DebugEverything())
 	ok(label + "_files", files() == before_files)
 	ok(label + "_profile", all == before_all, first_difference(before_all, all))
 
@@ -96,6 +102,7 @@ func run() -> void:
 	match OS.get_environment("DUEL_PART"):
 		"fight": await part_fight()
 		"window": await part_window()
+		"best": await part_best()
 		_: await part_trace()
 	finish()
 
@@ -136,7 +143,7 @@ func part_trace() -> void:
 	await to_menu()
 	sm.SaveSettings()
 	before_files = files()
-	before_all = gm.DebugEverything()
+	before_all = without_bests(gm.DebugEverything())
 	ok("a_run_waits_and_has_earned_something", button("ContinueButton").visible and gm.DebugRunEarned() != "" and gm.DebugRunAsh() > 0, gm.DebugRunEarned())
 	ok("only_floor_1_was_seen", gm.DebugCounter("max_floor") == 1 and gm.DebugCounter("max_coins") < 15, "%d %d" % [gm.DebugCounter("max_floor"), gm.DebugCounter("max_coins")])
 	ok("all_hints_are_left", sm.HintsLeft("guard") > 0 and sm.ParryHintsLeft > 0)
@@ -462,7 +469,7 @@ func part_window() -> void:
 	gm.DebugUnlockAll()
 	gm.DebugAddCounter("max_floor", 2)
 	button("BossesButton").pressed.emit()
-	ok("all_five_open", open_rows().size() == 5 and not in_window("Third").visible, open_rows())
+	ok("all_five_open", open_rows().size() == 5 and in_window("Third").text == "⟲ NO PATH", open_rows())
 	in_window("veil_sovereign").pressed.emit()
 	await until(func() -> bool: return in_duel() and boss() != null, 4.0)
 	boss().DebugKill()
@@ -515,6 +522,94 @@ func part_window() -> void:
 	await ticks(5)
 	button("BossesButton").pressed.emit()
 	ok("demo_all_open", open_rows().size() == 5 and not in_window("Note").text.contains("saved run"), in_window("Note").text)
+
+# ── Paths and the best of each fight ──
+
+func beat(id: String, seconds: float, hits: int) -> void:
+	await fight(id)
+	boss().DebugHoldAttacks = true
+	boss().DebugEndIntro()
+	pl().DebugSetHealth(6)
+	for i in hits:
+		pl().TakeDamage(1)
+		await ticks(90)
+	await until(func() -> bool: return duels.Seconds >= seconds, 20.0)
+	boss().DebugKill()
+	await until(func() -> bool: return page() != null, 9.0)
+func best(id: String) -> String:
+	if not in_menu():
+		duels.Leave(true)
+		await until(func() -> bool: return in_menu() and window().visible, 4.0)
+		await ticks(30)
+	if not window().visible: button("BossesButton").pressed.emit()
+	window().Refresh()
+	return in_window(id + "_best").text
+
+func part_best() -> void:
+	gm.DebugAddCounter("max_floor", 3)
+	gm.SelectedClass = 0
+	await to_menu()
+	ok("none_yet", await best("veil_goliath") == "not beaten yet", await best("veil_goliath"))
+
+	# Both are kept apart: a slower, cleaner win and a faster one with more hits
+	await beat("veil_goliath", 4.1, 1)
+	ok("first_win", line("Best") == "★ New best: time and hits ★" and await best("veil_goliath") == "0:04 · 1 hit", await best("veil_goliath"))
+	await beat("veil_goliath", 6.1, 1)
+	ok("slower_changes_nothing", line("Best") == "" and await best("veil_goliath") == "0:04 · 1 hit", await best("veil_goliath"))
+	await beat("veil_goliath", 7.1, 0)
+	ok("cleaner", line("Best") == "★ New best: fewest hits ★" and await best("veil_goliath") == "0:04 · unhurt", await best("veil_goliath"))
+	await beat("veil_goliath", 3.1, 2)
+	ok("faster", line("Best") == "★ New best: time ★" and await best("veil_goliath") == "0:03 · unhurt", await best("veil_goliath"))
+
+	# Lost, left, and left while it falls apart
+	await fight("quenched_goliath")
+	boss().DebugEndIntro()
+	pl().DebugSetHealth(1)
+	pl().TakeDamage(10)
+	await until(func() -> bool: return page() != null, 5.0)
+	ok("a_loss_is_no_record", await best("quenched_goliath") == "not beaten yet")
+	await fight("quenched_goliath")
+	boss().DebugEndIntro()
+	await ticks(30)
+	ok("nor_is_leaving", await best("quenched_goliath") == "not beaten yet")
+	await fight("quenched_goliath")
+	boss().DebugEndIntro()
+	await ticks(70)
+	boss().DebugKill()
+	await ticks(20)
+	ok("leaving_while_it_falls_keeps_the_win", page() == null and await best("quenched_goliath") == "0:01 · unhurt", await best("quenched_goliath"))
+
+	# A difficulty and a Path have their own rows. The Path is open here before any win, and only here
+	ok("hard_has_its_own", gm.DebugBestText("veil_goliath", 1) == "" and gm.DebugBestText("veil_goliath", 0) == "0:03 · unhurt", gm.DebugBestText("veil_goliath", 0))
+	ok("no_path_at_first", in_window("Third").visible and in_window("Third").text == "⟲ NO PATH", in_window("Third").text)
+	in_window("Third").pressed.emit()
+	ok("the_path_has_its_own", in_window("Third").text == "⟲ HANGING STARS" and await best("veil_goliath") == "not beaten yet", in_window("Third").text)
+	await beat("veil_goliath", 5.1, 0)
+	ok("fought_on_the_path", gm.DebugRunPath() == "hanging_stars" and line("Who") == "THE WANDERER · NORMAL · HANGING STARS" and pl().DebugSnapshot()["path"] == "hanging_stars", line("Who"))
+	ok("still_chosen_after_other_boss", await best("veil_goliath") == "0:05 · unhurt" and in_window("Third").text == "⟲ HANGING STARS", await best("veil_goliath"))
+	gm.SelectedClass = BLADE
+	window().Refresh()
+	ok("each_hero_chooses", in_window("Third").text == "⟲ NO PATH" and in_window("veil_goliath_best").text == "not beaten yet")
+	gm.SelectedClass = 2
+	window().Refresh()
+	ok("no_path_no_button", not in_window("Third").visible)
+	gm.SelectedClass = 0
+	ok("the_reliquary_knows_nothing_of_it", not gm.DebugPathOpen("wanderer"))
+	gm.StartNewRun()
+	await ticks(110)
+	ok("a_run_is_plain", not in_duel() and gm.DebugRunPath() == "")
+
+	# The demo profile: no Paths, nothing kept
+	gm.ReturnToMenu()
+	await until(in_menu, 4.0)
+	await ticks(40)
+	gm.DebugSetDemoMode(true)
+	button("BossesButton").pressed.emit()
+	ok("demo_has_no_paths", not in_window("Third").visible and in_window("veil_goliath_best").text == "", in_window("veil_goliath_best").text)
+	await beat("veil_goliath", 1.1, 0)
+	ok("demo_keeps_nothing", duels.Won and line("Best") == "" and await best("veil_goliath") == "" and gm.DebugRunPath() == "")
+	gm.DebugSetDemoMode(false)
+	ok("nor_for_the_player", gm.DebugBestText("veil_goliath", 0) == "0:05 · unhurt", gm.DebugBestText("veil_goliath", 0))
 
 func facts() -> String:
 	var b := boss()

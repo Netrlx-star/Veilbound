@@ -37,7 +37,7 @@ public partial class BossesModal : Control
         var choices = ChronicleModal.Row(root);
         _hero = ChronicleModal.Push(choices, "Hero", "", NextHero);
         _mode = ChronicleModal.Push(choices, "Mode", "", NextMode);
-        _third = ChronicleModal.Push(choices, "Third", "⟲ NEW ROLL", () => { BossDuels.Instance.RollAnew(); Refresh(); });
+        _third = ChronicleModal.Push(choices, "Third", "", ThirdPressed);
         foreach (var b in new[] { _hero, _mode, _third }) b.CustomMinimumSize = new Vector2(210, 36);
 
         var grid = new GridContainer { Columns = 4 };
@@ -85,15 +85,27 @@ public partial class BossesModal : Control
         _hero.Text = "⟲ " + hero.Title;
         _mode.Text = "⟲ " + gm.SelectedDifficulty.ToString().ToUpperInvariant();
         _mode.AddThemeColorOverride("font_color", DifficultyScaler.GetProfile(gm.SelectedDifficulty).AccentColor);
-        _third.Visible = hero.RandomKit;
-        _third.Disabled = !BossDuels.Instance.HasRoll;
+        var path = HeroPaths.Of(hero.Id);
+        _third.Visible = hero.RandomKit || path != null && !gm.DemoMode;
+        _third.Disabled = hero.RandomKit && !BossDuels.Instance.HasRoll;
+        _third.Text = "⟲ " + (hero.RandomKit ? "NEW ROLL" : BossDuels.Instance.PathOf(hero.Id)?.Name.ToUpperInvariant() ?? "NO PATH");
+        _third.TooltipText = hero.RandomKit ? "The next fight comes with another kit. Until then it stays the same against every boss." : path?.Rule ?? "";
         foreach (var duel in BossDuels.All)
         {
             var (best, fight) = _rows[duel.Id];
             fight.Visible = BossDuels.IsOpen(duel);
-            best.Text = fight.Visible ? "" : BossDuels.AnyOpen ? $"Reach floor {duel.Floor} first." : "Play a run first.";
-            best.AddThemeColorOverride("font_color", UiTheme.TextDim);
+            var record = BossDuels.Instance.Best(duel, hero, gm.SelectedDifficulty);
+            best.Text = !fight.Visible ? BossDuels.AnyOpen ? $"Reach floor {duel.Floor} first." : "Play a run first."
+                : record is { } r ? BossDuels.Text(r.Seconds, r.Hits) : gm.DemoMode ? "" : "not beaten yet";
+            best.AddThemeColorOverride("font_color", fight.Visible && record != null ? UiTheme.GoldBright : UiTheme.TextDim);
         }
+    }
+
+    private void ThirdPressed()
+    {
+        if (CharacterCatalog.Selected.RandomKit) BossDuels.Instance.RollAnew();
+        else BossDuels.Instance.SwitchPath(CharacterCatalog.Selected.Id);
+        Refresh();
     }
 
     private static bool Playable(CharacterDef hero) => ProgressionManager.Instance?.IsHeroUnlocked(hero) != false;

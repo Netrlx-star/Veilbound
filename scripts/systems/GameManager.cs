@@ -298,7 +298,9 @@ public partial class GameManager : Node
         IsSeededRun = ChosenSeed != 0 && NextRunSeed == 0 && ActiveTrial == null && ActiveDuel == null && !DemoMode;
         RunBurdens = IsDailyRun || ActiveTrial != null || ActiveStation != null || ActiveDuel != null || !BurdensOpen ? System.Array.Empty<string>()
             : BurdenCatalog.Known(ChosenBurdens).FindAll(id => BurdenCatalog.Fits(id, SelectedDifficulty));
-        RunPath = IsDailyRun || ActiveTrial != null || ActiveStation != null || ActiveDuel != null ? "" : ProgressionManager.Instance?.SelectedPath(CharacterCatalog.Get(SelectedClass).Id)?.Id ?? "";
+        string heroId = CharacterCatalog.Get(SelectedClass).Id;
+        RunPath = IsDailyRun || ActiveTrial != null || ActiveStation != null ? ""
+            : (ActiveDuel != null ? BossDuels.Instance.PathOf(heroId) : ProgressionManager.Instance?.SelectedPath(heroId))?.Id ?? "";
         RunRng.Begin(NextRunSeed != 0 ? NextRunSeed : ActiveDuel != null ? 0 : DemoMode ? ShowcaseSeed : IsSeededRun ? ChosenSeed : 0);
         NextRunSeed = 0;
         ItemPool.Reset();
@@ -614,6 +616,9 @@ public partial class GameManager : Node
     /// <summary>Makes the database one of release 6 with its runs and upgrades it (debug/test helper).</summary>
     public void DebugUpgradeFromVersion5() => UpgradeAgain("ALTER TABLE RunHistory DROP COLUMN Path; PRAGMA user_version = 5;");
     public string DebugRunPath() => RunPath;
+    /// <summary>The window's best of a single fight with the chosen hero, "" for none (debug/test helper).</summary>
+    public string DebugBestText(string duel, int mode) => BossDuels.Instance.Best(BossDuels.Find(duel), CharacterCatalog.Selected, (DifficultyMode)mode) is { } b ? BossDuels.Text(b.Seconds, b.Hits) : "";
+    public bool DebugPathOpen(string heroId) => ProgressionManager.Instance.IsPathOpen(heroId);
 
     /// <summary>Chooses burdens for the next run, separated by commas, and tells those of this one (debug/test helpers).</summary>
     public void DebugChooseBurdens(string ids) { ChosenBurdens.Clear(); ChosenBurdens.UnionWith(ids.Split(',')); }

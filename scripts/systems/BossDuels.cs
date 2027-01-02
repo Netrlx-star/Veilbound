@@ -54,6 +54,48 @@ public partial class BossDuels : Node
     public bool WindowWaits { get; set; }
     public bool HasRoll => _roll != 0;
 
+    private readonly HashSet<string> _onPath = new();   // heroes who fight on their Path here; the Reliquary's choice is another one
+
+    /// <summary>The Path this hero fights on here, null for the hero as ever. Open without the win a run asks for.</summary>
+    public HeroPath PathOf(string heroId) => _onPath.Contains(heroId) && ProgressionManager.Instance?.DemoMode != true ? HeroPaths.Of(heroId) : null;
+    public void SwitchPath(string heroId) { if (!_onPath.Remove(heroId)) _onPath.Add(heroId); }
+
+    // ── The best of each fight, hero, Path and difficulty ──
+
+    /// <summary>What the last win has beaten.</summary>
+    public bool NewTime { get; private set; }
+    public bool NewHits { get; private set; }
+
+    /// <summary>Kept as preferences: they may go down, and never leave this PC. One more than the value, because 0 is none.</summary>
+    private static string Key(BossDuel duel, CharacterDef hero, string path, DifficultyMode mode, string what) =>
+        $"duel_{duel.Id}_{hero.Id}_{(path == "" ? "plain" : path)}_{mode}_{what}";
+
+    /// <summary>Best time in seconds and fewest hits, perhaps of two fights; null before the first win.</summary>
+    public (int Seconds, int Hits)? Best(BossDuel duel, CharacterDef hero, DifficultyMode mode)
+    {
+        if (ProgressionManager.Instance is not { DemoMode: false } pm) return null;
+        string path = PathOf(hero.Id)?.Id ?? "";
+        long seconds = pm.GetPref(Key(duel, hero, path, mode, "seconds")), hits = pm.GetPref(Key(duel, hero, path, mode, "hits"));
+        return seconds > 0 && hits > 0 ? ((int)seconds - 1, (int)hits - 1) : null;
+    }
+
+    private void Win(BossDuel duel)
+    {
+        Won = true;
+        if (ProgressionManager.Instance is not { DemoMode: false } pm) return;
+        var gm = GameManager.Instance;
+        bool Better(string what, int value)
+        {
+            string key = Key(duel, CharacterCatalog.Selected, gm.RunPath, gm.SelectedDifficulty, what);
+            long best = pm.GetPref(key);
+            if (best > 0 && value + 1 >= best) return false;
+            pm.SetPref(key, value + 1);
+            return true;
+        }
+        NewTime = Better("seconds", (int)Seconds);
+        NewHits = Better("hits", Hits);
+    }
+
     private Action _wish;   // asked for while the screen was fading
     private ulong _roll;    // the Mummer's seed: the same kit in every fight, or two faces would be compared with two weapons
     private Bosses.BossBase _boss;
@@ -94,7 +136,7 @@ public partial class BossDuels : Node
         var gm = GameManager.Instance;
         if (Active != null) GetTree().Paused = true;   // the old room does nothing to the new fight any more; the fade lets go again
         Last = duel;
-        Won = false;
+        Won = NewTime = NewHits = false;
         Hits = 0;
         _boss = null;
         _fellAt = 0;
@@ -121,12 +163,13 @@ public partial class BossDuels : Node
     {
         var gm = GameManager.Instance;
         int run = gm.RunNumber;
+        var duel = Active;
         _boss = boss;
         boss.EnemyDied += () =>
         {
             _fellAt = boss.FightTime;
             // At the end of this tick: a hero who falls in the same moment has not won
-            Callable.From(() => { if (gm.RunNumber == run && Player.PlayerController.Instance is { Stats.CurrentHealth: > 0 }) Won = true; }).CallDeferred();
+            Callable.From(() => { if (gm.RunNumber == run && Player.PlayerController.Instance is { Stats.CurrentHealth: > 0 }) Win(duel); }).CallDeferred();
         };
         boss.FinaleEnded += () => { if (gm.RunNumber == run) gm.FinishDuel(); };
     }
