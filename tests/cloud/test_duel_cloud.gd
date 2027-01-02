@@ -34,6 +34,8 @@ func _initialize() -> void:
 		reply = parsed if parsed is Dictionary else {"error": "no answer"})
 	run()
 
+func without_bests(all: String) -> String:   # the best times of the fights are all that may be written
+	return "\n".join(Array(all.split("\n")).filter(func(row: String) -> bool: return not "pref_duel_" in row and not row.begins_with("sqlite_sequence")))
 func until(done: Callable, seconds: float) -> bool:
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < seconds * 1000.0:
@@ -78,7 +80,7 @@ func run() -> void:
 	ok("its_achievement_and_ash_are_kept", gm.DebugHasAchievement("slayer") and gm.DebugAsh() == ash + 5, "%d, before %d" % [gm.DebugAsh(), ash])
 	await wait(0.5)
 	var old := boss().get_instance_id()
-	var all: String = gm.DebugEverything()
+	var all := without_bests(gm.DebugEverything())
 	boss().DebugKill()
 	await wait(0.5)
 	gm.RestartRun()
@@ -86,7 +88,14 @@ func run() -> void:
 	duels.Leave(false)
 	await until(func() -> bool: return duels.DebugActive() == "", 3.0)
 	await wait(1.0)
-	ok("nothing_was_counted", gm.DebugEverything() == all and gm.DebugQueuedRuns() == 0)
+	ok("nothing_was_counted", without_bests(gm.DebugEverything()) == all and gm.DebugQueuedRuns() == 0)
+
+	# The best time is kept, but only on this PC
+	gm.DebugSignOut()
+	gm.DebugLogin(user, PASS)
+	await wait(4.0)
+	var there := JSON.stringify(await ask("/api/progress/sync", {"counters": {}, "unlocks": [], "codex": [], "marks": [], "achievements": {}}, token))
+	ok("the_best_stays_here", "pref_duel_veil_sovereign_" in gm.DebugEverything() and "obstacles" in there and not "duel" in there, there)
 	var login := await ask("/api/auth/login", {"username": user, "password": PASS})
 	ok("the_server_has_no_run", int(login.get("user", {}).get("totalRuns", -1)) == 0, login.get("user", {}))
 	finish()
