@@ -1,15 +1,18 @@
 extends SceneTree
 
-# A boss fought again from the menu (BossDuels). DUEL_PART: "trace" or "fight".
+# A boss fought again from the menu (BossDuels). DUEL_PART: "trace", "fight" or "window".
 # trace: with a saved run on disk, a fight won, lost, restarted and left changes neither the save, its copy and the settings file nor anything in the
 #        database or the profile; a run right after it counts again, and Continue gives the old run.
 # fight: each boss on each difficulty is the one of a run; the plain hero at a door, the boss after the fade, nothing in the room afterwards.
+
+# window: what is open on a new, a young and the demo profile; chosen, fought, left and fought again by keyboard alone; the end page.
 
 const SAVE := "user://veilbound_run_guest.json"
 const SETTINGS := "user://settings.cfg"
 const MUMMER := 4
 const TITHE := 6
 const BLADE := 1
+const HEROES := ["wanderer", "bladesmith", "pyre_acolyte", "vow_keeper", "mummer", "stormcantor", "tithe_warden", "sundered"]
 var gm: Node
 var sm: Node
 var duels: Node
@@ -92,6 +95,7 @@ func run() -> void:
 	duels = gm.get_node("BossDuels")
 	match OS.get_environment("DUEL_PART"):
 		"fight": await part_fight()
+		"window": await part_window()
 		_: await part_trace()
 	finish()
 
@@ -208,7 +212,7 @@ func part_trace() -> void:
 	untouched("closed")
 	current_scene.get_node("HUD").TogglePauseMenu()
 	await ticks(5)
-	button("MenuButton").pressed.emit()
+	current_scene.find_child("PauseMenu", true, false).find_child("MenuButton", true, false).pressed.emit()
 	ok("left_for_the_menu", await until(in_menu, 3.0))
 	ok("the_fight_is_over", not in_duel() and not paused)
 	untouched("left")
@@ -328,7 +332,7 @@ func part_fight() -> void:
 	ok("asked_five_times_in_a_fade", gm.RunNumber == starts + 2 and boss() != null, gm.RunNumber - starts)
 	gm.RestartRun()
 	await ticks(5)
-	duels.Leave()
+	duels.Leave(false)
 	ok("leaving_is_kept_too", await until(in_menu, 4.0) and not in_duel())
 	await ticks(40)
 
@@ -358,6 +362,159 @@ func part_fight() -> void:
 	gm.DebugSetDemoMode(true)
 	await fight("moulted_weaver")
 	ok("demo_has_the_face", boss().Form == "moulted" and gm.DebugRunSeed() != "11", gm.DebugRunSeed())
+
+# ── The window and the end page ──
+
+func window() -> Control: return current_scene.find_child("BossesModal", true, false)
+func page() -> Control: return current_scene.find_child("DuelResult", true, false)
+func in_window(name: String) -> Node: return window().find_child(name, true, false)
+func open_rows() -> Array: return Array(duels.DebugIds()).filter(func(id: String) -> bool: return in_window(id).visible)
+func focused() -> String:
+	var now := root.gui_get_focus_owner()
+	return str(now.name) if now != null else ""
+func key(code: Key) -> void:
+	for down: bool in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.physical_keycode = code
+		e.pressed = down
+		Input.parse_input_event(e)
+		await ticks(3)
+func line(name: String) -> String:
+	var l: Label = page().find_child(name, true, false)
+	return l.text if l != null else ""
+
+func part_window() -> void:
+	sm.SetPlayLog(true, "A")
+	await to_menu()
+	# A new profile: nothing is open, and the window can only be closed
+	button("BossesButton").pressed.emit()
+	await ticks(3)
+	ok("new_profile_closed", window().visible and open_rows().is_empty() and in_window("veil_goliath_best").text == "Play a run first."
+		and in_window("veil_sovereign_best").text == "Play a run first." and focused() == "Close", focused())
+	await key(KEY_ESCAPE)
+	ok("escape_closes_it", not window().visible and focused() == "BossesButton", focused())
+
+	# Floor 1 was seen; the menu stands on a locked hero
+	gm.DebugAddCounter("max_floor", 1)
+	gm.SelectedClass = BLADE
+	while gm.DebugIsUnlocked("char:" + HEROES[gm.SelectedClass]): gm.SelectedClass = (gm.SelectedClass + 1) % HEROES.size()
+	await key(KEY_ENTER)
+	ok("floor_1_opens_both_faces", open_rows() == ["veil_goliath", "quenched_goliath"] and in_window("shadow_weaver_best").text == "Reach floor 2 first."
+		and in_window("veil_sovereign_best").text == "Reach floor 3 first.", open_rows())
+	ok("on_an_open_hero", gm.DebugIsUnlocked("char:" + HEROES[gm.SelectedClass]) and focused() == "veil_goliath", "%s %s" % [HEROES[gm.SelectedClass], focused()])
+	var met := {}
+	for i in 12:
+		met[HEROES[gm.SelectedClass]] = true
+		in_window("Hero").pressed.emit()
+	ok("locked_heroes_are_skipped", met.size() > 1 and met.keys().all(func(h: String) -> bool: return gm.DebugIsUnlocked("char:" + h)), met.keys())
+	in_window("Mode").pressed.emit()
+	ok("locked_difficulties_too", gm.SelectedDifficulty == 0 and "NORMAL" in in_window("Mode").text)
+	gm.SelectedClass = 0
+	window().Refresh()
+
+	# By keyboard alone: down to the second face, twice Enter, one fight
+	await key(KEY_DOWN)
+	ok("down_to_the_next_row", focused() == "quenched_goliath", focused())
+	var runs: int = gm.RunNumber
+	for i in 3: await key(KEY_ENTER)
+	await until(func() -> bool: return in_duel() and boss() != null, 4.0)
+	await ticks(60)
+	ok("enter_starts_one_fight", duels.DebugActive() == "quenched_goliath" and gm.RunNumber == runs + 1, gm.RunNumber - runs)
+	boss().DebugEndIntro()
+	boss().TakeDamage(boss().MaxHealth * 0.3, false)
+	pl().DebugSetHealth(1)
+	pl().TakeDamage(10)
+	await until(func() -> bool: return page() != null, 5.0)
+	await ticks(5)
+	ok("the_page_after_a_death", line("Title") == "THE QUENCHED GOLIATH STANDS" and line("Result").begins_with("Felled by ") and line("Result").contains("\n")
+		and line("Left").ends_with("% was left of it") and int(line("Left")) < 100 and int(line("Left")) > 0, "%s|%s|%s" % [line("Title"), line("Result"), line("Left")])
+	ok("its_sign", line("Who") == "THE WANDERER · NORMAL" and page().find_child("HarderButton", true, false) == null and paused, line("Who"))
+	ok("no_page_of_a_run", not current_scene.find_child("GameOverScreen", true, false).visible)
+	ok("the_music_of_a_death", root.find_child("MusicDirector", true, false).DebugMood() in ["Falling", "Fallen"], root.find_child("MusicDirector", true, false).DebugMood())
+
+	# Enter is enough for the next try
+	var old := boss_id()
+	runs = gm.RunNumber
+	for i in 2: await key(KEY_ENTER)
+	ok("enter_is_again", await until(func() -> bool: return boss_id() != 0 and boss_id() != old, 4.0) and gm.RunNumber == runs + 1 and duels.DebugActive() == "quenched_goliath")
+	boss().DebugEndIntro()
+	await ticks(130)
+	pl().DebugSetDanger(6, 0, 0)
+	pl().TakeDamage(1)
+	boss().DebugKill()
+	await until(func() -> bool: return page() != null, 8.0)
+	await ticks(5)
+	ok("the_page_after_a_win", line("Title") == "THE QUENCHED GOLIATH FELL" and line("Result") == "0:02 · 1 hit" and line("Left") == "", line("Result"))
+	ok("the_music_of_a_win", root.find_child("MusicDirector", true, false).DebugMood() == "Victory", root.find_child("MusicDirector", true, false).DebugMood())
+
+	# Right to OTHER BOSS: the menu with the window open, on the boss fought last
+	await key(KEY_RIGHT)
+	ok("right_to_the_other_boss", focused() == "OtherBossButton", focused())
+	await key(KEY_ENTER)
+	ok("the_window_is_open_again", await until(func() -> bool: return in_menu() and window().visible, 4.0))
+	await ticks(40)
+	ok("on_the_boss_of_last_time", focused() == "quenched_goliath", focused())
+	await key(KEY_ESCAPE)
+	ok("then_the_menu", not window().visible and focused() == "BossesButton", focused())
+
+	# Everything unlocked: harder from the page, and the pause menu leads to the window
+	gm.DebugUnlockAll()
+	gm.DebugAddCounter("max_floor", 2)
+	button("BossesButton").pressed.emit()
+	ok("all_five_open", open_rows().size() == 5 and not in_window("Third").visible, open_rows())
+	in_window("veil_sovereign").pressed.emit()
+	await until(func() -> bool: return in_duel() and boss() != null, 4.0)
+	boss().DebugKill()
+	await until(func() -> bool: return page() != null, 8.0)
+	ok("unhurt", line("Result").ends_with("· unhurt"), line("Result"))
+	var harder: Button = page().find_child("HarderButton", true, false)
+	ok("harder_is_offered", harder != null and harder.text == "ON HARD")
+	old = boss_id()
+	harder.pressed.emit()
+	ok("and_starts", await until(func() -> bool: return boss_id() != 0 and boss_id() != old, 4.0) and gm.SelectedDifficulty == 1)
+	current_scene.get_node("HUD").TogglePauseMenu()
+	await ticks(5)
+	current_scene.find_child("PauseMenu", true, false).find_child("MenuButton", true, false).pressed.emit()
+	ok("pause_leads_to_the_window", await until(func() -> bool: return in_menu() and window().visible, 4.0))
+	await ticks(30)
+
+	# The Mummer: NEW ROLL instead of a Path, and the page names the kit
+	gm.SelectedClass = MUMMER
+	window().Refresh()
+	ok("no_roll_yet", in_window("Third").visible and in_window("Third").disabled)
+	in_window("veil_goliath").pressed.emit()
+	await until(func() -> bool: return in_duel() and boss() != null, 4.0)
+	await ticks(5)
+	boss().DebugEndIntro()
+	boss().DebugKill()
+	await until(func() -> bool: return page() != null, 8.0)
+	ok("the_kit_is_named", line("Kit").begins_with("Your kit: ") and line("Kit").count(",") == 3, line("Kit"))
+	page().find_child("OtherBossButton", true, false).pressed.emit()
+	await until(func() -> bool: return in_menu() and window().visible, 4.0)
+	ok("a_roll_to_change", duels.HasRoll and not in_window("Third").disabled)
+	in_window("Third").pressed.emit()
+	ok("new_roll", not duels.HasRoll and in_window("Third").disabled)
+
+	# MENU leads to the plain menu; each fight is one file of the Play Log
+	in_window("veil_goliath").pressed.emit()
+	await until(func() -> bool: return in_duel() and boss() != null, 4.0)
+	boss().DebugKill()
+	await until(func() -> bool: return page() != null, 8.0)
+	page().find_child("MenuButton", true, false).pressed.emit()
+	await until(in_menu, 4.0)
+	await ticks(40)
+	ok("menu_without_the_window", not window().visible)
+	var logs := ""
+	for f in DirAccess.get_files_at("user://playlog"): logs += f + "\n" + FileAccess.get_file_as_string("user://playlog/" + f) + "\n"
+	ok("the_play_log_knows_them", logs.count("boss fight veil_sovereign") >= 2 and logs.contains("won in ") and logs.contains("% of the boss left")
+		and logs.contains("_fight1.txt") and not logs.contains("_run1.txt"), logs.left(300))
+
+	# The demo profile: all open, and its stations stay
+	gm.DebugSetDemoMode(true)
+	await ticks(5)
+	button("BossesButton").pressed.emit()
+	ok("demo_all_open", open_rows().size() == 5 and not in_window("Note").text.contains("saved run"), in_window("Note").text)
 
 func facts() -> String:
 	var b := boss()

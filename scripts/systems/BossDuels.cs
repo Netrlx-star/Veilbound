@@ -27,6 +27,15 @@ public partial class BossDuels : Node
     };
     public static BossDuel Find(string id) => All.FirstOrDefault(d => d.Id == id);
 
+    /// <summary>A boss opens with its floor, in both faces: nobody has to wait for the right seed.</summary>
+    public static bool IsOpen(BossDuel duel) => ProgressionManager.Instance is { } pm && (pm.DemoMode || pm.Profile.Counter("max_floor") >= duel.Floor);
+    public static bool AnyOpen => All.Any(IsOpen);
+    /// <summary>The next difficulty the player may choose, or null.</summary>
+    public static DifficultyMode? Harder(DifficultyMode mode) =>
+        mode < DifficultyMode.Nightmare && ProgressionManager.Instance?.IsModeUnlocked(mode + 1) == true ? mode + 1 : null;
+    /// <summary>"0:21 · 1 hit"</summary>
+    public static string Text(int seconds, int hits) => $"{seconds / 60}:{seconds % 60:00} · {(hits == 0 ? "unhurt" : hits == 1 ? "1 hit" : $"{hits} hits")}";
+
     /// <summary>The fight being played, also while its end page is open; null in a run and in the menu.</summary>
     public static BossDuel Active => GameManager.Instance?.ActiveDuel;
 
@@ -38,6 +47,12 @@ public partial class BossDuels : Node
     public double Seconds => Math.Max(0, (IsInstanceValid(_boss) ? _boss.FightTime : _fellAt) - Bosses.BossBase.IntroSeconds);
     /// <summary>What was left of the boss, 0 to 1.</summary>
     public float BossLeft => IsInstanceValid(_boss) ? Mathf.Clamp(_boss.Health / _boss.MaxHealth, 0f, 1f) : Won ? 0f : 1f;
+
+    /// <summary>The boss fought last since the game started, for the window.</summary>
+    public BossDuel Last { get; private set; }
+    /// <summary>The menu opens the window again after this fight.</summary>
+    public bool WindowWaits { get; set; }
+    public bool HasRoll => _roll != 0;
 
     private Action _wish;   // asked for while the screen was fading
     private ulong _roll;    // the Mummer's seed: the same kit in every fight, or two faces would be compared with two weapons
@@ -55,8 +70,9 @@ public partial class BossDuels : Node
 
     public void Start(BossDuel duel) => Do(() => Begin(duel));
     public void Again() { if (Active is { } duel) Start(duel); }
-    public void Leave() => Do(() =>
+    public void Leave(bool toWindow) => Do(() =>
     {
+        WindowWaits = toWindow;
         GetTree().Paused = true;   // the fade lets go again
         GameManager.Instance.ReturnToMenu();
     });
@@ -77,6 +93,7 @@ public partial class BossDuels : Node
     {
         var gm = GameManager.Instance;
         if (Active != null) GetTree().Paused = true;   // the old room does nothing to the new fight any more; the fade lets go again
+        Last = duel;
         Won = false;
         Hits = 0;
         _boss = null;

@@ -71,7 +71,7 @@ public partial class BossBase : Enemies.BaseEnemy
     }
 
     /// <summary>Skips the intro wait (debug/test helper).</summary>
-    public void DebugEndIntro() => FightTime = IntroSeconds;
+    public void DebugEndIntro() => FightTime = System.Math.Max(FightTime, IntroSeconds);
 
     /// <summary>A draw from this fight's deck stream (debug/test helper for determinism checks).</summary>
     public float DebugDeckDraw() => Rng.Deck.Randf();

@@ -85,6 +85,7 @@ public partial class Game : Node2D
             Systems.GameManager.Instance.FloorChanged += OnFloorChanged;
             Systems.GameManager.Instance.RunEnded += OnRunEnded;
         }
+        Systems.GameEvents.DuelEnded += OnDuelEnded;
 
         // Continued runs: show restored relics and active item now that the HUD exists
         foreach (var relic in _player.Stats.CollectedItems)
@@ -231,6 +232,17 @@ public partial class Game : Node2D
         FinalizeAndShowSummary(victory);
     }
 
+    /// <summary>A boss fought again has its own short page: there is no run to sum up.</summary>
+    private void OnDuelEnded(bool won)
+    {
+        if (_summaryShown) return;
+        _summaryShown = true;
+        GetTree().Paused = true;
+        _hud.HideBossBar();
+        if (won) Systems.AudioManager.Instance?.PlaySfx(Systems.SfxType.Victory, 0.0f);
+        _hud.AddChild(new UI.DuelResult());
+    }
+
     private async void FinalizeAndShowSummary(bool victory)
     {
         if (_summaryShown) return;
@@ -362,5 +374,6 @@ public partial class Game : Node2D
             Systems.GameManager.Instance.FloorChanged -= OnFloorChanged;
             Systems.GameManager.Instance.RunEnded -= OnRunEnded;
         }
+        Systems.GameEvents.DuelEnded -= OnDuelEnded;
     }
 }

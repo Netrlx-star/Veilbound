@@ -83,7 +83,7 @@ func run() -> void:
 	await wait(0.5)
 	gm.RestartRun()
 	ok("again_while_it_falls_apart", await until(func() -> bool: return fighting() and boss().get_instance_id() != old, 5.0))
-	duels.Leave()
+	duels.Leave(false)
 	await until(func() -> bool: return duels.DebugActive() == "", 3.0)
 	await wait(1.0)
 	ok("nothing_was_counted", gm.DebugEverything() == all and gm.DebugQueuedRuns() == 0)

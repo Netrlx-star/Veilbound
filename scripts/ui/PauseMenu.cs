@@ -700,7 +700,7 @@ public partial class PauseMenu : Control
     private void OnMenuPressed()
     {
         if (Systems.Showcase.Active != null) { Systems.Showcase.Instance.Leave(); return; }
-        if (Systems.BossDuels.Active != null) { Systems.BossDuels.Instance.Leave(); return; }
+        if (Systems.BossDuels.Active != null) { Systems.BossDuels.Instance.Leave(toWindow: true); return; }
         _isOpen = false;
         GetTree().Paused = false;
         Systems.GameManager.Instance?.ReturnToMenu();

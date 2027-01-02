@@ -22,6 +22,7 @@ public partial class MainMenu : Control
     private readonly ChronicleModal _chronicleModal = new();
     private readonly BurdensModal _burdensModal = new();
     private Button _burdensButton;
+    private readonly BossesModal _bossesModal = new();
     private Button _achievementsButton;
     private RichTextLabel _marksLabel;
     private Label _demoBadge;
@@ -207,6 +208,12 @@ public partial class MainMenu : Control
         _creditsButton.GetParent().MoveChild(_achievementsButton, _creditsButton.GetIndex());
         _reliquaryButton = Beside(_achievementsButton, "ReliquaryButton", "▸ RELIQUARY");
         var metaRow = _achievementsButton.GetParent();
+        AddChild(_bossesModal);
+        var bossesButton = Beside(_creditsButton, "BossesButton", "▸ BOSSES");
+        bossesButton.Pressed += _bossesModal.Open;
+        _bossesModal.Closed += bossesButton.GrabFocus;
+        _bossesModal.Changed += () => { UpdateCharacterDisplay(animate: false); UpdateDifficultyDisplay(animate: false); };
+        StyleGothicButton(bossesButton);
         AddChild(_chronicleModal);
         AddChild(_burdensModal);
         _burdensButton = Beside(_playButton, "BurdensButton", "BURDENS");
@@ -666,6 +673,12 @@ public partial class MainMenu : Control
         UpdateDifficultyDisplay(animate: false);
         if (_demoBadge != null) _demoBadge.Visible = pm?.DemoMode == true && !Systems.Showcase.Requested;
         if (_stations != null) _stations.Visible = pm?.DemoMode == true;
+        if (_bossesModal.Visible) _bossesModal.Refresh();
+        if (Systems.BossDuels.Instance is { WindowWaits: true } duels)
+        {
+            duels.WindowWaits = false;
+            _bossesModal.Open();
+        }
     }
 
     /// <summary>The most burdens this hero has won with, "" for none.</summary>
