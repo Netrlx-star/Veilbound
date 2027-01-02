@@ -46,7 +46,9 @@ public partial class BossDuels : Node
     /// <summary>From the end of the boss's entrance to its fall, without pauses.</summary>
     public double Seconds => Math.Max(0, (IsInstanceValid(_boss) ? _boss.FightTime : _fellAt) - Bosses.BossBase.IntroSeconds);
     /// <summary>What was left of the boss, 0 to 1.</summary>
-    public float BossLeft => IsInstanceValid(_boss) ? Mathf.Clamp(_boss.Health / _boss.MaxHealth, 0f, 1f) : Won ? 0f : 1f;
+    public float BossLeft => BossFell ? 0f : IsInstanceValid(_boss) ? Mathf.Clamp(_boss.Health / _boss.MaxHealth, 0f, 1f) : 1f;
+    /// <summary>Also true if the hero fell first, which is no win.</summary>
+    public bool BossFell => _fellAt > 0;
 
     /// <summary>The boss fought last since the game started, for the window.</summary>
     public BossDuel Last { get; private set; }
@@ -165,6 +167,7 @@ public partial class BossDuels : Node
         int run = gm.RunNumber;
         var duel = Active;
         _boss = boss;
+        Hits = 0;   // the old room may have gone on for a moment behind the fade
         boss.EnemyDied += () =>
         {
             _fellAt = boss.FightTime;

@@ -326,17 +326,26 @@ func part_fight() -> void:
 		await until(func() -> bool: return gm.DebugEventCount("DuelEnded") > ended, 8.0)
 		paused = false
 		await ticks(260)
-		ok("both_fall_%s" % ("hero_first" if hero_first else "boss_first"), gm.DebugEventCount("DuelEnded") == ended + 1 and duels.Won == not hero_first
+		ok("both_fall_%s" % ("hero_first" if hero_first else "boss_first"), gm.DebugEventCount("DuelEnded") == ended + 1 and duels.Won == not hero_first and (not hero_first or line("Title") == "BOTH FELL" and line("Left") == "" and duels.BossLeft == 0.0)
 			and (pl().DebugHealth() > 0) == not hero_first, "won %s, health %d" % [duels.Won, pl().DebugHealth()])
 
 	# Pressed while the screen fades: one new fight, and the last wish counts
 	var starts: int = gm.RunNumber
 	gm.RestartRun()
 	ok("the_old_room_is_frozen", paused)
+	paused = false   # Escape closes the pause menu during the fade
+	pl().TakeDamage(1)
 	await ticks(5)
 	for i in 4: gm.RestartRun()
 	await ticks(200)
 	ok("asked_five_times_in_a_fade", gm.RunNumber == starts + 2 and boss() != null, gm.RunNumber - starts)
+	var left := boss_id()
+	gm.RestartRun()
+	paused = false
+	pl().TakeDamage(1)
+	ok("the_blow_lands", duels.Hits == 1)
+	await until(func() -> bool: return boss_id() != 0 and boss_id() != left, 4.0)
+	ok("no_hit_of_the_old_room_counts", duels.Hits == 0, duels.Hits)
 	gm.RestartRun()
 	await ticks(5)
 	duels.Leave(false)
@@ -379,6 +388,7 @@ func open_rows() -> Array: return Array(duels.DebugIds()).filter(func(id: String
 func focused() -> String:
 	var now := root.gui_get_focus_owner()
 	return str(now.name) if now != null else ""
+func hud() -> Node: return current_scene.find_child("HUD", true, false)
 func key(code: Key) -> void:
 	for down: bool in [true, false]:
 		var e := InputEventKey.new()
@@ -431,9 +441,18 @@ func part_window() -> void:
 	boss().DebugEndIntro()
 	boss().TakeDamage(boss().MaxHealth * 0.3, false)
 	pl().DebugSetHealth(1)
+	hud().ShowEscalationBanner("A PHASE", "begins", Color.WHITE)
 	pl().TakeDamage(10)
+	await ticks(5)
+	hud().ToggleTacticalMap()
+	ok("no_map_for_the_dead", not hud().IsTacticalMapOpen and not paused)
+	paused = false
+	if hud().IsTacticalMapOpen: hud().CloseTacticalMap()
+	await key(KEY_ESCAPE)
+	ok("no_pause_menu_either", not current_scene.find_child("PauseMenu", true, false).visible and page() == null)
 	await until(func() -> bool: return page() != null, 5.0)
 	await ticks(5)
+	ok("no_banner_over_the_page", banner() != null and not banner().visible)
 	ok("the_page_after_a_death", line("Title") == "THE QUENCHED GOLIATH STANDS" and line("Result").begins_with("Felled by ") and line("Result").contains("\n")
 		and line("Left").ends_with("% was left of it") and int(line("Left")) < 100 and int(line("Left")) > 0, "%s|%s|%s" % [line("Title"), line("Result"), line("Left")])
 	ok("its_sign", line("Who") == "THE WANDERER · NORMAL" and page().find_child("HarderButton", true, false) == null and paused, line("Who"))

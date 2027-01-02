@@ -950,7 +950,7 @@ public partial class HUD : CanvasLayer
         }
         else
         {
-            if (_pauseMenu != null && _pauseMenu.Visible) return;
+            if (HeroFell || _pauseMenu != null && _pauseMenu.Visible) return;
             _tacticalMapOverlay.Open();
         }
     }
@@ -968,8 +968,11 @@ public partial class HUD : CanvasLayer
             _pauseMenu.Close();
             OnSettingsMenuClosed();
         }
-        else _pauseMenu.Open();
+        else if (!HeroFell) _pauseMenu.Open();
     }
+
+    /// <summary>The end page is on its way: what opened now would lie over it, and closing it would wake the room behind it.</summary>
+    private static bool HeroFell => Player.PlayerController.Instance is { Stats.CurrentHealth: <= 0 };
 
     public void ShowGameOver(int floor, int rooms, int enemiesKilled, int itemsCollected)
     {

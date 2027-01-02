@@ -49,7 +49,7 @@ public partial class PlayLog : Node
         GameEvents.RunStarted += (hero, mode, continued) => Begin(hero, mode, continued);
         GameEvents.RunEnded += (victory, _) => End(GameManager.Instance?.Ending switch { RunEnding.Fell => victory ? "won, then died" : "died", RunEnding.Left => "won, then left", _ => "won" }, GameManager.Instance?.Ending == RunEnding.Fell ? Hero?.LastHurtBy?.Name ?? HurtCause.Unknown.Name : "");
         GameEvents.DuelEnded += won => End(won ? FormattableString.Invariant($"won in {BossDuels.Instance.Seconds:0.0} s, hit {BossDuels.Instance.Hits} times")
-            : $"died, {Mathf.CeilToInt(BossDuels.Instance.BossLeft * 100)}% of the boss left", won ? "" : Hero?.LastHurtBy?.Name ?? HurtCause.Unknown.Name);
+            : BossDuels.Instance.BossFell ? "died, and so did the boss" : $"died, {Mathf.CeilToInt(BossDuels.Instance.BossLeft * 100)}% of the boss left", won ? "" : Hero?.LastHurtBy?.Name ?? HurtCause.Unknown.Name);
         GameEvents.RoomEntered += (_, _, type) => EnterRoom(type);
         GameEvents.PlayerAttacked += _ => { First("attack"); if (Hero?.AimedWithMouse == true) _byMouse++; else _byKeys++; };
         GameEvents.PlayerDashed += (_, _) => First("dash");

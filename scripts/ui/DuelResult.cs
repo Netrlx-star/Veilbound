@@ -19,12 +19,14 @@ public partial class DuelResult : Control
         var duels = BossDuels.Instance;
         var duel = BossDuels.Active;
         var hero = Player.PlayerController.Instance;
-        bool won = duels.Won;
+        bool won = duels.Won, both = !won && duels.BossFell;
+        // A banner of the last phase would stay on the page for good: the game is paused
+        if (HUD.Instance?.FindChild("EscalationBanner", true, false) is CanvasItem banner) banner.Visible = false;
 
         var root = new VBoxContainer();
         root.AddThemeConstantOverride("separation", 10);
         AddChild(ChronicleModal.Window(root, new Vector2(620, 0)));
-        var title = Line(root, "Title", $"{duel.Name.ToUpperInvariant()} {(won ? "FELL" : "STANDS")}", 24, won ? UiTheme.GoldBright : new Color(0.95f, 0.25f, 0.30f));
+        var title = Line(root, "Title", both ? "BOTH FELL" : $"{duel.Name.ToUpperInvariant()} {(won ? "FELL" : "STANDS")}", 24, won ? UiTheme.GoldBright : new Color(0.95f, 0.25f, 0.30f));
         UiFonts.ApplyTitle(title, 1.5f);
         Line(root, "Who", $"{CharacterCatalog.Selected.Title} · {gm.SelectedDifficulty.ToString().ToUpperInvariant()}{(HeroPaths.Find(gm.RunPath) is { } path ? " · " + path.Name.ToUpperInvariant() : "")}", 14, DifficultyScaler.GetProfile(gm.SelectedDifficulty).AccentColor);
         if (won)
@@ -37,7 +39,7 @@ public partial class DuelResult : Control
         {
             var cause = hero?.LastHurtBy ?? Player.HurtCause.Unknown;
             Line(root, "Result", $"Felled by {cause.Name}\n{cause.Tip}", 16, UiTheme.Text);
-            Line(root, "Left", $"{Mathf.CeilToInt(duels.BossLeft * 100f)}% was left of it", 16, UiTheme.Text);
+            if (!both) Line(root, "Left", $"{Mathf.CeilToInt(duels.BossLeft * 100f)}% was left of it", 16, UiTheme.Text);
         }
         if (CharacterCatalog.Selected.RandomKit && hero != null)
         {
