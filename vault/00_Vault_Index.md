@@ -3,7 +3,7 @@ title: Veilbound Vault Index
 tags:
   - index
 active_step: "Release 9, another face (a win that stays, the Quenched Goliath and the Moulted Weaver), is built, reviewed, tested and in the Windows build"
-next_up: "the user deploys the Worker (backend/README.md), meets both new faces, plays the strange rooms (five runs) and the three Paths (three runs each), then keeps or drops them, and talks to the supervisor (school from 4 January 2027); changes come after that talk. Still open: runs on Normal and with a sword, two friends (docs/playtest-guide.md), the weak laptop (docs/laptop-test.md)"
+next_up: "the user meets both new faces, plays the strange rooms (five runs) and the three Paths (three runs each), then keeps or drops them, and talks to the supervisor (school from 4 January 2027); changes come after that talk. Still open: runs on Normal and with a sword, two friends (docs/playtest-guide.md), the weak laptop (docs/laptop-test.md)"
 ---
 
 # Veilbound Vault Index
@@ -18,7 +18,7 @@ Read this note first. Paths are relative to the repo root.
   - **The user's stop rule:** a face met three times goes out if they can't say what differs or don't like it. Left out: the Sovereign's face, story, floor burdens.
 - **Release 8, strange rooms, is built** (`9c5da24` to `90b41f5`; design `docs/superpowers/specs/2026-12-30-strange-rooms-design.md`). **All seeds changed, dungeon version 4.** Older runs keep theirs.
   - One guest room per floor (`GuestRooms.cs`): Bell of Trial, Wager, Swap Altar (first on floor 3). A dark way down to floors 2 and 3 (`FloorPlan.Darken`). Measured: `docs/fight-rooms.md`.
-  - **After it** (`4a8dd8f` to `1962e4c`): a run with a late answer counts once **(the user has to deploy the Worker)**, Hard measured, crash reports of test programs, README. **The rare crash is found and fixed** (`e494adc`): Godot deleted a volume while its sound thread was copying it.
+  - **After it** (`4a8dd8f` to `1962e4c`): a run with a late answer counts once (Worker deployed by the user on 2027-01-02), Hard measured, crash reports of test programs, README. **The rare crash is found and fixed** (`e494adc`): Godot deleted a volume while its sound thread was copying it.
   - **The user's stop rules:** an event they walk past after five runs goes out, and the dark way if nobody takes it.
 - **Release 7, your hero another way, is built** (`a4d9f1d` to `7bed09c`; design `docs/superpowers/specs/2026-12-29-your-hero-another-way-design.md`). No seed changes. Local database version 6.
   - Paths, chosen in the Reliquary after the first win with that hero, not ranked: **Anvil** (Bladesmith), **Hanging Stars** (Wanderer), **Left Behind** (Sundered). `HeroPaths.cs`.
