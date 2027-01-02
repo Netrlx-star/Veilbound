@@ -61,7 +61,7 @@ Helpful: `FIGHT_TRACE=1` prints one line per hit in the boss-fight suite.
 - [x] After Continue the Soul Ash of bosses beaten before was lost `49a37fe`
 - [ ] Speed on a weak laptop without a graphics card is not measured, only estimated. Four short fights with the Play Log: `docs/laptop-test.md`.
 - [x] A run could be stored twice in the cloud if the answer took longer than 3 s `4a8dd8f`
-- [x] The user deployed the Worker with that fix (2027-01-02, code of `4a8dd8f`); the live server answers. Wrangler 3.114 warns that version 4 is out: only the tool on this PC, not the server.
+- [x] The user deployed the Worker with that fix (2027-01-02, code of `4a8dd8f`); the live server answers. Then Wrangler 4 `863f91f`; `npm audit` names `ws`, used only by the local test server, as with version 3.
 - [x] The Stormcantor's benchmark no longer stands still: 24 of 24 trials ended in 14 to 22 s, 12 of them in real time (since foes walk around stones, `22dd12a`?)
 - [x] The Weaver's fight depended on the art packs: 8 of 16 fights differed, now none `4429407`
 - [ ] Thin Blood takes 14% of what the Wanderer wins back, 15% was the aim; left so on purpose. `flashes_build_reduced` ended early once: Godot crashed in the test's thread pool, no longer used `7eddf55`. Runs from before release 4 that were finished later may show incomplete health.
